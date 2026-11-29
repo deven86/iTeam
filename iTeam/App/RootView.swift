@@ -266,6 +266,9 @@ struct RootView: View {
             .sheet(isPresented: $router.openModuleStore) { NavigationStack { ModuleStoreView() } }
             .fullScreenCover(isPresented: Binding(get: { !tourDone && engine.isSetUp }, set: { if !$0 { tourDone = true } })) { WelcomeTour() }
             .overlay { if admin.updateRequired { UpdateRequiredView() } }
+            .alert("Please reopen iTeam", isPresented: Binding(get: { UserDefaults.standard.bool(forKey: "store.openFailed") }, set: { if !$0 { UserDefaults.standard.set(false, forKey: "store.openFailed") } })) {
+                Button("OK") { UserDefaults.standard.set(false, forKey: "store.openFailed") }
+            } message: { Text("iTeam was still updating your data. Close iTeam (swipe it away) and open it again — your chats are safe.") }
             .overlay(alignment: .bottom) { NudgeCard().animation(.spring, value: Nudges.shared.current) }
             .task { Nudges.shared.onLaunch(); Moments.check(engine) }
             .overlay { if admin.isBanned(engine.me) { BannedView(reason: admin.config.banReasons?[engine.me] ?? "", proof: admin.config.banProof?[engine.me]) } }

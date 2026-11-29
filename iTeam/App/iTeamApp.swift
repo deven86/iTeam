@@ -19,12 +19,20 @@ struct iTeamApp: App {
         // The local store is never mirrored to iCloud by SwiftData; CloudKit only carries encrypted events.
         let config = ScreenshotMode.on ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
                                        : ModelConfiguration(schema: schema, cloudKitDatabase: .none)
-        do {
-            container = try ModelContainer(for: schema, configurations: config)
-        } catch {
-            // A damaged store must not brick the app: start a fresh one next to it.
-            let url = URL.applicationSupportDirectory.appendingPathComponent("iTeam-recovered.store")
-            container = try! ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+        // First launch after an update: the database is being upgraded (or briefly busy), so opening can
+        // fail once. Try again a few times; never crash. (TestFlight crash: iTeamApp.swift:27, try! here.)
+        var opened: ModelContainer?
+        for attempt in 0..<4 {
+            if let c = try? ModelContainer(for: schema, configurations: config) { opened = c; break }
+            Thread.sleep(forTimeInterval: 0.4 * Double(attempt + 1))
+        }
+        if let opened {
+            container = opened
+        } else {
+            // Last resort for this launch only: a temporary empty store, so the real data is never touched.
+            UserDefaults.standard.set(true, forKey: "store.openFailed")
+            container = (try? ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)))
+                ?? (try! ModelContainer(for: Schema([]), configurations: ModelConfiguration(isStoredInMemoryOnly: true)))
         }
         MainActor.assumeIsolated {
             SyncEngine.shared.attach(container)

@@ -65,6 +65,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        L10n.load(this, getSharedPreferences("iteam.ui", MODE_PRIVATE).getString("lang", "en") ?: "en")
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         PollWorker.schedule(this)
         Push.register(this)
@@ -75,7 +76,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             MaterialTheme(colorScheme = LookState.scheme(dark), shapes = LookState.shapes) {
                 Surface(Modifier.fillMaxSize()) {
                     if (locked.value) Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Logo(); Spacer(Modifier.height(16.dp)); Button({ unlock() }) { Text("Unlock") }
+                        Logo(); Spacer(Modifier.height(16.dp)); Button({ unlock() }) { Text(tr("Unlock")) }
                     } else App(Store.get(this), openConv, pastedInvite, signInTick, openSignIn)
                 }
             }
@@ -165,10 +166,10 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
     if (authURL != null) {
         Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Logo(); Spacer(Modifier.height(16.dp))
-            Text("Sign in with your Apple ID in the browser that just opened. You'll come back here automatically.", textAlign = TextAlign.Center)
+            Text(tr("Sign in with your Apple ID in the browser that just opened. You'll come back here automatically."), textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp))
-            Button({ authURL?.let { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(it))) } }) { Text("Open sign-in again") }
-            TextButton({ authURL = null; app.tick++ }) { Text("Cancel") }
+            Button({ authURL?.let { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(it))) } }) { Text(tr("Open sign-in again")) }
+            TextButton({ authURL = null; app.tick++ }) { Text(tr("Cancel")) }
         }
         return
     }
@@ -178,11 +179,11 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
     if (store.me.isNotEmpty() && store.me in app.rooms.banned) {
         Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("🚫", style = MaterialTheme.typography.displayMedium)
-            Text("Your iTeam account is suspended", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(tr("Your iTeam account is suspended"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             Text(app.rooms.banReasons[store.me]?.ifEmpty { null } ?: "It broke iTeam's rules.")
             Spacer(Modifier.height(10.dp))
-            Text("If you think this is a mistake, write to deven86@me.com.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("If you think this is a mistake, write to deven86@me.com."), style = MaterialTheme.typography.bodySmall)
         }
         return
     }
@@ -222,7 +223,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
             Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (BuildConfig.RELAY) "Signed out — messages are paused." else "Apple ID sign-in expired — messages are paused.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                    Button({ app.signIn(r) }) { Text("Sign in again") }
+                    Button({ app.signIn(r) }) { Text(tr("Sign in again")) }
                 }
             }
         }
@@ -416,8 +417,8 @@ fun StatusBar(s: StatusInfo) {
     when {
         s.reconnect != null -> Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("iCloud sign-in expired — new messages are paused.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                TextButton({ s.signIn(s.reconnect) }) { Text("Reconnect") }
+                Text(tr("iCloud sign-in expired — new messages are paused."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                TextButton({ s.signIn(s.reconnect) }) { Text(tr("Reconnect")) }
             }
         }
         s.error != null -> Text("Offline — retrying: ${s.error}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
@@ -426,7 +427,7 @@ fun StatusBar(s: StatusInfo) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
         else -> Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp))
-            Text("Connecting…", style = MaterialTheme.typography.labelSmall)
+            Text(tr("Connecting…"), style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -439,7 +440,7 @@ fun Centered(text: String) {
 @Composable
 fun Logo(size: Int = 72) {
     Box(Modifier.size(size.dp).background(Brush.linearGradient(listOf(Brand, Teal)), RoundedCornerShape((size / 4).dp)), contentAlignment = Alignment.Center) {
-        Text("iT", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
+        Text(tr("iT"), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
     }
 }
 
@@ -486,29 +487,29 @@ fun SignInScreen(store: Store, sync: Sync, onAuth: (String) -> Unit, onDone: () 
     Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(132.dp).clip(CircleShape).background(Brand.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { Logo(84) }
         Spacer(Modifier.height(22.dp))
-        Text("Connect with your team", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("easily & privately", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Brand, textAlign = TextAlign.Center)
+        Text(tr("Connect with your team"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(tr("easily & privately"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Brand, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
-        Text("Chat, tasks and business tools in one app — end-to-end encrypted, and works with iPhone users too.",
+        Text(tr("Chat, tasks and business tools in one app — end-to-end encrypted, and works with iPhone users too."),
             textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(24.dp))
-        OutlinedTextField(name, { name = it }, label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(name, { name = it }, label = { Text(tr("Your name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(12.dp))
         if (BuildConfig.RELAY) {
-            OutlinedTextField(moveCode, { moveCode = it }, label = { Text("Move code from your old phone (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(moveCode, { moveCode = it }, label = { Text(tr("Move code from your old phone (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
             Button({ google() }, enabled = !busy && name.isNotBlank(), modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(27.dp)) { Text(if (busy) "Connecting…" else "Continue with Google") }
-            Text("Google only confirms it's you. Messages are end-to-end encrypted — Google and iTeam can't read them.",
+            Text(tr("Google only confirms it's you. Messages are end-to-end encrypted — Google and iTeam can't read them."),
                 style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
         } else Button({ go(false) }, enabled = !busy && name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Connecting…" else "Continue with Apple ID") }
-        if (!BuildConfig.RELAY) Text("An Apple ID is needed because messages travel through Apple's iCloud. Any Apple ID works — create one free at appleid.apple.com.",
+        if (!BuildConfig.RELAY) Text(tr("An Apple ID is needed because messages travel through Apple's iCloud. Any Apple ID works — create one free at appleid.apple.com."),
             style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
         msg?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
     }
     if (conflict) AlertDialog(onDismissRequest = { conflict = false },
         title = { Text(if (BuildConfig.RELAY) "This account has a key on another phone" else "Apple ID already used on an iPhone") },
         text = { Text(if (BuildConfig.RELAY) "This account already has iTeam on another phone. Using it here gives it a new security key, and the other phone stops reading new messages. To keep both, use a Move code from the old phone instead." else "This Apple ID already has iTeam on an iPhone or iPad. Using it here gives it a new security key, and that iPhone would stop reading new messages. Best: sign in here with a different Apple ID.") },
-        confirmButton = { TextButton({ conflict = false; go(true) }) { Text("Use here anyway") } },
+        confirmButton = { TextButton({ conflict = false; go(true) }) { Text(tr("Use here anyway")) } },
         dismissButton = { TextButton({ conflict = false; store.signOut() }) { Text(if (BuildConfig.RELAY) "Cancel" else "Use another Apple ID") } })
 }
 
@@ -527,8 +528,8 @@ fun WelcomeSetup(store: Store, onFinish: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Spacer(Modifier.height(20.dp))
         if (page == 0) {
-            Text("Make it yours", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("Choose a style. You can change it any time in Settings → Appearance.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Make it yours"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Choose a style. You can change it any time in Settings → Appearance."), color = MaterialTheme.colorScheme.onSurfaceVariant)
             LookState.looks.forEach { l ->
                 val sel = LookState.look.id == l.id
                 Card(onClick = { LookState.look = l; store.setPref("look", l.id) }, shape = RoundedCornerShape(20.dp),
@@ -547,10 +548,10 @@ fun WelcomeSetup(store: Store, onFinish: () -> Unit) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            Button(onClick = { page = 1 }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text("Continue") }
+            Button(onClick = { page = 1 }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(tr("Continue")) }
         } else if (page == 1) {
-            Text("Add your people", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("iTeam works between Android and iPhone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Add your people"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(tr("iTeam works between Android and iPhone."), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf(
@@ -564,13 +565,13 @@ fun WelcomeSetup(store: Store, onFinish: () -> Unit) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            Button(onClick = { page = 2 }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text("Continue") }
-            TextButton(onClick = { page = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+            Button(onClick = { page = 2 }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(tr("Continue")) }
+            TextButton(onClick = { page = 0 }, modifier = Modifier.fillMaxWidth()) { Text(tr("Back")) }
         }
         if (page == 2) {
-            Text("Allow what you need", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Allow what you need"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             PermissionsList(Modifier.weight(1f))
-            Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text("Start using iTeam") }
+            Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(tr("Start using iTeam")) }
         }
     }
 }
@@ -599,13 +600,13 @@ fun PermissionsList(modifier: Modifier = Modifier) {
                             Text(why, style = MaterialTheme.typography.bodySmall)
                         }
                         if (granted) Text("✓", color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                        else Button({ launcher.launch(perm) }) { Text("Allow") }
+                        else Button({ launcher.launch(perm) }) { Text(tr("Allow")) }
                     }
                 }
             }
         }
         TextButton({ ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))) }) {
-            Text("Open phone settings for iTeam")
+            Text(tr("Open phone settings for iTeam"))
         }
     }
 }

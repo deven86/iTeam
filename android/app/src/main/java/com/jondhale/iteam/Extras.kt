@@ -60,14 +60,14 @@ fun BubbleColorScreen(app: AppState, onBack: () -> Unit) {
     XScreen("Chat bubble colour", onBack) {
         Row { listOf("bubbleOut" to "My messages", "bubbleIn" to "Their messages").forEach { (k, t) -> FilterChip(which == k, { which = k }, { Text(t) }, Modifier.padding(end = 6.dp)) } }
         if (tick >= 0) Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-            Box(Modifier.align(Alignment.Start).background(bubbleBrush(app, false), RoundedCornerShape(16.dp)).padding(12.dp)) { Text("Hi! How's the site visit?", color = bubbleText(app, false)) }
+            Box(Modifier.align(Alignment.Start).background(bubbleBrush(app, false), RoundedCornerShape(16.dp)).padding(12.dp)) { Text(tr("Hi! How's the site visit?"), color = bubbleText(app, false)) }
             Spacer(Modifier.height(6.dp))
-            Box(Modifier.align(Alignment.End).background(bubbleBrush(app, true), RoundedCornerShape(16.dp)).padding(12.dp)) { Text("All good — sending photos 👍", color = bubbleText(app, true)) }
+            Box(Modifier.align(Alignment.End).background(bubbleBrush(app, true), RoundedCornerShape(16.dp)).padding(12.dp)) { Text(tr("All good — sending photos 👍"), color = bubbleText(app, true)) }
         }
         val current = app.store.pref(which).toLongOrNull()
         FlowRow {
             Box(Modifier.padding(6.dp).size(52.dp).border(if (current == null) 3.dp else 1.dp, MaterialTheme.colorScheme.primary, CircleShape).clickable { app.store.setPref(which, null); tick++; app.changed() },
-                contentAlignment = Alignment.Center) { Text("Auto", style = MaterialTheme.typography.labelSmall) }
+                contentAlignment = Alignment.Center) { Text(tr("Auto"), style = MaterialTheme.typography.labelSmall) }
             bubblePalette.forEach { c ->
                 Box(Modifier.padding(6.dp).size(52.dp).background(Color(c), CircleShape).border(if (current == c) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
                     .clickable { app.store.setPref(which, c.toString()); tick++; app.changed() }, contentAlignment = Alignment.Center) {
@@ -75,7 +75,7 @@ fun BubbleColorScreen(app: AppState, onBack: () -> Unit) {
                 }
             }
         }
-        Text("Only on this phone — others see their own colours.", style = MaterialTheme.typography.bodySmall)
+        Text(tr("Only on this phone — others see their own colours."), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -96,12 +96,12 @@ fun HelpScreen(app: AppState, onBack: () -> Unit) {
     }
     LaunchedEffect(Unit) { load() }
     XScreen("Help & grievances", onBack) {
-        Button({ raising = true }, Modifier.fillMaxWidth()) { Icon(Icons.Default.Feedback, null); Spacer(Modifier.width(8.dp)); Text("Raise a grievance or problem") }
-        Text("Goes to the iTeam team. Grievances are stored in iCloud's public database (not end-to-end encrypted) so the team can read them. We acknowledge within 24 hours and aim to resolve within 15 days.",
+        Button({ raising = true }, Modifier.fillMaxWidth()) { Icon(Icons.Default.Feedback, null); Spacer(Modifier.width(8.dp)); Text(tr("Raise a grievance or problem")) }
+        Text(tr("Goes to the iTeam team. Grievances are stored in iCloud's public database (not end-to-end encrypted) so the team can read them. We acknowledge within 24 hours and aim to resolve within 15 days."),
             Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodySmall)
-        Text("Grievance Officer: Devendra Jondhale · deven86@me.com", style = MaterialTheme.typography.labelMedium)
-        Text("My grievances", Modifier.padding(top = 16.dp), fontWeight = FontWeight.Bold)
-        if (list.isEmpty()) Text("None yet.", style = MaterialTheme.typography.bodySmall)
+        Text(tr("Grievance Officer: Devendra Jondhale · deven86@me.com"), style = MaterialTheme.typography.labelMedium)
+        Text(tr("My grievances"), Modifier.padding(top = 16.dp), fontWeight = FontWeight.Bold)
+        if (list.isEmpty()) Text(tr("None yet."), style = MaterialTheme.typography.bodySmall)
         list.forEach { c ->
             val ns = notes.filter { it.fstr("complaint") == c.optString("recordName") }
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Column(Modifier.padding(12.dp)) {
@@ -113,10 +113,10 @@ fun HelpScreen(app: AppState, onBack: () -> Unit) {
     }
     if (raising) {
         var cat by remember { mutableStateOf("Bug / not working") }; var text by remember { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { raising = false }, title = { Text("Raise a grievance") }, text = { Column {
+        AlertDialog(onDismissRequest = { raising = false }, title = { Text(tr("Raise a grievance")) }, text = { Column {
             listOf("Bug / not working", "Payment / subscription", "Privacy / data", "Abuse / safety", "Account", "Other").forEach { c ->
                 Row(Modifier.clickable { cat = c }, verticalAlignment = Alignment.CenterVertically) { RadioButton(cat == c, { cat = c }); Text(c) } }
-            OutlinedTextField(text, { text = it }, label = { Text("Describe the problem") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(text, { text = it }, label = { Text(tr("Describe the problem")) }, minLines = 3, modifier = Modifier.fillMaxWidth())
         } }, confirmButton = { TextButton({
             raising = false
             app.run(scope) {
@@ -124,7 +124,7 @@ fun HelpScreen(app: AppState, onBack: () -> Unit) {
                     .put("cat", cloud.v(cat)).put("text", cloud.v(text.trim())))))
                 app.toast = "Sent — we'll reply here"; load()
             }
-        }, enabled = text.isNotBlank()) { Text("Send") } }, dismissButton = { TextButton({ raising = false }) { Text("Cancel") } })
+        }, enabled = text.isNotBlank()) { Text(tr("Send")) } }, dismissButton = { TextButton({ raising = false }) { Text(tr("Cancel")) } })
     }
 }
 
@@ -136,14 +136,14 @@ fun ModuleRequestScreen(app: AppState, onBack: () -> Unit) {
     var users by remember { mutableStateOf("") }; var pay by remember { mutableIntStateOf(1) }; var contact by remember { mutableStateOf(app.store.pref("email")) }
     val scope = rememberCoroutineScope()
     XScreen("Request a module", onBack) {
-        Text("Tell us what to build next. Requests go to the iTeam team (not end-to-end encrypted).", style = MaterialTheme.typography.bodySmall)
-        OutlinedTextField(title, { title = it }, label = { Text("Module name (e.g. School management)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(problem, { problem = it }, label = { Text("What problem does it solve?") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(details, { details = it }, label = { Text("Features you need") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(users, { users = it }, label = { Text("Who would use it?") }, modifier = Modifier.fillMaxWidth())
-        Text("Would you pay for it?", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelMedium)
+        Text(tr("Tell us what to build next. Requests go to the iTeam team (not end-to-end encrypted)."), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(title, { title = it }, label = { Text(tr("Module name (e.g. School management)")) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(problem, { problem = it }, label = { Text(tr("What problem does it solve?")) }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(details, { details = it }, label = { Text(tr("Features you need")) }, minLines = 3, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(users, { users = it }, label = { Text(tr("Who would use it?")) }, modifier = Modifier.fillMaxWidth())
+        Text(tr("Would you pay for it?"), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelMedium)
         Row { listOf("Free only", "Maybe", "Yes, I'd pay").forEachIndexed { i, t -> FilterChip(pay == i, { pay = i }, { Text(t) }, Modifier.padding(end = 4.dp)) } }
-        OutlinedTextField(contact, { contact = it }, label = { Text("Contact (optional)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(contact, { contact = it }, label = { Text(tr("Contact (optional)")) }, modifier = Modifier.fillMaxWidth())
         Button({
             val cloud = app.sync.cloudKit
             app.run(scope) {
@@ -153,7 +153,7 @@ fun ModuleRequestScreen(app: AppState, onBack: () -> Unit) {
                 app.toast = "Thanks — request sent"
             }
             onBack()
-        }, enabled = title.isNotBlank() && problem.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Send request") }
+        }, enabled = title.isNotBlank() && problem.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(tr("Send request")) }
     }
 }
 
@@ -177,8 +177,8 @@ object Reports {
             // iT glass logo
             val logo = Paint().apply { isAntiAlias = true; shader = LinearGradient(left, 24f, left + 30, 54f, 0xFF5B5BF7.toInt(), 0xFF00B4D8.toInt(), Shader.TileMode.CLAMP) }
             c.drawRoundRect(RectF(left, 24f, left + 30, 54f), 8f, 8f, logo)
-            c.drawText("iT", left + 7, 45f, Paint().apply { color = android.graphics.Color.WHITE; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true })
-            c.drawText("iTeam", left + 38, 44f, Paint(bold).apply { textSize = 14f })
+            c.drawText(tr("iT"), left + 7, 45f, Paint().apply { color = android.graphics.Color.WHITE; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true })
+            c.drawText(tr("iTeam"), left + 38, 44f, Paint(bold).apply { textSize = 14f })
             // Module name on the right, in the module's colour
             val mp = Paint(bold).apply { textSize = 12f; color = colors.first().toInt() }
             c.drawText(module, w - left - mp.measureText(module), 44f, mp)

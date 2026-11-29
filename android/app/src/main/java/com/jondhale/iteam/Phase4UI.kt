@@ -72,12 +72,12 @@ fun ViewsScreen(app: AppState, onBack: (() -> Unit)?) {
     var comment by remember { mutableStateOf<Rec?>(null) }
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
-    P4Screen("mini", onBack, { ExtendedFloatingActionButton(onClick = { composing = false }, icon = { Icon(Icons.Default.Edit, null) }, text = { Text("Post") }) }) {
+    P4Screen("mini", onBack, { ExtendedFloatingActionButton(onClick = { composing = false }, icon = { Icon(Icons.Default.Edit, null) }, text = { Text(tr("Post")) }) }) {
         item {
             LazyRow(Modifier.padding(12.dp)) {
                 item { Column(Modifier.padding(end = 12.dp).clickable { composing = true }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Box { Avatar(app.store.myName, 60, photo = app.store.pref("photo")); Icon(Icons.Default.AddCircle, null, Modifier.align(Alignment.BottomEnd), tint = MaterialTheme.colorScheme.primary) }
-                    Text("My mini", style = MaterialTheme.typography.labelSmall) } }
+                    Text(tr("My mini"), style = MaterialTheme.typography.labelSmall) } }
                 items(statuses.keys.filter { it != app.store.me }.toList()) { u -> Column(Modifier.padding(end = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Avatar(app.store.name(u), 60, photo = app.store.photoOf(u)); Text(app.store.name(u).substringBefore(" "), style = MaterialTheme.typography.labelSmall) } }
             }
@@ -110,8 +110,8 @@ fun ViewsScreen(app: AppState, onBack: (() -> Unit)?) {
     composing?.let { status -> PostComposer(app, status) { composing = null } }
     comment?.let { r ->
         var t by remember { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { comment = null }, title = { Text("Comment") }, text = { OutlinedTextField(t, { t = it }, modifier = Modifier.fillMaxWidth()) },
-            confirmButton = { TextButton({ app.run(scope) { app.sync.commentPost(r, t.trim()) }; comment = null }, enabled = t.isNotBlank()) { Text("Send") } })
+        AlertDialog(onDismissRequest = { comment = null }, title = { Text(tr("Comment")) }, text = { OutlinedTextField(t, { t = it }, modifier = Modifier.fillMaxWidth()) },
+            confirmButton = { TextButton({ app.run(scope) { app.sync.commentPost(r, t.trim()) }; comment = null }, enabled = t.isNotBlank()) { Text(tr("Send")) } })
     }
 }
 
@@ -128,16 +128,16 @@ private fun PostComposer(app: AppState, status: Boolean, onDone: () -> Unit) {
     }
     AlertDialog(onDismissRequest = onDone, title = { Text(if (status) "New mini (24 hours)" else "New post") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(text, { text = it }, label = { Text("What's happening?") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(text, { text = it }, label = { Text(tr("What's happening?")) }, minLines = 3, modifier = Modifier.fillMaxWidth())
             TextButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Icon(Icons.Default.Image, null); Spacer(Modifier.width(6.dp)); Text(if (photo == null) "Add photo" else "Photo added ✓") }
-            Text("Who sees it", style = MaterialTheme.typography.labelMedium)
+            Text(tr("Who sees it"), style = MaterialTheme.typography.labelMedium)
             chats.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(c.id in picked, { if (it) picked.add(c.id) else picked.remove(c.id) }); Text(c.title) } }
         }
     }, confirmButton = { TextButton({
         val p = photo
         app.run(scope) { app.sync.publishPost(text.trim(), listOfNotNull(p?.att), p?.let { mapOf(it.blob) } ?: emptyMap(), status, picked.toList()) }
         onDone()
-    }, enabled = (text.isNotBlank() || photo != null) && picked.isNotEmpty()) { Text("Share") } }, dismissButton = { TextButton(onDone) { Text("Cancel") } })
+    }, enabled = (text.isNotBlank() || photo != null) && picked.isNotEmpty()) { Text(tr("Share")) } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 }
 
 // MARK: - Events
@@ -150,7 +150,7 @@ fun EventsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit = {}
     val upcoming = all.filter { SwiftDate.toMillis(it.p.optDouble("end", it.p.optDouble("start"))) >= now - 3_600_000 }
     var creating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    P4Screen("Events", onBack, { ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("New event") }) }) {
+    P4Screen("Events", onBack, { ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New event")) }) }) {
         item { StatTiles("${upcoming.size}" to "Upcoming", "${upcoming.count { it.p.optJSONObject("rsvps")?.optString(app.store.me) == "going" || it.owner == app.store.me }}" to "Going", "${all.size - upcoming.size}" to "Past") }
         if (upcoming.isEmpty()) item { Empty("Invite a chat or group to a birthday, puja, meeting or trip — everyone answers Going / Maybe / Can't.") }
         items(upcoming, key = { it.id }) { e ->
@@ -165,8 +165,8 @@ fun EventsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit = {}
                 Text("✅ ${counts["going"]}  🤔 ${counts["maybe"]}  ✋ ${counts["no"]}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
                 Row {
                     listOf("going" to "Going", "maybe" to "Maybe", "no" to "Can't").forEach { (k, t) -> FilterChip(mine == k, { app.run(scope) { app.sync.rsvp(e, k) } }, { Text(t) }, Modifier.padding(end = 4.dp)) }
-                    TextButton({ open(Page.Album(e.id, e.conv, e.s("title"))) }) { Text("📸 Album") }
-                    if (e.owner == app.store.me) TextButton({ app.run(scope) { app.sync.saveEvent(e.conv, e, e.s("title"), e.s("place"), start, SwiftDate.toMillis(e.p.optDouble("end")), e.s("notes"), true) } }) { Text("Cancel", color = MaterialTheme.colorScheme.error) }
+                    TextButton({ open(Page.Album(e.id, e.conv, e.s("title"))) }) { Text(tr("📸 Album")) }
+                    if (e.owner == app.store.me) TextButton({ app.run(scope) { app.sync.saveEvent(e.conv, e, e.s("title"), e.s("place"), start, SwiftDate.toMillis(e.p.optDouble("end")), e.s("notes"), true) } }) { Text(tr("Cancel"), color = MaterialTheme.colorScheme.error) }
                 }
             } }
         }
@@ -177,22 +177,22 @@ fun EventsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit = {}
         var start by remember { mutableLongStateOf(System.currentTimeMillis() + 86_400_000L) }; var hours by remember { mutableIntStateOf(2) }
         var conv by remember { mutableStateOf("") }; var pickDate by remember { mutableStateOf(false) }; var hour by remember { mutableIntStateOf(18) }
         val chats = remember { app.store.convList().filter { !it.left && !it.id.startsWith("s_") } }
-        AlertDialog(onDismissRequest = { creating = false }, title = { Text("New event") }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(title, { title = it }, label = { Text("What") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(place, { place = it }, label = { Text("Where") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        AlertDialog(onDismissRequest = { creating = false }, title = { Text(tr("New event")) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            OutlinedTextField(title, { title = it }, label = { Text(tr("What")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(place, { place = it }, label = { Text(tr("Where")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             TextButton({ pickDate = true }) { Text("Date: ${dateText(start)}") }
             Text("Time: ${AttData.clock(hour * 60)} · ${hours} h"); Slider(hour.toFloat(), { hour = it.toInt() }, valueRange = 6f..23f)
             Row { listOf(1, 2, 3, 6).forEach { h -> FilterChip(hours == h, { hours = h }, { Text("$h h") }, Modifier.padding(end = 4.dp)) } }
-            OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
-            Text("Invite", style = MaterialTheme.typography.labelMedium)
+            OutlinedTextField(notes, { notes = it }, label = { Text(tr("Notes")) }, modifier = Modifier.fillMaxWidth())
+            Text(tr("Invite"), style = MaterialTheme.typography.labelMedium)
             chats.forEach { c -> Row(Modifier.clickable { conv = c.id }, verticalAlignment = Alignment.CenterVertically) { RadioButton(conv == c.id, { conv = c.id }); Text(c.title) } }
         } }, confirmButton = { TextButton({
             val s = java.util.Calendar.getInstance().apply { timeInMillis = start; set(java.util.Calendar.HOUR_OF_DAY, hour); set(java.util.Calendar.MINUTE, 0) }.timeInMillis
             app.run(scope) { app.sync.saveEvent(conv, null, title.trim(), place.trim(), s, s + hours * 3_600_000L, notes.trim()) }; creating = false
-        }, enabled = title.isNotBlank() && conv.isNotEmpty()) { Text("Invite") } }, dismissButton = { TextButton({ creating = false }) { Text("Cancel") } })
+        }, enabled = title.isNotBlank() && conv.isNotEmpty()) { Text(tr("Invite")) } }, dismissButton = { TextButton({ creating = false }) { Text(tr("Cancel")) } })
         if (pickDate) {
             val st = rememberDatePickerState(initialSelectedDateMillis = start)
-            DatePickerDialog(onDismissRequest = { pickDate = false }, confirmButton = { TextButton({ st.selectedDateMillis?.let { start = it }; pickDate = false }) { Text("OK") } }) { DatePicker(st) }
+            DatePickerDialog(onDismissRequest = { pickDate = false }, confirmButton = { TextButton({ st.selectedDateMillis?.let { start = it }; pickDate = false }) { Text(tr("OK")) } }) { DatePicker(st) }
         }
     }
 }
@@ -232,17 +232,17 @@ fun SafetyScreen(app: AppState, onBack: (() -> Unit)?) {
                         holding = false
                         if (held == null) sos()
                     }) }, contentAlignment = Alignment.Center) {
-                    Text("SOS", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black)
+                    Text(tr("SOS"), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black)
                 }
                 Text(if (targets.isEmpty()) "Pick your emergency chats first" else "Hold for 2 seconds — your location goes to ${targets.size} chat(s)", Modifier.padding(top = 10.dp), textAlign = TextAlign.Center)
                 if (lastSent.isNotEmpty()) Text(lastSent, color = Color(0xFFB31217), fontWeight = FontWeight.Bold)
                 Row(Modifier.padding(top = 12.dp)) {
-                    Button({ broadcast("✅ I'm safe — ${app.store.myName}"); lastSent = "“I'm safe” sent" }, enabled = targets.isNotEmpty()) { Text("I'm safe") }
+                    Button({ broadcast("✅ I'm safe — ${app.store.myName}"); lastSent = "“I'm safe” sent" }, enabled = targets.isNotEmpty()) { Text(tr("I'm safe")) }
                     Spacer(Modifier.width(8.dp))
-                    OutlinedButton({ ctx.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:112"))) }) { Icon(Icons.Default.Phone, null); Text(" Call 112") }
+                    OutlinedButton({ ctx.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:112"))) }) { Icon(Icons.Default.Phone, null); Text(tr(" Call 112")) }
                 }
                 TextButton({ choose = true }) { Text("Emergency chats (${targets.size})") }
-                OutlinedButton({ checkIn = true }) { Icon(Icons.Default.LocationOn, null); Text(" Start a Check In") }
+                OutlinedButton({ checkIn = true }) { Icon(Icons.Default.LocationOn, null); Text(tr(" Start a Check In")) }
             }
         }
         if (checkins.isNotEmpty()) { item { SectionHeader("Active Check Ins") }
@@ -251,30 +251,30 @@ fun SafetyScreen(app: AppState, onBack: (() -> Unit)?) {
                 ListItem(headlineContent = { Text("${if (mine) "You" else app.store.name(c.owner)} → ${c.s("place")}") },
                     supportingContent = { Text("Expected by ${time(SwiftDate.toMillis(c.p.optDouble("eta")))}") },
                     trailingContent = { if (mine) Row {
-                        TextButton({ app.run(scope) { app.sync.checkIn(c.conv, c, c.s("place"), c.p.optDouble("lat"), c.p.optDouble("lon"), SwiftDate.toMillis(c.p.optDouble("eta")), "arrived") } }) { Text("Arrived") }
-                        TextButton({ app.run(scope) { app.sync.checkIn(c.conv, c, c.s("place"), c.p.optDouble("lat"), c.p.optDouble("lon"), SwiftDate.toMillis(c.p.optDouble("eta")), "ended") } }) { Text("End") }
+                        TextButton({ app.run(scope) { app.sync.checkIn(c.conv, c, c.s("place"), c.p.optDouble("lat"), c.p.optDouble("lon"), SwiftDate.toMillis(c.p.optDouble("eta")), "arrived") } }) { Text(tr("Arrived")) }
+                        TextButton({ app.run(scope) { app.sync.checkIn(c.conv, c, c.s("place"), c.p.optDouble("lat"), c.p.optDouble("lon"), SwiftDate.toMillis(c.p.optDouble("eta")), "ended") } }) { Text(tr("End")) }
                     } else IconButton({ ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/maps?q=${c.p.optDouble("lat")},${c.p.optDouble("lon")}"))) }) { Icon(Icons.Default.Map, "Map") } })
             } }
     }
     if (choose) {
         val chats = remember { app.store.convList().filter { !it.left && !it.id.startsWith("s_") } }
         val sel = remember { mutableStateListOf<String>().apply { addAll(targets) } }
-        AlertDialog(onDismissRequest = { choose = false }, title = { Text("Emergency chats") }, text = { LazyColumn(Modifier.heightIn(max = 420.dp)) {
+        AlertDialog(onDismissRequest = { choose = false }, title = { Text(tr("Emergency chats")) }, text = { LazyColumn(Modifier.heightIn(max = 420.dp)) {
             items(chats, key = { it.id }) { c -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(c.id in sel, { if (it) sel.add(c.id) else sel.remove(c.id) }); Text(c.title) } } } },
-            confirmButton = { TextButton({ targets = sel.toList(); app.store.setPref("sosChats", targets); choose = false }) { Text("Done") } })
+            confirmButton = { TextButton({ targets = sel.toList(); app.store.setPref("sosChats", targets); choose = false }) { Text(tr("Done")) } })
     }
     if (checkIn) {
         var place by remember { mutableStateOf("") }; var mins by remember { mutableIntStateOf(30) }; var conv by remember { mutableStateOf(targets.firstOrNull() ?: "") }
         val chats = remember { app.store.convList().filter { !it.left && !it.id.startsWith("s_") } }
-        AlertDialog(onDismissRequest = { checkIn = false }, title = { Text("Check In") }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(place, { place = it }, label = { Text("Going to (e.g. Home)") }, singleLine = true)
+        AlertDialog(onDismissRequest = { checkIn = false }, title = { Text(tr("Check In")) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            OutlinedTextField(place, { place = it }, label = { Text(tr("Going to (e.g. Home)")) }, singleLine = true)
             Row { listOf(15, 30, 60, 120).forEach { m -> FilterChip(mins == m, { mins = m }, { Text(if (m < 60) "$m min" else "${m / 60} h") }, Modifier.padding(end = 4.dp)) } }
             chats.forEach { c -> Row(Modifier.clickable { conv = c.id }, verticalAlignment = Alignment.CenterVertically) { RadioButton(conv == c.id, { conv = c.id }); Text(c.title) } }
         } }, confirmButton = { TextButton({
             scope.launch { val l = runCatching { Nearby.locate(ctx) }.getOrNull()
                 app.run(scope) { app.sync.checkIn(conv, null, place.trim(), l?.latitude ?: 0.0, l?.longitude ?: 0.0, System.currentTimeMillis() + mins * 60_000L, "active") } }
             checkIn = false
-        }, enabled = place.isNotBlank() && conv.isNotEmpty()) { Text("Start") } }, dismissButton = { TextButton({ checkIn = false }) { Text("Cancel") } })
+        }, enabled = place.isNotBlank() && conv.isNotEmpty()) { Text(tr("Start")) } }, dismissButton = { TextButton({ checkIn = false }) { Text(tr("Cancel")) } })
     }
 }
 
@@ -292,7 +292,7 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
     val todayStart = cal.apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
     val today = meds.flatMap { m -> (m.p.optJSONArray("times")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: emptyList()).map { t -> m to todayStart + t * 60_000L } }
         .filter { (m, _) -> m.p.optDoubleOrNull("endDate")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() } ?: true }.sortedBy { it.second }
-    P4Screen("Care", onBack, { ExtendedFloatingActionButton(onClick = { addProfile = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Person") }) }) {
+    P4Screen("Care", onBack, { ExtendedFloatingActionButton(onClick = { addProfile = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("Person")) }) }) {
         item { StatTiles("${profiles.size}" to "People", "${today.size}" to "Doses today", "${today.count { (m, t) -> doses["${m.id}@${t / 60000}"]?.status == "taken" }}" to "Taken") }
         if (today.isNotEmpty()) { item { SectionHeader("Today") }
             items(today, key = { "${it.first.id}@${it.second}" }) { (m, t) ->
@@ -300,8 +300,8 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
                 val d = doses["${m.id}@${t / 60000}"]
                 ListItem(headlineContent = { Text("${time(t)} · ${m.s("name")} ${m.s("dose")}") }, supportingContent = { Text("${prof?.s("name") ?: ""}${d?.let { " · ${it.status} by ${app.store.name(it.s("by"))}" } ?: ""}") },
                     trailingContent = { if (d == null && prof != null) Row {
-                        TextButton({ app.run(scope) { app.sync.logDose(m, prof, t, true) } }) { Text("Taken") }
-                        TextButton({ app.run(scope) { app.sync.logDose(m, prof, t, false) } }) { Text("Skip") }
+                        TextButton({ app.run(scope) { app.sync.logDose(m, prof, t, true) } }) { Text(tr("Taken")) }
+                        TextButton({ app.run(scope) { app.sync.logDose(m, prof, t, false) } }) { Text(tr("Skip")) }
                     } })
             } }
         item { SectionHeader("People") }
@@ -312,7 +312,7 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
                 listOf("Blood ${p.s("bloodGroup")}".takeIf { p.s("bloodGroup").isNotEmpty() }, p.s("allergies").takeIf { it.isNotEmpty() }?.let { "Allergies: $it" },
                     p.s("emergencyContact").takeIf { it.isNotEmpty() }?.let { "Emergency: $it" }).filterNotNull().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                 meds.filter { it.s("profileID") == p.id }.forEach { m -> Text("💊 ${m.s("name")} ${m.s("dose")} — ${(m.p.optJSONArray("times")?.let { a -> (0 until a.length()).map { AttData.clock(a.optInt(it)) } } ?: emptyList()).joinToString()}", style = MaterialTheme.typography.bodySmall) }
-                TextButton({ addMed = p }) { Text("Add medicine") }
+                TextButton({ addMed = p }) { Text(tr("Add medicine")) }
                 CareExtras(app, p)
             } }
         }
@@ -322,28 +322,28 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
         var name by remember { mutableStateOf("") }; var rel by remember { mutableStateOf("Self") }; var blood by remember { mutableStateOf("") }; var allergies by remember { mutableStateOf("") }; var emer by remember { mutableStateOf("") }
         var conv by remember { mutableStateOf("") }
         val chats = remember { app.store.convList().filter { !it.left && !it.id.startsWith("s_") } }
-        AlertDialog(onDismissRequest = { addProfile = false }, title = { Text("Add person") }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
+        AlertDialog(onDismissRequest = { addProfile = false }, title = { Text(tr("Add person")) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            OutlinedTextField(name, { name = it }, label = { Text(tr("Name")) }, singleLine = true)
             Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("Self", "Mother", "Father", "Child", "Spouse", "Grandparent", "Patient", "Other").forEach { r -> FilterChip(rel == r, { rel = r }, { Text(r) }, Modifier.padding(end = 4.dp)) } }
-            OutlinedTextField(blood, { blood = it }, label = { Text("Blood group") }, singleLine = true)
-            OutlinedTextField(allergies, { allergies = it }, label = { Text("Allergies") }, singleLine = true)
-            OutlinedTextField(emer, { emer = it }, label = { Text("Emergency contact") }, singleLine = true)
-            Text("Share with (family chat) — or keep on this phone", style = MaterialTheme.typography.labelMedium)
-            Row(Modifier.clickable { conv = "" }, verticalAlignment = Alignment.CenterVertically) { RadioButton(conv == "", { conv = "" }); Text("Only me") }
+            OutlinedTextField(blood, { blood = it }, label = { Text(tr("Blood group")) }, singleLine = true)
+            OutlinedTextField(allergies, { allergies = it }, label = { Text(tr("Allergies")) }, singleLine = true)
+            OutlinedTextField(emer, { emer = it }, label = { Text(tr("Emergency contact")) }, singleLine = true)
+            Text(tr("Share with (family chat) — or keep on this phone"), style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.clickable { conv = "" }, verticalAlignment = Alignment.CenterVertically) { RadioButton(conv == "", { conv = "" }); Text(tr("Only me")) }
             chats.forEach { c -> Row(Modifier.clickable { conv = c.id }, verticalAlignment = Alignment.CenterVertically) { RadioButton(conv == c.id, { conv = c.id }); Text(c.title) } }
         } }, confirmButton = { TextButton({
             app.run(scope) { app.sync.saveCareProfile(conv.ifEmpty { app.sync.selfConv() }, null, name.trim(), rel, blood.trim(), allergies.trim(), "", emer.trim(), "") }; addProfile = false
-        }, enabled = name.isNotBlank()) { Text("Save") } }, dismissButton = { TextButton({ addProfile = false }) { Text("Cancel") } })
+        }, enabled = name.isNotBlank()) { Text(tr("Save")) } }, dismissButton = { TextButton({ addProfile = false }) { Text(tr("Cancel")) } })
     }
     addMed?.let { p ->
         var name by remember { mutableStateOf("") }; var dose by remember { mutableStateOf("") }; val times = remember { mutableStateListOf(540) }
         AlertDialog(onDismissRequest = { addMed = null }, title = { Text("Medicine for ${p.s("name")}") }, text = { Column {
-            OutlinedTextField(name, { name = it }, label = { Text("Medicine") }, singleLine = true)
-            OutlinedTextField(dose, { dose = it }, label = { Text("Dose (e.g. 1 tablet)") }, singleLine = true)
-            Text("Times", style = MaterialTheme.typography.labelMedium)
+            OutlinedTextField(name, { name = it }, label = { Text(tr("Medicine")) }, singleLine = true)
+            OutlinedTextField(dose, { dose = it }, label = { Text(tr("Dose (e.g. 1 tablet)")) }, singleLine = true)
+            Text(tr("Times"), style = MaterialTheme.typography.labelMedium)
             Row(Modifier.horizontalScroll(rememberScrollState())) { listOf(420, 540, 780, 1020, 1260).forEach { t -> FilterChip(t in times, { if (t in times) times.remove(t) else times.add(t) }, { Text(AttData.clock(t)) }, Modifier.padding(end = 4.dp)) } }
-        } }, confirmButton = { TextButton({ app.run(scope) { app.sync.saveMedicine(p, null, name.trim(), dose.trim(), "Tablet", times.sorted(), "") }; addMed = null }, enabled = name.isNotBlank() && times.isNotEmpty()) { Text("Save") } },
-            dismissButton = { TextButton({ addMed = null }) { Text("Cancel") } })
+        } }, confirmButton = { TextButton({ app.run(scope) { app.sync.saveMedicine(p, null, name.trim(), dose.trim(), "Tablet", times.sorted(), "") }; addMed = null }, enabled = name.isNotBlank() && times.isNotEmpty()) { Text(tr("Save")) } },
+            dismissButton = { TextButton({ addMed = null }) { Text(tr("Cancel")) } })
     }
 }
 
@@ -359,7 +359,7 @@ fun FightPractice(onBack: () -> Unit) {
     var level by remember { mutableIntStateOf(1) }
     if (me == null || cpu == null) {
         P4Screen("Fluffy Fight · Practice", onBack) {
-            item { Text("Pick your fighter, then your opponent. Practice is against the computer — online fights stay on iPhone.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
+            item { Text(tr("Pick your fighter, then your opponent. Practice is against the computer — online fights stay on iPhone."), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
             item { Row(Modifier.padding(horizontal = 16.dp)) { listOf(1 to "Easy", 2 to "Normal", 3 to "Hard").forEach { (l, t) -> FilterChip(level == l, { level = l }, { Text(t) }, Modifier.padding(end = 4.dp)) } } }
             item { SectionHeader(if (me == null) "Choose your fighter" else "Choose your opponent") }
             items(fighters.chunked(3)) { row ->
@@ -440,7 +440,7 @@ private fun FightArena(meF: Fighter, cpuF: Fighter, level: Int, onBack: () -> Un
                 if (id != 0) Image(painterResource(id), s.f.name, Modifier.size(150.dp).offset(x = w * s.x - 75.dp, y = 40.dp).scale(scaleX = if (flip) -1f else 1f, scaleY = 1f))
             }
         }
-        if (over) Button(onBack, Modifier.align(Alignment.CenterHorizontally).padding(8.dp)) { Text("Play again") }
+        if (over) Button(onBack, Modifier.align(Alignment.CenterHorizontally).padding(8.dp)) { Text(tr("Play again")) }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row {
                 HoldButton("◀") { moveDir = it * -1 }

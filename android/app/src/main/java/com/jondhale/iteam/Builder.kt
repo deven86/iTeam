@@ -73,12 +73,12 @@ fun BuilderHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         r.contents?.removePrefix("iteam-build:")?.let { id -> if (app.store.buildRec(id) != null) open(Page.BuildRec(id)) else app.toast = "Not found on this phone" }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Builder & Infra") }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
+        TopAppBar(title = { Text(tr("Builder & Infra")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
             actions = {
                 IconButton({ scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan a stock / machine / asset QR").setBeepEnabled(false)) }) { Icon(Icons.Default.QrCodeScanner, "Scan") }
                 IconButton({ open(Page.FSI) }) { Icon(Icons.Default.Calculate, "FSI calculator") }
             })
-    }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { newProject = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("New project") }) }) { pad ->
+    }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { newProject = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New project")) }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item { StatTiles("${projects.size}" to "Projects", "$sold / ${units.size}" to "Units sold", money(dues) to "Instalments due") }
             item { SectionHeader("Projects") }
@@ -88,7 +88,7 @@ fun BuilderHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                     leadingContent = { Icon(Icons.Default.Apartment, null) },
                     headlineContent = { Text(p.btitle) },
                     supportingContent = { Text(listOf(p.f("type"), p.f("city"), p.status).filter { it.isNotEmpty() }.joinToString(" · ")) },
-                    trailingContent = { if (p.ownerID != me) Text("Team", style = MaterialTheme.typography.labelSmall) })
+                    trailingContent = { if (p.ownerID != me) Text(tr("Team"), style = MaterialTheme.typography.labelSmall) })
             }
             if (myHomes.isNotEmpty()) {
                 item { SectionHeader("My properties") }
@@ -122,15 +122,15 @@ private fun ProjectEditor(app: AppState, existing: Rec?, onDone: (String?) -> Un
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 FieldInputs(kind, values)
                 if (existing != null) {
-                    Text("Status", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+                    Text(tr("Status"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
                     FlowRow { kind.statuses.forEach { s -> FilterChip(status == s, { status = s }, label = { Text(s) }, modifier = Modifier.padding(end = 4.dp)) } }
                 }
-                Text("Team (gets the project chat; can add site entries)", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 10.dp))
+                Text(tr("Team (gets the project chat; can add site entries)"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 10.dp))
                 app.store.contactList().filter { it.userID != app.store.me }.forEach { c ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(c.userID in team, { if (it) team.add(c.userID) else { team.remove(c.userID); admins.remove(c.userID) } })
                         Text(c.name, Modifier.weight(1f))
-                        if (c.userID in team) FilterChip(c.userID in admins, { if (c.userID in admins) admins.remove(c.userID) else admins.add(c.userID) }, label = { Text("Admin") })
+                        if (c.userID in team) FilterChip(c.userID in admins, { if (c.userID in admins) admins.remove(c.userID) else admins.add(c.userID) }, label = { Text(tr("Admin")) })
                     }
                 }
             }
@@ -146,7 +146,7 @@ private fun ProjectEditor(app: AppState, existing: Rec?, onDone: (String?) -> Un
                 }
             }, enabled = !values["name"].isNullOrBlank() && !busy) { Text(if (busy) "Saving…" else "Save") }
         },
-        dismissButton = { TextButton({ onDone(null) }) { Text("Cancel") } })
+        dismissButton = { TextButton({ onDone(null) }) { Text(tr("Cancel")) } })
 }
 
 // MARK: - Project
@@ -209,7 +209,7 @@ private fun RecRow(app: AppState, r: Rec, onClick: () -> Unit) {
     ListItem(modifier = Modifier.clickable(onClick = onClick),
         headlineContent = { Text(r.btitle.ifEmpty { BuildKinds.of(r.bkind).label }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(listOf(sub, r.status).filter { it.isNotEmpty() }.joinToString(" · ")) },
-        trailingContent = { if (r.bkind == "material" && r.fnum("reorder") > 0 && app.sync.bStock(r) <= r.fnum("reorder")) Text("Reorder", color = MaterialTheme.colorScheme.error) })
+        trailingContent = { if (r.bkind == "material" && r.fnum("reorder") > 0 && app.sync.bStock(r) <= r.fnum("reorder")) Text(tr("Reorder"), color = MaterialTheme.colorScheme.error) })
 }
 
 fun fmtQty(v: Double) = if (v % 1.0 == 0.0) "%.0f".format(v) else "%.2f".format(v)
@@ -262,7 +262,7 @@ fun BuildRecScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -
                 }
             }
             if (kind.statuses.isNotEmpty()) item {
-                Text("Status", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelMedium)
+                Text(tr("Status"), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelMedium)
                 FlowRow(Modifier.padding(horizontal = 12.dp)) {
                     kind.statuses.forEach { s -> FilterChip(r.status == s, { if (canEdit && r.status != s) app.run(scope) { app.sync.bSetStatus(r, s) } }, label = { Text(s) }, enabled = canEdit || r.status == s, modifier = Modifier.padding(end = 4.dp)) }
                 }
@@ -278,7 +278,7 @@ fun BuildRecScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -
                 item(key = "h$ck") {
                     SectionHeader(BuildKinds.of(ck).plural, if (canAdd && !(ck == "sale" && list.isNotEmpty())) "Add" else null) { adding = ck }
                     if (ck == "demand" && list.isEmpty() && admin && r.fnum("value") > 0)
-                        OutlinedButton({ app.run(scope) { app.sync.bAddPlan(r, BuildCatalog.clpStages) } }, Modifier.padding(horizontal = 16.dp)) { Text("Add construction-linked payment plan") }
+                        OutlinedButton({ app.run(scope) { app.sync.bAddPlan(r, BuildCatalog.clpStages) } }, Modifier.padding(horizontal = 16.dp)) { Text(tr("Add construction-linked payment plan")) }
                 }
                 items(list.sortedByDescending { it.updated }, key = { it.id }) { c -> RecRow(app, c) { open(Page.BuildRec(c.id)) } }
             }
@@ -295,11 +295,11 @@ fun BuildRecScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -
                 qr?.let { Image(it.asImageBitmap(), "QR", Modifier.size(240.dp).background(Color.White)) }
                 Text("Print and stick it on the ${kind.label.lowercase()}. Scan it in Builder & Infra to open this record.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
             } },
-            confirmButton = { TextButton({ showQR = false }) { Text("Done") } })
+            confirmButton = { TextButton({ showQR = false }) { Text(tr("Done")) } })
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete “${r.btitle}”?") },
-        confirmButton = { TextButton({ confirmDelete = false; app.run(scope) { app.sync.bDelete(r) }; onBack() }) { Text("Delete") } },
-        dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } })
+        confirmButton = { TextButton({ confirmDelete = false; app.run(scope) { app.sync.bDelete(r) }; onBack() }) { Text(tr("Delete")) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(tr("Cancel")) } })
 }
 
 private fun showValue(f: F, v: String) = when (f.type) {
@@ -322,7 +322,7 @@ private fun UnitsGrid(units: List<Rec>, onClick: (Rec) -> Unit) {
             }
         }
     }
-    Text("Green available · yellow hold · blue booked · purple registered", Modifier.padding(16.dp), style = MaterialTheme.typography.labelSmall)
+    Text(tr("Green available · yellow hold · blue booked · purple registered"), Modifier.padding(16.dp), style = MaterialTheme.typography.labelSmall)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -335,25 +335,25 @@ private fun GenerateUnits(app: AppState, b: Rec, onDone: () -> Unit) {
     var carpet by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    AlertDialog(onDismissRequest = onDone, title = { Text("Generate units") },
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("Generate units")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Wings: ${b.f("wings").ifEmpty { "(one wing)" }}", style = MaterialTheme.typography.bodySmall)
                 val nk = KeyboardOptions(keyboardType = KeyboardType.Number)
-                Row { OutlinedTextField(from, { from = it }, label = { Text("From floor") }, keyboardOptions = nk, modifier = Modifier.weight(1f)); Spacer(Modifier.width(6.dp))
-                    OutlinedTextField(to, { to = it }, label = { Text("To floor") }, keyboardOptions = nk, modifier = Modifier.weight(1f)) }
-                OutlinedTextField(perFloor, { perFloor = it }, label = { Text("Units per floor") }, keyboardOptions = nk, modifier = Modifier.fillMaxWidth())
-                Text("Type", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+                Row { OutlinedTextField(from, { from = it }, label = { Text(tr("From floor")) }, keyboardOptions = nk, modifier = Modifier.weight(1f)); Spacer(Modifier.width(6.dp))
+                    OutlinedTextField(to, { to = it }, label = { Text(tr("To floor")) }, keyboardOptions = nk, modifier = Modifier.weight(1f)) }
+                OutlinedTextField(perFloor, { perFloor = it }, label = { Text(tr("Units per floor")) }, keyboardOptions = nk, modifier = Modifier.fillMaxWidth())
+                Text(tr("Type"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
                 FlowRow { BuildKinds.unitTypes.take(10).forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }, modifier = Modifier.padding(end = 4.dp)) } }
-                OutlinedTextField(carpet, { carpet = it }, label = { Text("Carpet area (sq ft)") }, keyboardOptions = nk, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(price, { price = it }, label = { Text("Price") }, keyboardOptions = nk, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(carpet, { carpet = it }, label = { Text(tr("Carpet area (sq ft)")) }, keyboardOptions = nk, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(price, { price = it }, label = { Text(tr("Price")) }, keyboardOptions = nk, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = { TextButton({
             app.run(scope) { app.sync.bGenerateUnits(b, perFloor.toIntOrNull() ?: 4, type, carpet, price, from.toIntOrNull() ?: 1, to.toIntOrNull() ?: 1) }
             onDone()
-        }) { Text("Generate") } },
-        dismissButton = { TextButton(onDone) { Text("Cancel") } })
+        }) { Text(tr("Generate")) } },
+        dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 }
 
 // MARK: - Editor (fields come from the shared spec)
@@ -372,7 +372,7 @@ fun BuildEditor(app: AppState, kindID: String, existing: Rec?, company: String, 
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 FieldInputs(kind, values)
                 if (kind.statuses.isNotEmpty()) {
-                    Text("Status", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+                    Text(tr("Status"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
                     FlowRow { kind.statuses.forEach { s -> FilterChip(status == s, { status = s }, label = { Text(s) }, modifier = Modifier.padding(end = 4.dp)) } }
                 }
                 if (kindID in listOf("sale", "party")) TextButton({ pickPerson = true }) {
@@ -391,8 +391,8 @@ fun BuildEditor(app: AppState, kindID: String, existing: Rec?, company: String, 
                 if (existing == null && kindID == "sale") app.store.buildRec(parent)?.let { u -> if (u.status == "Available" || u.status == "Hold") app.sync.bSetStatus(u, "Booked") }
             }
             onDone()
-        }, enabled = values.values.any { it.isNotBlank() }) { Text("Save") } },
-        dismissButton = { TextButton(onDone) { Text("Cancel") } })
+        }, enabled = values.values.any { it.isNotBlank() }) { Text(tr("Save")) } },
+        dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
     if (pickPerson) PersonPicker(app) { subject = it ?: ""; pickPerson = false }
 }
 
@@ -427,8 +427,8 @@ private fun FieldInputs(kind: BKind, values: MutableMap<String, String>) {
     pickDate?.let { k ->
         val state = rememberDatePickerState(initialSelectedDateMillis = values[k]?.let { BuildData.date(it) } ?: System.currentTimeMillis())
         DatePickerDialog(onDismissRequest = { pickDate = null },
-            confirmButton = { TextButton({ values[k] = state.selectedDateMillis?.let { BuildData.dateString(it + 9 * 3_600_000L) } ?: ""; pickDate = null }) { Text("OK") } },
-            dismissButton = { TextButton({ values[k] = ""; pickDate = null }) { Text("No date") } }) { DatePicker(state) }
+            confirmButton = { TextButton({ values[k] = state.selectedDateMillis?.let { BuildData.dateString(it + 9 * 3_600_000L) } ?: ""; pickDate = null }) { Text(tr("OK")) } },
+            dismissButton = { TextButton({ values[k] = ""; pickDate = null }) { Text(tr("No date")) } }) { DatePicker(state) }
     }
 }
 
@@ -475,10 +475,10 @@ fun FSIScreen(onBack: () -> Unit) {
     val toSqm = if (sqft) 1 / 10.7639 else 1.0
     val unit = if (sqft) "sq ft" else "m²"
     val back = 1 / toSqm
-    Scaffold(topBar = { TopAppBar(title = { Text("FSI calculator") }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("FSI calculator")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
-            Row { FilterChip(!world, { world = false }, { Text("Maharashtra UDCPR") }); Spacer(Modifier.width(6.dp)); FilterChip(world, { world = true }, { Text("Any country") }) }
-            Row { FilterChip(!sqft, { sqft = false }, { Text("Square metres") }); Spacer(Modifier.width(6.dp)); FilterChip(sqft, { sqft = true }, { Text("Square feet") }) }
+            Row { FilterChip(!world, { world = false }, { Text(tr("Maharashtra UDCPR")) }); Spacer(Modifier.width(6.dp)); FilterChip(world, { world = true }, { Text(tr("Any country")) }) }
+            Row { FilterChip(!sqft, { sqft = false }, { Text(tr("Square metres")) }); Spacer(Modifier.width(6.dp)); FilterChip(sqft, { sqft = true }, { Text(tr("Square feet")) }) }
             val dk = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             OutlinedTextField(plot, { plot = it }, label = { Text("Plot area ($unit)") }, keyboardOptions = dk, modifier = Modifier.fillMaxWidth())
             if (!world) {
@@ -488,7 +488,7 @@ fun FSIScreen(onBack: () -> Unit) {
                 FlowRow { listOf(corp to "Municipal Corp. / CIDCO", !corp to "Council / other").forEachIndexed { i, (sel, l) -> FilterChip(sel, { corp = i == 0 }, { Text(l) }, Modifier.padding(end = 4.dp)) } }
                 FlowRow { listOf(!congested to "Non-congested", congested to "Congested (gaothan)").forEachIndexed { i, (sel, l) -> FilterChip(sel, { congested = i == 1 }, { Text(l) }, Modifier.padding(end = 4.dp)) } }
                 FlowRow { listOf(residential to "Residential", !residential to "Non-residential").forEachIndexed { i, (sel, l) -> FilterChip(sel, { residential = i == 0 }, { Text(l) }, Modifier.padding(end = 4.dp)) } }
-                OutlinedTextField(asr, { asr = it }, label = { Text("ASR land rate per m² (optional, for premium cost)") }, keyboardOptions = dk, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(asr, { asr = it }, label = { Text(tr("ASR land rate per m² (optional, for premium cost)")) }, keyboardOptions = dk, modifier = Modifier.fillMaxWidth())
                 val table = if (corp) (if (congested) mcCong else mcNon) else (if (congested) otherCong else otherNon)
                 val row = table.firstOrNull { road < it.upTo } ?: table.last()
                 val gross = maxOf(0.0, num(plot) * toSqm); val net = maxOf(0.0, gross - num(ded) * toSqm)
@@ -502,26 +502,26 @@ fun FSIScreen(onBack: () -> Unit) {
                             Row { Text(l, Modifier.weight(1f)); Text("${fmtQty(v * back)} $unit") }
                         }
                         HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                        Row { Text("Total built-up allowed", Modifier.weight(1f), fontWeight = FontWeight.Bold); Text("${fmtQty(total * back)} $unit", fontWeight = FontWeight.Bold) }
+                        Row { Text(tr("Total built-up allowed"), Modifier.weight(1f), fontWeight = FontWeight.Bold); Text("${fmtQty(total * back)} $unit", fontWeight = FontWeight.Bold) }
                         if (gross > 0) Text("Effective FSI ${"%.2f".format(total / gross)}", style = MaterialTheme.typography.bodySmall)
                         if (num(asr) > 0) Text("Premium FSI cost ≈ ${money(premium * num(asr) * 0.35)} (35% of ASR)", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Text("UDCPR-2020 Table 6-G / 6-A, residential zone. Not for Greater Mumbai (DCPR-2034). Confirm with your architect and the planning authority.",
+                Text(tr("UDCPR-2020 Table 6-G / 6-A, residential zone. Not for Greater Mumbai (DCPR-2034). Confirm with your architect and the planning authority."),
                     Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelSmall)
             } else {
-                OutlinedTextField(ratio, { ratio = it }, label = { Text("FAR / plot ratio from your zoning") }, keyboardOptions = dk, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(bonus, { bonus = it }, label = { Text("Bonus % (optional)") }, keyboardOptions = dk, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(coverage, { coverage = it }, label = { Text("Site coverage % (optional)") }, keyboardOptions = dk, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(ratio, { ratio = it }, label = { Text(tr("FAR / plot ratio from your zoning")) }, keyboardOptions = dk, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(bonus, { bonus = it }, label = { Text(tr("Bonus % (optional)")) }, keyboardOptions = dk, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(coverage, { coverage = it }, label = { Text(tr("Site coverage % (optional)")) }, keyboardOptions = dk, modifier = Modifier.fillMaxWidth())
                 val p = maxOf(0.0, num(plot)); val gfa = p * maxOf(0.0, num(ratio)) * (1 + maxOf(0.0, num(bonus)) / 100)
                 val foot = if (num(coverage) > 0) p * num(coverage) / 100 else 0.0
                 Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Column(Modifier.padding(14.dp)) {
-                        Row { Text("Gross floor area", Modifier.weight(1f), fontWeight = FontWeight.Bold); Text("${fmtQty(gfa)} $unit", fontWeight = FontWeight.Bold) }
-                        if (foot > 0) { Row { Text("Footprint", Modifier.weight(1f)); Text("${fmtQty(foot)} $unit") }; Row { Text("Floors (approx.)", Modifier.weight(1f)); Text("${kotlin.math.ceil(gfa / foot).toInt()}") } }
+                        Row { Text(tr("Gross floor area"), Modifier.weight(1f), fontWeight = FontWeight.Bold); Text("${fmtQty(gfa)} $unit", fontWeight = FontWeight.Bold) }
+                        if (foot > 0) { Row { Text(tr("Footprint"), Modifier.weight(1f)); Text("${fmtQty(foot)} $unit") }; Row { Text(tr("Floors (approx.)"), Modifier.weight(1f)); Text("${kotlin.math.ceil(gfa / foot).toInt()}") } }
                     }
                 }
-                Text("The ratio comes from your local zoning plan (US FAR, UK plot ratio, Dubai affection plan, Singapore GPR, Japan 容積率…).",
+                Text(tr("The ratio comes from your local zoning plan (US FAR, UK plot ratio, Dubai affection plan, Singapore GPR, Japan 容積率…)."),
                     Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelSmall)
             }
         }

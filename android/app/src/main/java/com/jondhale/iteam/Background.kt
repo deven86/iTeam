@@ -53,7 +53,7 @@ object Notify {
         nm.createNotificationChannel(NotificationChannel(CH, "Messages", NotificationManager.IMPORTANCE_HIGH))
         val open = PendingIntent.getActivity(ctx, 77, Intent(ctx, MainActivity::class.java).putExtra("signin", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val note = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_launcher).setContentTitle("iTeam: sign in again")
-            .setContentText("Your Apple ID sign-in expired, so messages are paused. Tap to sign in.").setAutoCancel(true).setContentIntent(open).build()
+            .setContentText(tr("Your Apple ID sign-in expired, so messages are paused. Tap to sign in.")).setAutoCancel(true).setContentIntent(open).build()
         NotificationManagerCompat.from(ctx).notify(77, note)
     }
 

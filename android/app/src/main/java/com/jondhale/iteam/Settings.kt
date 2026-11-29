@@ -105,8 +105,8 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
     var deleteAcc by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    if (deleteAcc) AlertDialog(onDismissRequest = { deleteAcc = false }, title = { Text("Delete your iTeam account?") },
-        text = { Text("Your profile, Nearby listing and room memberships are removed from iCloud, and all iTeam data on this phone is erased (chats, records, wallet, keys). Messages you already sent stay on the other person's phone. This can't be undone.") },
+    if (deleteAcc) AlertDialog(onDismissRequest = { deleteAcc = false }, title = { Text(tr("Delete your iTeam account?")) },
+        text = { Text(tr("Your profile, Nearby listing and room memberships are removed from iCloud, and all iTeam data on this phone is erased (chats, records, wallet, keys). Messages you already sent stay on the other person's phone. This can't be undone.")) },
         confirmButton = { TextButton({
             deleteAcc = false
             scope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -119,10 +119,10 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                     (ctx as? android.app.Activity)?.finishAffinity(); android.os.Process.killProcess(android.os.Process.myPid())
                 }
             }
-        }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton({ deleteAcc = false }) { Text("Cancel") } })
+        }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton({ deleteAcc = false }) { Text(tr("Cancel")) } })
     val store = app.store
-    Scaffold(topBar = { TopAppBar(title = { Text("Settings", fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("Settings"), fontWeight = FontWeight.Bold) }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
                 ListItem(modifier = Modifier.clickable { open(Page.Profile) }, leadingContent = { Avatar(store.myName, 56, photo = store.pref("photo")) },
@@ -151,12 +151,25 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                     ctxInv.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(android.content.Intent.EXTRA_TEXT, "I use iTeam for chats, tasks and team work — free and private, on iPhone and Android: https://iteamchat.in/get.html"), "Invite to iTeam"))
                 }
+                var langOpen by remember { mutableStateOf(false) }
+                val actL = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+                Row1(Icons.Default.Language, tr("Language"), L10n.languages.first { it.first == L10n.lang }.second) { langOpen = true }
+                if (langOpen) AlertDialog({ langOpen = false }, confirmButton = { TextButton({ langOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Language")) }, text = {
+                    Column { L10n.languages.forEach { (code, name) ->
+                        Row(Modifier.fillMaxWidth().clickable {
+                            actL?.getSharedPreferences("iteam.ui", android.content.Context.MODE_PRIVATE)?.edit()?.putString("lang", code)?.apply()
+                            langOpen = false; actL?.recreate()
+                        }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(L10n.lang == code, null); Spacer(Modifier.width(8.dp)); Text(name)
+                        }
+                    } }
+                })
                 var cardOpen by remember { mutableStateOf(false) }
                 Row1(Icons.Default.Badge, "My business card", "Your details + iTeam QR to share") { cardOpen = true }
                 if (cardOpen) BusinessCardDialog(app) { cardOpen = false }
                 var faqOpen by remember { mutableStateOf(false) }
                 Row1(Icons.Default.Help, "Questions & answers", "Common questions about iTeam") { faqOpen = true }
-                if (faqOpen) AlertDialog({ faqOpen = false }, confirmButton = { TextButton({ faqOpen = false }) { Text("Close") } }, title = { Text("Questions & answers") }, text = {
+                if (faqOpen) AlertDialog({ faqOpen = false }, confirmButton = { TextButton({ faqOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Questions & answers")) }, text = {
                     LazyColumn(Modifier.heightIn(max = 480.dp)) {
                         items(FAQ_ITEMS) { (q, a) ->
                             var open by remember { mutableStateOf(false) }
@@ -170,8 +183,8 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 })
                 var permsOpen by remember { mutableStateOf(false) }
                 Row1(Icons.Default.Lock, "Permissions", "Notifications, camera, microphone, location") { permsOpen = true }
-                if (permsOpen) AlertDialog({ permsOpen = false }, confirmButton = { TextButton({ permsOpen = false }) { Text("Done") } },
-                    title = { Text("Permissions") }, text = { PermissionsList(Modifier.heightIn(max = 460.dp)) })
+                if (permsOpen) AlertDialog({ permsOpen = false }, confirmButton = { TextButton({ permsOpen = false }) { Text(tr("Done")) } },
+                    title = { Text(tr("Permissions")) }, text = { PermissionsList(Modifier.heightIn(max = 460.dp)) })
                 if (BuildConfig.RELAY) Row1(Icons.Default.Refresh, "Sign in with Google again", "Use this if messages stop sending") { app.signIn(app.reconnect) }
                 else Row1(Icons.Default.Refresh, "Sign in with Apple ID again", "Use this if messages stop sending or say “sign in”") { app.signIn(app.reconnect) }
                 Row1(Icons.Default.PersonRemove, "Delete my account") { deleteAcc = true }
@@ -237,16 +250,16 @@ fun MyDetailsScreen(app: AppState, onBack: () -> Unit) {
                 Icon(Icons.Default.PhotoCamera, null, Modifier.align(Alignment.BottomEnd).background(MaterialTheme.colorScheme.primary, CircleShape).padding(6.dp), tint = Color.White)
             }
         }
-        if (photo.isNotEmpty()) TextButton({ photo = "" }, Modifier.align(Alignment.CenterHorizontally)) { Text("Remove photo") }
-        OutlinedTextField(first, { first = it }, label = { Text("First name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(last, { last = it }, label = { Text("Last name") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-        OutlinedTextField(age, { v -> age = v.filter { it.isDigit() }.take(3) }, label = { Text("Age") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-        Text("Sex", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 10.dp))
+        if (photo.isNotEmpty()) TextButton({ photo = "" }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("Remove photo")) }
+        OutlinedTextField(first, { first = it }, label = { Text(tr("First name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(last, { last = it }, label = { Text(tr("Last name")) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        OutlinedTextField(age, { v -> age = v.filter { it.isDigit() }.take(3) }, label = { Text(tr("Age")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        Text(tr("Sex"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 10.dp))
         FlowRow { listOf("Male", "Female", "Other", "Prefer not to say").forEach { o -> FilterChip(sex == o, { sex = if (sex == o) "" else o }, label = { Text(o) }, modifier = Modifier.padding(end = 6.dp)) } }
-        OutlinedTextField(mobile, { mobile = it }, label = { Text("Mobile") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-        OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-        OutlinedTextField(about, { about = it.take(140) }, label = { Text("About (e.g. Available, At work)") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-        Text("Your name and photo are shared with people you chat with. Age, sex, mobile and email stay on this phone — they're used to fill forms in modules and are never uploaded.",
+        OutlinedTextField(mobile, { mobile = it }, label = { Text(tr("Mobile")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        OutlinedTextField(email, { email = it }, label = { Text(tr("Email")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        OutlinedTextField(about, { about = it.take(140) }, label = { Text(tr("About (e.g. Available, At work)")) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        Text(tr("Your name and photo are shared with people you chat with. Age, sex, mobile and email stay on this phone — they're used to fill forms in modules and are never uploaded."),
             Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button({
             busy = true
@@ -297,7 +310,7 @@ private fun Toggle(title: String, sub: String?, value: Boolean, onChange: (Boole
 @Composable
 fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
     Back("Appearance", onBack) {
-        Text("Look", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(tr("Look"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         LookState.looks.forEach { l ->
             val sel = LookState.look.id == l.id
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).border(if (sel) 2.dp else 1.dp, if (sel) l.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
@@ -308,7 +321,7 @@ fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
                 if (sel) Icon(Icons.Default.CheckCircle, null, tint = l.primary)
             }
         }
-        Text("Light or dark", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+        Text(tr("Light or dark"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
         Row { listOf("system", "light", "dark").forEach { m -> FilterChip(LookState.mode == m, { LookState.mode = m; app.store.setPref("mode", m) }, label = { Text(modeName(m)) }, modifier = Modifier.padding(end = 6.dp)) } }
     }
 }
@@ -319,7 +332,7 @@ fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
 fun BottomBarScreen(app: AppState, onBack: () -> Unit) {
     var pinned by remember { mutableStateOf(app.store.prefList("pinned", listOf("tasks", "views"))) }
     Back("Bottom bar", onBack) {
-        Text("Chats · two of your choice · Modules · Settings. Pick two:", style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Chats · two of your choice · Modules · Settings. Pick two:"), style = MaterialTheme.typography.bodyMedium)
         tabOptions.forEach { t ->
             val on = t.id in pinned
             ListItem(modifier = Modifier.clickable {
@@ -342,7 +355,7 @@ fun ModuleStoreScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
         app.store.setPref("modules", added); app.changed()
     }
     Back("Module Store", onBack) {
-        Text("Everything is free on Android. Remove only hides a module — your records stay. A module also appears when someone shares something with you in it.",
+        Text(tr("Everything is free on Android. Remove only hides a module — your records stay. A module also appears when someone shares something with you in it."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         StoreRow("Attendance", "Punch in/out, leave, holidays, monthly register for your team", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Fingerprint, "attendance" in shown, "attendance" in added, { toggle("attendance") }) { open(Page.Attendance) }
         StoreRow("Finance", "Income, expenses, dues, approvals — personal and company books", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.AccountBalanceWallet, "finance" in shown, "finance" in added, { toggle("finance") }) { open(Page.Finance) }
@@ -354,7 +367,7 @@ fun ModuleStoreScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
             StoreRow(s.title, (listOfNotNull(s.parent?.plural) + s.children.map { it.plural }).joinToString(", "), specColors(s), moduleIcon(s.module),
                 s.module in shown, s.module in added, { toggle(s.module) }) { open(Page.BizModule(s.module)) }
         }
-        Text("Free on every phone: chat, Tasks, mini, Events, Family Safety, Care, Rooms and Fluffy Fight practice (Modules tab).", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelMedium)
+        Text(tr("Free on every phone: chat, Tasks, mini, Events, Family Safety, Care, Rooms and Fluffy Fight practice (Modules tab)."), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -364,7 +377,7 @@ private fun StoreRow(title: String, sub: String, colors: List<Color>, icon: Imag
         leadingContent = { Box(Modifier.size(44.dp).background(Brush.linearGradient(colors), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Color.White) } },
         headlineContent = { Text(title, fontWeight = FontWeight.SemiBold) },
         supportingContent = { Text(sub, maxLines = 2) },
-        trailingContent = { if (added) OutlinedButton(toggle) { Text("Remove") } else Button(toggle) { Text(if (shown) "Add" else "Get — Free") } })
+        trailingContent = { if (added) OutlinedButton(toggle) { Text(tr("Remove")) } else Button(toggle) { Text(if (shown) "Add" else "Get — Free") } })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -414,19 +427,19 @@ fun BackupScreen(app: AppState, onBack: () -> Unit) {
             busy = null
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text("Backup & restore") }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("Backup & restore")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Your chats, tasks, files and keys in one encrypted file. Save it to Google Drive, OneDrive, Dropbox or your phone — you choose on the next screen.",
+            Text(tr("Your chats, tasks, files and keys in one encrypted file. Save it to Google Drive, OneDrive, Dropbox or your phone — you choose on the next screen."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (last != null) Text("Last backup: ${dateText(last)} ${time(last)}", fontWeight = FontWeight.SemiBold)
-            OutlinedTextField(pass, { pass = it }, label = { Text("Backup password (6+ characters)") }, singleLine = true,
+            OutlinedTextField(pass, { pass = it }, label = { Text(tr("Backup password (6+ characters)")) }, singleLine = true,
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(pass2, { pass2 = it }, label = { Text("Type it again") }, singleLine = true,
+            OutlinedTextField(pass2, { pass2 = it }, label = { Text(tr("Type it again")) }, singleLine = true,
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            Text("⚠️ Remember this password. Without it the backup can't be opened — not even by iTeam.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("⚠️ Remember this password. Without it the backup can't be opened — not even by iTeam."), style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(auto, { auto = it; if (!it) { app.store.setSecret("backup.uri", null); app.store.setSecret("backup.pass", null) } })
-                Spacer(Modifier.width(10.dp)); Text("Back up automatically every day")
+                Spacer(Modifier.width(10.dp)); Text(tr("Back up automatically every day"))
             }
             var incl by remember { mutableStateOf(app.store.pref("backup.include", "all")) }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -435,11 +448,11 @@ fun BackupScreen(app: AppState, onBack: () -> Unit) {
                 }
             }
             Button({ saveTo.launch("iTeam-backup-${java.text.SimpleDateFormat("yyyy-MM-dd").format(java.util.Date())}.itb") },
-                enabled = okPass && busy == null, modifier = Modifier.fillMaxWidth().height(52.dp)) { Icon(Icons.Default.CloudUpload, null); Spacer(Modifier.width(8.dp)); Text("Back up now") }
+                enabled = okPass && busy == null, modifier = Modifier.fillMaxWidth().height(52.dp)) { Icon(Icons.Default.CloudUpload, null); Spacer(Modifier.width(8.dp)); Text(tr("Back up now")) }
             OutlinedButton({ openFile.launch(arrayOf("*/*")) }, enabled = pass.length >= 6 && busy == null, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Icon(Icons.Default.Restore, null); Spacer(Modifier.width(8.dp)); Text("Restore from a backup")
+                Icon(Icons.Default.Restore, null); Spacer(Modifier.width(8.dp)); Text(tr("Restore from a backup"))
             }
-            Text("Restoring replaces everything on this phone with the backup. Enter the backup's password above first.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Restoring replaces everything on this phone with the backup. Enter the backup's password above first."), style = MaterialTheme.typography.bodySmall)
             busy?.let { Text(it, fontWeight = FontWeight.SemiBold); LinearProgressIndicator({ progress }, Modifier.fillMaxWidth()) }
         }
     }
@@ -486,7 +499,7 @@ fun BusinessCardDialog(app: AppState, onDone: () -> Unit) {
         }
         line(st.name(st.me), 64f, true); line(title, 38f); line(company, 40f, true); y += 20f
         line(phone, 34f); line(email, 34f)
-        p.textSize = 28f; c.drawText("Chat with me on iTeam", 60f, h - 50f, p)
+        p.textSize = 28f; c.drawText(tr("Chat with me on iTeam"), 60f, h - 50f, p)
         runCatching {
             val qr = com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap(app.sync.inviteLink(), com.google.zxing.BarcodeFormat.QR_CODE, 320, 320)
             p.color = android.graphics.Color.WHITE
@@ -495,13 +508,13 @@ fun BusinessCardDialog(app: AppState, onDone: () -> Unit) {
         }
         return b
     }
-    AlertDialog(onDone, title = { Text("My business card") }, text = {
+    AlertDialog(onDone, title = { Text(tr("My business card")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedTextField(title, { title = it }, label = { Text("Title (e.g. Advocate, Director)") }, singleLine = true)
-            OutlinedTextField(company, { company = it }, label = { Text("Company / firm") }, singleLine = true)
-            OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, singleLine = true)
-            OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true)
-            Text("The QR adds you on iTeam.", style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(title, { title = it }, label = { Text(tr("Title (e.g. Advocate, Director)")) }, singleLine = true)
+            OutlinedTextField(company, { company = it }, label = { Text(tr("Company / firm")) }, singleLine = true)
+            OutlinedTextField(phone, { phone = it }, label = { Text(tr("Phone")) }, singleLine = true)
+            OutlinedTextField(email, { email = it }, label = { Text(tr("Email")) }, singleLine = true)
+            Text(tr("The QR adds you on iTeam."), style = MaterialTheme.typography.bodySmall)
         }
     }, confirmButton = { TextButton({
         save()
@@ -512,5 +525,5 @@ fun BusinessCardDialog(app: AppState, onDone: () -> Unit) {
                 .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share business card"))
         }
         onDone()
-    }) { Text("Share") } }, dismissButton = { TextButton({ save(); onDone() }) { Text("Save") } })
+    }) { Text(tr("Share")) } }, dismissButton = { TextButton({ save(); onDone() }) { Text(tr("Save")) } })
 }

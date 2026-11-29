@@ -88,8 +88,8 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             else -> finish("")
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text("Attendance") }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = { newCompany = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("New company") }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("Attendance")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) },
+        floatingActionButton = { ExtendedFloatingActionButton(onClick = { newCompany = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New company")) }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             if (memberships.isNotEmpty()) item { SectionHeader("My attendance") }
             items(memberships, key = { it.id }) { m ->
@@ -102,30 +102,30 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                         Text(c.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("Duty ${AttData.clock(m.dutyStart(c))}–${AttData.clock(m.dutyEnd(c))} · Today: ${AttData.label(st)}", style = MaterialTheme.typography.bodySmall)
                         if (!m.d.has("accepted")) Row(Modifier.padding(top = 8.dp)) {
-                            Button({ app.run(scope) { app.sync.attAnswerInvite(m, true) } }) { Text("Accept") }; Spacer(Modifier.width(8.dp))
-                            OutlinedButton({ app.run(scope) { app.sync.attAnswerInvite(m, false) } }) { Text("Decline") }
+                            Button({ app.run(scope) { app.sync.attAnswerInvite(m, true) } }) { Text(tr("Accept")) }; Spacer(Modifier.width(8.dp))
+                            OutlinedButton({ app.run(scope) { app.sync.attAnswerInvite(m, false) } }) { Text(tr("Decline")) }
                         } else if (m.d.optBoolean("accepted")) {
                             val inAt = today?.d?.optDoubleOrNull("inAt"); val outAt = today?.d?.optDoubleOrNull("outAt")
                             if (inAt != null) Text("In ${time(SwiftDate.toMillis(inAt))}${outAt?.let { " · Out ${time(SwiftDate.toMillis(it))}" } ?: ""}")
                             val special = listOf("needPhoto", "needQR", "needGeo").filter { c.optBoolean(it) }
                             Row(Modifier.padding(top = 8.dp)) {
-                                if (!c.optBoolean("selfPunch", true)) Text("Your admin marks attendance for you.", style = MaterialTheme.typography.bodySmall)
-                                else if ("needGeo" in special) Text("This company needs a location punch — use the iPhone app or your office kiosk.", style = MaterialTheme.typography.bodySmall)
+                                if (!c.optBoolean("selfPunch", true)) Text(tr("Your admin marks attendance for you."), style = MaterialTheme.typography.bodySmall)
+                                else if ("needGeo" in special) Text(tr("This company needs a location punch — use the iPhone app or your office kiosk."), style = MaterialTheme.typography.bodySmall)
                                 else if (outAt == null) Button({ startPunch(m, comp) }) {
                                     Icon(if (c.optBoolean("needQR")) Icons.Default.QrCodeScanner else if (c.optBoolean("needPhoto")) Icons.Default.PhotoCamera else Icons.Default.Fingerprint, null)
                                     Spacer(Modifier.width(6.dp)); Text(if (inAt == null) "Punch in" else "Punch out")
                                 }
                                 Spacer(Modifier.width(8.dp))
-                                OutlinedButton({ leaveFor = m }) { Text("Apply leave") }
+                                OutlinedButton({ leaveFor = m }) { Text(tr("Apply leave")) }
                             }
                             Row {
-                                TextButton({ visitFor = comp }) { Text("🚗 Request a visit") }
+                                TextButton({ visitFor = comp }) { Text(tr("🚗 Request a visit")) }
                                 var confirmResign by remember { mutableStateOf(false) }
-                                TextButton({ confirmResign = true }) { Text("Resign", color = MaterialTheme.colorScheme.error) }
+                                TextButton({ confirmResign = true }) { Text(tr("Resign"), color = MaterialTheme.colorScheme.error) }
                                 if (confirmResign) AlertDialog({ confirmResign = false }, title = { Text("Resign from ${c.optString("name")}?") },
-                                    text = { Text("You stop punching here and leave the company's chats. Your past records stay.") },
-                                    confirmButton = { TextButton({ confirmResign = false; app.run(scope) { app.sync.attResign(m, comp) } }) { Text("Resign", color = MaterialTheme.colorScheme.error) } },
-                                    dismissButton = { TextButton({ confirmResign = false }) { Text("Cancel") } })
+                                    text = { Text(tr("You stop punching here and leave the company's chats. Your past records stay.")) },
+                                    confirmButton = { TextButton({ confirmResign = false; app.run(scope) { app.sync.attResign(m, comp) } }) { Text(tr("Resign"), color = MaterialTheme.colorScheme.error) } },
+                                    dismissButton = { TextButton({ confirmResign = false }) { Text(tr("Cancel")) } })
                             }
                             MonthStrip(app, m, c, all)
                         }
@@ -151,7 +151,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                             Text(comp.d.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text("${members.size} people · ${if (comp.d.optString("ownerID") == me) "Owner" else "Admin"} · tap to manage", style = MaterialTheme.typography.bodySmall)
                         }
-                        FilledTonalButton({ showQR = comp }) { Icon(Icons.Default.QrCode, null); Spacer(Modifier.width(6.dp)); Text("QR") }
+                        FilledTonalButton({ showQR = comp }) { Icon(Icons.Default.QrCode, null); Spacer(Modifier.width(6.dp)); Text(tr("QR")) }
                     }
                     StatRow(Triple("Present today", "$present/${members.size}", { open(Page.AttCompany(comp.id)) }), Triple("Late", "$late", null), Triple("On leave", "$onLeave", null))
                     LineChartCard("Check-ins, last 7 days", "${trend.last().toInt()} today", days.map { it.first }, trend)
@@ -194,17 +194,17 @@ private fun NewCompanyDialog(app: AppState, onDone: () -> Unit) {
     val off = remember { mutableStateListOf(1) }
     val scope = rememberCoroutineScope()
     fun mins(s: String) = s.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 9) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
-    AlertDialog(onDismissRequest = onDone, title = { Text("New company") }, text = {
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("New company")) }, text = {
         Column {
-            OutlinedTextField(name, { name = it }, label = { Text("Company / team name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row { OutlinedTextField(start, { start = it }, label = { Text("Duty from (24h)") }, singleLine = true, modifier = Modifier.weight(1f)); Spacer(Modifier.width(6.dp))
-                OutlinedTextField(end, { end = it }, label = { Text("Duty to (24h)") }, singleLine = true, modifier = Modifier.weight(1f)) }
-            Text("Weekly off", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+            OutlinedTextField(name, { name = it }, label = { Text(tr("Company / team name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row { OutlinedTextField(start, { start = it }, label = { Text(tr("Duty from (24h)")) }, singleLine = true, modifier = Modifier.weight(1f)); Spacer(Modifier.width(6.dp))
+                OutlinedTextField(end, { end = it }, label = { Text(tr("Duty to (24h)")) }, singleLine = true, modifier = Modifier.weight(1f)) }
+            Text(tr("Weekly off"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
             FlowRow { listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEachIndexed { i, d ->
                 FilterChip(i + 1 in off, { if (i + 1 in off) off.remove(i + 1) else off.add(i + 1) }, label = { Text(d) }, modifier = Modifier.padding(end = 4.dp)) } }
         }
-    }, confirmButton = { TextButton({ app.run(scope) { app.sync.attCreateCompany(name.trim(), mins(start), mins(end), off.toList()) }; onDone() }, enabled = name.isNotBlank()) { Text("Create") } },
-        dismissButton = { TextButton(onDone) { Text("Cancel") } })
+    }, confirmButton = { TextButton({ app.run(scope) { app.sync.attCreateCompany(name.trim(), mins(start), mins(end), off.toList()) }; onDone() }, enabled = name.isNotBlank()) { Text(tr("Create")) } },
+        dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -225,16 +225,16 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
             FlowRow { types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }, modifier = Modifier.padding(end = 4.dp)) } }
             TextButton({ pick = 1 }) { Text("From: ${dateText(from)}") }
             if (!half) TextButton({ pick = 2 }) { Text("To: ${dateText(to)}") }
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(half, { half = it }); Spacer(Modifier.width(8.dp)); Text("Half day") }
-            OutlinedTextField(reason, { reason = it }, label = { Text("Reason") }, modifier = Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically) { Switch(half, { half = it }); Spacer(Modifier.width(8.dp)); Text(tr("Half day")) }
+            OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }, modifier = Modifier.fillMaxWidth())
         }
     }, confirmButton = { TextButton({
         app.run(scope) { app.sync.attSaveLeave(comp, m, null, AttData.leave(from, if (half) from else maxOf(from, to), half, type, true, reason.trim()), if (staff) "approved" else "pending") }
         onDone()
-    }) { Text(if (staff) "Save" else "Send request") } }, dismissButton = { TextButton(onDone) { Text("Cancel") } })
+    }) { Text(if (staff) "Save" else "Send request") } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
     if (pick != 0) {
         val state = rememberDatePickerState(initialSelectedDateMillis = if (pick == 1) from else to)
-        DatePickerDialog(onDismissRequest = { pick = 0 }, confirmButton = { TextButton({ state.selectedDateMillis?.let { v -> if (pick == 1) from = v + 43_200_000L else to = v + 43_200_000L }; pick = 0 }) { Text("OK") } }) { DatePicker(state) }
+        DatePickerDialog(onDismissRequest = { pick = 0 }, confirmButton = { TextButton({ state.selectedDateMillis?.let { v -> if (pick == 1) from = v + 43_200_000L else to = v + 43_200_000L }; pick = 0 }) { Text(tr("OK")) } }) { DatePicker(state) }
     }
 }
 
@@ -274,28 +274,28 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                     var qrMode by remember { mutableStateOf(c.optString("qrMode", "")) }
                     var photoDays by remember { mutableStateOf(c.optInt("photoDays", 60).takeIf { it > 0 } ?: 60) }
                     val scope2 = rememberCoroutineScope()
-                    AlertDialog({ rules = false }, title = { Text("How staff punch in") },
+                    AlertDialog({ rules = false }, title = { Text(tr("How staff punch in")) },
                         text = { Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) { Switch(needQR, { needQR = it }); Spacer(Modifier.width(10.dp)); Text("Scan the office QR (show it from the dashboard, or print today's QR)") }
+                            Row(verticalAlignment = Alignment.CenterVertically) { Switch(needQR, { needQR = it }); Spacer(Modifier.width(10.dp)); Text(tr("Scan the office QR (show it from the dashboard, or print today's QR)")) }
                             Spacer(Modifier.height(10.dp))
                             if (needQR) Row(Modifier.horizontalScroll(rememberScrollState())) {
                                 listOf("" to "Live + Today's", "live" to "Live 30 s only", "daily" to "Today's only").forEach { (k, n) -> FilterChip(qrMode == k, { qrMode = k }, label = { Text(n) }, modifier = Modifier.padding(end = 4.dp)) }
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) { Switch(needPhoto, { needPhoto = it }); Spacer(Modifier.width(10.dp)); Text("Take a selfie") }
+                            Row(verticalAlignment = Alignment.CenterVertically) { Switch(needPhoto, { needPhoto = it }); Spacer(Modifier.width(10.dp)); Text(tr("Take a selfie")) }
                             if (needPhoto) {
-                                Text("Keep punch photos for", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+                                Text(tr("Keep punch photos for"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
                                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                                     listOf(15, 30, 60, 90, 180, 365).forEach { n -> FilterChip(photoDays == n, { photoDays = n }, label = { Text("$n d") }, modifier = Modifier.padding(end = 4.dp)) }
                                 }
-                                Text("Older photos are deleted automatically from every phone.", style = MaterialTheme.typography.bodySmall)
+                                Text(tr("Older photos are deleted automatically from every phone."), style = MaterialTheme.typography.bodySmall)
                             }
-                            Text("\nWith neither, a tap is enough. You and admins can always mark anyone.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("\nWith neither, a tap is enough. You and admins can always mark anyone."), style = MaterialTheme.typography.bodySmall)
                         } },
                         confirmButton = { TextButton({
                             val d = org.json.JSONObject(c.toString()).put("needQR", needQR).put("needPhoto", needPhoto).also { if (qrMode.isEmpty()) it.remove("qrMode") else it.put("qrMode", qrMode) }.put("photoDays", photoDays)
                             app.run(scope2) { app.sync.attSaveCompany(comp, d) }; rules = false
-                        }) { Text("Save") } },
-                        dismissButton = { TextButton({ rules = false }) { Text("Cancel") } })
+                        }) { Text(tr("Save")) } },
+                        dismissButton = { TextButton({ rules = false }) { Text(tr("Cancel")) } })
                 }
                 PdfButton("Attendance", "${c.optString("name")} — ${java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date())}") {
                     val days = (1..java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH)).map { d -> java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, d); set(java.util.Calendar.HOUR_OF_DAY, 12) }.timeInMillis }
@@ -307,7 +307,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 }
                 IconButton({ holiday = true }) { Icon(Icons.Default.Celebration, "Holiday") }
             })
-    }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.PersonAdd, null) }, text = { Text("Add person") }) }) { pad ->
+    }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.PersonAdd, null) }, text = { Text(tr("Add person")) }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
                 val v = statusOf.values
@@ -357,27 +357,27 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 FlowRow { AttData.statuses.forEach { s -> FilterChip(statusOf[m.id] == s, { app.run(scope) { app.sync.attSaveEntry(comp, m, entries[m.id], day, s) }; marking = null },
                     label = { Text(AttData.label(s)) }, modifier = Modifier.padding(end = 4.dp)) } }
-                if (!owner && entries[m.id] != null) Text("Changing a marked day goes to the owner for approval.", style = MaterialTheme.typography.labelSmall)
-                TextButton({ leaveFor = m; marking = null }) { Text("Record leave…") }
+                if (!owner && entries[m.id] != null) Text(tr("Changing a marked day goes to the owner for approval."), style = MaterialTheme.typography.labelSmall)
+                TextButton({ leaveFor = m; marking = null }) { Text(tr("Record leave…")) }
                 val u = m.d.optString("userID")
                 if (owner && u.isNotEmpty() && m.d.optBoolean("accepted")) TextButton({ app.run(scope) { app.sync.attSetAdmin(comp, m, m.status != "admin") }; marking = null }) { Text(if (m.status == "admin") "Remove as admin" else "Make admin") }
-                if (owner) TextButton({ app.run(scope) { app.sync.attDelete(m) }; marking = null }) { Text("Remove from attendance", color = MaterialTheme.colorScheme.error) }
-                if (owner) TextButton({ app.run(scope) { app.sync.attRemoveEverywhere(comp, m) }; marking = null }) { Text("Remove from all modules", color = MaterialTheme.colorScheme.error) }
+                if (owner) TextButton({ app.run(scope) { app.sync.attDelete(m) }; marking = null }) { Text(tr("Remove from attendance"), color = MaterialTheme.colorScheme.error) }
+                if (owner) TextButton({ app.run(scope) { app.sync.attRemoveEverywhere(comp, m) }; marking = null }) { Text(tr("Remove from all modules"), color = MaterialTheme.colorScheme.error) }
             }
-        }, confirmButton = { TextButton({ marking = null }) { Text("Close") } })
+        }, confirmButton = { TextButton({ marking = null }) { Text(tr("Close")) } })
     }
     if (adding) AddMemberDialog(app, comp) { adding = false }
     leaveFor?.let { m -> LeaveDialog(app, m) { leaveFor = null } }
     if (holiday) {
         var name by remember { mutableStateOf("") }
         AlertDialog(onDismissRequest = { holiday = false }, title = { Text("Holiday on ${dateText(day)}") },
-            text = { OutlinedTextField(name, { name = it }, label = { Text("Name (e.g. Diwali)") }, singleLine = true) },
-            confirmButton = { TextButton({ app.run(scope) { app.sync.attSaveHoliday(comp, day, name.trim()) }; holiday = false }, enabled = name.isNotBlank()) { Text("Save") } },
-            dismissButton = { TextButton({ holiday = false }) { Text("Cancel") } })
+            text = { OutlinedTextField(name, { name = it }, label = { Text(tr("Name (e.g. Diwali)")) }, singleLine = true) },
+            confirmButton = { TextButton({ app.run(scope) { app.sync.attSaveHoliday(comp, day, name.trim()) }; holiday = false }, enabled = name.isNotBlank()) { Text(tr("Save")) } },
+            dismissButton = { TextButton({ holiday = false }) { Text(tr("Cancel")) } })
     }
     if (pickDay) {
         val state = rememberDatePickerState(initialSelectedDateMillis = day)
-        DatePickerDialog(onDismissRequest = { pickDay = false }, confirmButton = { TextButton({ state.selectedDateMillis?.let { day = it + 43_200_000L }; pickDay = false }) { Text("OK") } }) { DatePicker(state) }
+        DatePickerDialog(onDismissRequest = { pickDay = false }, confirmButton = { TextButton({ state.selectedDateMillis?.let { day = it + 43_200_000L }; pickDay = false }) { Text(tr("OK")) } }) { DatePicker(state) }
     }
 }
 
@@ -389,20 +389,20 @@ private fun AddMemberDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
     var mobile by remember { mutableStateOf("") }
     var pick by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    AlertDialog(onDismissRequest = onDone, title = { Text("Add person") }, text = {
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("Add person")) }, text = {
         Column {
             OutlinedButton({ pick = true }, Modifier.fillMaxWidth()) { Text(if (user.isEmpty()) "Pick an iTeam contact (they punch in themselves)" else "iTeam: ${app.store.name(user)}") }
-            Text("…or someone without iTeam:", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp))
-            OutlinedTextField(first, { first = it }, label = { Text("First name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(last, { last = it }, label = { Text("Last name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(mobile, { mobile = it }, label = { Text("Mobile") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+            Text(tr("…or someone without iTeam:"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp))
+            OutlinedTextField(first, { first = it }, label = { Text(tr("First name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(last, { last = it }, label = { Text(tr("Last name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(mobile, { mobile = it }, label = { Text(tr("Mobile")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
         }
     }, confirmButton = { TextButton({
         val f = first.trim().ifEmpty { app.store.name(user).substringBefore(" ") }
         val l = last.trim().ifEmpty { if (user.isNotEmpty()) app.store.name(user).substringAfter(" ", "") else "" }
         app.run(scope) { app.sync.attSaveMember(comp, null, AttData.member(user, f, l, mobile.trim())) }
         onDone()
-    }, enabled = user.isNotEmpty() || first.isNotBlank()) { Text("Add") } }, dismissButton = { TextButton(onDone) { Text("Cancel") } })
+    }, enabled = user.isNotEmpty() || first.isNotBlank()) { Text(tr("Add")) } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
     if (pick) PersonPicker(app) { user = it ?: ""; pick = false }
 }
 
@@ -425,12 +425,12 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     val comp = if (book == "personal") null else app.sync.attCompany(book)
     val isOwner = comp == null || comp.optString("ownerID") == app.store.me
     val moduleLines = remember(app.tick) { moduleMoney(app) }
-    Scaffold(topBar = { TopAppBar(title = { Text("Finance") }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("Finance")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
         actions = { PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }) { ReportText.finance(app, book) } }) },
         floatingActionButton = { Row {
-            ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.ArrowDownward, null) }, text = { Text("Income") }, containerColor = Color(0xFFD7F5DD))
+            ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.ArrowDownward, null) }, text = { Text(tr("Income")) }, containerColor = Color(0xFFD7F5DD))
             Spacer(Modifier.width(8.dp))
-            ExtendedFloatingActionButton(onClick = { adding = false }, icon = { Icon(Icons.Default.ArrowUpward, null) }, text = { Text("Expense") }, containerColor = Color(0xFFFFDDD9))
+            ExtendedFloatingActionButton(onClick = { adding = false }, icon = { Icon(Icons.Default.ArrowUpward, null) }, text = { Text(tr("Expense")) }, containerColor = Color(0xFFFFDDD9))
         } }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
@@ -450,10 +450,10 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
                 items(attention, key = { "a" + it.id }) { r ->
                     FinRow(r) { editing = r }
                     Row(Modifier.padding(start = 16.dp)) {
-                        if (r.status == "due") TextButton({ app.run(scope) { app.sync.finMarkPaid(r) } }) { Text("Mark paid") }
+                        if (r.status == "due") TextButton({ app.run(scope) { app.sync.finMarkPaid(r) } }) { Text(tr("Mark paid")) }
                         if (r.status == "pending" && isOwner) {
-                            TextButton({ app.run(scope) { app.sync.finDecide(r, true, "") } }) { Text("Approve") }
-                            TextButton({ app.run(scope) { app.sync.finDecide(r, false, "") } }) { Text("Reject") }
+                            TextButton({ app.run(scope) { app.sync.finDecide(r, true, "") } }) { Text(tr("Approve")) }
+                            TextButton({ app.run(scope) { app.sync.finDecide(r, false, "") } }) { Text(tr("Reject")) }
                         }
                     }
                 }
@@ -515,31 +515,31 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
     val scope = rememberCoroutineScope()
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + if (isIn) "income" else "expense") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(amount, { amount = it }, label = { Text("Amount (₹)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(title, { title = it }, label = { Text("What for") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(amount, { amount = it }, label = { Text(tr("Amount (₹)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(title, { title = it }, label = { Text(tr("What for")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(party, { party = it }, label = { Text(if (isIn) "From" else "Paid to") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Text("Category", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+            Text(tr("Category"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
             FlowRow { (if (isIn) Fin.incomeCategories else Fin.expenseCategories).forEach { c -> FilterChip(category == c, { category = c }, label = { Text(c) }, modifier = Modifier.padding(end = 4.dp)) } }
-            Text("Mode", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+            Text(tr("Mode"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
             FlowRow { Fin.modes.forEach { c -> FilterChip(mode == c, { mode = c }, label = { Text(c) }, modifier = Modifier.padding(end = 4.dp)) } }
             TextButton({ pick = true }) { Icon(Icons.Default.Event, null); Spacer(Modifier.width(6.dp)); Text(dateText(date)) }
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(due, { due = it }); Spacer(Modifier.width(8.dp)); Text("Not paid yet (due)") }
-            Text("Repeats", style = MaterialTheme.typography.labelMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) { Switch(due, { due = it }); Spacer(Modifier.width(8.dp)); Text(tr("Not paid yet (due)")) }
+            Text(tr("Repeats"), style = MaterialTheme.typography.labelMedium)
             FlowRow { Fin.repeats.forEach { c -> FilterChip(repeat == c, { repeat = c }, label = { Text(if (c == "none") "Once" else c.replaceFirstChar { it.uppercase() }) }, modifier = Modifier.padding(end = 4.dp)) } }
-            if (!isOwner) Text("Company money you add goes to the owner for approval.", style = MaterialTheme.typography.labelSmall)
+            if (!isOwner) Text(tr("Company money you add goes to the owner for approval."), style = MaterialTheme.typography.labelSmall)
         }
     }, confirmButton = { TextButton({
         val data = (d0?.let { JSONObject(it.toString()) } ?: Fin.data()).put("title", title.trim()).put("party", party.trim()).put("mode", mode).put("repeatRule", repeat)
         val status = if (!isOwner && existing == null) "pending" else if (due) "due" else "paid"
         app.run(scope) { app.sync.finSave(existing, book, date, num(amount), if (isIn) "in" else "out", status, category, data) }
         onDone()
-    }, enabled = num(amount) > 0) { Text("Save") } }, dismissButton = { Row {
-        if (existing != null) TextButton({ app.run(scope) { app.sync.finDelete(existing) }; onDone() }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-        TextButton(onDone) { Text("Cancel") }
+    }, enabled = num(amount) > 0) { Text(tr("Save")) } }, dismissButton = { Row {
+        if (existing != null) TextButton({ app.run(scope) { app.sync.finDelete(existing) }; onDone() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
+        TextButton(onDone) { Text(tr("Cancel")) }
     } })
     if (pick) {
         val state = rememberDatePickerState(initialSelectedDateMillis = date)
-        DatePickerDialog(onDismissRequest = { pick = false }, confirmButton = { TextButton({ state.selectedDateMillis?.let { date = it + 43_200_000L }; pick = false }) { Text("OK") } }) { DatePicker(state) }
+        DatePickerDialog(onDismissRequest = { pick = false }, confirmButton = { TextButton({ state.selectedDateMillis?.let { date = it + 43_200_000L }; pick = false }) { Text(tr("OK")) } }) { DatePicker(state) }
     }
 }
 
@@ -555,21 +555,21 @@ fun AttQRDialog(comp: Rec, onDone: () -> Unit) {
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); now = System.currentTimeMillis() } }
     val token = if (secret.isEmpty()) "" else if (daily) AttQR.daily(comp.id, secret, now) else AttQR.live(comp.id, secret, now)
     val bmp = remember(token) { if (token.isEmpty()) null else runCatching { com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap(token, com.google.zxing.BarcodeFormat.QR_CODE, 700, 700) }.getOrNull() }
-    AlertDialog(onDone, confirmButton = { TextButton(onDone) { Text("Done") } },
+    AlertDialog(onDone, confirmButton = { TextButton(onDone) { Text(tr("Done")) } },
         dismissButton = if (daily && bmp != null) { {
             TextButton({
                 val f = java.io.File(ctx.cacheDir, "attendance-qr.png"); f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                 val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
                 ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png")
                     .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share or print today's QR"))
-            }) { Text("Share / print") }
+            }) { Text(tr("Share / print")) }
         } } else null,
         title = { Text(comp.d.optString("name")) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (qrMode.isEmpty()) Row { FilterChip(!daily, { daily = false }, { Text("Live (30 s)") }); Spacer(Modifier.width(8.dp)); FilterChip(daily, { daily = true }, { Text("Today's QR") }) }
+                if (qrMode.isEmpty()) Row { FilterChip(!daily, { daily = false }, { Text(tr("Live (30 s)")) }); Spacer(Modifier.width(8.dp)); FilterChip(daily, { daily = true }, { Text(tr("Today's QR")) }) }
                 Spacer(Modifier.height(10.dp))
-                if (bmp == null) Text("This phone hasn't received the company's QR key yet. Pull to refresh, or ask the owner.")
+                if (bmp == null) Text(tr("This phone hasn't received the company's QR key yet. Pull to refresh, or ask the owner."))
                 else androidx.compose.foundation.Image(bmp.asImageBitmap(), "Attendance QR", Modifier.size(260.dp).background(Color.White, RoundedCornerShape(16.dp)).padding(10.dp))
                 Spacer(Modifier.height(8.dp))
                 Text(if (daily) "Valid all day today — print it for the door. A new code is made every day." else "New code in ${AttQR.secondsLeft(now)} s — a photo of it can't be reused later.",
@@ -602,7 +602,7 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                             Text(m.memberName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(if (m.status == "admin") "Admin" else "Employee", style = MaterialTheme.typography.bodySmall)
                         }
-                        TextButton(onMark) { Text("Mark today") }
+                        TextButton(onMark) { Text(tr("Mark today")) }
                     }
                 }
                 item { Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { MonthStrip(app, m, c, all) } } }
@@ -612,7 +612,7 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                     StatRow(Triple("Days punched", "${withIn.size}", null), Triple("Late", "$late", null), Triple("Leaves", "${leaves.size}", null))
                 }
                 item { SectionTitle("Day by day") }
-                if (entries.isEmpty()) item { Text("No attendance yet.", modifier = Modifier.padding(8.dp)) }
+                if (entries.isEmpty()) item { Text(tr("No attendance yet."), modifier = Modifier.padding(8.dp)) }
                 items(entries, key = { it.id }) { e ->
                     val d = e.d
                     val inT = d.optDoubleOrNull("inAt")?.let { time(SwiftDate.toMillis(it)) }
@@ -662,12 +662,12 @@ private fun VisitDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
     var back by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val owner = comp.d.optString("ownerID")
-    AlertDialog(onDone, title = { Text("Request a visit") }, text = {
+    AlertDialog(onDone, title = { Text(tr("Request a visit")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(place, { place = it }, label = { Text("Where (client, site, office…)") }, singleLine = true)
-            OutlinedTextField(purpose, { purpose = it }, label = { Text("Purpose") })
-            Row { OutlinedTextField(leave, { leave = it }, label = { Text("Leave at") }, placeholder = { Text("2:00 PM") }, singleLine = true, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp)); OutlinedTextField(back, { back = it }, label = { Text("Back by") }, placeholder = { Text("4:00 PM") }, singleLine = true, modifier = Modifier.weight(1f)) }
+            OutlinedTextField(place, { place = it }, label = { Text(tr("Where (client, site, office…)")) }, singleLine = true)
+            OutlinedTextField(purpose, { purpose = it }, label = { Text(tr("Purpose")) })
+            Row { OutlinedTextField(leave, { leave = it }, label = { Text(tr("Leave at")) }, placeholder = { Text(tr("2:00 PM")) }, singleLine = true, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp)); OutlinedTextField(back, { back = it }, label = { Text(tr("Back by")) }, placeholder = { Text(tr("4:00 PM")) }, singleLine = true, modifier = Modifier.weight(1f)) }
             Text("Goes to ${app.store.name(owner)} for approval.", style = MaterialTheme.typography.bodySmall)
         }
     }, confirmButton = { TextButton({
@@ -677,5 +677,5 @@ private fun VisitDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
             app.toast = "Visit request sent"
         }
         onDone()
-    }, enabled = place.isNotBlank()) { Text("Send") } }, dismissButton = { TextButton(onDone) { Text("Cancel") } })
+    }, enabled = place.isNotBlank()) { Text(tr("Send")) } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 }

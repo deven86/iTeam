@@ -48,7 +48,7 @@ private fun Field(v: String, label: String, number: Boolean = false, onChange: (
 @Composable
 private fun Form(title: String, ok: String = "Save", enabled: Boolean = true, onDone: () -> Unit, onOk: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     AlertDialog(onDismissRequest = onDone, title = { Text(title) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), content = content) },
-        confirmButton = { TextButton({ onOk(); onDone() }, enabled = enabled) { Text(ok) } }, dismissButton = { TextButton(onDone) { Text("Cancel") } })
+        confirmButton = { TextButton({ onOk(); onDone() }, enabled = enabled) { Text(ok) } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -74,7 +74,7 @@ fun CRMHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 money(mine.filter { it.s("stage") == "won" }.sumOf { it.p.optDouble("dealValue") }) to "Won")
             ModuleCharts.crm(app).forEach { ChartCard(it) }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-                FilterChip(stage == "", { stage = "" }, { Text("All") }, Modifier.padding(end = 4.dp))
+                FilterChip(stage == "", { stage = "" }, { Text(tr("All")) }, Modifier.padding(end = 4.dp))
                 crmStages.forEach { s -> FilterChip(stage == s, { stage = s }, { Text("${s.replaceFirstChar { it.uppercase() }} ${mine.count { it.s("stage") == s }}") }, Modifier.padding(end = 4.dp)) }
             }
             val due = mine.filter { l -> l.p.optDoubleOrNull("nextFollowUp")?.let { SwiftDate.toMillis(it) < System.currentTimeMillis() + 86_400_000L } == true && l.s("stage") !in listOf("won", "lost") }
@@ -134,11 +134,11 @@ private fun LeadEditor(app: AppState, ex: Rec?, groups: List<Rec>, onDone: () ->
     }) {
         Field(name, "Name") { name = it }; Field(company, "Company") { company = it }; Field(phone, "Phone") { phone = it }; Field(email, "Email") { email = it }
         Field(value, "Deal value (₹)", true) { value = it }
-        Text("Source", style = MaterialTheme.typography.labelMedium)
+        Text(tr("Source"), style = MaterialTheme.typography.labelMedium)
         Chips(listOf("Walk-in", "Referral", "Website", "Phone", "WhatsApp", "Social", "Builder", "Other"), source) { source = it }
         Field(notes, "Notes") { notes = it }
         TextButton({ follow = (follow ?: System.currentTimeMillis()) + 86_400_000L }) { Text("Follow up: ${follow?.let { dateText(it) } ?: "none"} (+1 day)") }
-        if (groups.isNotEmpty()) { Text("Team group", style = MaterialTheme.typography.labelMedium); Chips(listOf("") + groups.map { it.s("convID") }, group, { id -> if (id.isEmpty()) "Just me" else groups.first { it.s("convID") == id }.s("name") }) { group = it } }
+        if (groups.isNotEmpty()) { Text(tr("Team group"), style = MaterialTheme.typography.labelMedium); Chips(listOf("") + groups.map { it.s("convID") }, group, { id -> if (id.isEmpty()) "Just me" else groups.first { it.s("convID") == id }.s("name") }) { group = it } }
         TextButton({ pickClient = true }) { Text(if (client.isEmpty()) "Link client on iTeam (they see quotes)" else "Client: ${app.store.name(client)}") }
     }
     if (pickClient) PersonPicker(app) { client = it ?: ""; pickClient = false }
@@ -167,8 +167,8 @@ fun LeadScreen(app: AppState, id: String, onBack: () -> Unit) {
                     listOf("note" to "Note", "call" to "Call", "meeting" to "Meeting", "quote" to "Quote").forEach { (k, t) -> OutlinedButton({ act = k }, Modifier.padding(end = 4.dp)) { Text(t) } }
                 }
                 Row(Modifier.padding(horizontal = 12.dp)) {
-                    TextButton({ edit = true }) { Text("Edit") }
-                    if (l.s("ownerID") == app.store.me) TextButton({ app.run(scope) { app.sync.crmSaveLead(app.sync.crmLeadPayload(l).put("deleted", true)) }; onBack() }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                    TextButton({ edit = true }) { Text(tr("Edit")) }
+                    if (l.s("ownerID") == app.store.me) TextButton({ app.run(scope) { app.sync.crmSaveLead(app.sync.crmLeadPayload(l).put("deleted", true)) }; onBack() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
                 }
             }
             SectionHeader("Activity")
@@ -177,8 +177,8 @@ fun LeadScreen(app: AppState, id: String, onBack: () -> Unit) {
             ListItem(headlineContent = { Text(a.s("title").ifEmpty { a.s("kind").replaceFirstChar { it.uppercase() } } + if (a.amount > 0) " · ${money(a.amount)}" else "") },
                 supportingContent = { Text(listOf(a.s("detail"), a.s("acceptance").let { if (it.isEmpty() && a.p.optBoolean("needsAcceptance")) "Waiting for client" else it }).filter { it.isNotEmpty() }.joinToString(" · ")) },
                 trailingContent = { if (client && a.s("kind") == "quote" && a.s("acceptance").isEmpty()) Row {
-                    TextButton({ app.run(scope) { app.sync.crmAnswerQuote(a, l, true, "") } }) { Text("Accept") }
-                    TextButton({ app.run(scope) { app.sync.crmAnswerQuote(a, l, false, "") } }) { Text("Decline") }
+                    TextButton({ app.run(scope) { app.sync.crmAnswerQuote(a, l, true, "") } }) { Text(tr("Accept")) }
+                    TextButton({ app.run(scope) { app.sync.crmAnswerQuote(a, l, false, "") } }) { Text(tr("Decline")) }
                 } })
         }
     }
@@ -220,8 +220,8 @@ fun SocietyHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             if (personal) app.sync.misc("soc", id)?.let { app.sync.socSaveUnit(it, null, unitData("", "My flat", me, app.store.myName, "", num(maint))) }
         } }) {
             Field(name, "Society name") { name = it }; Field(address, "Address") { address = it }; Field(maint, "Monthly maintenance (₹)", true) { maint = it }
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(personal, { personal = it }); Spacer(Modifier.width(8.dp)); Text("Just my own flat (personal)") }
-            if (!personal) { Text("Committee members (get the committee chat)", style = MaterialTheme.typography.labelMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) { Switch(personal, { personal = it }); Spacer(Modifier.width(8.dp)); Text(tr("Just my own flat (personal)")) }
+            if (!personal) { Text(tr("Committee members (get the committee chat)"), style = MaterialTheme.typography.labelMedium)
                 app.store.contactList().filter { it.userID != me }.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(c.userID in picked, { if (it) picked.add(c.userID) else picked.remove(c.userID) }); Text(c.name) } } }
         }
     }
@@ -252,23 +252,23 @@ fun SocietyScreen(app: AppState, id: String, onBack: () -> Unit) {
             socCharts.forEach { ChartCard(it) }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
                 if (committee) {
-                    OutlinedButton({ dialog = "unit" }, Modifier.padding(end = 4.dp)) { Text("Add flat") }
-                    OutlinedButton({ app.run(scope) { app.sync.socGenerateBills(soc) }; app.toast = "Bills sent for this month" }, Modifier.padding(end = 4.dp)) { Text("Generate bills") }
-                    OutlinedButton({ dialog = "notice" }, Modifier.padding(end = 4.dp)) { Text("Notice") }
-                    OutlinedButton({ dialog = "visitor" }, Modifier.padding(end = 4.dp)) { Text("Visitor") }
+                    OutlinedButton({ dialog = "unit" }, Modifier.padding(end = 4.dp)) { Text(tr("Add flat")) }
+                    OutlinedButton({ app.run(scope) { app.sync.socGenerateBills(soc) }; app.toast = "Bills sent for this month" }, Modifier.padding(end = 4.dp)) { Text(tr("Generate bills")) }
+                    OutlinedButton({ dialog = "notice" }, Modifier.padding(end = 4.dp)) { Text(tr("Notice")) }
+                    OutlinedButton({ dialog = "visitor" }, Modifier.padding(end = 4.dp)) { Text(tr("Visitor")) }
                 }
-                if (myUnits.isNotEmpty() || committee) OutlinedButton({ dialog = "complaint" }) { Text("Complaint") }
+                if (myUnits.isNotEmpty() || committee) OutlinedButton({ dialog = "complaint" }) { Text(tr("Complaint")) }
             }
         }
         if (visitors.isNotEmpty()) { item { SectionHeader("At the gate") }
             items(visitors, key = { it.id }) { v -> ListItem(headlineContent = { Text("${v.d.optString("purpose")}: ${v.d.optString("name")}") }, supportingContent = { Text("Flat ${flat(v.s("unitID"))} ${v.d.optString("vehicle")}") },
-                trailingContent = { Row { TextButton({ app.run(scope) { app.sync.socAnswerVisitor(v, "approved") } }) { Text("Allow") }; TextButton({ app.run(scope) { app.sync.socAnswerVisitor(v, "denied") } }) { Text("Deny") } } }) } }
+                trailingContent = { Row { TextButton({ app.run(scope) { app.sync.socAnswerVisitor(v, "approved") } }) { Text(tr("Allow")) }; TextButton({ app.run(scope) { app.sync.socAnswerVisitor(v, "denied") } }) { Text(tr("Deny")) } } }) } }
         item { SectionHeader("Bills") }
         items(bills.sortedByDescending { it.updated }.take(60), key = { it.id }) { b ->
             ListItem(headlineContent = { Text("${b.d.optString("title")} · flat ${flat(b.s("unitID"))}") }, supportingContent = { Text("${money(b.d.optDouble("amount"))} · ${b.status}") },
                 trailingContent = { when {
                     b.status == "due" -> TextButton({ app.run(scope) { app.sync.socPayBill(b, "UPI", "") } }) { Text(if (committee) "Mark paid" else "I paid") }
-                    b.status == "verifying" && committee -> Row { TextButton({ app.run(scope) { app.sync.socVerifyBill(b, true) } }) { Text("Verify") }; TextButton({ app.run(scope) { app.sync.socVerifyBill(b, false) } }) { Text("No") } }
+                    b.status == "verifying" && committee -> Row { TextButton({ app.run(scope) { app.sync.socVerifyBill(b, true) } }) { Text(tr("Verify")) }; TextButton({ app.run(scope) { app.sync.socVerifyBill(b, false) } }) { Text(tr("No")) } }
                     else -> {}
                 } })
         }
@@ -321,7 +321,7 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         items(ModuleCharts.gymAll(app), key = { "ch" + it.title }) { ChartCard(it) }
         if (waiting.isNotEmpty()) { item { SectionHeader("Asked to be trainer") }
             items(waiting, key = { "w" + it.id }) { m -> ListItem(headlineContent = { Text(m.s("name")) }, supportingContent = { Text("from ${app.store.name(m.owner)}") },
-                trailingContent = { Row { TextButton({ app.run(scope) { app.sync.gymAnswerTrainer(m, true, "") } }) { Text("Accept") }; TextButton({ app.run(scope) { app.sync.gymAnswerTrainer(m, false, "") } }) { Text("Decline") } } }) } }
+                trailingContent = { Row { TextButton({ app.run(scope) { app.sync.gymAnswerTrainer(m, true, "") } }) { Text(tr("Accept")) }; TextButton({ app.run(scope) { app.sync.gymAnswerTrainer(m, false, "") } }) { Text(tr("Decline")) } } }) } }
         item { SectionHeader("People") }
         if (members.isEmpty()) item { Empty("Track your own training, a family member's, or your clients' — sessions, plans and payments, shared in your chat with them.") }
         items(members, key = { it.id }) { m -> ListItem(modifier = Modifier.clickable { open(Page.GymMember(m.id)) }, leadingContent = { Avatar(m.s("name").ifEmpty { "?" }, 40) },
@@ -359,13 +359,13 @@ fun GymMemberScreen(app: AppState, id: String, onBack: () -> Unit) {
             Text(listOf(m.s("goal"), m.s("trainer").let { if (it.isEmpty()) "" else "Trainer $it${if (m.s("trainerStatus") == "waiting") " (waiting)" else ""}" }, "Managed by ${app.store.name(m.owner)}").filter { it.isNotEmpty() }.joinToString(" · "),
                 Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
             Row(Modifier.padding(horizontal = 12.dp)) {
-                OutlinedButton({ dialog = "session" }, Modifier.padding(end = 4.dp)) { Text("Session") }
-                OutlinedButton({ dialog = "pay" }, Modifier.padding(end = 4.dp)) { Text("Payment") }
-                OutlinedButton({ dialog = "plan" }) { Text("Membership") }
+                OutlinedButton({ dialog = "session" }, Modifier.padding(end = 4.dp)) { Text(tr("Session")) }
+                OutlinedButton({ dialog = "pay" }, Modifier.padding(end = 4.dp)) { Text(tr("Payment")) }
+                OutlinedButton({ dialog = "plan" }) { Text(tr("Membership")) }
             }
             Button({ scope.launch { runCatching { Reports.share(ctx, "Gym & Training", "${m.s("name")} — training report", GymReport.lines(app, id), charts = charts) } } },
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-                Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(8.dp)); Text("Share my training report (PDF)")
+                Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(8.dp)); Text(tr("Share my training report (PDF)"))
             }
             charts.forEach { ChartCard(it) }
         }

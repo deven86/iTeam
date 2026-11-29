@@ -48,6 +48,11 @@ struct SettingsView: View {
                 Section("Notifications") {
                     NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell.badge.fill") }
                     NavigationLink { PermissionsView() } label: { Label("Permissions", systemImage: "hand.raised.fill") }
+                    Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: {
+                        LabeledContent { Text(Locale.current.localizedString(forLanguageCode: Bundle.main.preferredLocalizations.first ?? "en") ?? "English") } label: {
+                            Label("Language", systemImage: "globe")
+                        }
+                    }
                     NavigationLink { BusinessCardView() } label: { Label("My business card", systemImage: "person.text.rectangle") }
                     NavigationLink { MomentsView() } label: { Label("iTeam Moments", systemImage: "sparkles") }
                     NavigationLink { FAQView() } label: { Label("Questions & answers", systemImage: "questionmark.bubble.fill") }

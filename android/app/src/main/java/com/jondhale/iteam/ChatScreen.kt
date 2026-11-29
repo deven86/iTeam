@@ -117,10 +117,10 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
     var recommend by remember { mutableStateOf(false) }
     if (recommend) {
         val people = remember(app.tick) { app.store.contacts.values.filter { it.userID != me && it.userID !in conv.members }.sortedBy { it.name.lowercase() } }
-        AlertDialog({ recommend = false }, confirmButton = { TextButton({ recommend = false }) { Text("Cancel") } },
-            title = { Text("Recommend a contact") },
+        AlertDialog({ recommend = false }, confirmButton = { TextButton({ recommend = false }) { Text(tr("Cancel")) } },
+            title = { Text(tr("Recommend a contact")) },
             text = {
-                if (people.isEmpty()) Text("No other contacts to recommend yet.")
+                if (people.isEmpty()) Text(tr("No other contacts to recommend yet."))
                 else LazyColumn(Modifier.heightIn(max = 380.dp)) {
                     items(people, key = { it.userID }) { c ->
                         ListItem(modifier = Modifier.clickable { recommend = false; app.run(scope) { app.sync.recommend(c.userID, convID) } },
@@ -188,33 +188,33 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                     IconButton({ replyTo = null; if (editing != null) { editing = null; text = "" } }) { Icon(Icons.Default.Close, "Cancel") }
                 }
             }
-            if (conv.left) Text("You're no longer in this group.", Modifier.padding(16.dp).fillMaxWidth(), textAlign = TextAlign.Center)
+            if (conv.left) Text(tr("You're no longer in this group."), Modifier.padding(16.dp).fillMaxWidth(), textAlign = TextAlign.Center)
             else if (recording) Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.FiberManualRecord, null, tint = Color.Red); Spacer(Modifier.width(8.dp))
-                Text("Recording voice note…", Modifier.weight(1f))
-                TextButton({ recorder.cancel(); recording = false }) { Text("Cancel") }
+                Text(tr("Recording voice note…"), Modifier.weight(1f))
+                TextButton({ recorder.cancel(); recording = false }) { Text(tr("Cancel")) }
                 Button({
                     recording = false
                     val secs = recorder.stop()
                     if (secs == null) app.toast = "Too short" else sendFiles({ listOf(Media.voice(ctx, recorder.file, secs)) })
-                }) { Text("Send") }
+                }) { Text(tr("Send")) }
             } else Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box {
                     IconButton({ attachMenu = true }) { Icon(Icons.Default.Add, "Attach", tint = Brand) }
                     DropdownMenu(attachMenu, { attachMenu = false }) {
-                        DropdownMenuItem({ Text("Photos & videos") }, { attachMenu = false; pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                        DropdownMenuItem({ Text(tr("Photos & videos")) }, { attachMenu = false; pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                             leadingIcon = { Icon(Icons.Default.Photo, null) })
-                        DropdownMenuItem({ Text("Document") }, { attachMenu = false; pickFile.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Default.Description, null) })
-                        DropdownMenuItem({ Text("Task") }, { attachMenu = false; newTask = true }, leadingIcon = { Icon(Icons.Default.AddTask, null) })
-                        DropdownMenuItem({ Text("Recommend a contact") }, { attachMenu = false; recommend = true }, leadingIcon = { Icon(Icons.Default.PersonAddAlt, null) })
-                        DropdownMenuItem({ Text("View-once photo") }, { attachMenu = false; extra = "once" }, leadingIcon = { Icon(Icons.Default.VisibilityOff, null) })
-                        DropdownMenuItem({ Text("✨ Magic moment") }, { attachMenu = false; extra = "magic" }, leadingIcon = { Icon(Icons.Default.AutoAwesome, null) })
-                        DropdownMenuItem({ Text("Poll") }, { attachMenu = false; extra = "poll" }, leadingIcon = { Icon(Icons.Default.Poll, null) })
-                        DropdownMenuItem({ Text("Ask for approval") }, { attachMenu = false; extra = "approval" }, leadingIcon = { Icon(Icons.Default.Approval, null) })
-                        DropdownMenuItem({ Text("Meeting") }, { attachMenu = false; extra = "meeting" }, leadingIcon = { Icon(Icons.Default.Event, null) })
+                        DropdownMenuItem({ Text(tr("Document")) }, { attachMenu = false; pickFile.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Default.Description, null) })
+                        DropdownMenuItem({ Text(tr("Task")) }, { attachMenu = false; newTask = true }, leadingIcon = { Icon(Icons.Default.AddTask, null) })
+                        DropdownMenuItem({ Text(tr("Recommend a contact")) }, { attachMenu = false; recommend = true }, leadingIcon = { Icon(Icons.Default.PersonAddAlt, null) })
+                        DropdownMenuItem({ Text(tr("View-once photo")) }, { attachMenu = false; extra = "once" }, leadingIcon = { Icon(Icons.Default.VisibilityOff, null) })
+                        DropdownMenuItem({ Text(tr("✨ Magic moment")) }, { attachMenu = false; extra = "magic" }, leadingIcon = { Icon(Icons.Default.AutoAwesome, null) })
+                        DropdownMenuItem({ Text(tr("Poll")) }, { attachMenu = false; extra = "poll" }, leadingIcon = { Icon(Icons.Default.Poll, null) })
+                        DropdownMenuItem({ Text(tr("Ask for approval")) }, { attachMenu = false; extra = "approval" }, leadingIcon = { Icon(Icons.Default.Approval, null) })
+                        DropdownMenuItem({ Text(tr("Meeting")) }, { attachMenu = false; extra = "meeting" }, leadingIcon = { Icon(Icons.Default.Event, null) })
                     }
                 }
-                OutlinedTextField(text, { text = it }, placeholder = { Text("Message") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), maxLines = 5)
+                OutlinedTextField(text, { text = it }, placeholder = { Text(tr("Message")) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), maxLines = 5)
                 if (text.isBlank() && editing == null) IconButton({ startVoice() }) { Icon(Icons.Default.Mic, "Voice note", tint = Brand) }
                 else IconButton({
                     val t = text.trim(); if (t.isEmpty()) return@IconButton
@@ -240,12 +240,12 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(14.dp)) {
                         Text("You were added to ${conv.title}", fontWeight = FontWeight.Bold)
-                        Text("All members — including people who join later — can see your name and photo and can add you as a contact. They can message you privately only after you add them back.",
+                        Text(tr("All members — including people who join later — can see your name and photo and can add you as a contact. They can message you privately only after you add them back."),
                             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
                         Row {
-                            Button({ app.store.setPref("groupNotice.seen", seenGroups + convID); app.changed() }) { Text("Got it") }
+                            Button({ app.store.setPref("groupNotice.seen", seenGroups + convID); app.changed() }) { Text(tr("Got it")) }
                             Spacer(Modifier.width(8.dp))
-                            OutlinedButton({ app.store.setPref("groupNotice.seen", seenGroups + convID); app.run(scope) { app.sync.leave(convID) }; onBack() }) { Text("Leave group") }
+                            OutlinedButton({ app.store.setPref("groupNotice.seen", seenGroups + convID); app.run(scope) { app.sync.leave(convID) }; onBack() }) { Text(tr("Leave group")) }
                         }
                     }
                 }
@@ -275,26 +275,26 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                     }
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                if (!m.deleted) TextButton({ actionsFor = null; replyTo = m }) { Text("Reply") }
+                if (!m.deleted) TextButton({ actionsFor = null; replyTo = m }) { Text(tr("Reply")) }
                 if (!m.deleted && m.from != me && isInviteLink(m.text)) TextButton({
                     actionsFor = null
                     app.run(scope) { val id = app.sync.addContact(m.text); app.changed(); open(Page.Chat(id)) }
-                }) { Text("➕ Add this contact") }
+                }) { Text(tr("➕ Add this contact")) }
                 if (m.text.isNotBlank() && !m.deleted) TextButton({
                     actionsFor = null
-                    ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("iTeam", m.text))
-                }) { Text("Copy") }
-                if (m.from == me && !m.deleted && m.atts.isEmpty()) TextButton({ actionsFor = null; editing = m; text = m.text }) { Text("Edit") }
-                if (!m.deleted && m.text.isNotBlank()) TextButton({ actionsFor = null; app.run(scope) { app.sync.createTask(convID, m.text.take(120), "", emptyList(), null, 1, true) } }) { Text("Make a task") }
+                    ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(tr("iTeam"), m.text))
+                }) { Text(tr("Copy")) }
+                if (m.from == me && !m.deleted && m.atts.isEmpty()) TextButton({ actionsFor = null; editing = m; text = m.text }) { Text(tr("Edit")) }
+                if (!m.deleted && m.text.isNotBlank()) TextButton({ actionsFor = null; app.run(scope) { app.sync.createTask(convID, m.text.take(120), "", emptyList(), null, 1, true) } }) { Text(tr("Make a task")) }
                 if (m.from == me && !m.deleted) TextButton({ actionsFor = null; app.run(scope) { app.sync.unsend(convID, m.id) } }) {
-                    Text("Delete for everyone", color = MaterialTheme.colorScheme.error)
+                    Text(tr("Delete for everyone"), color = MaterialTheme.colorScheme.error)
                 }
             }
         })
     }
     if (newTask) TaskEditorDialog(app, conv) { newTask = false }
     if (extra.isNotEmpty()) ChatExtrasMenu(app, convID, extra) { extra = ""; app.changed() }
-    if (pickOpponent) AlertDialog(onDismissRequest = { pickOpponent = false }, title = { Text("Play X and O with…") }, confirmButton = {},
+    if (pickOpponent) AlertDialog(onDismissRequest = { pickOpponent = false }, title = { Text(tr("Play X and O with…")) }, confirmButton = {},
         text = {
             LazyColumn(Modifier.heightIn(max = 400.dp)) {
                 items(conv.members.filter { it != me }) { u ->
@@ -352,10 +352,10 @@ fun Bubble(app: AppState, m: Msg, conv: Conv, all: List<Msg>, onLong: () -> Unit
                 }, color = fg)
                 if (m.from != app.store.me && isInviteLink(m.text)) OutlinedButton({
                     app.run(linkScope) { app.sync.addContact(m.text); app.toast = "Contact added — find them in Chats"; app.changed() }
-                }, modifier = Modifier.padding(top = 4.dp)) { Text("➕ Add this contact", color = fg) }
+                }, modifier = Modifier.padding(top = 4.dp)) { Text(tr("➕ Add this contact"), color = fg) }
             }
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                if (m.edited) Text("edited · ", style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.75f))
+                if (m.edited) Text(tr("edited · "), style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.75f))
                 Text(time(m.at), style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.8f))
                 if (mine) {
                     val t = SwiftDate.from(m.at) - 1
@@ -454,8 +454,8 @@ fun GameDialog(app: AppState, id: String, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val other = if (g.x == me) g.o else g.x
     val win = Sync.winner(g.board)
-    AlertDialog(onDismissRequest = onClose, title = { Text("X and O vs ${app.store.name(other)}") }, confirmButton = { TextButton(onClose) { Text("Close") } },
-        dismissButton = { if (g.status == "playing") TextButton({ app.run(scope) { app.sync.gameAct(id, "resign") } }) { Text("Resign") } },
+    AlertDialog(onDismissRequest = onClose, title = { Text("X and O vs ${app.store.name(other)}") }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } },
+        dismissButton = { if (g.status == "playing") TextButton({ app.run(scope) { app.sync.gameAct(id, "resign") } }) { Text(tr("Resign")) } },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Text(when (g.status) {
@@ -478,9 +478,9 @@ fun GameDialog(app: AppState, id: String, onClose: () -> Unit) {
                     }
                 }
                 if (g.status == "invite" && g.createdBy != me) Row(Modifier.padding(top = 12.dp)) {
-                    Button({ app.run(scope) { app.sync.gameAct(id, "accept") } }) { Text("Accept") }
+                    Button({ app.run(scope) { app.sync.gameAct(id, "accept") } }) { Text(tr("Accept")) }
                     Spacer(Modifier.width(8.dp))
-                    OutlinedButton({ app.run(scope) { app.sync.gameAct(id, "decline") } }) { Text("Decline") }
+                    OutlinedButton({ app.run(scope) { app.sync.gameAct(id, "decline") } }) { Text(tr("Decline")) }
                 }
             }
         })
@@ -598,19 +598,19 @@ fun WallpaperDialog(app: AppState, conv: String, onDone: () -> Unit) {
             set("photo:$name")
         }.onFailure { app.toast = "Couldn't use that photo" }
     }
-    AlertDialog(onDone, confirmButton = { TextButton(onDone) { Text("Close") } }, title = { Text("Chat wallpaper") }, text = {
+    AlertDialog(onDone, confirmButton = { TextButton(onDone) { Text(tr("Close")) } }, title = { Text(tr("Chat wallpaper")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(all, { all = it }); Spacer(Modifier.width(8.dp)); Text("Use for all chats") }
-            Text("Colours", style = MaterialTheme.typography.labelMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) { Switch(all, { all = it }); Spacer(Modifier.width(8.dp)); Text(tr("Use for all chats")) }
+            Text(tr("Colours"), style = MaterialTheme.typography.labelMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 wallColors.forEach { c -> Box(Modifier.size(40.dp).clip(CircleShape).background(Color(c)).border(1.dp, Color.Gray.copy(alpha = 0.4f), CircleShape).clickable { set("color:$c") }) }
             }
-            Text("Gradients", style = MaterialTheme.typography.labelMedium)
+            Text(tr("Gradients"), style = MaterialTheme.typography.labelMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 wallGradients.forEachIndexed { i, g -> Box(Modifier.size(40.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(g.map { Color(it) })).clickable { set("grad:$i") }) }
             }
-            OutlinedButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth()) { Text("Choose a photo") }
-            TextButton({ set("") }) { Text("Reset to default") }
+            OutlinedButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth()) { Text(tr("Choose a photo")) }
+            TextButton({ set("") }) { Text(tr("Reset to default")) }
         }
     })
 }

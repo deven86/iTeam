@@ -45,12 +45,12 @@ fun RoomsTab(app: AppState, open: (Page) -> Unit) {
     }
     val mine = remember(app.tick) { app.rooms.joinedRooms() }
     val threads = remember(app.tick) { app.rooms.threads() }
-    Scaffold(topBar = { TopAppBar(title = { Text("Rooms", fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("Rooms"), fontWeight = FontWeight.Bold) }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
-            item { Text("Meet people under a room name. Private chats are end-to-end encrypted; real contacts are shared only when both tap Reveal.",
+            item { Text(tr("Meet people under a room name. Private chats are end-to-end encrypted; real contacts are shared only when both tap Reveal."),
                 Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (threads.isNotEmpty()) {
-                item { Text("Private chats", Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.titleSmall) }
+                item { Text(tr("Private chats"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.titleSmall) }
                 items(threads, key = { it.first + it.second }) { (room, other) ->
                     val m = app.rooms.member(other)
                     val n = app.rooms.unread(room, other)
@@ -61,24 +61,24 @@ fun RoomsTab(app: AppState, open: (Page) -> Unit) {
                         trailingContent = { Row(verticalAlignment = Alignment.CenterVertically) {
                             val mineR = app.rooms.iRevealed(room, other); val theirsR = app.rooms.theirReveal(room, other) != null
                             when {
-                                mineR && theirsR -> Text("Connected", color = Color(0xFF2E7D32), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                theirsR -> Text("👁 They revealed", color = Color(0xFFE65100), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                mineR -> Text("You revealed", style = MaterialTheme.typography.labelSmall)
+                                mineR && theirsR -> Text(tr("Connected"), color = Color(0xFF2E7D32), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                theirsR -> Text(tr("👁 They revealed"), color = Color(0xFFE65100), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                mineR -> Text(tr("You revealed"), style = MaterialTheme.typography.labelSmall)
                             }
                             if (n > 0) { Spacer(Modifier.width(6.dp)); Badge(containerColor = Teal) { Text("$n") } }
                         } })
                 }
             }
             if (mine.isNotEmpty()) {
-                item { Text("My rooms", Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.titleSmall) }
+                item { Text(tr("My rooms"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.titleSmall) }
                 items(mine, key = { "m" + it.id }) { r ->
                     ListItem(modifier = Modifier.clickable { open(Page.Room(r)) }, headlineContent = { Text(r.name, fontWeight = FontWeight.SemiBold) },
                         supportingContent = { Text("as ${app.rooms.persona(r.id)?.optString("alias") ?: ""}") })
                 }
             }
             item {
-                Text("Discover", Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.titleSmall)
-                OutlinedTextField(search, { search = it }, placeholder = { Text("Search rooms") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                Text(tr("Discover"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(search, { search = it }, placeholder = { Text(tr("Search rooms")) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
             }
             items(discover.filter { search.isBlank() || it.name.contains(search, true) }.filter { d -> mine.none { it.id == d.id } }, key = { "d" + it.id }) { r ->
@@ -104,10 +104,10 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
     var newAlias by remember { mutableStateOf(persona?.optString("alias") ?: "") }
     if (askName && persona != null) AlertDialog(onDismissRequest = { askName = false }, title = { Text("Enter ${room.name} as") },
         text = { Column {
-            OutlinedTextField(newAlias, { newAlias = it.take(30) }, label = { Text("Room name") }, singleLine = true)
-            Text("This is the name others in the room see. Change it any time from the ⋮ menu.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+            OutlinedTextField(newAlias, { newAlias = it.take(30) }, label = { Text(tr("Room name")) }, singleLine = true)
+            Text(tr("This is the name others in the room see. Change it any time from the ⋮ menu."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
         } },
-        confirmButton = { TextButton({ val a = newAlias; askName = false; app.run(scope) { app.rooms.rename(room.id, a) } }, enabled = newAlias.isNotBlank()) { Text("Continue") } })
+        confirmButton = { TextButton({ val a = newAlias; askName = false; app.run(scope) { app.rooms.rename(room.id, a) } }, enabled = newAlias.isNotBlank()) { Text(tr("Continue")) } })
     LaunchedEffect(persona) {
         while (true) {
             msgs = withContext(Dispatchers.IO) { runCatching { app.rooms.roomChat(room) }.getOrDefault(msgs) }
@@ -121,7 +121,7 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
                 IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, null) }
                 DropdownMenu(menu, { menu = false }) {
                     persona?.let { p -> DropdownMenuItem({ Text("Change my room name (now ${p.optString("alias")})") }, { menu = false; newAlias = p.optString("alias"); askName = true }) }
-                    DropdownMenuItem({ Text("Leave room") }, { menu = false; app.run(scope) { app.rooms.leave(room) }; onBack() })
+                    DropdownMenuItem({ Text(tr("Leave room")) }, { menu = false; app.run(scope) { app.rooms.leave(room) }; onBack() })
                 }
             }
         })
@@ -141,11 +141,11 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
         if (persona == null) {
             Column(Modifier.padding(pad).padding(24.dp)) {
                 Text(room.about, style = MaterialTheme.typography.bodyMedium)
-                Text("Join with a room name — your real name and number stay hidden.", Modifier.padding(top = 16.dp), fontWeight = FontWeight.Bold)
-                OutlinedTextField(alias, { alias = it.take(30) }, label = { Text("Room name") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                Text(tr("Join with a room name — your real name and number stay hidden."), Modifier.padding(top = 16.dp), fontWeight = FontWeight.Bold)
+                OutlinedTextField(alias, { alias = it.take(30) }, label = { Text(tr("Room name")) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 Row(Modifier.padding(top = 8.dp)) { Rooms.genders.forEach { g -> FilterChip(gender == g, { gender = g }, label = { Text(g) }, modifier = Modifier.padding(end = 4.dp)) } }
-                Button({ app.run(scope) { app.rooms.join(room, alias, gender) } }, enabled = alias.isNotBlank(), modifier = Modifier.padding(top = 12.dp)) { Text("Join room") }
-                Text("Be kind. Rooms are moderated — breaking the rules gets an account banned from all rooms.", Modifier.padding(top = 16.dp),
+                Button({ app.run(scope) { app.rooms.join(room, alias, gender) } }, enabled = alias.isNotBlank(), modifier = Modifier.padding(top = 12.dp)) { Text(tr("Join room")) }
+                Text(tr("Be kind. Rooms are moderated — breaking the rules gets an account banned from all rooms."), Modifier.padding(top = 16.dp),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else LazyColumn(state = list, modifier = Modifier.padding(pad).padding(horizontal = 10.dp).fillMaxSize()) {
@@ -161,7 +161,7 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
                     Text(time(m.at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            item { Text("Tap someone's name to chat privately.", Modifier.fillMaxWidth().padding(12.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall) }
+            item { Text(tr("Tap someone's name to chat privately."), Modifier.fillMaxWidth().padding(12.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall) }
         }
     }
 }
@@ -179,11 +179,11 @@ fun RoomDMScreen(app: AppState, room: String, other: String, onBack: () -> Unit)
     LaunchedEffect(Unit) { app.rooms.markRead(room, other) }
     LaunchedEffect(Unit) { while (true) { if (withContext(Dispatchers.IO) { runCatching { app.rooms.pollDMs() }.getOrDefault(0) } > 0) app.changed(); delay(5000) } }
     Scaffold(topBar = {
-        TopAppBar(title = { Column { Text("${m?.alias ?: "Someone"} ${Rooms.symbol(m?.gender ?: "")}"); Text("🔒 Private · end-to-end encrypted", style = MaterialTheme.typography.labelSmall) } },
+        TopAppBar(title = { Column { Text("${m?.alias ?: "Someone"} ${Rooms.symbol(m?.gender ?: "")}"); Text(tr("🔒 Private · end-to-end encrypted"), style = MaterialTheme.typography.labelSmall) } },
             navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
     }, bottomBar = {
         if (persona != null) Row(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(text, { text = it }, placeholder = { Text("Message") }, modifier = Modifier.weight(1f), maxLines = 4)
+            OutlinedTextField(text, { text = it }, placeholder = { Text(tr("Message")) }, modifier = Modifier.weight(1f), maxLines = 4)
             IconButton({ val t = text.trim(); if (t.isNotEmpty()) { text = ""; app.run(scope) { app.rooms.sendDM(room, other, t) } } }) { Icon(Icons.AutoMirrored.Filled.Send, "Send", tint = Brand) }
         }
     }) { pad ->
@@ -193,14 +193,14 @@ fun RoomDMScreen(app: AppState, room: String, other: String, onBack: () -> Unit)
                     Column(Modifier.padding(12.dp)) {
                         when {
                             revealed && theirs != null -> {
-                                Text("You both revealed — add each other as real contacts.", fontWeight = FontWeight.Bold)
-                                Button({ app.run(scope) { app.sync.addContact(theirs); app.toast = "Added to your contacts" } }, Modifier.padding(top = 6.dp)) { Text("Add contact") }
+                                Text(tr("You both revealed — add each other as real contacts."), fontWeight = FontWeight.Bold)
+                                Button({ app.run(scope) { app.sync.addContact(theirs); app.toast = "Added to your contacts" } }, Modifier.padding(top = 6.dp)) { Text(tr("Add contact")) }
                             }
-                            revealed -> Text("You revealed. Waiting for them to reveal too — they'll see who you are only then.")
+                            revealed -> Text(tr("You revealed. Waiting for them to reveal too — they'll see who you are only then."))
                             else -> {
                                 if (theirs != null) Text("👁 ${app.rooms.member(other)?.alias ?: "They"} has revealed", fontWeight = FontWeight.Bold, color = Color(0xFFE65100))
                                 Text(if (theirs != null) "Reveal yours to connect on iTeam — until then they still don't know who you are." else "Want to swap real contacts?", fontWeight = if (theirs != null) FontWeight.Normal else FontWeight.Bold)
-                                OutlinedButton({ app.run(scope) { app.rooms.reveal(room, other, app.sync.inviteLink()) } }, Modifier.padding(top = 6.dp)) { Text("Reveal") }
+                                OutlinedButton({ app.run(scope) { app.rooms.reveal(room, other, app.sync.inviteLink()) } }, Modifier.padding(top = 6.dp)) { Text(tr("Reveal")) }
                             }
                         }
                     }
@@ -248,7 +248,7 @@ fun NearbyScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
         }
     }
     val until = remember(app.tick, setup) { app.nearby.until }
-    Scaffold(topBar = { TopAppBar(title = { Text("Nearby") }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("Nearby")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp)) {
             item {
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -267,7 +267,7 @@ fun NearbyScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
                 Button({ search() }, Modifier.fillMaxWidth().padding(vertical = 8.dp), enabled = !busy) {
                     Icon(Icons.Default.TravelExplore, null); Spacer(Modifier.width(8.dp)); Text(if (busy) "Searching…" else "Search nearby")
                 }
-                if (results.isEmpty() && !busy) Text("Only people and businesses who turned on “Be findable” appear. Distances are approximate (about 1 km).",
+                if (results.isEmpty() && !busy) Text(tr("Only people and businesses who turned on “Be findable” appear. Distances are approximate (about 1 km)."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(results.filter { filter == 0 || (filter == 1) == (it.kind == "person") }, key = { it.id }) { l ->
@@ -278,7 +278,7 @@ fun NearbyScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
                         if (known) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF22C55E))
                         else TextButton({ scope.launch {
                             try { val c = withContext(Dispatchers.IO) { app.sync.addContactID(l.id) }; app.changed(); open(Page.Chat(c)) } catch (e: Exception) { app.toast = e.message }
-                        } }) { Text("Add") }
+                        } }) { Text(tr("Add")) }
                     })
                 HorizontalDivider()
             }
@@ -297,22 +297,22 @@ fun NearbySetupDialog(app: AppState, onDone: () -> Unit, withLocation: (() -> Un
     var about by remember { mutableStateOf(app.store.secret("nearby.about") ?: "") }
     var hours by remember { mutableIntStateOf(24) }
     var busy by remember { mutableStateOf(false) }
-    AlertDialog(onDismissRequest = onDone, title = { Text("Be findable nearby") },
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("Be findable nearby")) },
         text = {
             Column {
-                Row { FilterChip(!business, { business = false }, label = { Text("Person") }); Spacer(Modifier.width(6.dp)); FilterChip(business, { business = true }, label = { Text("Business") }) }
+                Row { FilterChip(!business, { business = false }, label = { Text(tr("Person")) }); Spacer(Modifier.width(6.dp)); FilterChip(business, { business = true }, label = { Text(tr("Business")) }) }
                 OutlinedTextField(name, { name = it }, label = { Text(if (business) "Business name" else "Name shown") }, singleLine = true)
                 if (business) {
                     var open by remember { mutableStateOf(false) }
                     Box { TextButton({ open = true }) { Text("Category: $cat") }
                         DropdownMenu(open, { open = false }) { Nearby.categories.forEach { c -> DropdownMenuItem({ Text(c) }, { cat = c; open = false }) } } }
                 }
-                OutlinedTextField(about, { about = it.take(160) }, label = { Text("One line about you (optional)") })
+                OutlinedTextField(about, { about = it.take(160) }, label = { Text(tr("One line about you (optional)")) })
                 Row(Modifier.padding(top = 6.dp)) { listOf(1 to "1 h", 24 to "1 day", 168 to "7 days", 720 to "30 days").forEach { (h, l) ->
                     FilterChip(hours == h, { hours = h }, label = { Text(l) }, modifier = Modifier.padding(end = 4.dp)) } }
-                Text("Others see this name, the line above and your distance rounded to about 1 km — never your exact location, phone or email.",
+                Text(tr("Others see this name, the line above and your distance rounded to about 1 km — never your exact location, phone or email."),
                     style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 6.dp))
-                if (app.nearby.until > 0) TextButton({ app.run(scope) { app.nearby.remove() }; onDone() }) { Text("Stop being findable", color = MaterialTheme.colorScheme.error) }
+                if (app.nearby.until > 0) TextButton({ app.run(scope) { app.nearby.remove() }; onDone() }) { Text(tr("Stop being findable"), color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
@@ -334,7 +334,7 @@ fun NearbySetupDialog(app: AppState, onDone: () -> Unit, withLocation: (() -> Un
                 }
             }, enabled = name.isNotBlank() && !busy) { Text(if (busy) "…" else "Turn on") }
         },
-        dismissButton = { TextButton(onDone) { Text("Cancel") } })
+        dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 }
 
 // MARK: - More
@@ -343,20 +343,20 @@ fun NearbySetupDialog(app: AppState, onDone: () -> Unit, withLocation: (() -> Un
 @Composable
 fun MoreTab(app: AppState, open: (Page) -> Unit) {
     var invite by remember { mutableStateOf(false) }
-    Scaffold(topBar = { TopAppBar(title = { Text("More", fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("More"), fontWeight = FontWeight.Bold) }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
                 ListItem(modifier = Modifier.clickable { open(Page.Profile) }, leadingContent = { Avatar(app.store.myName, 52) },
-                    headlineContent = { Text(app.store.myName, fontWeight = FontWeight.Bold) }, supportingContent = { Text("Profile & settings") })
+                    headlineContent = { Text(app.store.myName, fontWeight = FontWeight.Bold) }, supportingContent = { Text(tr("Profile & settings")) })
                 HorizontalDivider()
-                ListItem(modifier = Modifier.clickable { invite = true }, leadingContent = { Icon(Icons.Default.QrCode, null) }, headlineContent = { Text("My QR code") })
-                ListItem(modifier = Modifier.clickable { open(Page.Nearby) }, leadingContent = { Icon(Icons.Default.NearMe, null) }, headlineContent = { Text("People & businesses nearby") })
-                ListItem(modifier = Modifier.clickable { open(Page.NewGroup) }, leadingContent = { Icon(Icons.Default.GroupAdd, null) }, headlineContent = { Text("New group") })
+                ListItem(modifier = Modifier.clickable { invite = true }, leadingContent = { Icon(Icons.Default.QrCode, null) }, headlineContent = { Text(tr("My QR code")) })
+                ListItem(modifier = Modifier.clickable { open(Page.Nearby) }, leadingContent = { Icon(Icons.Default.NearMe, null) }, headlineContent = { Text(tr("People & businesses nearby")) })
+                ListItem(modifier = Modifier.clickable { open(Page.NewGroup) }, leadingContent = { Icon(Icons.Default.GroupAdd, null) }, headlineContent = { Text(tr("New group")) })
                 HorizontalDivider()
                 ListItem(modifier = Modifier.clickable { open(Page.Modules) }, leadingContent = { Icon(Icons.Default.Apps, null) },
-                    headlineContent = { Text("Modules", fontWeight = FontWeight.SemiBold) }, supportingContent = { Text("Builder & Infra, Khata, Tuition, Rent, Legal, Clinic, Bills, Kids, Travel, Pet Care") })
-                ListItem(modifier = Modifier.clickable { open(Page.Builder) }, leadingContent = { Icon(Icons.Default.Apartment, null) }, headlineContent = { Text("Builder & Infra") })
-                Text("Everything is free on Android. Attendance, Finance, CRM, Society and Gym are next.",
+                    headlineContent = { Text(tr("Modules"), fontWeight = FontWeight.SemiBold) }, supportingContent = { Text(tr("Builder & Infra, Khata, Tuition, Rent, Legal, Clinic, Bills, Kids, Travel, Pet Care")) })
+                ListItem(modifier = Modifier.clickable { open(Page.Builder) }, leadingContent = { Icon(Icons.Default.Apartment, null) }, headlineContent = { Text(tr("Builder & Infra")) })
+                Text(tr("Everything is free on Android. Attendance, Finance, CRM, Society and Gym are next."),
                     Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -369,11 +369,11 @@ fun MoreTab(app: AppState, open: (Page) -> Unit) {
 fun ProfileScreen(app: AppState, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(app.store.myName) }
-    Scaffold(topBar = { TopAppBar(title = { Text("Profile") }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("Profile")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp)) {
-            OutlinedTextField(name, { name = it }, label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Button({ app.run(scope) { app.sync.rename(name); app.toast = "Saved" } }, enabled = name.isNotBlank() && name != app.store.myName, modifier = Modifier.padding(top = 8.dp)) { Text("Save") }
-            Text("Your messages are end-to-end encrypted with a key that lives only on this phone. Messages travel through Apple's iCloud — no iTeam server.",
+            OutlinedTextField(name, { name = it }, label = { Text(tr("Your name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Button({ app.run(scope) { app.sync.rename(name); app.toast = "Saved" } }, enabled = name.isNotBlank() && name != app.store.myName, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Save")) }
+            Text(tr("Your messages are end-to-end encrypted with a key that lives only on this phone. Messages travel through Apple's iCloud — no iTeam server."),
                 Modifier.padding(top = 24.dp), style = MaterialTheme.typography.bodySmall)
             Text("App version ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelSmall)
         }

@@ -77,10 +77,10 @@ fun ModulesHub(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val counts = remember(app.tick) { app.store.bizList().filter { !it.deleted }.groupingBy { it.module }.eachCount() }
     val projects = remember(app.tick) { app.store.buildList().count { it.bkind == "project" && !it.deleted } }
     val shown = remember(app.tick) { visibleModules(app.store) }
-    Scaffold(topBar = { TopAppBar(title = { Text("Modules") }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("Modules")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
-                Text("All modules are free on Android. They sync with iPhone and iPad through your chats.", Modifier.padding(16.dp),
+                Text(tr("All modules are free on Android. They sync with iPhone and iPad through your chats."), Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ModuleTile("Module Store", "Add Builder, Khata, Tuition, Rent, Legal, Clinic and more — free", listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)), Icons.Default.Storefront) { open(Page.ModuleStore) }
                 ModuleTile("My Day", "Everything due today in one list", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.WbSunny) { open(Page.MyDay) }
@@ -248,7 +248,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                 val list = kids.filter { it.kind == k.id }.sortedByDescending { it.whenMs() ?: it.created }
                 val canAdd = owner || k.clientCanAdd
                 item(key = "h" + k.id) { SectionHeader(k.plural, if (canAdd) "Add" else null) { adding = k } }
-                if (list.isEmpty()) item(key = "e" + k.id) { Text("None", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (list.isEmpty()) item(key = "e" + k.id) { Text(tr("None"), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(list, key = { it.id }) { r -> BizRow(spec, r, null) { editing = r } }
             }
             item { Spacer(Modifier.height(40.dp)) }
@@ -264,9 +264,9 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
     }
     if (editParent && parent != null && spec.parent != null) BizEditor(app, spec, spec.parent, parent, null) { editParent = false }
     if (confirmDelete && parent != null) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete “${parent.title}”?") },
-        text = { Text("It stays visible as deleted to anyone it was shared with.") },
-        confirmButton = { TextButton({ confirmDelete = false; app.run(scope) { app.sync.deleteBiz(parent) }; onBack() }) { Text("Delete") } },
-        dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } })
+        text = { Text(tr("It stays visible as deleted to anyone it was shared with.")) },
+        confirmButton = { TextButton({ confirmDelete = false; app.run(scope) { app.sync.deleteBiz(parent) }; onBack() }) { Text(tr("Delete")) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(tr("Cancel")) } })
 }
 
 /** The linked client answers (approval, e-vakalatnama, homework, agreement) — or just views it. */
@@ -284,7 +284,7 @@ private fun ClientAnswer(app: AppState, k: BizKind, r: Rec, onDone: () -> Unit) 
                 if (r.s("notes").isNotEmpty()) Text(r.s("notes"), Modifier.padding(top = 6.dp))
                 Text("Managed by ${app.store.name(r.owner)}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp))
                 if (k.clientAnswers) {
-                    OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    OutlinedTextField(note, { note = it }, label = { Text(tr("Note (optional)")) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                     k.statuses.drop(1).forEach { s ->
                         Button({ app.run(scope) { app.sync.saveBiz(JSONObject(r.p.toString()).put("status", s).put("notes", note.ifBlank { r.s("notes") }), r.conv) }; onDone() },
                             Modifier.fillMaxWidth().padding(top = 6.dp), enabled = r.status != s) { Text(s) }
@@ -292,7 +292,7 @@ private fun ClientAnswer(app: AppState, k: BizKind, r: Rec, onDone: () -> Unit) 
                 }
             }
         },
-        confirmButton = { TextButton(onDone) { Text("Close") } })
+        confirmButton = { TextButton(onDone) { Text(tr("Close")) } })
 }
 
 // MARK: - Editor
@@ -359,19 +359,19 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 else { p.put("subjectID", subject); conv = if (subject.isNotEmpty()) app.sync.directID(app.store.me, subject) else existing?.conv ?: "" }
                 app.run(scope) { app.sync.saveBiz(p, conv) }
                 onDone()
-            }, enabled = kind.fields.none { it.key == BK.title } || !values[BK.title].isNullOrBlank() || !values[BK.amount].isNullOrBlank()) { Text("Save") }
+            }, enabled = kind.fields.none { it.key == BK.title } || !values[BK.title].isNullOrBlank() || !values[BK.amount].isNullOrBlank()) { Text(tr("Save")) }
         },
         dismissButton = {
             Row {
-                if (existing != null && existing.owner == app.store.me) TextButton({ app.run(scope) { app.sync.deleteBiz(existing) }; onDone() }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-                TextButton(onDone) { Text("Cancel") }
+                if (existing != null && existing.owner == app.store.me) TextButton({ app.run(scope) { app.sync.deleteBiz(existing) }; onDone() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
+                TextButton(onDone) { Text(tr("Cancel")) }
             }
         })
     pickDate?.let { k ->
         val state = rememberDatePickerState(initialSelectedDateMillis = dates[k] ?: System.currentTimeMillis())
         DatePickerDialog(onDismissRequest = { pickDate = null },
-            confirmButton = { TextButton({ dates[k] = state.selectedDateMillis?.let { it + 9 * 3_600_000L }; pickDate = null }) { Text("OK") } },
-            dismissButton = { TextButton({ dates[k] = null; pickDate = null }) { Text("No date") } }) { DatePicker(state) }
+            confirmButton = { TextButton({ dates[k] = state.selectedDateMillis?.let { it + 9 * 3_600_000L }; pickDate = null }) { Text(tr("OK")) } },
+            dismissButton = { TextButton({ dates[k] = null; pickDate = null }) { Text(tr("No date")) } }) { DatePicker(state) }
     }
     if (pickPerson) PersonPicker(app, onPick = { subject = it ?: ""; pickPerson = false })
 }
@@ -380,12 +380,12 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
 @Composable
 fun PersonPicker(app: AppState, onPick: (String?) -> Unit) {
     val contacts = remember(app.tick) { app.store.contactList().filter { it.userID != app.store.me } }
-    AlertDialog(onDismissRequest = { onPick(null) }, title = { Text("Link to a contact") },
+    AlertDialog(onDismissRequest = { onPick(null) }, title = { Text(tr("Link to a contact")) },
         text = {
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                if (contacts.isEmpty()) item { Text("No contacts yet — add people from Chats first.") }
+                if (contacts.isEmpty()) item { Text(tr("No contacts yet — add people from Chats first.")) }
                 items(contacts, key = { it.userID }) { c -> ListItem(modifier = Modifier.clickable { onPick(c.userID) }, leadingContent = { Avatar(c.name, 36) }, headlineContent = { Text(c.name) }) }
             }
         },
-        confirmButton = { TextButton({ onPick(null) }) { Text("Not linked") } })
+        confirmButton = { TextButton({ onPick(null) }) { Text(tr("Not linked")) } })
 }

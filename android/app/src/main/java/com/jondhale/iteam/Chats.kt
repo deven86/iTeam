@@ -80,10 +80,10 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                         Box {
                             IconButton({ menu = true }) { Icon(Icons.Default.Edit, "New", tint = Color.White) }
                             DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem({ Text("Add contact") }, { menu = false; adding = true }, leadingIcon = { Icon(Icons.Default.PersonAdd, null) })
-                                DropdownMenuItem({ Text("New group") }, { menu = false; open(Page.NewGroup) }, leadingIcon = { Icon(Icons.Default.GroupAdd, null) })
-                                DropdownMenuItem({ Text("New broadcast") }, { menu = false; open(Page.Broadcast) }, leadingIcon = { Icon(Icons.Default.Campaign, null) })
-                                DropdownMenuItem({ Text("People nearby") }, { menu = false; open(Page.Nearby) }, leadingIcon = { Icon(Icons.Default.NearMe, null) })
+                                DropdownMenuItem({ Text(tr("Add contact")) }, { menu = false; adding = true }, leadingIcon = { Icon(Icons.Default.PersonAdd, null) })
+                                DropdownMenuItem({ Text(tr("New group")) }, { menu = false; open(Page.NewGroup) }, leadingIcon = { Icon(Icons.Default.GroupAdd, null) })
+                                DropdownMenuItem({ Text(tr("New broadcast")) }, { menu = false; open(Page.Broadcast) }, leadingIcon = { Icon(Icons.Default.Campaign, null) })
+                                DropdownMenuItem({ Text(tr("People nearby")) }, { menu = false; open(Page.Nearby) }, leadingIcon = { Icon(Icons.Default.NearMe, null) })
                             }
                         }
                     }
@@ -141,7 +141,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                             Text("⬆️", style = MaterialTheme.typography.titleLarge); Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("Update available ($v)", fontWeight = FontWeight.SemiBold)
-                                Text("Tap to download — your chats stay.", style = MaterialTheme.typography.bodySmall)
+                                Text(tr("Tap to download — your chats stay."), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -233,19 +233,19 @@ fun AddContactDialog(app: AppState, initial: String, onDone: (String?) -> Unit) 
         }
     }
     val scan = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let { text = it; add(it) } }
-    AlertDialog(onDismissRequest = { onDone(null) }, title = { Text("Add contact") },
+    AlertDialog(onDismissRequest = { onDone(null) }, title = { Text(tr("Add contact")) },
         text = {
             Column {
                 OutlinedButton({
                     scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan an iTeam QR code").setBeepEnabled(false).setOrientationLocked(true))
-                }, Modifier.fillMaxWidth()) { Icon(Icons.Default.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text("Scan QR code") }
-                Text("…or paste the invite link they shared (iPhone or Android).", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
+                }, Modifier.fillMaxWidth()) { Icon(Icons.Default.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text(tr("Scan QR code")) }
+                Text(tr("…or paste the invite link they shared (iPhone or Android)."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
                 OutlinedTextField(text, { text = it }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 msg?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = { TextButton({ add(text) }, enabled = !busy && text.isNotBlank()) { Text(if (busy) "Checking…" else "Add") } },
-        dismissButton = { TextButton({ onDone(null) }) { Text("Cancel") } })
+        dismissButton = { TextButton({ onDone(null) }) { Text(tr("Cancel")) } })
 }
 
 @Composable
@@ -253,11 +253,11 @@ fun InviteDialog(sync: Sync, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val link = remember { sync.inviteLink() }
     val qr = remember(link) { runCatching { BarcodeEncoder().encodeBitmap(link, BarcodeFormat.QR_CODE, 640, 640) }.getOrNull() }
-    AlertDialog(onDismissRequest = onDone, title = { Text("My iTeam code") },
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("My iTeam code")) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 qr?.let { Image(it.asImageBitmap(), "QR", Modifier.size(240.dp).background(Color.White)) }
-                Text("Others scan this in iTeam (iPhone, iPad or Android) to add you, or share the link.", style = MaterialTheme.typography.bodySmall,
+                Text(tr("Others scan this in iTeam (iPhone, iPad or Android) to add you, or share the link."), style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 10.dp))
             }
         },
@@ -265,10 +265,10 @@ fun InviteDialog(sync: Sync, onDone: () -> Unit) {
             TextButton({
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Add me on iTeam: $link"), "Share invite"))
                 onDone()
-            }) { Text("Share link") }
+            }) { Text(tr("Share link")) }
         },
         dismissButton = {
-            TextButton({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("iTeam", link)); onDone() }) { Text("Copy") }
+            TextButton({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(tr("iTeam"), link)); onDone() }) { Text(tr("Copy")) }
         })
 }
 
@@ -276,7 +276,7 @@ fun InviteDialog(sync: Sync, onDone: () -> Unit) {
 @Composable
 fun ContactPicker(app: AppState, picked: SnapshotStateList<String>, exclude: List<String> = emptyList()) {
     val contacts = remember(app.tick) { app.store.contactList().filter { it.userID !in exclude && it.userID != app.store.me } }
-    if (contacts.isEmpty()) Text("No contacts yet — add people first.", Modifier.padding(16.dp))
+    if (contacts.isEmpty()) Text(tr("No contacts yet — add people first."), Modifier.padding(16.dp))
     LazyColumn {
         items(contacts, key = { it.userID }) { c ->
             ListItem(modifier = Modifier.clickable { if (c.userID in picked) picked.remove(c.userID) else picked.add(c.userID) },
@@ -295,7 +295,7 @@ fun NewGroupScreen(app: AppState, onBack: () -> Unit, created: (String) -> Unit)
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Scaffold(topBar = {
-        TopAppBar(title = { Text("New group") }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
+        TopAppBar(title = { Text(tr("New group")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
             TextButton({
                 busy = true
                 scope.launch {
@@ -307,7 +307,7 @@ fun NewGroupScreen(app: AppState, onBack: () -> Unit, created: (String) -> Unit)
         })
     }) { pad ->
         Column(Modifier.padding(pad)) {
-            OutlinedTextField(title, { title = it }, label = { Text("Group name") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(16.dp))
+            OutlinedTextField(title, { title = it }, label = { Text(tr("Group name")) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(16.dp))
             Text("Members (${picked.size})", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
             ContactPicker(app, picked)
         }
@@ -333,19 +333,19 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
                     trailingContent = { Text(if (m == conv.owner) "Owner" else if (m in conv.admins) "Admin" else "", style = MaterialTheme.typography.labelSmall) })
             }
             item {
-                if (conv.canManage(me) && !conv.left) TextButton({ picked.clear(); adding = true }, Modifier.padding(8.dp)) { Icon(Icons.Default.PersonAdd, null); Spacer(Modifier.width(8.dp)); Text("Add members") }
-                if (!conv.left) TextButton({ confirmLeave = true }, Modifier.padding(8.dp)) { Text("Leave group", color = MaterialTheme.colorScheme.error) }
-                else Text("You're no longer in this group.", Modifier.padding(16.dp))
+                if (conv.canManage(me) && !conv.left) TextButton({ picked.clear(); adding = true }, Modifier.padding(8.dp)) { Icon(Icons.Default.PersonAdd, null); Spacer(Modifier.width(8.dp)); Text(tr("Add members")) }
+                if (!conv.left) TextButton({ confirmLeave = true }, Modifier.padding(8.dp)) { Text(tr("Leave group"), color = MaterialTheme.colorScheme.error) }
+                else Text(tr("You're no longer in this group."), Modifier.padding(16.dp))
             }
         }
     }
-    if (adding) AlertDialog(onDismissRequest = { adding = false }, title = { Text("Add members") },
+    if (adding) AlertDialog(onDismissRequest = { adding = false }, title = { Text(tr("Add members")) },
         text = { Box(Modifier.heightIn(max = 420.dp)) { ContactPicker(app, picked, exclude = conv.members) } },
-        confirmButton = { TextButton({ adding = false; app.run(scope) { app.sync.addMembers(id, picked.toList()) } }, enabled = picked.isNotEmpty()) { Text("Add") } },
-        dismissButton = { TextButton({ adding = false }) { Text("Cancel") } })
+        confirmButton = { TextButton({ adding = false; app.run(scope) { app.sync.addMembers(id, picked.toList()) } }, enabled = picked.isNotEmpty()) { Text(tr("Add")) } },
+        dismissButton = { TextButton({ adding = false }) { Text(tr("Cancel")) } })
     if (confirmLeave) AlertDialog(onDismissRequest = { confirmLeave = false }, title = { Text("Leave “${conv.title}”?") },
-        confirmButton = { TextButton({ confirmLeave = false; app.run(scope) { app.sync.leave(id) }; onBack() }) { Text("Leave") } },
-        dismissButton = { TextButton({ confirmLeave = false }) { Text("Cancel") } })
+        confirmButton = { TextButton({ confirmLeave = false; app.run(scope) { app.sync.leave(id) }; onBack() }) { Text(tr("Leave")) } },
+        dismissButton = { TextButton({ confirmLeave = false }) { Text(tr("Cancel")) } })
 }
 
 
@@ -360,7 +360,7 @@ fun BroadcastScreen(app: AppState, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val max = 200
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Broadcast") }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
+        TopAppBar(title = { Text(tr("Broadcast")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
             TextButton({
                 busy = true
                 val list = picked.take(max).toList()
@@ -383,8 +383,8 @@ fun BroadcastScreen(app: AppState, onBack: () -> Unit) {
         })
     }) { pad ->
         Column(Modifier.padding(pad)) {
-            OutlinedTextField(text, { text = it }, label = { Text("Message") }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(16.dp))
-            Text("Each person gets it in your private chat with them and replies only to you. They can't see who else got it.",
+            OutlinedTextField(text, { text = it }, label = { Text(tr("Message")) }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(16.dp))
+            Text(tr("Each person gets it in your private chat with them and replies only to you. They can't see who else got it."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (busy) progress else "Send to ${picked.size} / $max", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))

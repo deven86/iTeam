@@ -61,7 +61,7 @@ private fun AddFab(text: String, onClick: () -> Unit) = ExtendedFloatingActionBu
 @Composable
 private fun Dlg(title: String, ok: String = "Save", enabled: Boolean = true, onDone: () -> Unit, onOk: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     AlertDialog(onDismissRequest = onDone, title = { Text(title) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), content = content) },
-        confirmButton = { TextButton({ onOk(); onDone() }, enabled = enabled) { Text(ok) } }, dismissButton = { TextButton(onDone) { Text("Cancel") } })
+        confirmButton = { TextButton({ onOk(); onDone() }, enabled = enabled) { Text(ok) } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 
 @Composable
 private fun Fld(v: String, label: String, number: Boolean = false, lines: Int = 1, onChange: (String) -> Unit) =
@@ -91,21 +91,21 @@ fun TaskExtras(app: AppState, t: TaskRec) {
         IconButton({ app.run(scope) { app.sync.checklistSave(t.id, conv, c.id, c.s("title"), c.p.optBoolean("done"), c.p.optDouble("position"), true) } }) { Icon(Icons.Default.Close, "Remove", Modifier.size(16.dp)) }
     } }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(step, { step = it }, placeholder = { Text("Add a step") }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedTextField(step, { step = it }, placeholder = { Text(tr("Add a step")) }, singleLine = true, modifier = Modifier.weight(1f))
         IconButton({ val s = step.trim(); step = ""; if (s.isNotEmpty()) app.run(scope) { app.sync.checklistSave(t.id, conv, null, s, false, (items.size + 1).toDouble()) } }) { Icon(Icons.Default.Add, "Add") }
     }
     Text("Expenses · ${money(exps.sumOf { it.amount })}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
     exps.forEach { e -> Text("• ${e.s("title")} — ${money(e.amount)} · paid by ${app.store.name(e.s("paidBy"))}") }
-    Text("Files & links", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+    Text(tr("Files & links"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
     files.forEach { f -> Text("📎 ${f.s("title")}${if (f.s("url").isNotEmpty()) " — " + f.s("url") else ""}") }
-    if (meetings.isNotEmpty()) { Text("Meetings", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+    if (meetings.isNotEmpty()) { Text(tr("Meetings"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
         meetings.forEach { m -> Text("📅 ${m.s("title")} · ${dateText(SwiftDate.toMillis(m.p.optDouble("start")))} ${m.s("status")}") } }
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp)) {
-        OutlinedButton({ dialog = "exp" }, Modifier.padding(end = 4.dp)) { Text("Expense") }
-        OutlinedButton({ pick.launch(arrayOf("*/*")) }, Modifier.padding(end = 4.dp)) { Text("File") }
-        OutlinedButton({ dialog = "link" }, Modifier.padding(end = 4.dp)) { Text("Link") }
-        OutlinedButton({ dialog = "appr" }, Modifier.padding(end = 4.dp)) { Text("Approval") }
-        OutlinedButton({ dialog = "meet" }) { Text("Meeting") }
+        OutlinedButton({ dialog = "exp" }, Modifier.padding(end = 4.dp)) { Text(tr("Expense")) }
+        OutlinedButton({ pick.launch(arrayOf("*/*")) }, Modifier.padding(end = 4.dp)) { Text(tr("File")) }
+        OutlinedButton({ dialog = "link" }, Modifier.padding(end = 4.dp)) { Text(tr("Link")) }
+        OutlinedButton({ dialog = "appr" }, Modifier.padding(end = 4.dp)) { Text(tr("Approval")) }
+        OutlinedButton({ dialog = "meet" }) { Text(tr("Meeting")) }
     }
     when (dialog) {
         "exp" -> { var title by remember { mutableStateOf("") }; var amt by remember { mutableStateOf("") }; var cat by remember { mutableStateOf("Travel") }
@@ -157,14 +157,14 @@ fun ChatCard(app: AppState, m: Msg, open: (Page) -> Unit) {
                 approvers.forEach { u -> val x = d.optJSONObject(u)
                     Text("${app.store.name(u)}: ${when { x == null -> "⏳ waiting"; x.optBoolean("approved") -> "✅ approved"; else -> "❌ rejected" }}${x?.optString("note")?.takeIf { it.isNotEmpty() }?.let { " — $it" } ?: ""}", style = MaterialTheme.typography.bodySmall) }
                 if (me in approvers && d.optJSONObject(me) == null) { var note by remember { mutableStateOf("") }
-                    OutlinedTextField(note, { note = it }, placeholder = { Text("Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row { Button({ app.run(scope) { app.sync.decide(a, true, note, null) } }) { Text("Approve") }; Spacer(Modifier.width(8.dp)); OutlinedButton({ app.run(scope) { app.sync.decide(a, false, note, null) } }) { Text("Reject") } } }
+                    OutlinedTextField(note, { note = it }, placeholder = { Text(tr("Note (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row { Button({ app.run(scope) { app.sync.decide(a, true, note, null) } }) { Text(tr("Approve")) }; Spacer(Modifier.width(8.dp)); OutlinedButton({ app.run(scope) { app.sync.decide(a, false, note, null) } }) { Text(tr("Reject")) } } }
             }
             "meeting" -> { val mt = remember(app.tick) { app.sync.x("meet", id) } ?: return@Column
                 val start = SwiftDate.toMillis(mt.p.optDouble("start"))
                 Text("📅 ${mt.s("title")}", fontWeight = FontWeight.Bold)
                 Text("${dateText(start)} ${time(start)} · ${if (mt.p.optBoolean("online")) "Online" else mt.s("place").ifEmpty { "In person" }} · ${mt.s("status")}", style = MaterialTheme.typography.bodySmall)
-                TextButton({ open(Page.MeetingPage(id)) }) { Text("Open meeting") }
+                TextButton({ open(Page.MeetingPage(id)) }) { Text(tr("Open meeting")) }
             }
             "rx" -> { val rx = remember(app.tick) { app.sync.x("rx", id) } ?: return@Column
                 Text("🩺 Prescription — Dr. ${app.store.name(rx.owner)}", fontWeight = FontWeight.Bold)
@@ -172,11 +172,11 @@ fun ChatCard(app: AppState, m: Msg, open: (Page) -> Unit) {
                 rx.p.optJSONArray("items")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }?.forEach { i ->
                     Text("💊 ${i.optString("name")} ${i.optString("dose")} · ${(i.optJSONArray("times")?.let { t -> (0 until t.length()).map { AttData.clock(t.optInt(it)) } } ?: emptyList()).joinToString()} · ${i.optInt("days")} days", style = MaterialTheme.typography.bodySmall) }
                 if (rx.s("advice").isNotEmpty()) Text("Advice: ${rx.s("advice")}", style = MaterialTheme.typography.bodySmall)
-                Text("Not a substitute for your doctor's instructions.", style = MaterialTheme.typography.labelSmall)
+                Text(tr("Not a substitute for your doctor's instructions."), style = MaterialTheme.typography.labelSmall)
                 when {
                     rx.s("status").isNotEmpty() -> Text(if (rx.s("status") == "accepted") "✅ Accepted" else "✋ Declined", fontWeight = FontWeight.SemiBold)
-                    rx.s("patientID") == me -> Row { Button({ app.run(scope) { app.sync.answerRx(rx, true, "") } }) { Text("Accept → Care") }; Spacer(Modifier.width(8.dp)); OutlinedButton({ app.run(scope) { app.sync.answerRx(rx, false, "") } }) { Text("Decline") } }
-                    else -> Text("Waiting for the patient", style = MaterialTheme.typography.labelSmall)
+                    rx.s("patientID") == me -> Row { Button({ app.run(scope) { app.sync.answerRx(rx, true, "") } }) { Text(tr("Accept → Care")) }; Spacer(Modifier.width(8.dp)); OutlinedButton({ app.run(scope) { app.sync.answerRx(rx, false, "") } }) { Text(tr("Decline")) } }
+                    else -> Text(tr("Waiting for the patient"), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -192,7 +192,7 @@ fun ApprovalDialog(app: AppState, conv: String, taskID: String? = null, onDone: 
     val scope = rememberCoroutineScope()
     Dlg("Ask for approval", "Send", title.isNotBlank() && picked.isNotEmpty(), onDone, { app.run(scope) { app.sync.askApproval(conv, title.trim(), details.trim(), num(amt).takeIf { it > 0 }, picked.toList(), taskID) } }) {
         Fld(title, "What needs approval") { title = it }; Fld(details, "Details", lines = 2) { details = it }; Fld(amt, "Amount (optional)", true) { amt = it }
-        Text("Approvers", style = MaterialTheme.typography.labelMedium)
+        Text(tr("Approvers"), style = MaterialTheme.typography.labelMedium)
         people.forEach { u -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(u in picked, { if (it) picked.add(u) else picked.remove(u) }); Text(app.store.name(u)) } }
     }
 }
@@ -204,8 +204,8 @@ fun PollDialog(app: AppState, conv: String, onDone: () -> Unit) {
     Dlg("New poll", "Send", q.isNotBlank() && opts.count { it.isNotBlank() } >= 2, onDone, { app.run(scope) { app.sync.createPoll(conv, q.trim(), opts.filter { it.isNotBlank() }.map { it.trim() }, multi) } }) {
         Fld(q, "Question") { q = it }
         opts.forEachIndexed { i, o -> Fld(o, "Option ${i + 1}") { opts[i] = it } }
-        if (opts.size < 10) TextButton({ opts.add("") }) { Text("Add option") }
-        Row(verticalAlignment = Alignment.CenterVertically) { Switch(multi, { multi = it }); Spacer(Modifier.width(8.dp)); Text("Allow several answers") }
+        if (opts.size < 10) TextButton({ opts.add("") }) { Text(tr("Add option")) }
+        Row(verticalAlignment = Alignment.CenterVertically) { Switch(multi, { multi = it }); Spacer(Modifier.width(8.dp)); Text(tr("Allow several answers")) }
     }
 }
 
@@ -225,12 +225,12 @@ fun MeetingDialog(app: AppState, conv: String, taskID: String = "", onDone: () -
         TextButton({ pick = true }) { Text("Date: ${dateText(day)}") }
         Text("Time ${AttData.clock(hour * 60)} · $mins min"); Slider(hour.toFloat(), { hour = it.toInt() }, valueRange = 6f..22f)
         Row { listOf(30, 60, 90, 120).forEach { m -> FilterChip(mins == m, { mins = m }, { Text("$m") }, Modifier.padding(end = 4.dp)) } }
-        Row(verticalAlignment = Alignment.CenterVertically) { Switch(online, { online = it }); Spacer(Modifier.width(8.dp)); Text("Online") }
+        Row(verticalAlignment = Alignment.CenterVertically) { Switch(online, { online = it }); Spacer(Modifier.width(8.dp)); Text(tr("Online")) }
         if (online) Fld(link, "Meeting link (Meet, Zoom, FaceTime)") { link = it } else Fld(place, "Place") { place = it }
         Fld(agenda, "Agenda (one item per line)", lines = 3) { agenda = it }
     }
     if (pick) { val st = rememberDatePickerState(initialSelectedDateMillis = day)
-        DatePickerDialog(onDismissRequest = { pick = false }, confirmButton = { TextButton({ st.selectedDateMillis?.let { day = it }; pick = false }) { Text("OK") } }) { DatePicker(st) } }
+        DatePickerDialog(onDismissRequest = { pick = false }, confirmButton = { TextButton({ st.selectedDateMillis?.let { day = it }; pick = false }) { Text(tr("OK")) } }) { DatePicker(st) } }
 }
 
 @Composable
@@ -250,11 +250,11 @@ fun MeetingScreen(app: AppState, id: String, onBack: () -> Unit) {
             if (m.s("link").isNotEmpty()) TextButton({ runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.s("link")))) } }) { Text("Join: ${m.s("link")}") }
             Text("Status: ${m.s("status")}")
             val attended = m.p.optJSONArray("attended")?.strings() ?: emptyList()
-            if (me !in attended && m.s("status") == "scheduled") Button({ app.run(scope) { app.sync.attendMeeting(m) } }) { Text("✋ I've joined") }
+            if (me !in attended && m.s("status") == "scheduled") Button({ app.run(scope) { app.sync.attendMeeting(m) } }) { Text(tr("✋ I've joined")) }
             Text("Attended: ${attended.joinToString { app.store.name(it) }.ifEmpty { "—" }}", style = MaterialTheme.typography.bodySmall)
-            Text("Agenda", Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold)
+            Text(tr("Agenda"), Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold)
             (m.p.optJSONArray("agenda")?.strings() ?: emptyList()).forEachIndexed { i, a -> Text("${i + 1}. $a") }
-            Text("Polls", Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold)
+            Text(tr("Polls"), Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold)
             val votes = m.p.optJSONObject("votes") ?: JSONObject()
             m.p.optJSONArray("polls")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }?.forEach { p ->
                 Text(p.optString("question"), fontWeight = FontWeight.SemiBold)
@@ -264,16 +264,16 @@ fun MeetingScreen(app: AppState, id: String, onBack: () -> Unit) {
                     Row(Modifier.clickable { app.run(scope) { app.sync.voteMeeting(m, p.optString("id"), i) } }, verticalAlignment = Alignment.CenterVertically) { RadioButton(pv.has(me) && pv.optInt(me) == i, null); Text("$o ($n)") }
                 }
             }
-            if (admin) TextButton({ poll = true }) { Text("Add a poll") }
-            Text("Minutes", Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold)
+            if (admin) TextButton({ poll = true }) { Text(tr("Add a poll")) }
+            Text(tr("Minutes"), Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold)
             if (admin) {
                 OutlinedTextField(minutes, { minutes = it }, minLines = 4, modifier = Modifier.fillMaxWidth())
                 Row {
-                    Button({ app.run(scope) { app.sync.saveMeeting(m.conv, JSONObject(m.p.toString()).put("minutes", minutes)) } }) { Text("Save minutes") }
+                    Button({ app.run(scope) { app.sync.saveMeeting(m.conv, JSONObject(m.p.toString()).put("minutes", minutes)) } }) { Text(tr("Save minutes")) }
                     Spacer(Modifier.width(8.dp))
-                    if (m.s("status") == "scheduled") OutlinedButton({ app.run(scope) { app.sync.saveMeeting(m.conv, JSONObject(m.p.toString()).put("minutes", minutes).put("status", "done")) } }) { Text("Mark done") }
+                    if (m.s("status") == "scheduled") OutlinedButton({ app.run(scope) { app.sync.saveMeeting(m.conv, JSONObject(m.p.toString()).put("minutes", minutes).put("status", "done")) } }) { Text(tr("Mark done")) }
                 }
-                if (m.owner == me) TextButton({ app.run(scope) { app.sync.saveMeeting(m.conv, JSONObject(m.p.toString()).put("deleted", true).put("status", "cancelled")) }; onBack() }) { Text("Cancel meeting", color = MaterialTheme.colorScheme.error) }
+                if (m.owner == me) TextButton({ app.run(scope) { app.sync.saveMeeting(m.conv, JSONObject(m.p.toString()).put("deleted", true).put("status", "cancelled")) }; onBack() }) { Text(tr("Cancel meeting"), color = MaterialTheme.colorScheme.error) }
             } else Text(m.s("minutes").ifEmpty { "Not added yet." })
         } }
     }
@@ -302,9 +302,9 @@ fun MeetingsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
 @Composable
 fun ChatPicker(app: AppState, onPick: (String?) -> Unit) {
     val chats = remember { app.store.convList().filter { !it.left && !it.id.startsWith("s_") } }
-    AlertDialog(onDismissRequest = { onPick(null) }, title = { Text("In which chat?") }, text = {
+    AlertDialog(onDismissRequest = { onPick(null) }, title = { Text(tr("In which chat?")) }, text = {
         LazyColumn(Modifier.heightIn(max = 420.dp)) { items(chats, key = { it.id }) { c -> ListItem(modifier = Modifier.clickable { onPick(c.id) }, headlineContent = { Text(c.title) }) } }
-    }, confirmButton = { TextButton({ onPick(null) }) { Text("Cancel") } })
+    }, confirmButton = { TextButton({ onPick(null) }) { Text(tr("Cancel")) } })
 }
 
 // MARK: - Doctor & Patient
@@ -337,7 +337,7 @@ fun DoctorScreen(app: AppState, onBack: (() -> Unit)?) {
                     FilterChip(on, { val cur = m.optJSONArray("times")!!.strings().map { it.toInt() }.toMutableList(); if (on) cur.remove(t) else cur.add(t); m.put("times", JSONArray(cur.sorted())); tick++ }, { Text(AttData.clock(t)) }, Modifier.padding(end = 4.dp)) } }
                 Row { listOf(3, 5, 7, 14, 30).forEach { d -> FilterChip(m.optInt("days") == d, { m.put("days", d); tick++ }, { Text("$d d") }, Modifier.padding(end = 4.dp)) } }
             } } }
-            TextButton({ meds.add(JSONObject().put("id", newID()).put("name", "").put("dose", "1 tablet").put("form", "Tablet").put("times", JSONArray(listOf(540))).put("days", 5).put("instructions", "")) }) { Text("Add medicine") }
+            TextButton({ meds.add(JSONObject().put("id", newID()).put("name", "").put("dose", "1 tablet").put("form", "Tablet").put("times", JSONArray(listOf(540))).put("days", 5).put("instructions", "")) }) { Text(tr("Add medicine")) }
             Fld(advice, "Advice", lines = 2) { advice = it }
         }
     }
@@ -357,7 +357,7 @@ fun CareExtras(app: AppState, prof: Rec) {
     }
     if (docs.isNotEmpty()) Text("📁 Vault: " + docs.joinToString { it.s("title") }, style = MaterialTheme.typography.bodySmall)
     hist.take(3).forEach { h -> Text("🩺 ${dateText(SwiftDate.toMillis(h.p.optDouble("date")))} ${h.s("title")} — ${h.s("details")}", style = MaterialTheme.typography.bodySmall) }
-    Row { TextButton({ pick.launch(arrayOf("*/*")) }) { Text("Add report") }; TextButton({ add = true }) { Text("Health note") } }
+    Row { TextButton({ pick.launch(arrayOf("*/*")) }) { Text(tr("Add report")) }; TextButton({ add = true }) { Text(tr("Health note")) } }
     if (add) { var title by remember { mutableStateOf("") }; var det by remember { mutableStateOf("") }; var kind by remember { mutableStateOf("illness") }
         Dlg("Health note — ${prof.s("name")}", enabled = title.isNotBlank(), onDone = { add = false }, onOk = { app.run(scope) { app.sync.healthEvent(prof, kind, title.trim(), det.trim(), 1) } }) {
             Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("illness", "injury", "checkup", "surgery", "allergy", "other").forEach { k -> FilterChip(kind == k, { kind = k }, { Text(k.replaceFirstChar { it.uppercase() }) }, Modifier.padding(end = 4.dp)) } }
@@ -393,7 +393,7 @@ fun SurveyScreen(app: AppState, onBack: (() -> Unit)?) {
             ListItem(headlineContent = { Text(s.d.optString("title")) }, supportingContent = { Text("${s.d.optString("type")} · $n responses · by ${app.store.name(s.owner)}${if (!s.d.optBoolean("open", true)) " · closed" else ""}") },
                 trailingContent = { Row {
                     if (s.d.optBoolean("open", true) && (!answered || s.s("ownerID") == me)) TextButton({ answer = s }) { Text(if (s.s("ownerID") == me) "Add entry" else "Answer") }
-                    if (s.s("ownerID") == me) TextButton({ results = s }) { Text("Results") }
+                    if (s.s("ownerID") == me) TextButton({ results = s }) { Text(tr("Results")) }
                 } })
         }
         item { Spacer(Modifier.height(90.dp)) }
@@ -406,8 +406,8 @@ fun SurveyScreen(app: AppState, onBack: (() -> Unit)?) {
             app.run(scope) { app.sync.surveySave(null, "survey", "", d, conv) } }) {
             Fld(title, "Title") { title = it }
             Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("land" to "Land", "building" to "Building", "online" to "Online", "poll" to "Poll", "other" to "Other").forEach { (k, t) -> FilterChip(type == k, { type = k }, { Text(t) }, Modifier.padding(end = 4.dp)) } }
-            Text("Ready-made questions are added for the type.", style = MaterialTheme.typography.labelSmall)
-            Row(Modifier.clickable { conv = "" }, verticalAlignment = Alignment.CenterVertically) { RadioButton(conv == "", { conv = "" }); Text("Just me (field survey)") }
+            Text(tr("Ready-made questions are added for the type."), style = MaterialTheme.typography.labelSmall)
+            Row(Modifier.clickable { conv = "" }, verticalAlignment = Alignment.CenterVertically) { RadioButton(conv == "", { conv = "" }); Text(tr("Just me (field survey)")) }
             chats.forEach { c -> Row(Modifier.clickable { conv = c.id }, verticalAlignment = Alignment.CenterVertically) { RadioButton(conv == c.id, { conv = c.id }); Text(c.title) } }
         } }
     answer?.let { s -> SurveyAnswerDialog(app, s) { answer = null } }
@@ -422,7 +422,7 @@ fun SurveyScreen(app: AppState, onBack: (() -> Unit)?) {
                     Text("• ${app.store.name(r.by)}: $v", style = MaterialTheme.typography.bodySmall) } }
         } }, confirmButton = {
             Row { PdfButton("Survey", s.d.optString("title")) { qs.flatMap { q -> listOf("## " + q.optString("text")) + resp.map { r -> "• ${app.store.name(r.by)}: ${r.d.optJSONObject("answers")?.optJSONObject(q.optString("id"))?.toString() ?: "—"}" } } }
-                TextButton({ results = null }) { Text("Close") } } })
+                TextButton({ results = null }) { Text(tr("Close")) } } })
     }
 }
 
@@ -450,7 +450,7 @@ private fun SurveyAnswerDialog(app: AppState, s: Rec, onDone: () -> Unit) {
                 "location" -> TextButton({ scope.launch { val l = runCatching { Nearby.locate(ctx) }.getOrNull(); if (l != null) { a(id).put("lat", l.latitude).put("lon", l.longitude); tick++ } else app.toast = "Location unavailable" } }) {
                     Text(ans[id]?.optDoubleOrNull("lat")?.let { "📍 %.5f, %.5f".format(it, ans[id]!!.optDouble("lon")) } ?: "Capture my location") }
                 "date" -> TextButton({ a(id).put("date", SwiftDate.now()); tick++ }) { Text(ans[id]?.optDoubleOrNull("date")?.let { dateText(SwiftDate.toMillis(it)) } ?: "Today") }
-                "photo", "video" -> Text("Photos and videos: answer this one on iPhone for now.", style = MaterialTheme.typography.labelSmall)
+                "photo", "video" -> Text(tr("Photos and videos: answer this one on iPhone for now."), style = MaterialTheme.typography.labelSmall)
                 else -> Fld(ans[id]?.optString("text") ?: "", "Answer") { a(id).put("text", it); tick++ }
             }
         }
@@ -471,7 +471,7 @@ fun AlbumScreen(app: AppState, owner: String, conv: String, title: String, onBac
     }
     Scaffold(topBar = { TopAppBar(title = { Text("Album · $title") }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) },
         floatingActionButton = { AddFab("Add photos") { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }) { pad ->
-        if (items.isEmpty()) Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { Text("Everyone in the chat can add photos here.") }
+        if (items.isEmpty()) Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { Text(tr("Everyone in the chat can add photos here.")) }
         LazyVerticalGrid(GridCells.Adaptive(110.dp), Modifier.padding(pad)) {
             items(items.size) { i -> val a = Att.from(items[i].p.optJSONObject("ref") ?: JSONObject())
                 val thumb = remember(a.id) { a.thumb?.let { runCatching { E2E.unb64(it).let { b -> BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() } }.getOrNull() } }
@@ -494,7 +494,7 @@ fun WalletScreen(app: AppState, onBack: (() -> Unit)?) {
     fun key(): ByteArray = store.secret("wallet.key")?.let { E2E.unb64(it) } ?: E2E.newKey().also { store.setSecret("wallet.key", E2E.b64(it)) }
     fun saveDocs(list: List<JSONObject>) { store.setPref("wallet", JSONArray(list)); app.changed() }
     Scr("Wallet", onBack, { AddFab("Add document") { add = true } }) {
-        item { Text("Aadhaar, PAN, passport, licence… kept only on this phone, encrypted. Turn on Settings → Privacy & lock to protect the app with your fingerprint.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
+        item { Text(tr("Aadhaar, PAN, passport, licence… kept only on this phone, encrypted. Turn on Settings → Privacy & lock to protect the app with your fingerprint."), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
         val soon = docs.filter { it.optLong("expires") in 1..(System.currentTimeMillis() + 60 * 86_400_000L) }
         if (soon.isNotEmpty()) item { SectionHeader("Expiring soon") }
         items(soon, key = { "s" + it.optString("id") }) { d -> ListItem(headlineContent = { Text(d.optString("title")) }, supportingContent = { Text("Expires ${dateText(d.optLong("expires"))}") }) }
@@ -522,8 +522,8 @@ fun WalletScreen(app: AppState, onBack: (() -> Unit)?) {
             Text("${d.optString("kind")} · ${d.optString("number")}"); if (d.optString("holder").isNotEmpty()) Text(d.optString("holder"))
             if (d.optLong("expires") > 0) Text("Expires ${dateText(d.optLong("expires"))}")
             bmp?.let { Image(it, null, Modifier.fillMaxWidth().padding(top = 8.dp)) }
-        } }, confirmButton = { TextButton({ showing = null }) { Text("Close") } },
-            dismissButton = { TextButton({ File(File(ctx.filesDir, "wallet"), d.optString("id")).delete(); saveDocs(docs.filter { it.optString("id") != d.optString("id") }); showing = null }) { Text("Delete", color = MaterialTheme.colorScheme.error) } })
+        } }, confirmButton = { TextButton({ showing = null }) { Text(tr("Close")) } },
+            dismissButton = { TextButton({ File(File(ctx.filesDir, "wallet"), d.optString("id")).delete(); saveDocs(docs.filter { it.optString("id") != d.optString("id") }); showing = null }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } })
     }
 }
 
@@ -553,7 +553,7 @@ fun MindScreen(app: AppState, onBack: (() -> Unit)?) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp)) { listOf("Box breathing", "Calm focus", "Sleep wind-down", "Gratitude", "Body scan").forEach { k -> FilterChip(kind == k, { kind = k }, { Text(k) }, Modifier.padding(end = 4.dp)) } }
             Row { listOf(3, 5, 10, 15, 20).forEach { m -> FilterChip(minutes == m, { if (!running) minutes = m }, { Text("$m") }, Modifier.padding(end = 4.dp)) } }
             Button({ running = !running }, Modifier.padding(top = 8.dp)) { Text(if (running) "Stop" else "Start") }
-            Text("Guided voice and music sessions are on iPhone. Not medical advice.", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+            Text(tr("Guided voice and music sessions are on iPhone. Not medical advice."), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
         } }
         items(log.reversed().take(30)) { l -> ListItem(headlineContent = { Text(l.optString("t")) }, supportingContent = { Text("${dateText(l.optLong("at"))} · ${l.optInt("m")} min") }) }
     }
@@ -594,7 +594,7 @@ fun ViewOnceBubble(app: AppState, m: Msg, mine: Boolean, fg: Color) {
     var open by remember { mutableStateOf(false) }
     val a = m.atts.firstOrNull()
     if (mine || m.opened || a == null) { Text("👁 ${if (mine) "View-once photo" else "Opened"}", color = fg.copy(alpha = 0.7f)); return }
-    Text("👁 Photo — tap to view once", color = fg, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { open = true })
+    Text(tr("👁 Photo — tap to view once"), color = fg, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { open = true })
     if (open) PhotoSwiper(app, listOf(a), 0) { open = false; app.sync.markOpened(m.id); app.changed() }
 }
 
@@ -608,10 +608,10 @@ fun ChatExtrasMenu(app: AppState, convID: String, show: String, onDone: () -> Un
         "approval" -> ApprovalDialog(app, convID, null, onDone)
         "meeting" -> MeetingDialog(app, convID, "", onDone)
         "timer" -> { val cur = app.store.conv(convID)?.timer ?: 0
-            AlertDialog(onDismissRequest = onDone, title = { Text("Disappearing messages") }, text = { Column {
+            AlertDialog(onDismissRequest = onDone, title = { Text(tr("Disappearing messages")) }, text = { Column {
                 timers.forEach { s -> Row(Modifier.fillMaxWidth().clickable { app.run(scope) { app.sync.setTimer(convID, s) }; onDone() }, verticalAlignment = Alignment.CenterVertically) { RadioButton(cur == s, null); Text(timerName(s)) } }
-                Text("Applies to new messages for everyone in this chat.", style = MaterialTheme.typography.labelSmall)
-            } }, confirmButton = { TextButton(onDone) { Text("Close") } }) }
+                Text(tr("Applies to new messages for everyone in this chat."), style = MaterialTheme.typography.labelSmall)
+            } }, confirmButton = { TextButton(onDone) { Text(tr("Close")) } }) }
         "once" -> { val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u ->
                 if (u != null) app.run(scope) { val f = Media.image(ctx, u); app.sync.sendText(convID, "", atts = listOf(f.att), files = mapOf(f.blob), once = true) }; onDone() }
             LaunchedEffect(Unit) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
@@ -622,9 +622,9 @@ fun ChatExtrasMenu(app: AppState, convID: String, show: String, onDone: () -> Un
                 Fld(text, "Message (birthday wish, reminder…)", lines = 3) { text = it }
                 TextButton({ pick = true }) { Text("Day: ${dateText(day)}") }
                 Text("Time: ${AttData.clock(hour * 60)}"); Slider(hour.toFloat(), { hour = it.toInt() }, valueRange = 0f..23f)
-                Text("Delivered now but stays hidden on their phone until then — works even if your phone is off.", style = MaterialTheme.typography.labelSmall)
+                Text(tr("Delivered now but stays hidden on their phone until then — works even if your phone is off."), style = MaterialTheme.typography.labelSmall)
             }
             if (pick) { val st = rememberDatePickerState(initialSelectedDateMillis = day)
-                DatePickerDialog(onDismissRequest = { pick = false }, confirmButton = { TextButton({ st.selectedDateMillis?.let { day = it }; pick = false }) { Text("OK") } }) { DatePicker(st) } } }
+                DatePickerDialog(onDismissRequest = { pick = false }, confirmButton = { TextButton({ st.selectedDateMillis?.let { day = it }; pick = false }) { Text(tr("OK")) } }) { DatePicker(st) } } }
     }
 }

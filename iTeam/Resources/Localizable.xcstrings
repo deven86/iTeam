@@ -1,0 +1,2854 @@
+{
+ "sourceLanguage": "en",
+ "strings": {
+  "About (e.g. Available, At work)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परिचय (जैसे उपलब्ध, काम पर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परिचय (उदा. उपलब्ध, कामावर)"
+     }
+    }
+   }
+  },
+  "Add contact (QR code)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क जोड़ें (QR कोड)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क जोडा (QR कोड)"
+     }
+    }
+   }
+  },
+  "Add your people": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपने लोगों को जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपली माणसे जोडा"
+     }
+    }
+   }
+  },
+  "Added by someone not in your contacts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसी ऐसे व्यक्ति ने जोड़ा जो आपके संपर्कों में नहीं है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या संपर्कांत नसलेल्या व्यक्तीने जोडले"
+     }
+    }
+   }
+  },
+  "Adding: ": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जोड़ा जा रहा है: "
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जोडत आहे: "
+     }
+    }
+   }
+  },
+  "All members — including people who join later — can see your name and photo and can add you as a contact. They can message you privately only after you add them back.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सभी सदस्य — बाद में जुड़ने वाले भी — आपका नाम और फ़ोटो देख सकते हैं और आपको संपर्क में जोड़ सकते हैं। वे आपको निजी संदेश तभी भेज पाएँगे जब आप भी उन्हें जोड़ेंगे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व सदस्य — नंतर सामील होणारेही — तुमचे नाव आणि फोटो पाहू शकतात आणि तुम्हाला संपर्कात जोडू शकतात. तुम्ही त्यांना परत जोडल्यानंतरच ते तुम्हाला खाजगी संदेश पाठवू शकतील."
+     }
+    }
+   }
+  },
+  "Allow what you need": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जो ज़रूरी हो उसकी अनुमति दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवश्यक ते परवानगी द्या"
+     }
+    }
+   }
+  },
+  "Apple doesn't share your Apple ID photo with apps, so pick one here.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Apple आपकी Apple ID फ़ोटो ऐप्स को नहीं देता, इसलिए यहाँ एक चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Apple तुमचा Apple ID फोटो ॲप्सना देत नाही, म्हणून इथे एक निवडा."
+     }
+    }
+   }
+  },
+  "Ask for approval": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूरी माँगें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुरी मागा"
+     }
+    }
+   }
+  },
+  "Ask them": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उनसे पूछें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांना विचारा"
+     }
+    }
+   }
+  },
+  "Attach": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अटैच करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जोडा"
+     }
+    }
+   }
+  },
+  "Back up automatically every day": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर दिन अपने-आप बैकअप लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दररोज आपोआप बॅकअप घ्या"
+     }
+    }
+   }
+  },
+  "Backup & restore": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैकअप और रीस्टोर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅकअप आणि रिस्टोअर"
+     }
+    }
+   }
+  },
+  "Backup password (6+ characters)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैकअप पासवर्ड (6+ अक्षर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅकअप पासवर्ड (6+ अक्षरे)"
+     }
+    }
+   }
+  },
+  "Broadcast": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ब्रॉडकास्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ब्रॉडकास्ट"
+     }
+    }
+   }
+  },
+  "Call": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉल"
+     }
+    }
+   }
+  },
+  "Calls use Apple's FaceTime. They need to share their FaceTime phone or email with contacts first.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉल Apple के FaceTime से होते हैं। इसके लिए उन्हें पहले अपना FaceTime फ़ोन या ईमेल संपर्कों से साझा करना होगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉल Apple च्या FaceTime ने होतात. त्यासाठी त्यांना आधी त्यांचा FaceTime फोन किंवा ईमेल संपर्कांसोबत शेअर करावा लागेल."
+     }
+    }
+   }
+  },
+  "Camera": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैमरा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॅमेरा"
+     }
+    }
+   }
+  },
+  "Chat with your people. Turn any message into a task.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपने लोगों से चैट करें। किसी भी संदेश को टास्क बनाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपल्या माणसांशी चॅट करा. कोणताही संदेश टास्क बनवा."
+     }
+    }
+   }
+  },
+  "Chats · two of your choice · Modules · Settings. Pick two:": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट्स · आपकी पसंद के दो · मॉड्यूल · सेटिंग्स। दो चुनें:"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट्स · तुमच्या आवडीचे दोन · मॉड्यूल · सेटिंग्ज. दोन निवडा:"
+     }
+    }
+   }
+  },
+  "Check In": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेक इन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेक इन"
+     }
+    }
+   }
+  },
+  "Choose a style. You can change it any time in Settings → Appearance.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक स्टाइल चुनें। इसे कभी भी सेटिंग्स → रूप में बदल सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक स्टाइल निवडा. ती कधीही सेटिंग्ज → दिसणे मध्ये बदलू शकता."
+     }
+    }
+   }
+  },
+  "Choose from Photos": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो से चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटोमधून निवडा"
+     }
+    }
+   }
+  },
+  "Colours": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रंग"
+     }
+    }
+   }
+  },
+  "Come back and tap Paste below": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस आएँ और नीचे पेस्ट पर टैप करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परत या आणि खाली पेस्ट वर टॅप करा"
+     }
+    }
+   }
+  },
+  "Connecting to iCloud": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iCloud से जुड़ रहे हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iCloud ला जोडत आहे"
+     }
+    }
+   }
+  },
+  "Copy whole chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूरी चैट कॉपी करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपूर्ण चॅट कॉपी करा"
+     }
+    }
+   }
+  },
+  "Couldn't send": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेजा नहीं जा सका"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाठवता आले नाही"
+     }
+    }
+   }
+  },
+  "Create Business Task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिज़नेस टास्क बनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिझनेस टास्क बनवा"
+     }
+    }
+   }
+  },
+  "Create a group from Chats → ✏️ → New group": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट्स → ✏️ → नया ग्रुप से ग्रुप बनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट्स → ✏️ → नवीन ग्रुप मधून ग्रुप बनवा"
+     }
+    }
+   }
+  },
+  "Deadline reminders — work offline too": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेडलाइन रिमाइंडर — ऑफ़लाइन भी काम करते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेडलाइन रिमाइंडर — ऑफलाइनही चालतात"
+     }
+    }
+   }
+  },
+  "Delete for everyone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सबके लिए हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वांसाठी हटवा"
+     }
+    }
+   }
+  },
+  "Delete from this device": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस डिवाइस से हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या डिव्हाइसवरून हटवा"
+     }
+    }
+   }
+  },
+  "Deleting iTeam would erase these chats. Tap to back up to iCloud.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam हटाने पर ये चैट्स मिट जाएँगी। iCloud पर बैकअप के लिए टैप करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam हटवल्यास या चॅट्स पुसल्या जातील. iCloud वर बॅकअपसाठी टॅप करा."
+     }
+    }
+   }
+  },
+  "Delivered": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहुँच गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोहोचला"
+     }
+    }
+   }
+  },
+  "Demo team chat (practice)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेमो टीम चैट (अभ्यास)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेमो टीम चॅट (सराव)"
+     }
+    }
+   }
+  },
+  "Disappearing message": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गायब होने वाला संदेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नाहीसा होणारा संदेश"
+     }
+    }
+   }
+  },
+  "Discard": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छोड़ दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रद्द करा"
+     }
+    }
+   }
+  },
+  "Each person gets it in your private chat with them and replies only to you. They can't see who else got it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर व्यक्ति को यह आपकी निजी चैट में मिलता है और वह सिर्फ़ आपको जवाब देता है। वे नहीं देख सकते कि और किसे मिला।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येकाला हे तुमच्या खाजगी चॅटमध्ये मिळते आणि ते फक्त तुम्हालाच उत्तर देतात. आणखी कोणाला मिळाले हे त्यांना दिसत नाही."
+     }
+    }
+   }
+  },
+  "Each person receives it in your private chat with them. They can't see who else got it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर व्यक्ति को यह आपकी निजी चैट में मिलता है। वे नहीं देख सकते कि और किसे मिला।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येकाला हे तुमच्या खाजगी चॅटमध्ये मिळते. आणखी कोणाला मिळाले हे त्यांना दिसत नाही."
+     }
+    }
+   }
+  },
+  "Event invite": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इवेंट आमंत्रण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इव्हेंट आमंत्रण"
+     }
+    }
+   }
+  },
+  "Everything is free on Android. Remove only hides a module — your records stay. A module also appears when someone shares something with you in it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android पर सब कुछ मुफ़्त है। हटाने से मॉड्यूल सिर्फ़ छिपता है — आपके रिकॉर्ड बने रहते हैं। कोई आपसे किसी मॉड्यूल में कुछ साझा करे तो वह मॉड्यूल भी दिखता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android वर सर्व काही मोफत आहे. काढल्याने मॉड्यूल फक्त लपते — तुमच्या नोंदी राहतात. कोणी तुमच्यासोबत एखाद्या मॉड्यूलमध्ये काही शेअर केल्यास ते मॉड्यूलही दिसते."
+     }
+    }
+   }
+  },
+  "Export chat as PDF": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट को PDF में निर्यात करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट PDF मध्ये एक्सपोर्ट करा"
+     }
+    }
+   }
+  },
+  "FaceTime audio": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FaceTime ऑडियो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FaceTime ऑडिओ"
+     }
+    }
+   }
+  },
+  "FaceTime video": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FaceTime वीडियो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FaceTime व्हिडिओ"
+     }
+    }
+   }
+  },
+  "Filter": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़िल्टर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिल्टर"
+     }
+    }
+   }
+  },
+  "Find people and businesses nearby": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आस-पास के लोग और व्यवसाय खोजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जवळचे लोक आणि व्यवसाय शोधा"
+     }
+    }
+   }
+  },
+  "Fluffy Fight": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fluffy Fight"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fluffy Fight"
+     }
+    }
+   }
+  },
+  "Forwarded": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आगे भेजा गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढे पाठवलेला"
+     }
+    }
+   }
+  },
+  "Free on every phone: chat, Tasks, mini, Events, Family Safety, Care, Rooms and Fluffy Fight practice (Modules tab).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर फ़ोन पर मुफ़्त: चैट, टास्क, mini, इवेंट्स, फ़ैमिली सेफ़्टी, केयर, रूम्स और Fluffy Fight अभ्यास (मॉड्यूल टैब)।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक फोनवर मोफत: चॅट, टास्क, mini, इव्हेंट्स, फॅमिली सेफ्टी, केअर, रूम्स आणि Fluffy Fight सराव (मॉड्यूल टॅब)."
+     }
+    }
+   }
+  },
+  "Friends on Android: turn on Settings → Talk to Android users": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android वाले दोस्त: सेटिंग्स → Android यूज़र्स से बात करें चालू करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android वरील मित्र: सेटिंग्ज → Android युजर्सशी बोला सुरू करा"
+     }
+    }
+   }
+  },
+  "Got it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समझ गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समजले"
+     }
+    }
+   }
+  },
+  "Gradients": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रेडिएंट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रेडियंट"
+     }
+    }
+   }
+  },
+  "Group invites": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप आमंत्रण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप आमंत्रणे"
+     }
+    }
+   }
+  },
+  "Group name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुपचे नाव"
+     }
+    }
+   }
+  },
+  "Group report (AI)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप रिपोर्ट (AI)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप अहवाल (AI)"
+     }
+    }
+   }
+  },
+  "Group video call": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप वीडियो कॉल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप व्हिडिओ कॉल"
+     }
+    }
+   }
+  },
+  "Hi, ": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नमस्ते, "
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नमस्कार, "
+     }
+    }
+   }
+  },
+  "Join video call": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वीडियो कॉल से जुड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हिडिओ कॉलमध्ये सामील व्हा"
+     }
+    }
+   }
+  },
+  "Leave group": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप छोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप सोडा"
+     }
+    }
+   }
+  },
+  "Light or dark": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लाइट या डार्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लाइट किंवा डार्क"
+     }
+    }
+   }
+  },
+  "Link": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लिंक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लिंक"
+     }
+    }
+   }
+  },
+  "Look": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिसणे"
+     }
+    }
+   }
+  },
+  "Make a task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क बनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क बनवा"
+     }
+    }
+   }
+  },
+  "Make it yours": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसे अपना बनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे आपलेसे करा"
+     }
+    }
+   }
+  },
+  "Media, links & docs": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मीडिया, लिंक और दस्तावेज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मीडिया, लिंक आणि दस्तऐवज"
+     }
+    }
+   }
+  },
+  "Meeting": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मीटिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मीटिंग"
+     }
+    }
+   }
+  },
+  "Message": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश"
+     }
+    }
+   }
+  },
+  "Message previews are decrypted on your iPhone. Apple only ever carries scrambled data.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश की झलक आपके iPhone पर ही खुलती है। Apple केवल कोड किया हुआ डेटा ले जाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेशाचे पूर्वदर्शन तुमच्या iPhone वरच उघडते. Apple फक्त कूटबद्ध डेटा नेते."
+     }
+    }
+   }
+  },
+  "Message requests": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश अनुरोध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश विनंत्या"
+     }
+    }
+   }
+  },
+  "Messages are end-to-end encrypted. Only the people in this chat can read them.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश एंड-टू-एंड एन्क्रिप्टेड हैं। सिर्फ़ इस चैट के लोग इन्हें पढ़ सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश एंड-टू-एंड एन्क्रिप्टेड आहेत. फक्त या चॅटमधील लोकच ते वाचू शकतात."
+     }
+    }
+   }
+  },
+  "Messages still send, but your chats aren't backed up. Free space: Settings → your name → iCloud → Manage Storage, or upgrade iCloud+.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश अब भी जाते हैं, पर आपकी चैट्स का बैकअप नहीं हो रहा। जगह खाली करें: सेटिंग्स → आपका नाम → iCloud → स्टोरेज प्रबंधित करें, या iCloud+ लें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश अजूनही जातात, पण तुमच्या चॅट्सचा बॅकअप होत नाही. जागा मोकळी करा: सेटिंग्ज → तुमचे नाव → iCloud → स्टोरेज व्यवस्थापित करा, किंवा iCloud+ घ्या."
+     }
+    }
+   }
+  },
+  "Mobile number (optional)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोबाइल नंबर (वैकल्पिक)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोबाइल नंबर (ऐच्छिक)"
+     }
+    }
+   }
+  },
+  "My iTeam code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा iTeam कोड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा iTeam कोड"
+     }
+    }
+   }
+  },
+  "My profile": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी प्रोफ़ाइल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझी प्रोफाइल"
+     }
+    }
+   }
+  },
+  "NEW": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन"
+     }
+    }
+   }
+  },
+  "New broadcast": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नया ब्रॉडकास्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन ब्रॉडकास्ट"
+     }
+    }
+   }
+  },
+  "New chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नई चैट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन चॅट"
+     }
+    }
+   }
+  },
+  "New group": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नया ग्रुप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन ग्रुप"
+     }
+    }
+   }
+  },
+  "New messages — even when iTeam is closed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नए संदेश — iTeam बंद होने पर भी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन संदेश — iTeam बंद असतानाही"
+     }
+    }
+   }
+  },
+  "New task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नया टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन टास्क"
+     }
+    }
+   }
+  },
+  "New task in this chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस चैट में नया टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या चॅटमध्ये नवीन टास्क"
+     }
+    }
+   }
+  },
+  "No contacts yet — add people first.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई संपर्क नहीं — पहले लोगों को जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून संपर्क नाहीत — आधी लोक जोडा."
+     }
+    }
+   }
+  },
+  "No contacts yet. Scan someone's iTeam QR code, or share yours from Settings → My QR code.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई संपर्क नहीं। किसी का iTeam QR कोड स्कैन करें, या सेटिंग्स → मेरा QR कोड से अपना भेजें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून संपर्क नाहीत. कोणाचा तरी iTeam QR कोड स्कॅन करा, किंवा सेटिंग्ज → माझा QR कोड मधून तुमचा पाठवा."
+     }
+    }
+   }
+  },
+  "No other contacts to recommend yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुझाने के लिए अभी कोई और संपर्क नहीं है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुचवण्यासाठी अजून दुसरा संपर्क नाही."
+     }
+    }
+   }
+  },
+  "Not in your contacts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके संपर्कों में नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या संपर्कांत नाही"
+     }
+    }
+   }
+  },
+  "Not now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आत्ता नाही"
+     }
+    }
+   }
+  },
+  "Not sent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नहीं भेजा गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाठवला नाही"
+     }
+    }
+   }
+  },
+  "Notes to self": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुद के लिए नोट्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वतःसाठी नोट्स"
+     }
+    }
+   }
+  },
+  "Notes to self is a real encrypted chat with yourself — it syncs to your iPad. The demo team has two pretend colleagues who reply; it never leaves this phone.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुद के लिए नोट्स आपके साथ एक असली एन्क्रिप्टेड चैट है — यह आपके iPad से सिंक होती है। डेमो टीम में दो काल्पनिक साथी हैं जो जवाब देते हैं; यह इस फ़ोन से बाहर नहीं जाती।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वतःसाठी नोट्स ही तुमच्यासोबतची खरी एन्क्रिप्टेड चॅट आहे — ती तुमच्या iPad शी सिंक होते. डेमो टीममध्ये उत्तर देणारे दोन काल्पनिक सहकारी आहेत; ती या फोनबाहेर जात नाही."
+     }
+    }
+   }
+  },
+  "ORIGINAL": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मूल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मूळ"
+     }
+    }
+   }
+  },
+  "Online": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑनलाइन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑनलाइन"
+     }
+    }
+   }
+  },
+  "Open FaceTime": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FaceTime खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FaceTime उघडा"
+     }
+    }
+   }
+  },
+  "Open the FaceTime app": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FaceTime ऐप खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FaceTime ॲप उघडा"
+     }
+    }
+   }
+  },
+  "Open the Module Store now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी मॉड्यूल स्टोर खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता मॉड्यूल स्टोअर उघडा"
+     }
+    }
+   }
+  },
+  "Or share your invite link on WhatsApp, SMS or email": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या अपना आमंत्रण लिंक WhatsApp, SMS या ईमेल पर भेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किंवा तुमची आमंत्रण लिंक WhatsApp, SMS किंवा ईमेलवर पाठवा"
+     }
+    }
+   }
+  },
+  "Original quality": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मूल गुणवत्ता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मूळ गुणवत्ता"
+     }
+    }
+   }
+  },
+  "Others scan this in iTeam (iPhone, iPad or Android) to add you, or share the link.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूसरे लोग आपको जोड़ने के लिए इसे iTeam (iPhone, iPad या Android) में स्कैन करें, या लिंक भेजें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इतर लोक तुम्हाला जोडण्यासाठी हे iTeam (iPhone, iPad किंवा Android) मध्ये स्कॅन करतील, किंवा लिंक पाठवा."
+     }
+    }
+   }
+  },
+  "Paste": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेस्ट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेस्ट करा"
+     }
+    }
+   }
+  },
+  "People nearby": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आस-पास के लोग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जवळचे लोक"
+     }
+    }
+   }
+  },
+  "People you chat with see your name and photo. Email and mobile stay on this device.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिनसे आप चैट करते हैं वे आपका नाम और फ़ोटो देखते हैं। ईमेल और मोबाइल इसी डिवाइस पर रहते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज्यांच्याशी तुम्ही चॅट करता ते तुमचे नाव आणि फोटो पाहतात. ईमेल आणि मोबाइल याच डिव्हाइसवर राहतात."
+     }
+    }
+   }
+  },
+  "Photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो"
+     }
+    }
+   }
+  },
+  "Photos & videos": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो और वीडियो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो आणि व्हिडिओ"
+     }
+    }
+   }
+  },
+  "Play X and O": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "X और O खेलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "X आणि O खेळा"
+     }
+    }
+   }
+  },
+  "Play X and O with…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "X और O खेलें इनके साथ…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "X आणि O खेळा यांच्यासोबत…"
+     }
+    }
+   }
+  },
+  "Poll": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मतदान"
+     }
+    }
+   }
+  },
+  "Post": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोस्ट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोस्ट करा"
+     }
+    }
+   }
+  },
+  "Raise a grievance (private)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शिकायत दर्ज करें (निजी)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तक्रार नोंदवा (खाजगी)"
+     }
+    }
+   }
+  },
+  "Read": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पढ़ लिया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वाचला"
+     }
+    }
+   }
+  },
+  "Recommend a contact": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क सुझाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क सुचवा"
+     }
+    }
+   }
+  },
+  "Recording voice note…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वॉइस नोट रिकॉर्ड हो रहा है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हॉइस नोट रेकॉर्ड होत आहे…"
+     }
+    }
+   }
+  },
+  "Recording…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिकॉर्ड हो रहा है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रेकॉर्ड होत आहे…"
+     }
+    }
+   }
+  },
+  "Remove photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो काढा"
+     }
+    }
+   }
+  },
+  "Reply": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जवाब दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्तर द्या"
+     }
+    }
+   }
+  },
+  "Report spam and block": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्पैम रिपोर्ट करें और ब्लॉक करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्पॅम रिपोर्ट करा आणि ब्लॉक करा"
+     }
+    }
+   }
+  },
+  "Reset to default": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिफ़ॉल्ट पर लौटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डीफॉल्टवर परत करा"
+     }
+    }
+   }
+  },
+  "Restore from a backup": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैकअप से रीस्टोर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅकअपमधून रिस्टोअर करा"
+     }
+    }
+   }
+  },
+  "Restoring replaces everything on this phone with the backup. Enter the backup's password above first.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रीस्टोर करने पर इस फ़ोन का सब कुछ बैकअप से बदल जाता है। पहले ऊपर बैकअप का पासवर्ड डालें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिस्टोअर केल्यास या फोनवरील सर्व काही बॅकअपने बदलते. आधी वर बॅकअपचा पासवर्ड टाका."
+     }
+    }
+   }
+  },
+  "Retry now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी फिर कोशिश करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता पुन्हा प्रयत्न करा"
+     }
+    }
+   }
+  },
+  "Retry sending": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिर से भेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुन्हा पाठवा"
+     }
+    }
+   }
+  },
+  "Saved on this device — waiting to sync": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस डिवाइस पर सहेजा गया — सिंक की प्रतीक्षा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या डिव्हाइसवर जतन केले — सिंकची वाट"
+     }
+    }
+   }
+  },
+  "Scan QR code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR कोड स्कैन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR कोड स्कॅन करा"
+     }
+    }
+   }
+  },
+  "Scan or show QR code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR कोड स्कैन करें या दिखाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR कोड स्कॅन करा किंवा दाखवा"
+     }
+    }
+   }
+  },
+  "Scan their QR, or paste the link they sent you": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उनका QR स्कैन करें, या उनका भेजा लिंक पेस्ट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांचा QR स्कॅन करा, किंवा त्यांनी पाठवलेली लिंक पेस्ट करा"
+     }
+    }
+   }
+  },
+  "Sent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेजा गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाठवला"
+     }
+    }
+   }
+  },
+  "Share a link": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लिंक साझा करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लिंक शेअर करा"
+     }
+    }
+   }
+  },
+  "Share chat as text": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट को टेक्स्ट में साझा करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट मजकूर म्हणून शेअर करा"
+     }
+    }
+   }
+  },
+  "Share link": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लिंक भेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लिंक पाठवा"
+     }
+    }
+   }
+  },
+  "Share or export chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट साझा या निर्यात करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट शेअर किंवा एक्सपोर्ट करा"
+     }
+    }
+   }
+  },
+  "Share…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "साझा करें…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेअर करा…"
+     }
+    }
+   }
+  },
+  "Show": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिखाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दाखवा"
+     }
+    }
+   }
+  },
+  "Show when you're online?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिखाएँ कि आप ऑनलाइन हैं?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही ऑनलाइन असल्याचे दाखवायचे?"
+     }
+    }
+   }
+  },
+  "Show your QR code — they scan it in iTeam (Chats → ＋)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपना QR कोड दिखाएँ — वे इसे iTeam में स्कैन करें (चैट्स → ＋)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा QR कोड दाखवा — ते तो iTeam मध्ये स्कॅन करतील (चॅट्स → ＋)"
+     }
+    }
+   }
+  },
+  "Start a group call — up to 32 people": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप कॉल शुरू करें — 32 लोगों तक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप कॉल सुरू करा — 32 लोकांपर्यंत"
+     }
+    }
+   }
+  },
+  "Start fresh on this device": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस डिवाइस पर नए सिरे से शुरू करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या डिव्हाइसवर नव्याने सुरू करा"
+     }
+    }
+   }
+  },
+  "Starting fresh creates a new key. Messages sent to your old key can't be read here, and your contacts will see that your key changed.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नए सिरे से शुरू करने पर नई कुंजी बनती है। पुरानी कुंजी पर भेजे गए संदेश यहाँ नहीं पढ़े जा सकेंगे, और आपके संपर्क देखेंगे कि आपकी कुंजी बदल गई है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नव्याने सुरू केल्यास नवीन की तयार होते. जुन्या कीवर पाठवलेले संदेश इथे वाचता येणार नाहीत, आणि तुमच्या संपर्कांना दिसेल की तुमची की बदलली आहे."
+     }
+    }
+   }
+  },
+  "Stay in the loop": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुड़े रहें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्कात राहा"
+     }
+    }
+   }
+  },
+  "Take photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो घ्या"
+     }
+    }
+   }
+  },
+  "Tap to download — your chats stay.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोड के लिए टैप करें — आपकी चैट्स बनी रहेंगी।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोडसाठी टॅप करा — तुमच्या चॅट्स राहतील."
+     }
+    }
+   }
+  },
+  "Tap to update in the App Store.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "App Store में अपडेट करने के लिए टैप करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "App Store मध्ये अपडेट करण्यासाठी टॅप करा."
+     }
+    }
+   }
+  },
+  "Tap “Create Link”, then “Copy”": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“Create Link” पर टैप करें, फिर “Copy”"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“Create Link” वर टॅप करा, मग “Copy”"
+     }
+    }
+   }
+  },
+  "Tasks assigned to you": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपको सौंपे गए टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्हाला दिलेले टास्क"
+     }
+    }
+   }
+  },
+  "The QR adds you on iTeam.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR से आप iTeam पर जुड़ जाते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR ने तुम्ही iTeam वर जोडले जाता."
+     }
+    }
+   }
+  },
+  "This iCloud account already uses iTeam on another device. Your security key comes over through iCloud Keychain — make sure it's on (Settings → your name → iCloud → Passwords & Keychain), then try again.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह iCloud खाता किसी दूसरे डिवाइस पर पहले से iTeam चलाता है। आपकी सुरक्षा कुंजी iCloud Keychain से आती है — पक्का करें कि यह चालू है (सेटिंग्स → आपका नाम → iCloud → पासवर्ड और Keychain), फिर दोबारा कोशिश करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे iCloud खाते दुसऱ्या डिव्हाइसवर आधीच iTeam वापरते. तुमची सुरक्षा की iCloud Keychain मधून येते — ती चालू आहे याची खात्री करा (सेटिंग्ज → तुमचे नाव → iCloud → पासवर्ड आणि Keychain), मग पुन्हा प्रयत्न करा."
+     }
+    }
+   }
+  },
+  "This message was deleted": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह संदेश हटा दिया गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा संदेश हटवला गेला"
+     }
+    }
+   }
+  },
+  "Try a demo team chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेमो टीम चैट आज़माएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेमो टीम चॅट वापरून पाहा"
+     }
+    }
+   }
+  },
+  "Try again": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिर से कोशिश करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुन्हा प्रयत्न करा"
+     }
+    }
+   }
+  },
+  "Try it out": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज़माएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापरून पाहा"
+     }
+    }
+   }
+  },
+  "Turn on": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चालू करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुरू करा"
+     }
+    }
+   }
+  },
+  "Turn on notifications": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचनाएँ चालू करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचना सुरू करा"
+     }
+    }
+   }
+  },
+  "Type it again": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिर से लिखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुन्हा लिहा"
+     }
+    }
+   }
+  },
+  "Use for all chats": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सभी चैट्स के लिए उपयोग करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व चॅट्ससाठी वापरा"
+     }
+    }
+   }
+  },
+  "Verified by QR": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR से सत्यापित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR ने पडताळलेले"
+     }
+    }
+   }
+  },
+  "Video": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वीडियो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हिडिओ"
+     }
+    }
+   }
+  },
+  "View-once photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक बार देखने वाली फ़ोटो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एकदाच पाहण्याचा फोटो"
+     }
+    }
+   }
+  },
+  "View-once photo or video": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक बार देखने वाली फ़ोटो या वीडियो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एकदाच पाहण्याचा फोटो किंवा व्हिडिओ"
+     }
+    }
+   }
+  },
+  "Waiting to sync": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिंक की प्रतीक्षा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिंकची वाट"
+     }
+    }
+   }
+  },
+  "We'll add the tools for your work. Pick any that fit — you can change this later in the Module Store.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हम आपके काम के टूल जोड़ेंगे। जो ठीक लगें चुनें — इसे बाद में मॉड्यूल स्टोर में बदल सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आम्ही तुमच्या कामाची साधने जोडू. जे योग्य वाटतील ते निवडा — नंतर मॉड्यूल स्टोअरमध्ये बदलू शकता."
+     }
+    }
+   }
+  },
+  "Welcome to iTeam": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam में आपका स्वागत है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam मध्ये तुमचे स्वागत आहे"
+     }
+    }
+   }
+  },
+  "What did I miss? (AI)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मैंने क्या छोड़ा? (AI)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मी काय चुकवले? (AI)"
+     }
+    }
+   }
+  },
+  "What do you do?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप क्या करते हैं?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही काय करता?"
+     }
+    }
+   }
+  },
+  "You're no longer a member of this group.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अब आप इस ग्रुप के सदस्य नहीं हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही आता या ग्रुपचे सदस्य नाही."
+     }
+    }
+   }
+  },
+  "You're no longer in this group.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अब आप इस ग्रुप में नहीं हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही आता या ग्रुपमध्ये नाही."
+     }
+    }
+   }
+  },
+  "Your Apple ID is your login. No phone number, no password.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी Apple ID ही आपका लॉगिन है। न फ़ोन नंबर, न पासवर्ड।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा Apple ID हेच तुमचे लॉगिन. ना फोन नंबर, ना पासवर्ड."
+     }
+    }
+   }
+  },
+  "Your chats, tasks, files and keys in one encrypted file. Save it to Google Drive, OneDrive, Dropbox or your phone — you choose on the next screen.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी चैट्स, टास्क, फ़ाइलें और कुंजियाँ एक एन्क्रिप्टेड फ़ाइल में। इसे Google Drive, OneDrive, Dropbox या फ़ोन में सहेजें — अगली स्क्रीन पर चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या चॅट्स, टास्क, फाइल्स आणि की एका एन्क्रिप्टेड फाइलमध्ये. ती Google Drive, OneDrive, Dropbox किंवा फोनवर जतन करा — पुढच्या स्क्रीनवर निवडा."
+     }
+    }
+   }
+  },
+  "Your contacts see a green dot when you're online and your last seen time — and you see theirs. You can change this anytime in Settings → Privacy.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके संपर्क देखते हैं कि आप कब ऑनलाइन हैं और आख़िरी बार कब देखे गए — और आप उनका। इसे कभी भी सेटिंग्स → गोपनीयता में बदलें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही ऑनलाइन असताना आणि शेवटचे कधी दिसलात हे तुमच्या संपर्कांना दिसते — आणि तुम्हाला त्यांचे. हे कधीही सेटिंग्ज → गोपनीयता मध्ये बदला."
+     }
+    }
+   }
+  },
+  "Your name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे नाव"
+     }
+    }
+   }
+  },
+  "Your name and photo are shared with people you chat with. Age, sex, mobile and email stay on this phone — they're used to fill forms in modules and are never uploaded.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका नाम और फ़ोटो उन लोगों को दिखते हैं जिनसे आप चैट करते हैं। उम्र, लिंग, मोबाइल और ईमेल इसी फ़ोन पर रहते हैं — इनसे मॉड्यूल के फ़ॉर्म भरे जाते हैं और ये कभी अपलोड नहीं होते।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे नाव आणि फोटो ज्यांच्याशी तुम्ही चॅट करता त्यांना दिसतात. वय, लिंग, मोबाइल आणि ईमेल याच फोनवर राहतात — त्यांनी मॉड्यूलचे फॉर्म भरले जातात आणि ते कधीही अपलोड होत नाहीत."
+     }
+    }
+   }
+  },
+  "Your profile": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी प्रोफ़ाइल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमची प्रोफाइल"
+     }
+    }
+   }
+  },
+  "Your profile, Nearby listing and room memberships are removed from iCloud, and all iTeam data on this phone is erased (chats, records, wallet, keys). Messages you already sent stay on the other person's phone. This can't be undone.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी प्रोफ़ाइल, Nearby सूची और रूम सदस्यता iCloud से हटा दी जाती है, और इस फ़ोन का सारा iTeam डेटा मिटा दिया जाता है (चैट्स, रिकॉर्ड, वॉलेट, कुंजियाँ)। जो संदेश आप भेज चुके हैं वे दूसरे के फ़ोन पर रहते हैं। यह वापस नहीं हो सकता।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमची प्रोफाइल, Nearby यादी आणि रूम सदस्यत्व iCloud वरून काढले जाते, आणि या फोनवरील सर्व iTeam डेटा पुसला जातो (चॅट्स, नोंदी, वॉलेट, की). तुम्ही आधी पाठवलेले संदेश दुसऱ्याच्या फोनवर राहतात. हे परत करता येत नाही."
+     }
+    }
+   }
+  },
+  "edited": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपादित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपादित"
+     }
+    }
+   }
+  },
+  "edited · ": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपादित · "
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपादित · "
+     }
+    }
+   }
+  },
+  "iCloud is full — backup failed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iCloud भर गया — बैकअप नहीं हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iCloud भरले — बॅकअप झाला नाही"
+     }
+    }
+   }
+  },
+  "iTeam uses your iCloud account as your identity and to deliver encrypted messages.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam आपकी पहचान और कोड किए हुए संदेश पहुँचाने के लिए आपके iCloud खाते का उपयोग करता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam तुमची ओळख आणि कूटबद्ध संदेश पोहोचवण्यासाठी तुमचे iCloud खाते वापरते."
+     }
+    }
+   }
+  },
+  "…or paste the invite link they shared (iPhone or Android).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "…या उनका भेजा आमंत्रण लिंक पेस्ट करें (iPhone या Android)।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "…किंवा त्यांनी पाठवलेली आमंत्रण लिंक पेस्ट करा (iPhone किंवा Android)."
+     }
+    }
+   }
+  },
+  "✨ Magic moment (send later)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "✨ मैजिक मोमेंट (बाद में भेजें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "✨ मॅजिक मोमेंट (नंतर पाठवा)"
+     }
+    }
+   }
+  },
+  "➕ Add this contact": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "➕ यह संपर्क जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "➕ हा संपर्क जोडा"
+     }
+    }
+   }
+  },
+  "📹 I'd like to FaceTime you. Please turn on Settings → Profile → “Share my FaceTime with contacts” in iTeam.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "📹 मैं आपसे FaceTime करना चाहता/चाहती हूँ। कृपया iTeam में सेटिंग्स → प्रोफ़ाइल → “संपर्कों से मेरा FaceTime साझा करें” चालू करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "📹 मला तुमच्याशी FaceTime करायचे आहे. कृपया iTeam मध्ये सेटिंग्ज → प्रोफाइल → “संपर्कांसोबत माझे FaceTime शेअर करा” सुरू करा."
+     }
+    }
+   }
+  }
+ },
+ "version": "1.0"
+}

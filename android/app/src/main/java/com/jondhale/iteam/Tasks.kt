@@ -62,9 +62,9 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
             item { StatRow(Triple("Open", "${mine.size}", null), Triple("Overdue", "${overdue.size}", null), Triple("To accept", "${toAccept.size}", { filter = 2 })) }
             item {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip({ open(Page.Meetings) }, { Text("Meetings") }, leadingIcon = { Icon(Icons.Default.Groups, null, Modifier.size(18.dp)) })
-                    AssistChip({ open(Page.MyDay) }, { Text("My Day") }, leadingIcon = { Icon(Icons.Default.WbSunny, null, Modifier.size(18.dp)) })
-                    AssistChip({ open(Page.Events) }, { Text("Events") }, leadingIcon = { Icon(Icons.Default.Celebration, null, Modifier.size(18.dp)) })
+                    AssistChip({ open(Page.Meetings) }, { Text(tr("Meetings")) }, leadingIcon = { Icon(Icons.Default.Groups, null, Modifier.size(18.dp)) })
+                    AssistChip({ open(Page.MyDay) }, { Text(tr("My Day")) }, leadingIcon = { Icon(Icons.Default.WbSunny, null, Modifier.size(18.dp)) })
+                    AssistChip({ open(Page.Events) }, { Text(tr("Events")) }, leadingIcon = { Icon(Icons.Default.Celebration, null, Modifier.size(18.dp)) })
                 }
             }
             if (upcoming.isNotEmpty()) {
@@ -124,13 +124,13 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
     val myAnswer = t.answer(me)
     val mustAnswer = t.needsAcceptance && t.assignees.contains(me) && myAnswer == null && t.createdBy != me
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Task") }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
+        TopAppBar(title = { Text(tr("Task")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
             t.conv?.let { c -> IconButton({ open(Page.Chat(c)) }) { Icon(Icons.Default.Chat, "Chat") } }
             if (t.createdBy == me && !t.deleted) IconButton({ confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
         })
     }, bottomBar = {
         Row(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(comment, { comment = it }, placeholder = { Text("Comment") }, modifier = Modifier.weight(1f), maxLines = 4)
+            OutlinedTextField(comment, { comment = it }, placeholder = { Text(tr("Comment")) }, modifier = Modifier.weight(1f), maxLines = 4)
             IconButton({ val c = comment.trim(); if (c.isNotEmpty()) { comment = ""; app.run(scope) { app.sync.comment(id, c) } } }) {
                 Icon(Icons.AutoMirrored.Filled.Send, "Send", tint = Brand)
             }
@@ -138,7 +138,7 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
     }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
             Text(t.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            if (t.deleted) Text("Deleted by the creator", color = MaterialTheme.colorScheme.error)
+            if (t.deleted) Text(tr("Deleted by the creator"), color = MaterialTheme.colorScheme.error)
             Text("${priorities.getOrElse(t.p.optInt("priority", 1)) { "Normal" }} priority" + (t.due?.let { " · due ${dateText(it)}" } ?: ""),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Created by ${app.store.name(t.createdBy)}" + (t.conv?.let { " in ${app.store.conv(it)?.title ?: "a chat"}" } ?: ""),
@@ -149,14 +149,14 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                 Column(Modifier.padding(12.dp)) {
                     Text("${app.store.name(t.createdBy)} assigned this to you", fontWeight = FontWeight.Bold)
                     Row(Modifier.padding(top = 8.dp)) {
-                        Button({ app.run(scope) { app.sync.answerTask(id, true, "") } }) { Text("Accept") }
+                        Button({ app.run(scope) { app.sync.answerTask(id, true, "") } }) { Text(tr("Accept")) }
                         Spacer(Modifier.width(8.dp))
-                        OutlinedButton({ declining = true }) { Text("Decline") }
+                        OutlinedButton({ declining = true }) { Text(tr("Decline")) }
                     }
                 }
             }
 
-            Text("Status", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+            Text(tr("Status"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
             Row {
                 listOf("open" to "To do", "inProgress" to "In progress", "done" to "Done").forEach { (s, label) ->
                     FilterChip(t.status == s, { if (t.status != s && !t.deleted && !mustAnswer) app.run(scope) { app.sync.setTaskStatus(id, s) } },
@@ -170,8 +170,8 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                 }
             }
 
-            Text("Assigned to", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
-            if (t.assignees.isEmpty()) Text("Everyone in the chat")
+            Text(tr("Assigned to"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+            if (t.assignees.isEmpty()) Text(tr("Everyone in the chat"))
             t.assignees.forEach { u ->
                 val a = t.acceptance[u]
                 val state = when { !t.needsAcceptance -> ""; a == null -> " · waiting"; a.startsWith("accepted") -> " · accepted"
@@ -180,12 +180,12 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
             }
 
             var editFollow by remember { mutableStateOf(false) }
-            Text("Follow-ups", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+            Text(tr("Follow-ups"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
             val fu = t.p.optJSONObject("followUp")?.takeIf { f -> f.optDoubleOrNull("until")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() } ?: true }
             Text(fu?.let { followUpText(it) } ?: "None", style = MaterialTheme.typography.bodyMedium)
             if (t.createdBy == me && t.status != "done") Row {
                 TextButton({ editFollow = true }) { Text(if (fu == null) "Add follow-ups" else "Change") }
-                if (fu != null) TextButton({ app.run(scope) { app.sync.updateTask(id, "stopped follow-ups") { p -> p.put("followUp", org.json.JSONObject(fu.toString()).put("until", SwiftDate.now())); listOf("followUp") } } }) { Text("Stop") }
+                if (fu != null) TextButton({ app.run(scope) { app.sync.updateTask(id, "stopped follow-ups") { p -> p.put("followUp", org.json.JSONObject(fu.toString()).put("until", SwiftDate.now())); listOf("followUp") } } }) { Text(tr("Stop")) }
             }
             if (editFollow) FollowUpDialog(fu, app.store.conv(t.conv ?: "")?.isGroup == true, onDone = { editFollow = false }) { f ->
                 if (f != null) app.run(scope) { app.sync.updateTask(id, "set follow-ups: ${followUpText(f)}") { p -> p.put("followUp", f); listOf("followUp") } }
@@ -196,12 +196,12 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
             // Group tasks: the creator can add or remove people after creating the task.
             val gconv = t.conv?.let { app.store.conv(it) }
             if (gconv != null && gconv.isGroup && t.createdBy == me && t.status != "done") {
-                Text("People on this task", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+                Text(tr("People on this task"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
                 t.assignees.forEach { u ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text(if (u == me) "Me" else app.store.name(u), modifier = Modifier.weight(1f))
                         TextButton({ app.run(scope) { app.sync.updateTask(id, "removed ${app.store.name(u)}", loud = true) { p ->
-                            p.put("assignees", org.json.JSONArray(t.assignees.filter { it != u })); listOf("assignees") } } }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                            p.put("assignees", org.json.JSONArray(t.assignees.filter { it != u })); listOf("assignees") } } }) { Text(tr("Remove"), color = MaterialTheme.colorScheme.error) }
                     }
                 }
                 var addOpen by remember { mutableStateOf(false) }
@@ -216,11 +216,11 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                         }) }
                     }
                 }
-                Text("New people get it as a request and start once they accept.", style = MaterialTheme.typography.labelSmall)
+                Text(tr("New people get it as a request and start once they accept."), style = MaterialTheme.typography.labelSmall)
             }
 
             // Repeat (shared) and extra reminders (just for me) — for renewals and deadlines.
-            Text("Repeat & reminders", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+            Text(tr("Repeat & reminders"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
             val rules = listOf("none" to "Never", "daily" to "Every day", "weekly" to "Every week", "monthly" to "Every month", "yearly" to "Every year")
             Row(Modifier.horizontalScroll(rememberScrollState())) {
                 rules.forEach { (k, label) ->
@@ -240,25 +240,25 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                     }
                 }
             }
-            Text("Comments", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
-            if (t.comments.isEmpty()) Text("No comments yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Comments"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+            if (t.comments.isEmpty()) Text(tr("No comments yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
             t.comments.sortedBy { it.optLong("at") }.forEach { c ->
                 Column(Modifier.padding(vertical = 4.dp)) {
                     Text("${app.store.name(c.optString("from"))} · ${time(c.optLong("at"))}", style = MaterialTheme.typography.labelSmall, color = Brand)
                     Text(c.optString("body"))
                 }
             }
-            Text("Checklists, files, expenses and follow-ups are managed on iPhone/iPad.", style = MaterialTheme.typography.labelSmall,
+            Text(tr("Checklists, files, expenses and follow-ups are managed on iPhone/iPad."), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp))
         }
     }
-    if (declining) AlertDialog(onDismissRequest = { declining = false }, title = { Text("Decline the task?") },
-        text = { OutlinedTextField(note, { note = it }, label = { Text("Reason (optional)") }) },
-        confirmButton = { TextButton({ declining = false; app.run(scope) { app.sync.answerTask(id, false, note.trim()) } }) { Text("Decline") } },
-        dismissButton = { TextButton({ declining = false }) { Text("Cancel") } })
-    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete this task for everyone?") },
-        confirmButton = { TextButton({ confirmDelete = false; app.run(scope) { app.sync.deleteTask(id) } }) { Text("Delete") } },
-        dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } })
+    if (declining) AlertDialog(onDismissRequest = { declining = false }, title = { Text(tr("Decline the task?")) },
+        text = { OutlinedTextField(note, { note = it }, label = { Text(tr("Reason (optional)")) }) },
+        confirmButton = { TextButton({ declining = false; app.run(scope) { app.sync.answerTask(id, false, note.trim()) } }) { Text(tr("Decline")) } },
+        dismissButton = { TextButton({ declining = false }) { Text(tr("Cancel")) } })
+    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text(tr("Delete this task for everyone?")) },
+        confirmButton = { TextButton({ confirmDelete = false; app.run(scope) { app.sync.deleteTask(id) } }) { Text(tr("Delete")) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(tr("Cancel")) } })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -277,16 +277,16 @@ fun TaskEditorDialog(app: AppState, conv: Conv, onDone: () -> Unit) {
     var followUp by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var editFollow by remember { mutableStateOf(false) }
     if (editFollow) FollowUpDialog(followUp, conv.isGroup, onDone = { editFollow = false }) { followUp = it }
-    AlertDialog(onDismissRequest = onDone, title = { Text("New task") },
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("New task")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(title, { title = it }, label = { Text("Task") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(notes, { notes = it }, label = { Text("Details (optional)") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), maxLines = 4)
-                Text("Priority", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 10.dp))
+                OutlinedTextField(title, { title = it }, label = { Text(tr("Task")) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(notes, { notes = it }, label = { Text(tr("Details (optional)")) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), maxLines = 4)
+                Text(tr("Priority"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 10.dp))
                 Row { priorities.forEachIndexed { i, p -> FilterChip(priority == i, { priority = i }, label = { Text(p) }, modifier = Modifier.padding(end = 4.dp)) } }
                 TextButton({ pickDate = true }) { Icon(Icons.Default.Event, null); Spacer(Modifier.width(6.dp)); Text(due?.let { "Due ${dateText(it)}" } ?: "Add a due date") }
                 TextButton({ editFollow = true }) { Icon(Icons.Default.NotificationsActive, null); Spacer(Modifier.width(6.dp)); Text(followUp?.let { followUpText(it) } ?: "Add follow-up reminders") }
-                Text("Assign to", style = MaterialTheme.typography.labelMedium)
+                Text(tr("Assign to"), style = MaterialTheme.typography.labelMedium)
                 conv.members.forEach { u ->
                     Row(Modifier.fillMaxWidth().clickable { if (u in people) people.remove(u) else people.add(u) }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(u in people, { if (it) people.add(u) else people.remove(u) })
@@ -295,7 +295,7 @@ fun TaskEditorDialog(app: AppState, conv: Conv, onDone: () -> Unit) {
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(everyone, { everyone = it }); Spacer(Modifier.width(8.dp))
-                    Text("Starts at once (no Accept needed)", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Starts at once (no Accept needed)"), style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
@@ -311,12 +311,12 @@ fun TaskEditorDialog(app: AppState, conv: Conv, onDone: () -> Unit) {
                 }
             }, enabled = title.isNotBlank() && !busy) { Text(if (busy) "Creating…" else "Create") }
         },
-        dismissButton = { TextButton(onDone) { Text("Cancel") } })
+        dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
     if (pickDate) {
         val state = rememberDatePickerState(initialSelectedDateMillis = due ?: System.currentTimeMillis())
         DatePickerDialog(onDismissRequest = { pickDate = false },
-            confirmButton = { TextButton({ due = state.selectedDateMillis?.let { it + 18 * 3_600_000L }; pickDate = false }) { Text("OK") } },
-            dismissButton = { TextButton({ due = null; pickDate = false }) { Text("No date") } }) { DatePicker(state) }
+            confirmButton = { TextButton({ due = state.selectedDateMillis?.let { it + 18 * 3_600_000L }; pickDate = false }) { Text(tr("OK")) } },
+            dismissButton = { TextButton({ due = null; pickDate = false }) { Text(tr("No date")) } }) { DatePicker(state) }
     }
 }
 
@@ -346,29 +346,29 @@ fun FollowUpDialog(current: org.json.JSONObject?, group: Boolean, onDone: () -> 
     var until by remember { mutableStateOf(current?.optDoubleOrNull("until")?.let { SwiftDate.toMillis(it) }) }
     var whole by remember { mutableStateOf(current?.optBoolean("wholeGroup") ?: false) }
     var pick by remember { mutableStateOf(false) }
-    AlertDialog(onDismissRequest = onDone, title = { Text("Follow-up reminders") }, text = {
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("Follow-up reminders")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            Text("Times a day (up to 4)", style = MaterialTheme.typography.labelMedium)
+            Text(tr("Times a day (up to 4)"), style = MaterialTheme.typography.labelMedium)
             FlowRow { listOf(480, 540, 600, 660, 720, 840, 960, 1080, 1200).forEach { t ->
                 FilterChip(t in times, { if (t in times) { if (times.size > 1) times.remove(t) } else if (times.size < 4) times.add(t) }, { Text(AttData.clock(t)) }, Modifier.padding(end = 4.dp)) } }
-            Text("Days", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+            Text(tr("Days"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
             FlowRow { listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEachIndexed { i, d -> val w = i + 1
                 FilterChip(w in days, { if (w in days) { if (days.size > 1) days.remove(w) } else days.add(w) }, { Text(d) }, Modifier.padding(end = 4.dp)) } }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Switch(until == null, { until = if (it) null else System.currentTimeMillis() + 7 * 86_400_000L }); Spacer(Modifier.width(8.dp)); Text("Until the task is done")
+                Switch(until == null, { until = if (it) null else System.currentTimeMillis() + 7 * 86_400_000L }); Spacer(Modifier.width(8.dp)); Text(tr("Until the task is done"))
             }
             until?.let { u -> TextButton({ pick = true }) { Text("Until ${dateText(u)}") } }
-            if (group) Row(verticalAlignment = Alignment.CenterVertically) { Switch(whole, { whole = it }); Spacer(Modifier.width(8.dp)); Text("Remind the whole group") }
-            Text("Reminders ring on each involved phone (after they accept) until the task is completed.", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 6.dp))
+            if (group) Row(verticalAlignment = Alignment.CenterVertically) { Switch(whole, { whole = it }); Spacer(Modifier.width(8.dp)); Text(tr("Remind the whole group")) }
+            Text(tr("Reminders ring on each involved phone (after they accept) until the task is completed."), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 6.dp))
         }
     }, confirmButton = { TextButton({
         val f = org.json.JSONObject().put("times", org.json.JSONArray(times.sorted())).put("weekdays", org.json.JSONArray(days.sorted())).put("wholeGroup", whole)
         until?.let { f.put("until", SwiftDate.from(it)) }
         onSave(f); onDone()
-    }) { Text("Save") } }, dismissButton = { Row {
-        if (current != null) TextButton({ onSave(null); onDone() }) { Text("Remove") }
-        TextButton(onDone) { Text("Cancel") }
+    }) { Text(tr("Save")) } }, dismissButton = { Row {
+        if (current != null) TextButton({ onSave(null); onDone() }) { Text(tr("Remove")) }
+        TextButton(onDone) { Text(tr("Cancel")) }
     } })
     if (pick) { val st = rememberDatePickerState(initialSelectedDateMillis = until ?: System.currentTimeMillis())
-        DatePickerDialog(onDismissRequest = { pick = false }, confirmButton = { TextButton({ until = st.selectedDateMillis?.let { it + 20 * 3_600_000L }; pick = false }) { Text("OK") } }) { DatePicker(st) } }
+        DatePickerDialog(onDismissRequest = { pick = false }, confirmButton = { TextButton({ until = st.selectedDateMillis?.let { it + 20 * 3_600_000L }; pick = false }) { Text(tr("OK")) } }) { DatePicker(st) } }
 }

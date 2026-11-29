@@ -387,7 +387,7 @@ final class InBodyAI: ObservableObject {
         .long("summary", "In 3–4 short plain sentences: what this result means and what to improve")])
 
     func readInBody(_ images: [UIImage]) async throws -> InBodyAIResult {
-        let text = await ScanFill.read(images: images)
+        let text = await DocReader.read(images: images)
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw CancellationError() }
         let (o, _, _) = await ScanFill.fill(text, spec: Self.spec)
         var r = InBodyAIResult()

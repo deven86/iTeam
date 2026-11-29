@@ -31,6 +31,12 @@ final class Backup: ObservableObject {
     private static let keyAccount = "backup.key.v1"
     nonisolated private static let chunk = 4 * 1024 * 1024
     nonisolated private static let skip: Set<String> = ["tts", "RestoreStaging", "BackupWork"]
+    /// What goes into the backup: "all", or "data" (chats, tasks and module data — without kept documents and media files).
+    static var include: String {
+        get { UserDefaults.standard.string(forKey: "backup.include") ?? "all" }
+        set { UserDefaults.standard.set(newValue, forKey: "backup.include") }
+    }
+    nonisolated private static let mediaFolders: Set<String> = ["CaseFiles", "Media", "Voice", "Wallpapers", "Downloads"]
 
     static var deviceKind: String { UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone" }
     private static func recordID(_ kind: String) -> CKRecord.ID { CKRecord.ID(recordName: "backup-\(kind)") }
@@ -85,6 +91,7 @@ final class Backup: ObservableObject {
             let plain = work.appendingPathComponent("plain.bin")
             let sealed = work.appendingPathComponent("iteam.backup")
             let defaults = Self.exportDefaults()
+            let include = Self.include
             try await Task.detached(priority: .utility) {
                 // A consistent copy of each database (includes changes still in the -wal file).
                 var snaps: [String: URL] = [:]
@@ -93,11 +100,14 @@ final class Backup: ObservableObject {
                     let snap = work.appendingPathComponent("snap-" + f)
                     if Self.snapshot(root.appendingPathComponent(f), to: snap) { snaps[f] = snap }
                 }
-                try Self.pack(root: root, defaults: defaults, to: plain, snapshots: snaps)
+                try Self.pack(root: root, defaults: defaults, to: plain, snapshots: snaps, skipMedia: include == "data")
                 try Self.encrypt(plain, to: sealed, key: key)
                 try? FileManager.default.removeItem(at: plain)
             }.value
             let size = (try? FileManager.default.attributesOfItem(atPath: sealed.path)[.size] as? Int64) ?? 0
+            // Keep a copy so it can also be saved to Google Drive, OneDrive, Files… (Export backup file).
+            try? FileManager.default.removeItem(at: Self.exportURL)
+            try? FileManager.default.copyItem(at: sealed, to: Self.exportURL)
             progress = "Uploading \(Fmt.bytes(Int(size)))…"
             let id = Self.recordID(Self.deviceKind)
             let record = (try? await db.record(for: id)) ?? CKRecord(recordType: "Backup", recordID: id)
@@ -169,6 +179,41 @@ final class Backup: ObservableObject {
         }
     }
 
+    /// The last backup, encrypted, ready to save to any cloud from the Files sheet.
+    nonisolated static var exportURL: URL {
+        URL.cachesDirectory.appendingPathComponent("iTeam-\(deviceKindStatic).itbackup")
+    }
+    nonisolated static var deviceKindStatic: String { "backup" }
+
+    /// Restore from a backup file the person picked (Google Drive, OneDrive, Files…). Same Apple ID needed (key in iCloud Keychain).
+    func prepareRestore(file: URL) async -> Bool {
+        busy = true; lastError = nil; progress = "Decrypting…"
+        defer { busy = false; progress = nil }
+        let access = file.startAccessingSecurityScopedResource()
+        defer { if access { file.stopAccessingSecurityScopedResource() } }
+        do {
+            guard let key = Self.key(create: false) else { throw BackupError.noKey }
+            let local = FileManager.default.temporaryDirectory.appendingPathComponent("picked.itbackup")
+            try? FileManager.default.removeItem(at: local)
+            try FileManager.default.copyItem(at: file, to: local)
+            try await Task.detached(priority: .userInitiated) {
+                let work = FileManager.default.temporaryDirectory.appendingPathComponent("restore.bin")
+                try? FileManager.default.removeItem(at: work)
+                try Self.decrypt(local, to: work, key: key)
+                let staging = Self.stagingDir
+                try? FileManager.default.removeItem(at: staging)
+                try Self.unpack(work, into: staging)
+                try? FileManager.default.removeItem(at: work)
+                try? FileManager.default.removeItem(at: local)
+            }.value
+            UserDefaults.standard.set(true, forKey: "backup.restorePending")
+            return true
+        } catch {
+            lastError = Self.describe(error)
+            return false
+        }
+    }
+
     nonisolated static var stagingDir: URL {
         URL.libraryDirectory.appendingPathComponent("RestoreStaging", isDirectory: true)
     }
@@ -221,7 +266,7 @@ final class Backup: ObservableObject {
         return sqlite3_exec(h, sql, nil, nil, nil) == SQLITE_OK && FileManager.default.fileExists(atPath: dst.path)
     }
 
-    nonisolated private static func pack(root: URL, defaults: Data?, to out: URL, snapshots: [String: URL] = [:]) throws {
+    nonisolated private static func pack(root: URL, defaults: Data?, to out: URL, snapshots: [String: URL] = [:], skipMedia: Bool = false) throws {
         let fm = FileManager.default
         fm.createFile(atPath: out.path, contents: nil)
         let h = try FileHandle(forWritingTo: out)
@@ -242,7 +287,7 @@ final class Backup: ObservableObject {
             let full = url.resolvingSymlinksInPath().path
             guard full.hasPrefix(base + "/") else { continue }
             let rel = String(full.dropFirst(base.count + 1))
-            if let top = rel.split(separator: "/").first, skip.contains(String(top)) { walker.skipDescendants(); continue }
+            if let top = rel.split(separator: "/").first, skip.contains(String(top)) || (skipMedia && mediaFolders.contains(String(top))) { walker.skipDescendants(); continue }
             // Databases: pack the clean snapshot and leave out their -wal / -shm side files.
             if let base = snapshots.keys.first(where: { rel == $0 + "-wal" || rel == $0 + "-shm" }), !base.isEmpty { continue }
             let srcURL = snapshots[rel] ?? url
@@ -288,7 +333,10 @@ final class Backup: ObservableObject {
         FileManager.default.createFile(atPath: dst.path, contents: nil)
         let r = try FileHandle(forReadingFrom: src), w = try FileHandle(forWritingTo: dst)
         defer { try? r.close(); try? w.close() }
-        while let d = try r.read(upToCount: chunk), !d.isEmpty {
+        // v2: "ITB2" header, each chunk LZFSE-compressed before encryption (smaller iCloud use).
+        try w.write(contentsOf: Data("ITB2".utf8))
+        while let raw = try r.read(upToCount: chunk), !raw.isEmpty {
+            let d = (try? (raw as NSData).compressed(using: .lzfse) as Data) ?? raw
             guard let box = try AES.GCM.seal(d, using: key).combined else { throw BackupError.damaged }
             var n = UInt32(box.count).littleEndian
             try w.write(contentsOf: Data(bytes: &n, count: 4))
@@ -300,11 +348,20 @@ final class Backup: ObservableObject {
         FileManager.default.createFile(atPath: dst.path, contents: nil)
         let r = try FileHandle(forReadingFrom: src), w = try FileHandle(forWritingTo: dst)
         defer { try? r.close(); try? w.close() }
-        while let lenData = try r.read(upToCount: 4), lenData.count == 4 {
+        var first = try r.read(upToCount: 4) ?? Data()
+        let v2 = first == Data("ITB2".utf8)
+        if v2 { first = try r.read(upToCount: 4) ?? Data() }
+        var lenData = first
+        while lenData.count == 4 {
             let n = Int(lenData.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }.littleEndian)
             guard let box = try r.read(upToCount: n), box.count == n else { throw BackupError.damaged }
-            do { try w.write(contentsOf: try AES.GCM.open(AES.GCM.SealedBox(combined: box), using: key)) }
-            catch { throw BackupError.wrongKey }
+            let plain: Data
+            do { plain = try AES.GCM.open(AES.GCM.SealedBox(combined: box), using: key) } catch { throw BackupError.wrongKey }
+            if v2 {
+                guard let out = try? (plain as NSData).decompressed(using: .lzfse) as Data else { throw BackupError.damaged }
+                try w.write(contentsOf: out)
+            } else { try w.write(contentsOf: plain) }
+            lenData = try r.read(upToCount: 4) ?? Data()
         }
     }
 

@@ -39,7 +39,13 @@ object Backup {
         val nonce = ByteArray(12).also { SecureRandom().nextBytes(it) }
         out.write(MAGIC); out.write(1); out.write(salt); out.write(nonce)
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key(password, salt), GCMParameterSpec(128, nonce)) }
-        val files = ctx.filesDir.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") }.toList()
+        // "data" = chats, tasks and module data without media files (photos/videos/files kept on the phone, wallpapers).
+        val dataOnly = store.pref("backup.include", "all") == "data"
+        val mediaDirs = setOf("media", "files", "wall", "att", "blobs", "cache")
+        val files = ctx.filesDir.walkTopDown().filter { f ->
+            f.isFile && !f.name.endsWith(".tmp") &&
+                !(dataOnly && f.relativeTo(ctx.filesDir).path.substringBefore('/').let { it in mediaDirs && f.parentFile != ctx.filesDir })
+        }.toList()
         val total = files.sumOf { it.length() }.coerceAtLeast(1)
         var done = 0L
         ZipOutputStream(CipherOutputStream(out, c)).use { zip ->

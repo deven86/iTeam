@@ -405,6 +405,12 @@ fun BackupScreen(app: AppState, onBack: () -> Unit) {
                 Switch(auto, { auto = it; if (!it) { app.store.setSecret("backup.uri", null); app.store.setSecret("backup.pass", null) } })
                 Spacer(Modifier.width(10.dp)); Text("Back up automatically every day")
             }
+            var incl by remember { mutableStateOf(app.store.pref("backup.include", "all")) }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("all" to "Everything", "data" to "Chats & data only (no media files)").forEach { (k, n) ->
+                    FilterChip(incl == k, { incl = k; app.store.setPref("backup.include", k) }, label = { Text(n) })
+                }
+            }
             Button({ saveTo.launch("iTeam-backup-${java.text.SimpleDateFormat("yyyy-MM-dd").format(java.util.Date())}.itb") },
                 enabled = okPass && busy == null, modifier = Modifier.fillMaxWidth().height(52.dp)) { Icon(Icons.Default.CloudUpload, null); Spacer(Modifier.width(8.dp)); Text("Back up now") }
             OutlinedButton({ openFile.launch(arrayOf("*/*")) }, enabled = pass.length >= 6 && busy == null, modifier = Modifier.fillMaxWidth().height(52.dp)) {

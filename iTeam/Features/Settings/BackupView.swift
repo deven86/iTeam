@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Settings → Backup.
 struct BackupView: View {
@@ -7,6 +8,9 @@ struct BackupView: View {
     @State private var found: [Backup.Found] = []
     @State private var restoring: Backup.Found?
     @State private var restartNote = false
+    @State private var include = Backup.include
+    @State private var pickFile = false
+    @State private var shareFile: ShareItems?
 
     var body: some View {
         Form {
@@ -41,8 +45,23 @@ struct BackupView: View {
                 if let p = backup.progress { Text(p).font(.caption).foregroundStyle(look.textSecondary) }
                 if let e = backup.lastError { Text(e).font(.caption).foregroundStyle(look.warning) }
                 Toggle("Back up automatically (daily)", isOn: $backup.auto)
+                Picker("What to back up", selection: $include) {
+                    Text("Everything").tag("all")
+                    Text("Chats & data (no documents/media files)").tag("data")
+                }
+                .onChange(of: include) { _, v in Backup.include = v }
             } footer: {
-                Text("Chats, tasks, every module, photos, files and settings are encrypted on this iPhone before upload and saved in your own private iCloud — it uses your iCloud storage. Only your devices, signed in to the same Apple ID with iCloud Keychain on, can open it.")
+                Text("Compressed, then chats, tasks, every module, photos, files and settings are encrypted on this iPhone before upload and saved in your own private iCloud — it uses your iCloud storage. Only your devices, signed in to the same Apple ID with iCloud Keychain on, can open it.")
+            }
+
+            Section {
+                Button {
+                    if FileManager.default.fileExists(atPath: Backup.exportURL.path) { shareFile = ShareItems(items: [Backup.exportURL]) }
+                    else { Task { await backup.backUpNow(); if FileManager.default.fileExists(atPath: Backup.exportURL.path) { shareFile = ShareItems(items: [Backup.exportURL]) } } }
+                } label: { Label("Save a copy to Google Drive, OneDrive, Files…", systemImage: "externaldrive.badge.icloud") }
+                Button { pickFile = true } label: { Label("Restore from a backup file", systemImage: "doc.badge.arrow.up") }
+            } header: { Text("Other cloud") } footer: {
+                Text("The file is compressed and encrypted. It opens only on devices signed in to your Apple ID with iCloud Keychain on.")
             }
 
             Section("Restore") {
@@ -70,6 +89,10 @@ struct BackupView: View {
         } message: {
             Text("Anything on this device that isn't in the backup will be removed.")
         }
+        .fileImporter(isPresented: $pickFile, allowedContentTypes: [.data, .item]) { r in
+            if case .success(let url) = r { Task { if await backup.prepareRestore(file: url) { restartNote = true } } }
+        }
+        .shareSheet($shareFile)
         .alert("Backup downloaded", isPresented: $restartNote) {
             Button("OK") {}
         } message: {

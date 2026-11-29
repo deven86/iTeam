@@ -105,8 +105,11 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             if (BuildConfig.RELAY && !u.startsWith("u_")) "This iPhone user hasn't turned on Android chat yet. Ask them: iTeam Settings → Talk to Android users → Turn on."
             else "That person isn't on iTeam yet")
         return synchronized(store) {
+            val oldKey = store.contacts[u]?.pubkey
             store.contacts[u] = Contact(u, p.name, p.pubkey, p.pic, store.contacts[u]?.about ?: "")
             val conv = directID(me, u)
+            // They reinstalled (new key): forget the old chat key so new messages use the new one.
+            if (oldKey != null && oldKey != p.pubkey) store.setSecret("conv.$conv.0", null)
             store.convs.getOrPut(conv) { Conv(conv, p.name, listOf(me, u), updated = System.currentTimeMillis()) }
             store.save()
             conv

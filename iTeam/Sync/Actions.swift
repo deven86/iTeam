@@ -106,6 +106,10 @@ extension SyncEngine {
         if let existing = contact(invite.userID) {
             c = existing
             c.name = p.name
+            if existing.publicKey != p.publicKey {
+                // They reinstalled (new key): forget the old chat key so new messages use the new one.
+                Keychain.delete("conv.\(Self.directID(me, p.userID)).0")
+            }
             c.publicKey = p.publicKey
             c.avatar = p.avatar
         } else {

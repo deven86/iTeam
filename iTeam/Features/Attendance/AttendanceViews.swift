@@ -755,6 +755,7 @@ struct AttMyView: View {
                 invite(data, m)
             } else {
                 today(data, m)
+                Section { AttendanceBadgeRow(days: data.entries.filter { $0.memberID == m.id && $0.entry.inAt != nil }.count) }
                 Section {
                     AttMonthPicker(month: $month)
                     AttMonthGrid(month: month, status: { data.status(m, $0) })

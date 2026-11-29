@@ -27,6 +27,7 @@ struct ChatView: View {
     @State private var onceItems: [PhotosPickerItem] = []
     @State private var sendError: String?
     @State private var quickLook: URL?
+    @State private var showAttach = false
     @State private var showCamera = false
     @State private var askLink = false
     @State private var linkText = ""
@@ -77,6 +78,30 @@ struct ChatView: View {
 
     private func content(_ conv: Conversation) -> some View {
         lifecycle(pickers(sheets(chrome(messageList(conv), conv), conv), conv), conv)
+    }
+
+    private func attachTiles(_ conv: Conversation) -> [AttachPanel.Tile] {
+        var t: [AttachPanel.Tile] = [
+            .init("Camera", "camera.fill", 0x2F80ED) { showCamera = true },
+            .init("Photos & videos", "photo.on.rectangle", 0x9B51E0) { showPhotos = true },
+            .init("Document", "doc.fill", 0x5B6CFF) { showFiles = true },
+            .init("View once", "1.circle.fill", 0x333333) { showOnce = true },
+            .init("Link", "link", 0x2D9CDB) { askLink = true },
+            .init("New task", "checklist", 0x27AE60) { newTaskInChat = true },
+        ]
+        if conv.members.count > 1 {
+            t += [.init("Poll", "chart.bar.fill", 0xF2994A) { showPoll = true },
+                  .init("Meeting", "person.3.fill", 0x6C3EF4) { showMeeting = true },
+                  .init("Approval", "checkmark.seal.fill", 0x219653) { showApproval = true }]
+        }
+        if conv.isGroup && conv.members.count > 2 { t.append(.init("Grievance", "exclamationmark.bubble.fill", 0xEB5757) { showGrievance = true }) }
+        t += [.init("Recommend", "person.crop.circle.badge.plus", 0x56CCF2) { showRecommend = true },
+              .init("X and O", "gamecontroller.fill", 0xBB6BD9) { showGames = true }]
+        if conv.members.count > 1 { t.append(.init("Fluffy Fight", "figure.boxing", 0xFF6B6B) { showFight = true }) }
+        t += [.init("Check in", "location.circle.fill", 0x00B894) { showCheckIn = true },
+              .init("Event", "party.popper.fill", 0xFD79A8) { showEvent = true },
+              .init("Magic moment", "sparkles", 0xF2C94C) { magicOpen = true }]
+        return t
     }
 
     private func messageList(_ conv: Conversation) -> some View {
@@ -456,35 +481,19 @@ struct ChatView: View {
                 .padding(.horizontal, 12)
             }
             HStack(alignment: .bottom, spacing: 8) {
-                Menu {
-                    Button("Camera", systemImage: "camera") { showCamera = true }
-                    Button("Photos & videos", systemImage: "photo.on.rectangle") { showPhotos = true }
-                    Button("View-once photo or video", systemImage: "1.circle") { showOnce = true }
-                    Toggle(isOn: Binding(get: { Attachments.sendOriginal }, set: { Attachments.sendOriginal = $0 })) {
-                        Label("Original quality", systemImage: "photo.badge.checkmark")
-                    }
-                    Button("Document", systemImage: "doc") { showFiles = true }
-                    Button("Link", systemImage: "link") { askLink = true }
-                    Divider()
-                    Button("New task", systemImage: "checklist") { newTaskInChat = true }
-                    if conv.members.count > 1 {
-                        Button("Poll", systemImage: "chart.bar") { showPoll = true }
-                        Button("Meeting", systemImage: "person.3.fill") { showMeeting = true }
-                        Button("Request approval", systemImage: "checkmark.seal") { showApproval = true }
-                    }
-                    if conv.isGroup && conv.members.count > 2 {
-                        Button("Raise a grievance (private)", systemImage: "exclamationmark.bubble") { showGrievance = true }
-                    }
-                    Button("Recommend a contact", systemImage: "person.crop.circle.badge.plus") { showRecommend = true }
-                    Button("Play X and O", systemImage: "gamecontroller") { showGames = true }
-                    if conv.members.count > 1 { Button("Fluffy Fight", systemImage: "figure.boxing") { showFight = true } }
-                    Button("Check In", systemImage: "location.circle") { showCheckIn = true }
-                    Button("Event invite", systemImage: "party.popper") { showEvent = true }
-                    Button("✨ Magic moment (send later)", systemImage: "sparkles") { magicOpen = true }
-                } label: {
+                Button { Haptics.tap(); showAttach = true } label: {
                     Image(systemName: "plus").font(.title3.weight(.semibold))
                         .frame(width: 40, height: 40)
                         .lookFloating(in: Circle(), interactive: true)
+                }
+                // A bottom panel instead of a long menu (the menu bounced back and slowed the chat down).
+                .sheet(isPresented: $showAttach) {
+                    AttachPanel(items: attachTiles(conv), original: Binding(get: { Attachments.sendOriginal }, set: { Attachments.sendOriginal = $0 })) { act in
+                        showAttach = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { act() }
+                    }
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
                 }
                 .accessibilityLabel("Attach")
 
@@ -809,6 +818,38 @@ struct GroupPrivacyNotice: View {
             .padding(12)
             .lookFloating(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .padding(.horizontal)
+        }
+    }
+}
+
+
+/// The chat ＋ panel: big tiles in a grid (like other chat apps).
+struct AttachPanel: View {
+    struct Tile: Identifiable {
+        let id: String; let icon: String; let color: UInt32; let action: () -> Void
+        init(_ title: String, _ icon: String, _ color: UInt32, _ action: @escaping () -> Void) { id = title; self.icon = icon; self.color = color; self.action = action }
+    }
+    let items: [Tile]
+    @Binding var original: Bool
+    let run: (@escaping () -> Void) -> Void
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 18) {
+                ForEach(items) { t in
+                    Button { run(t.action) } label: {
+                        VStack(spacing: 6) {
+                            Image(systemName: t.icon).font(.title2).foregroundStyle(.white)
+                                .frame(width: 56, height: 56)
+                                .background(Color(hex: t.color), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            Text(t.id).font(.caption).foregroundStyle(.primary).lineLimit(2).multilineTextAlignment(.center)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16).padding(.top, 24)
+            Toggle(isOn: $original) { Label("Send photos in original quality", systemImage: "photo.badge.checkmark") }
+                .padding(16)
         }
     }
 }

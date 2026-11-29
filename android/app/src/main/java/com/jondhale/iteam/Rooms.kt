@@ -36,7 +36,8 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
     }
     fun member(id: String): Member? = obj("members").optJSONObject(id)?.let { Member(id, it.optString("room"), it.optString("alias"), it.optString("gender"), it.optString("key")) }
 
-    private var banned: Set<String> = emptySet()
+    var banned: Set<String> = emptySet()
+        private set
 
     @Volatile var banReasons: Map<String, String> = emptyMap()
 

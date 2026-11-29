@@ -171,11 +171,37 @@ struct BroadcastView: View {
     @State private var picked: Set<String> = []
     @State private var text = ""
     @State private var sent = false
+    @State private var photoItems: [PhotosPickerItem] = []
+    @State private var pickFiles = false
+    @State private var refs: [AttachmentRef] = []
+    @State private var uploads: [String: String] = [:]
+    @State private var preparing = false
+    @State private var prepError: String?
 
     var body: some View {
         List {
             Section {
                 TextField("Message", text: $text, axis: .vertical).lineLimit(3...8)
+                HStack {
+                    PhotosPicker(selection: $photoItems, maxSelectionCount: 10, matching: .any(of: [.images, .videos])) {
+                        Label("Photos & videos", systemImage: "photo.on.rectangle")
+                    }
+                    Spacer()
+                    Button { pickFiles = true } label: { Label("Document", systemImage: "doc") }
+                }
+                .buttonStyle(.borderless)
+                if preparing { ProgressView("Preparing…") }
+                if !refs.isEmpty {
+                    ForEach(refs, id: \.id) { r in
+                        HStack {
+                            Image(systemName: r.kind == "video" ? "video.fill" : r.kind == "image" ? "photo" : "doc.fill")
+                            Text(r.name).lineLimit(1)
+                            Spacer()
+                            Button { refs.removeAll { $0.id == r.id }; uploads[r.id] = nil } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.borderless)
+                        }.font(.caption)
+                    }
+                }
+                if let prepError { Text(prepError).font(.caption).foregroundStyle(.red) }
             } footer: {
                 Text("Each person receives it in your private chat with them. They can't see who else got it.")
             }
@@ -207,14 +233,46 @@ struct BroadcastView: View {
         .navigationTitle("Broadcast")
         .toolbar {
             Button("Send") {
+                // Files are uploaded once; every message reuses the same encrypted file.
+                var first = true
                 for c in contacts where picked.contains(c.userID) {
-                    engine.sendText(text, in: engine.directConversation(with: c))
+                    engine.sendText(text, in: engine.directConversation(with: c), attachments: refs, uploads: first ? uploads : [:])
+                    first = false
                 }
                 lastList = picked.sorted().joined(separator: ",")
                 Haptics.success()
                 dismiss()
             }
-            .disabled(picked.isEmpty || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(picked.isEmpty || preparing || (text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && refs.isEmpty))
+        }
+        .onChange(of: photoItems) { _, items in
+            guard !items.isEmpty else { return }
+            preparing = true
+            Task {
+                for item in items {
+                    do {
+                        if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
+                            guard let movie = try await item.loadTransferable(type: MovieFile.self) else { continue }
+                            let p = try await VideoPrep.prepare(movie.url, maxSeconds: VideoPrep.chatSeconds, original: Attachments.sendOriginal, rejectLonger: true)
+                            try? FileManager.default.removeItem(at: movie.url)
+                            refs.append(p.ref); uploads[p.upload.0] = p.upload.1
+                        } else if let data = try await item.loadTransferable(type: Data.self) {
+                            let p = try await Attachments.prepareImageAsync(data, original: Attachments.sendOriginal)
+                            refs.append(p.ref); uploads[p.upload.0] = p.upload.1
+                        }
+                    } catch { prepError = error.localizedDescription }
+                }
+                photoItems = []; preparing = false
+            }
+        }
+        .fileImporter(isPresented: $pickFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { r in
+            guard case .success(let urls) = r else { return }
+            for u in urls {
+                let ok = u.startAccessingSecurityScopedResource()
+                defer { if ok { u.stopAccessingSecurityScopedResource() } }
+                do { let p = try Attachments.prepareFile(u); refs.append(p.ref); uploads[p.upload.0] = p.upload.1 }
+                catch { prepError = error.localizedDescription }
+            }
         }
         .onAppear { if picked.isEmpty && !lastList.isEmpty { picked = Set(lastList.split(separator: ",").map(String.init)) } }
     }

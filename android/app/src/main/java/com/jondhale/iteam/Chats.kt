@@ -121,6 +121,32 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                 }
             }
             item { StatusBar(status) }
+            // "Update available" — compares with the newest APK on the install page.
+            item {
+                var newer by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(Unit) {
+                    newer = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            val j = org.json.JSONObject(java.net.URL("https://github.com/deven86/iTeam/releases/download/android-latest/version.json").readText())
+                            j.optString("name").takeIf { j.optInt("code") > BuildConfig.VERSION_CODE }
+                        }.getOrNull()
+                    }
+                }
+                val ctxU = androidx.compose.ui.platform.LocalContext.current
+                newer?.let { v ->
+                    Card(onClick = { ctxU.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://iteamchat.in/get.html"))) },
+                        shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = LookState.primary.copy(alpha = 0.12f)),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("⬆️", style = MaterialTheme.typography.titleLarge); Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Update available ($v)", fontWeight = FontWeight.SemiBold)
+                                Text("Tap to download — your chats stay.", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
             // Recent activity (like iPhone): newest 10 things from others; opening one dismisses it.
             item {
                 val seenAct = remember(app.tick) { app.store.prefList("activity.seen", emptyList()).toSet() }

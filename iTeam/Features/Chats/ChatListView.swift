@@ -122,6 +122,7 @@ struct ChatListView: View {
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 syncBanner
+                AppUpdateBanner()
                 if backup.iCloudFull {
                     NavigationLink { BackupView() } label: {
                         Label {
@@ -421,5 +422,40 @@ struct PendingSyncView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Retry now") { engine.retryFailed() } }
             }
         }
+    }
+}
+
+
+/// "Update available" when the App Store has a newer version than this one (Apple's public lookup; no server of ours).
+struct AppUpdateBanner: View {
+    @State private var newer: String?
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Group {
+            if let v = newer {
+                Button { openURL(URL(string: "https://apps.apple.com/app/id\(AppUpdateBanner.appID)")!) } label: {
+                    Label { VStack(alignment: .leading, spacing: 2) {
+                        Text("Update available (\(v))").font(.subheadline.bold())
+                        Text("Tap to update in the App Store.").font(.caption).foregroundStyle(.secondary)
+                    } } icon: { Image(systemName: "arrow.down.app.fill").foregroundStyle(.tint) }
+                }
+                .listRowSeparator(.hidden)
+            }
+        }
+        .task { newer = await Self.check() }
+    }
+
+    static var appID = "0"
+
+    static func check() async -> String? {
+        let mine = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        guard let url = URL(string: "https://itunes.apple.com/lookup?bundleId=com.jondhale.iteam&country=in&t=\(Int(Date().timeIntervalSince1970))"),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let r = (j["results"] as? [[String: Any]])?.first,
+              let store = r["version"] as? String else { return nil }
+        if let id = r["trackId"] as? Int { appID = String(id) }
+        return store.compare(mine, options: .numeric) == .orderedDescending ? store : nil
     }
 }

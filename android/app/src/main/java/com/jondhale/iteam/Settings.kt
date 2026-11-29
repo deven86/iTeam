@@ -153,6 +153,17 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.NearMe, "People & businesses nearby") { open(Page.Nearby) }
                 Row1(Icons.Default.GroupAdd, "New group") { open(Page.NewGroup) }
                 Row1(Icons.Default.CloudUpload, "Backup & restore", "Google Drive, OneDrive, phone — encrypted") { open(Page.BackupPage) }
+                // Version control: what's installed, what's newest, one tap to update.
+                var latest by remember { mutableStateOf<String?>(null) }
+                var checking by remember { mutableStateOf(false) }
+                val ctxV = androidx.compose.ui.platform.LocalContext.current
+                val scopeV = rememberCoroutineScope()
+                Row1(Icons.Default.SystemUpdate, "App version ${BuildConfig.VERSION_NAME}",
+                    when { checking -> "Checking…"; latest == null -> "Tap to check for updates"; latest == "" -> "You have the latest version"; else -> "Update available: $latest — tap to download" }) {
+                    if (latest != null && latest != "") ctxV.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://iteamchat.in/get.html")))
+                    else { checking = true; scopeV.launch {
+                        latest = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppVersion.newer() ?: "" }; checking = false } }
+                }
                 var langOpen by remember { mutableStateOf(false) }
                 val actL = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
                 Row1(Icons.Default.Language, tr("Language"), L10n.languages.first { it.first == L10n.lang }.second + " · Hindi/Marathi partial — full in next update") { langOpen = true }
@@ -529,4 +540,18 @@ fun BusinessCardDialog(app: AppState, onDone: () -> Unit) {
         }
         onDone()
     }) { Text(tr("Share")) } }, dismissButton = { TextButton({ save(); onDone() }) { Text(tr("Save")) } })
+}
+
+
+/** Android version control: newest APK info from the install page's release (version.json: code, name, min). */
+object AppVersion {
+    private const val URL = "https://github.com/deven86/iTeam/releases/download/android-latest/version.json"
+    @Volatile var minCode = 0; private set
+    /** Newer version name, or null if this is the newest (or offline). Also reads the minimum supported version. */
+    fun newer(): String? = runCatching {
+        val j = org.json.JSONObject(java.net.URL(URL).readText())
+        minCode = j.optInt("min", 0)
+        j.optString("name").takeIf { j.optInt("code") > BuildConfig.VERSION_CODE }
+    }.getOrNull()
+    val mustUpdate get() = minCode > BuildConfig.VERSION_CODE
 }

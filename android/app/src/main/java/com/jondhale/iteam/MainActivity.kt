@@ -187,6 +187,20 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
         }
         return
     }
+    var mustUpdate by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppVersion.newer() }; mustUpdate = AppVersion.mustUpdate }
+    if (mustUpdate) {
+        val ctxU = androidx.compose.ui.platform.LocalContext.current
+        Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("⬆️", style = MaterialTheme.typography.displayMedium)
+            Text("Please update iTeam", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text("This version is too old to keep chatting safely. Your chats stay after updating.")
+            Spacer(Modifier.height(16.dp))
+            Button({ ctxU.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://iteamchat.in/get.html"))) }) { Text("Download the update") }
+        }
+        return
+    }
     var setupDone by remember { mutableStateOf(store.pref("onboard.done", "") == "1") }
     if (!setupDone) { WelcomeSetup(store) { store.setPref("onboard.done", "1"); setupDone = true }; return }
 

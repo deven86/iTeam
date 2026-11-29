@@ -75,10 +75,12 @@ jobs:
         if: github.event.inputs.next == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
+          ANDROID_MIN_CODE: ${{ vars.ANDROID_MIN_CODE }}
         run: |
           cp out/*.apk iTeam-Android.apk
           gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "iTeam for Android (latest)" --notes "Install guide: https://deven86.github.io/iteam-web/get.html" --latest=false
-          echo "{\"code\": ${GITHUB_RUN_NUMBER}, \"name\": \"1.0.${GITHUB_RUN_NUMBER}\"}" > version.json
+          # "min": oldest version still allowed (raise it in repo variable ANDROID_MIN_CODE to force everyone to update).
+          echo "{\"code\": ${GITHUB_RUN_NUMBER}, \"name\": \"1.0.${GITHUB_RUN_NUMBER}\", \"min\": ${ANDROID_MIN_CODE:-0}}" > version.json
           gh release upload android-latest iTeam-Android.apk version.json --clobber
       - name: Remove key
         if: always()

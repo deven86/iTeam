@@ -89,6 +89,7 @@ struct BuildStatusPill: View {
 struct BuildFieldRow: View {
     let field: BField
     @Binding var d: BuildData
+    @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
     private var value: Binding<String> { Binding(get: { d[field.key] }, set: { d[field.key] = $0 }) }
 
     var body: some View {
@@ -101,7 +102,16 @@ struct BuildFieldRow: View {
         case .area: TextField("\(field.label) (\(BuildFmt.areaUnit))", text: value).keyboardType(.decimalPad)
         case .phone: TextField(field.label, text: value).keyboardType(.phonePad).textContentType(.telephoneNumber)
         case .email: TextField(field.label, text: value).keyboardType(.emailAddress).textInputAutocapitalization(.never)
-        case .text: TextField(field.label, text: value)
+        case .text:
+            if field.key == "party" || field.key == "issuedTo" {
+                HStack {
+                    TextField(field.label, text: value)
+                    Menu {
+                        ForEach(contacts.filter { !$0.userID.hasPrefix("demo_") }, id: \.userID) { c in Button(c.name) { value.wrappedValue = c.name } }
+                    } label: { Image(systemName: "person.crop.circle.badge.plus") }
+                    .accessibilityLabel("Pick an iTeam user")
+                }
+            } else { TextField(field.label, text: value) }
         }
     }
 

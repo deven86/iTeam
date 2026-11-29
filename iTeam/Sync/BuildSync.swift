@@ -301,8 +301,8 @@ extension SyncEngine {
     }
 
     /// Creates a CRM lead for an enquiry on a unit / project.
-    func bToCRM(name: String, phone: String, email: String, value: Double, note: String, company: String) -> String {
-        crmSaveLead(CRMLeadPayload(id: "crm_" + UUID().uuidString, companyID: company, groupConvID: "", ownerID: me, assignees: [], clientID: "",
+    func bToCRM(name: String, phone: String, email: String, value: Double, note: String, company: String, clientID: String = "") -> String {
+        crmSaveLead(CRMLeadPayload(id: "crm_" + UUID().uuidString, companyID: company, groupConvID: "", ownerID: me, assignees: [], clientID: clientID,
                                    name: name, company: "", phone: phone, email: email, source: "Builder", stage: "new", dealValue: value,
                                    probability: 20, nextFollowUp: Calendar.current.date(byAdding: .day, value: 1, to: .now), notes: note,
                                    deleted: false, at: .now))

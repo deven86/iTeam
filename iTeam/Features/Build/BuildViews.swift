@@ -510,10 +510,17 @@ struct BuildEnquirySheet: View {
     @State private var email = ""
     @State private var budget = ""
     @State private var want = ""
+    @State private var clientID = ""
+    @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
 
     var body: some View {
         Form {
             Section {
+                Picker("Pick an iTeam user", selection: $clientID) {
+                    Text("Not on iTeam").tag("")
+                    ForEach(contacts.filter { !$0.userID.hasPrefix("demo_") }, id: \.userID) { c in Text(c.name).tag(c.userID) }
+                }
+                .onChange(of: clientID) { _, id in if let c = contacts.first(where: { $0.userID == id }) { name = c.name } }
                 TextField("Name", text: $name)
                 TextField("Phone", text: $phone).keyboardType(.phonePad)
                 TextField("Email", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never)
@@ -527,7 +534,7 @@ struct BuildEnquirySheet: View {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") {
-                    _ = engine.bToCRM(name: name, phone: phone, email: email, value: BuildData.number(budget), note: "\(project): \(want)", company: company)
+                    _ = engine.bToCRM(name: name, phone: phone, email: email, value: BuildData.number(budget), note: "\(project): \(want)", company: company, clientID: clientID)
                     Haptics.tap(); dismiss()
                 }
                 .bold().disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)

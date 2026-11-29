@@ -49,6 +49,7 @@ struct SettingsView: View {
                     NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell.badge.fill") }
                     NavigationLink { PermissionsView() } label: { Label("Permissions", systemImage: "hand.raised.fill") }
                     NavigationLink { BusinessCardView() } label: { Label("My business card", systemImage: "person.text.rectangle") }
+                    NavigationLink { MomentsView() } label: { Label("iTeam Moments", systemImage: "sparkles") }
                     NavigationLink { FAQView() } label: { Label("Questions & answers", systemImage: "questionmark.bubble.fill") }
                     NavigationLink { ComplaintsView(all: false) } label: { Label("Help & grievances", systemImage: "exclamationmark.bubble.fill") }
                     if Admin.shared.isAdmin(engine.me) {

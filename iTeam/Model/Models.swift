@@ -480,7 +480,7 @@ enum WorkPriority: Int, Codable, CaseIterable {
 // MARK: - Activity
 
 enum ActivityKind: String {
-    case mention, taskAssigned, taskUpdated, taskCompleted, taskComment, group, sync, contact, approval, expense, care, gym, views
+    case mention, taskAssigned, taskUpdated, taskCompleted, taskComment, group, sync, contact, approval, expense, care, gym, views, moment
     var icon: String {
         switch self {
         case .mention: "at"
@@ -496,6 +496,7 @@ enum ActivityKind: String {
         case .care: "heart.text.square"
         case .gym: "dumbbell.fill"
         case .views: "play.rectangle.on.rectangle.fill"
+        case .moment: "sparkles"
         }
     }
 }

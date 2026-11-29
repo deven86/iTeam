@@ -146,6 +146,11 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.NearMe, "People & businesses nearby") { open(Page.Nearby) }
                 Row1(Icons.Default.GroupAdd, "New group") { open(Page.NewGroup) }
                 Row1(Icons.Default.CloudUpload, "Backup & restore", "Google Drive, OneDrive, phone — encrypted") { open(Page.BackupPage) }
+                val ctxInv = androidx.compose.ui.platform.LocalContext.current
+                Row1(Icons.Default.Share, "Invite friends to iTeam", "Free, private — iPhone and Android") {
+                    ctxInv.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_TEXT, "I use iTeam for chats, tasks and team work — free and private, on iPhone and Android: https://iteamchat.in/get.html"), "Invite to iTeam"))
+                }
                 var faqOpen by remember { mutableStateOf(false) }
                 Row1(Icons.Default.Help, "Questions & answers", "Common questions about iTeam") { faqOpen = true }
                 if (faqOpen) AlertDialog({ faqOpen = false }, confirmButton = { TextButton({ faqOpen = false }) { Text("Close") } }, title = { Text("Questions & answers") }, text = {

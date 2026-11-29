@@ -402,7 +402,49 @@ enum BizSpecs {
         ],
         balanceLabel: "", clientWord: "co-researcher", paid: false)
 
-    static let all: [BizSpec] = [khata, tuition, rent, legal, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research]
+    // MARK: Farm (animals, dairy, poultry, crops)
+    static let farm = BizSpec(
+        module: "farm", tab: .farm, title: "Farm", icon: "leaf.fill", colors: [0x56AB2F, 0xA8E063],
+        parent: BizKind(id: "farmunit", label: "Farm", plural: "Farms", icon: "house.lodge.fill",
+                        fields: [.init(key: .title, label: "Farm name"), .init(key: .subtitle, label: "Type", options: ["Dairy", "Poultry", "Goat / sheep", "Crops", "Fishery", "Mixed", "Other"]),
+                                 .init(key: .phone, label: "Manager phone"), .init(key: .notes, label: "Village, area (acres), notes"), .init(key: .status, label: "Status")],
+                        statuses: ["Active", "Closed"], doneStatuses: ["Closed"], linkable: true),
+        children: [
+            BizKind(id: "animals", label: "Animal batch", plural: "Animals", icon: "pawprint.fill",
+                    fields: [.init(key: .title, label: "How many (e.g. 100 chickens, 12 buffaloes)"), .init(key: .subtitle, label: "Animal", options: ["Cow", "Buffalo", "Goat", "Sheep", "Chicken", "Duck", "Pig", "Fish", "Horse", "Other"]),
+                             .init(key: .date, label: "Bought / born on"), .init(key: .amount, label: "Value"), .init(key: .status, label: "Status"),
+                             .init(key: .notes, label: "Breed, tag / QR numbers (1–100), vaccinations, photos in Documents")],
+                    statuses: ["Healthy", "Sick", "Sold", "Died"], doneStatuses: ["Sold", "Died"], clientCanAdd: true),
+            BizKind(id: "produce", label: "Milk / eggs / wool", plural: "Milk, eggs & produce", icon: "drop.fill",
+                    fields: [.init(key: .title, label: "Quantity (e.g. 24 L, 180 eggs, 5 kg wool)"), .init(key: .subtitle, label: "What", options: ["Cow milk", "Buffalo milk", "Goat milk", "Eggs", "Wool / fur", "Honey", "Manure", "Other"]),
+                             .init(key: .date, label: "Date"), .init(key: .amount, label: "Value"), .init(key: .notes, label: "Collected by, fat % / grade, shed")], clientCanAdd: true),
+            BizKind(id: "crop", label: "Crop", plural: "Crops", icon: "leaf.circle.fill",
+                    fields: [.init(key: .title, label: "Crop & variety"), .init(key: .subtitle, label: "Season", options: ["Kharif", "Rabi", "Zaid", "All year", "Perennial"]),
+                             .init(key: .date, label: "Sown on"), .init(key: .due, label: "Expected harvest"), .init(key: .amount, label: "Expected price (per kg / quintal / ton)"),
+                             .init(key: .status, label: "Status"), .init(key: .notes, label: "Area, seed, times a year, expected output (kg / quintal / ton)")],
+                    statuses: ["Sown", "Growing", "Harvested", "Sold"], doneStatuses: ["Harvested", "Sold"], clientCanAdd: true),
+            BizKind(id: "harvest", label: "Harvest / output", plural: "Harvests", icon: "scalemass.fill",
+                    fields: [.init(key: .title, label: "Output (e.g. 12 quintal wheat)"), .init(key: .subtitle, label: "Unit", options: ["kg", "quintal", "ton", "litre", "dozen", "piece", "bag"]),
+                             .init(key: .date, label: "Date"), .init(key: .amount, label: "Value"), .init(key: .notes, label: "Grade, moisture, weights")], clientCanAdd: true),
+            BizKind(id: "sale", label: "Sale", plural: "Sales", icon: "indianrupeesign.circle.fill",
+                    fields: [.init(key: .title, label: "What & how much (e.g. 50 kg tomatoes, 2 goats)"), .init(key: .subtitle, label: "Unit", options: ["kg", "quintal", "ton", "litre", "dozen", "piece", "animal", "bag"]),
+                             .init(key: .date, label: "Sold on"), .init(key: .amount, label: "Price received"), .init(key: .status, label: "Payment"),
+                             .init(key: .notes, label: "Buyer, sold by (employee), rate per unit")],
+                    statuses: ["Payment due", "Paid"], doneStatuses: ["Paid"], sign: 1, countWhen: "Payment due", clientCanAdd: true),
+            BizKind(id: "expense", label: "Expense", plural: "Expenses", icon: "cart.fill",
+                    fields: [.init(key: .title, label: "Feed, fertiliser, seed, labour, vet…"), .init(key: .date, label: "Date"), .init(key: .amount, label: "Amount"), .init(key: .notes, label: "Paid to, bill no.")], clientCanAdd: true),
+            BizKind(id: "work", label: "Daily work", plural: "Daily work", icon: "figure.walk",
+                    fields: [.init(key: .title, label: "Work done"), .init(key: .subtitle, label: "Type", options: ["Feeding", "Milking", "Cleaning", "Watering", "Spraying", "Harvesting", "Vaccination", "Other"]),
+                             .init(key: .date, label: "Date"), .init(key: .notes, label: "Done by, notes")], clientCanAdd: true),
+            BizKind(id: "contract", label: "Buyer contract", plural: "Contracts", icon: "signature",
+                    fields: [.init(key: .title, label: "Buyer (restaurant chain, retailer, processor, exporter…)"), .init(key: .subtitle, label: "Product"),
+                             .init(key: .date, label: "From"), .init(key: .due, label: "Until"), .init(key: .amount, label: "Rate"), .init(key: .status, label: "Status"),
+                             .init(key: .notes, label: "Quantity, quality terms, delivery")],
+                    statuses: ["Draft", "Active", "Completed"], doneStatuses: ["Completed"]),
+        ],
+        balanceLabel: "Payments due", clientWord: "farm team member", paid: false)
+
+    static let all: [BizSpec] = [khata, tuition, rent, legal, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm]
     static func spec(_ module: String) -> BizSpec? { all.first { $0.module == module } }
 
     static func money(_ v: Double) -> String { "₹" + (v.rounded() == v ? String(Int(v)) : String(format: "%.2f", v)) }

@@ -40,22 +40,22 @@ group-task cards (ref: task app), graphs with card effect (ref: Zenvest).
 - [x] Attendance: punch-in AND punch-out selfie kept; owner sets "keep photos" (default 60 days), auto-delete daily (both)
 - [x] Android activity strip above chats (like iPhone)
 - [x] iOS chat list: tighter spacing; mini between Chats/Rooms and the filters; add-person icon instead of scanner
-- [ ] Gym (iOS): manual walk/run/cycle entry; walk that "disappeared" fix; body tests from iLife (full)
-- [ ] Mind: keep music playing when phone locks (background audio), Live Activity timer, ask to turn on Focus/DND, manual meditation entry
-- [ ] Recently asked questions (FAQ) in Settings
+- [x] Gym (iOS): manual walk/run/cycle entry; walk that "disappeared" fix; body tests from iLife (full)
+- [x] Mind: keep music playing when phone locks (background audio), Live Activity timer, ask to turn on Focus/DND, manual meditation entry
+- [x] Recently asked questions (FAQ) in Settings
 - [ ] Group join: show "members (incl. future) can see/add you; private chat only after they add you" — check exact wording at accept
-- [ ] Invite to iTeam (share sheet + link) everywhere
+- [x] Invite to iTeam (share sheet + link) everywhere
 - [ ] Crush: secret hearts, counter + "revealed" list with both timestamps, match blast (18+ only, private)
 - [ ] Referral badges (5 active users / 1, 3, 10 active teams) — no cash; count only active users
-- [ ] Smart "recommend iTeam" prompts (first task done, group made, project finished, 1 week active) — once each
-- [ ] "Has iTeam helped?" → share / invite team / App Store review (Apple's review prompt)
+- [x] Smart "recommend iTeam" prompts (first task done, group made, project finished, 1 week active) — once each
+- [x] "Has iTeam helped?" → share / invite team / App Store review (Apple's review prompt)
 - [ ] Referral analytics on our server (invites, opens, joins, active users/team, teams from referrals, 7/30-day retention, K = new active teams per team)
 - [ ] Attendance QR scan code re-check
 - [ ] Digital business card with team-invite QR
-- [ ] "Made with iTeam" footer on all PDFs/shares (switch off per export) + "Continue this work in iTeam" link
+- [x] "Made with iTeam" footer on all PDFs/shares (switch off per export) + "Continue this work in iTeam" link
 - [ ] iTeam Moments (milestones, project done, monthly recap, anniversary, welcome, streaks)
 - [ ] Rooms: welcome/sample posts — must be clearly labelled "iTeam Team / sample", NOT fake users (Apple 1.1.6 / 5.6)
-- [ ] Trademark check (no "WhatsApp"/Apple marks in name, icon, screenshots, ads)
+- [x] Trademark check (no "WhatsApp"/Apple marks in name, icon, screenshots, ads)
 
 ## Batch 8 — 27–29 Nov (small first, then big)
 ### Step 1 — small fixes
@@ -82,8 +82,8 @@ group-task cards (ref: task app), graphs with card effect (ref: Zenvest).
 - [x] Delete messages/photos/videos to free iCloud space
 - [x] Owner panel: search user, ban with reason shown to the user
 ### Step 3 — big
-- [ ] Backup: compress; choose all / photos / videos / text; other cloud providers
-- [ ] New modules: Research; Laundry (in Home)
+- [x] Backup: compress; choose all / photos / videos / text; other cloud providers
+- [x] New modules: Research; Laundry (in Home)
 
 ## Big projects (need a plan + your OK first)
 - [ ] In-app voice/video calls on our server (WebRTC + TURN; server bandwidth cost grows with use)

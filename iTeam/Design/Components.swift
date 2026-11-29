@@ -142,9 +142,17 @@ struct AvatarView: View {
                 Image(uiImage: img).resizable().scaledToFill()
             } else {
                 ZStack {
-                    Circle().fill(LinearGradient(colors: Self.colors(for: name), startPoint: .topLeading, endPoint: .bottomTrailing))
+                    Circle().fill(LinearGradient(colors: Self.colors(for: name), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.35))
                     if isGroup {
-                        Image(systemName: "person.3.fill").font(.system(size: size * 0.34, weight: .semibold)).foregroundStyle(.white)
+                        // Groups without a photo: a little crowd of Fluffies.
+                        HStack(spacing: -size * 0.18) {
+                            ForEach(FluffyAvatars.group(for: name), id: \.self) { id in
+                                if let img = UIImage(named: "fx_\(id)_idle") { Image(uiImage: img).resizable().scaledToFit().frame(width: size * 0.46) }
+                            }
+                        }
+                    } else if let img = UIImage(named: "fx_\(FluffyAvatars.defaultID)_idle") {
+                        // People without a photo: Starry Sky-Kit.
+                        Image(uiImage: img).resizable().scaledToFit().padding(size * 0.08)
                     } else {
                         Text(Self.initials(name)).font(.system(size: size * 0.38, weight: .semibold, design: .rounded)).foregroundStyle(.white)
                     }
@@ -282,5 +290,57 @@ enum Fmt {
 
     static func bytes(_ n: Int) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(n), countStyle: .file)
+    }
+}
+
+
+/// Fluffy Fight characters as avatars: Sky-Kit by default, any Fluffy to choose, a trio for groups.
+enum FluffyAvatars {
+    static let defaultID = "skykit"
+    static var all: [FightCharacter] { FightCharacter.all }
+    static func group(for name: String) -> [String] {
+        let ids = all.map(\.id)
+        guard ids.count >= 3 else { return [defaultID] }
+        let h = abs(name.unicodeScalars.reduce(5381) { ($0 << 5) &+ $0 &+ Int($1.value) })
+        return [ids[h % ids.count], ids[(h / 7) % ids.count], ids[(h / 49) % ids.count]]
+    }
+    /// A square avatar picture of a Fluffy on its colour, ready to use as a profile photo.
+    @MainActor static func photo(_ c: FightCharacter) -> Data? {
+        guard let img = c.image("idle") else { return nil }
+        let size = CGSize(width: 512, height: 512)
+        let r = UIGraphicsImageRenderer(size: size)
+        return r.image { ctx in
+            UIColor(Color(hex: c.tint)).withAlphaComponent(0.35).setFill(); ctx.fill(CGRect(origin: .zero, size: size))
+            let s = min(size.width * 0.86 / img.size.width, size.height * 0.86 / img.size.height)
+            let w = img.size.width * s, h = img.size.height * s
+            img.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
+        }.jpegData(compressionQuality: 0.85)
+    }
+}
+
+/// Pick a Fluffy as your profile picture.
+struct FluffyAvatarPicker: View {
+    let onPick: (Data) -> Void
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 16) {
+                ForEach(FluffyAvatars.all, id: \.id) { c in
+                    Button {
+                        if let d = FluffyAvatars.photo(c) { onPick(d); Haptics.success(); dismiss() }
+                    } label: {
+                        VStack {
+                            if let img = c.image("idle") {
+                                Image(uiImage: img).resizable().scaledToFit().padding(8)
+                                    .frame(width: 92, height: 92)
+                                    .background(Color(hex: c.tint).opacity(0.3), in: Circle())
+                            }
+                            Text(c.name).font(.caption).foregroundStyle(.primary)
+                        }
+                    }.buttonStyle(.plain)
+                }
+            }.padding()
+        }
+        .navigationTitle("Choose a Fluffy")
     }
 }

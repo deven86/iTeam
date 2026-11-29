@@ -195,7 +195,10 @@ struct SettingsView: View {
                     NavigationLink { BackupView() } label: {
                         Label {
                             HStack {
-                                Text("iCloud Backup")
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Backup & restore")
+                                    Text("iCloud · Google Drive · OneDrive · Files").font(.caption2).foregroundStyle(.secondary)
+                                }
                                 Spacer()
                                 Text(Backup.shared.lastDate.map { $0.formatted(.relative(presentation: .named)) } ?? "Off")
                                     .foregroundStyle(Backup.shared.needsWarning ? look.warning : look.textSecondary).lineLimit(1)
@@ -274,6 +277,7 @@ struct EditProfileView: View {
     @State private var name = ""
     @State private var avatar: Data?
     @State private var photo: PhotosPickerItem?
+    @State private var pickFluffy = false
     @State private var email = MyDetails.isRelay ? "" : MyDetails.email
     @State private var phone = MyDetails.phone
     @State private var shareFT = MyDetails.shareFaceTime
@@ -294,7 +298,8 @@ struct EditProfileView: View {
                 }
                 .listRowBackground(Color.clear)
                 TextField("Name", text: $name)
-                if avatar != nil { Button("Remove photo", role: .destructive) { avatar = nil } }
+                Button("Choose a Fluffy avatar", systemImage: "face.smiling") { pickFluffy = true }
+                if avatar != nil { Button("Remove photo (use Sky-Kit)", role: .destructive) { avatar = nil } }
                 Picker("Who sees my photo", selection: $photoPrivate) {
                     Text("My contacts").tag(true)
                     Text("Everyone").tag(false)
@@ -327,6 +332,7 @@ struct EditProfileView: View {
             if let error { Text(error).foregroundStyle(look.danger) }
         }
         .lookScreen()
+        .sheet(isPresented: $pickFluffy) { NavigationStack { FluffyAvatarPicker { avatar = $0 } } }
         .navigationTitle("Profile")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

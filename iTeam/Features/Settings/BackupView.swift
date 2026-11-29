@@ -60,7 +60,7 @@ struct BackupView: View {
                     else { Task { await backup.backUpNow(); if FileManager.default.fileExists(atPath: Backup.exportURL.path) { shareFile = ShareItems(items: [Backup.exportURL]) } } }
                 } label: { Label("Save a copy to Google Drive, OneDrive, Files…", systemImage: "externaldrive.badge.icloud") }
                 Button { pickFile = true } label: { Label("Restore from a backup file", systemImage: "doc.badge.arrow.up") }
-            } header: { Text("Other cloud") } footer: {
+            } header: { Text("Google Drive, OneDrive, Dropbox or Files") } footer: {
                 Text("The file is compressed and encrypted. It opens only on devices signed in to your Apple ID with iCloud Keychain on.")
             }
 

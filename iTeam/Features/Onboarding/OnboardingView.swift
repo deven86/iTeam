@@ -18,6 +18,7 @@ struct OnboardingView: View {
     @State private var avatar: Data?
     @State private var photoItem: PhotosPickerItem?
     @State private var phone = MyDetails.phone
+    @State private var pickFluffy = false
     @State private var showCamera = false
     @State private var busy = false
     @State private var error: String?
@@ -127,11 +128,13 @@ struct OnboardingView: View {
     private var profile: some View {
         VStack(spacing: 18) {
             Text("Your profile").font(.largeTitle.bold()).padding(.top, 40)
+                .sheet(isPresented: $pickFluffy) { NavigationStack { FluffyAvatarPicker { avatar = $0 } } }
             ZStack(alignment: .bottomTrailing) {
                 AvatarView(name: name.isEmpty ? "?" : name, imageData: avatar, size: 110)
                 Menu {
                     Button("Take photo", systemImage: "camera") { showCamera = true }
                     PhotosPicker(selection: $photoItem, matching: .images) { Label("Choose from Photos", systemImage: "photo") }
+                    Button("Choose a Fluffy", systemImage: "face.smiling") { pickFluffy = true }
                     if avatar != nil { Button("Remove photo", systemImage: "trash", role: .destructive) { avatar = nil } }
                 } label: {
                     Image(systemName: "camera.circle.fill").font(.system(size: 32)).foregroundStyle(.white, look.accent)

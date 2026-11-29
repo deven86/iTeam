@@ -403,7 +403,8 @@ struct AmbientBackdrop: View {
 
 extension View {
     /// Standard screen chrome: the look's backdrop behind a list or scroll view.
-    func lookScreen() -> some View { modifier(LookScreenModifier()) }
+    /// Also: scrolling closes the keyboard everywhere (a focused multi-line field while rows change could crash iOS).
+    func lookScreen() -> some View { modifier(LookScreenModifier()).scrollDismissesKeyboard(.interactively) }
 
     /// A card: glass in the glass looks, a solid rounded surface otherwise.
     func lookCard(cornerRadius: CGFloat = 20, padding: CGFloat = 16) -> some View {

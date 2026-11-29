@@ -438,7 +438,10 @@ struct BuildProjectEditor: View {
                 ForEach(contacts) { c in
                     HStack {
                         Button {
-                            if team.contains(c.userID) { team.remove(c.userID); admins.remove(c.userID) } else { team.insert(c.userID) }
+                            // Close the keyboard first: changing rows under a focused multi-line field crashed iOS.
+                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                            let id = c.userID
+                            DispatchQueue.main.async { if team.contains(id) { team.remove(id); admins.remove(id) } else { team.insert(id) } }
                         } label: {
                             HStack {
                                 Image(systemName: team.contains(c.userID) ? "checkmark.circle.fill" : "circle").foregroundStyle(team.contains(c.userID) ? .blue : .secondary)
@@ -449,7 +452,9 @@ struct BuildProjectEditor: View {
                         Spacer()
                         if team.contains(c.userID) {
                             Button(admins.contains(c.userID) ? "Admin" : "Site") {
-                                if admins.contains(c.userID) { admins.remove(c.userID) } else { admins.insert(c.userID) }
+                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                                let id = c.userID
+                                DispatchQueue.main.async { if admins.contains(id) { admins.remove(id) } else { admins.insert(id) } }
                             }
                             .buttonStyle(.bordered).controlSize(.small).tint(admins.contains(c.userID) ? .orange : .gray)
                         }
@@ -459,6 +464,7 @@ struct BuildProjectEditor: View {
                 Text("Team members join the project chat. Site members add stock, machine logs, tests and site reports. Admins can also handle sales, payments, approvals and disputes. Partner and vault details stay only on your devices.")
             }
         }
+        .scrollDismissesKeyboard(.immediately)
         .navigationTitle(existing == nil ? "New project" : "Edit project")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

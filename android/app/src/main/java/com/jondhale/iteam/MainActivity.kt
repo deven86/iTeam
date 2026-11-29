@@ -535,7 +535,7 @@ fun WelcomeSetup(store: Store, onFinish: () -> Unit) {
             }
             Spacer(Modifier.weight(1f))
             Button(onClick = { page = 1 }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text("Continue") }
-        } else {
+        } else if (page == 1) {
             Text("Add your people", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text("iTeam works between Android and iPhone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
@@ -551,8 +551,48 @@ fun WelcomeSetup(store: Store, onFinish: () -> Unit) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text("Start using iTeam") }
+            Button(onClick = { page = 2 }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text("Continue") }
             TextButton(onClick = { page = 0 }, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+        }
+        if (page == 2) {
+            Text("Allow what you need", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            PermissionsList(Modifier.weight(1f))
+            Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text("Start using iTeam") }
+        }
+    }
+}
+
+
+/** All phone permissions with the reason for each; asked only when the person taps Allow. */
+@Composable
+fun PermissionsList(modifier: Modifier = Modifier) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    val items = buildList {
+        if (android.os.Build.VERSION.SDK_INT >= 33) add(Triple(android.Manifest.permission.POST_NOTIFICATIONS, "Notifications", "New messages, tasks, reminders and approvals."))
+        add(Triple(android.Manifest.permission.CAMERA, "Camera", "Scan QR codes, attendance selfies, photos and documents."))
+        add(Triple(android.Manifest.permission.RECORD_AUDIO, "Microphone", "Voice notes."))
+        add(Triple(android.Manifest.permission.ACCESS_COARSE_LOCATION, "Location", "Attendance at the office and Nearby."))
+    }
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { tick++ }
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        key(tick) {
+            items.forEach { (perm, title, why) ->
+                val granted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, perm) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(title, fontWeight = FontWeight.SemiBold)
+                            Text(why, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (granted) Text("✓", color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                        else Button({ launcher.launch(perm) }) { Text("Allow") }
+                    }
+                }
+            }
+        }
+        TextButton({ ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))) }) {
+            Text("Open phone settings for iTeam")
         }
     }
 }

@@ -193,6 +193,32 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
 
             TaskExtras(app, t)
 
+            // Group tasks: the creator can add or remove people after creating the task.
+            val gconv = t.conv?.let { app.store.conv(it) }
+            if (gconv != null && gconv.isGroup && t.createdBy == me && t.status != "done") {
+                Text("People on this task", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+                t.assignees.forEach { u ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (u == me) "Me" else app.store.name(u), modifier = Modifier.weight(1f))
+                        TextButton({ app.run(scope) { app.sync.updateTask(id, "removed ${app.store.name(u)}", loud = true) { p ->
+                            p.put("assignees", org.json.JSONArray(t.assignees.filter { it != u })); listOf("assignees") } } }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                    }
+                }
+                var addOpen by remember { mutableStateOf(false) }
+                val others = gconv.members.filter { it !in t.assignees }
+                if (others.isNotEmpty()) Box {
+                    OutlinedButton({ addOpen = true }) { Text("＋ Add people from ${gconv.title}") }
+                    DropdownMenu(addOpen, { addOpen = false }) {
+                        others.forEach { u -> DropdownMenuItem({ Text(if (u == me) "Me" else app.store.name(u)) }, {
+                            addOpen = false
+                            app.run(scope) { app.sync.updateTask(id, "added ${app.store.name(u)}", loud = true) { p ->
+                                p.put("assignees", org.json.JSONArray(t.assignees + u)); listOf("assignees") } }
+                        }) }
+                    }
+                }
+                Text("New people get it as a request and start once they accept.", style = MaterialTheme.typography.labelSmall)
+            }
+
             // Repeat (shared) and extra reminders (just for me) — for renewals and deadlines.
             Text("Repeat & reminders", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
             val rules = listOf("none" to "Never", "daily" to "Every day", "weekly" to "Every week", "monthly" to "Every month", "yearly" to "Every year")

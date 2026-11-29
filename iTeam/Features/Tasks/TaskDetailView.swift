@@ -245,6 +245,7 @@ struct TaskDetailView: View {
             acceptanceSection(t)
             headerSection(t)
             statusSection(t)
+            peopleSection(t)
             detailsSection(t)
             TaskIdeasSection(task: t)
             DocumentsSection(module: "task", recordID: t.id, recordOwner: t.createdBy, convID: t.convID ?? "", title: t.title, canAdd: canEdit(t)).lookRows()
@@ -369,6 +370,39 @@ struct TaskDetailView: View {
         }
         .confirmationDialog("Delete this task for everyone?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { engine.deleteTask(t); dismiss() }
+        }
+    }
+
+    /// Group tasks: the creator can add or remove people after creating the task.
+    @ViewBuilder
+    private func peopleSection(_ t: TaskItem) -> some View {
+        if let cid = t.convID, let conv = engine.conversation(cid), conv.isGroup, t.createdBy == engine.me, !t.isDone {
+            let others = conv.members.map(\.id).filter { !t.assignees.contains($0) && $0 != engine.me || ($0 == engine.me && !t.assignees.contains($0)) }
+            Section {
+                ForEach(t.assignees, id: \.self) { id in
+                    HStack {
+                        AvatarView(name: engine.name(of: id), imageData: id == engine.me ? engine.myAvatar : engine.contact(id)?.avatar, size: 28)
+                        Text(id == engine.me ? "Me" : engine.name(of: id))
+                        Spacer()
+                        Button(role: .destructive) {
+                            Haptics.tap()
+                            engine.updateTask(t, fields: ["assignees"], change: "removed \(engine.name(of: id))", loud: true) { $0.assignees = $0.assignees.filter { $0 != id } }
+                        } label: { Image(systemName: "minus.circle.fill") }
+                        .buttonStyle(.borderless)
+                    }
+                }
+                if !others.isEmpty {
+                    Menu {
+                        ForEach(others, id: \.self) { id in
+                            Button(id == engine.me ? "Me" : engine.name(of: id)) {
+                                Haptics.big()
+                                engine.updateTask(t, fields: ["assignees"], change: "added \(engine.name(of: id))", loud: true) { $0.assignees = $0.assignees + [id] }
+                            }
+                        }
+                    } label: { Label("Add people from \(conv.title)", systemImage: "person.badge.plus") }
+                }
+            } header: { Text("People on this task") } footer: { Text("New people get it as a request and start once they accept.") }
+            .lookRows()
         }
     }
 

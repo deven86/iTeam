@@ -145,6 +145,10 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.NearMe, "People & businesses nearby") { open(Page.Nearby) }
                 Row1(Icons.Default.GroupAdd, "New group") { open(Page.NewGroup) }
                 Row1(Icons.Default.CloudUpload, "Backup & restore", "Google Drive, OneDrive, phone — encrypted") { open(Page.BackupPage) }
+                var permsOpen by remember { mutableStateOf(false) }
+                Row1(Icons.Default.Lock, "Permissions", "Notifications, camera, microphone, location") { permsOpen = true }
+                if (permsOpen) AlertDialog({ permsOpen = false }, confirmButton = { TextButton({ permsOpen = false }) { Text("Done") } },
+                    title = { Text("Permissions") }, text = { PermissionsList(Modifier.heightIn(max = 460.dp)) })
                 if (BuildConfig.RELAY) Row1(Icons.Default.Refresh, "Sign in with Google again", "Use this if messages stop sending") { app.signIn(app.reconnect) }
                 else Row1(Icons.Default.Refresh, "Sign in with Apple ID again", "Use this if messages stop sending or say “sign in”") { app.signIn(app.reconnect) }
                 Row1(Icons.Default.PersonRemove, "Delete my account") { deleteAcc = true }

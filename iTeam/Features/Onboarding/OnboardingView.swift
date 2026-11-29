@@ -11,7 +11,7 @@ struct OnboardingView: View {
     @Environment(\.look) private var look
     @Environment(\.colorScheme) private var colorScheme
 
-    enum Step { case welcome, icloud, profile, appearance, addPeople, notifications }
+    enum Step { case welcome, icloud, profile, appearance, addPeople, permissions, notifications }
     @State private var step: Step = .welcome
     @State private var userID = ""
     @State private var name = ""
@@ -35,6 +35,12 @@ struct OnboardingView: View {
                     case .profile: profile
                     case .appearance: appearanceStep
                     case .addPeople: addPeopleStep
+                    case .permissions:
+                        VStack(spacing: 8) {
+                            Text("Allow what you need").font(.title.bold()).padding(.top, 30)
+                            PermissionsView(onboarding: true) { Task { await finish(askPermission: false) } }
+                                .frame(minHeight: 520)
+                        }
                     case .notifications: notifications
                     }
                     if let error {
@@ -198,7 +204,7 @@ struct OnboardingView: View {
             }
             .font(.subheadline)
             .lookCard()
-            Button { withAnimation { step = .notifications } } label: { Text("Continue").frame(maxWidth: .infinity) }
+            Button { withAnimation { step = .permissions } } label: { Text("Continue").frame(maxWidth: .infinity) }
                 .buttonStyle(.glassProminent).controlSize(.large)
         }
     }

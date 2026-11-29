@@ -989,6 +989,9 @@ enum BizDemo {
             _ = add("appliance", parent: h, title: "Split AC (bedroom)", subtitle: "Daikin 1.5 T", amount: 42000, date: day(-300), due: day(65))
         case "lostfound":
             _ = add("item", title: "Black wallet (demo)", subtitle: "Lost", date: day(-1), status: "Searching", notes: "Near the gym lift, brown inside")
+        case "research":
+            _ = add("source", title: "Supreme Court judgment on trust property (demo)", subtitle: "Judgment / case law", date: day(-3), status: "To read", notes: "Citation, para 12–18")
+            _ = add("finding", title: "Charity Commissioner approval needed for sale (demo)", date: day(-1), notes: "Section 36 — check the 2023 amendment")
         case "grievance":
             _ = add("grievance", title: "Overtime not counted (demo)", subtitle: "Payment / salary", date: day(-2), status: "Open", notes: "Sunday site visit not added to attendance")
         default:
@@ -1101,6 +1104,7 @@ enum BizScan {
         case "home": "a utility bill (electricity, water, gas, internet), society maintenance bill, appliance invoice/warranty card or insurance policy"
         case "lostfound": "a photo or notice about a lost or found item"
         case "grievance": "a written complaint or letter"
+        case "research": "an article, page, judgment or notes to turn into a source or finding"
         default: "a bill, receipt or record"
         }
     }
@@ -1191,6 +1195,8 @@ struct BizAISection: View {
             return [("Home maintenance plan", "From the appliances, warranties, repairs and bills: what's due soon, which warranties end in the next 3 months, and a simple yearly maintenance calendar (AC service, water tank cleaning, pest control…).")]
         case "lostfound":
             return [("Write a clear post", "Write a short, clear lost/found post from this item (what, where, when, how to identify, contact). Never include full ID or account numbers. Add one line asking people to share it.")]
+        case "research":
+            return [("Summarise & next steps", "Summarise the findings and sources of this research project in clear points, note gaps and contradictions, and suggest the next 3–5 things to find out. Only use the data given; say when something is uncertain.")]
         case "grievance":
             return [("Suggest a fair resolution", "You help a group admin or owner handle a private grievance fairly. Summarise the issue neutrally, list what to check or ask both sides, and suggest 2–3 fair resolutions. Never take sides without facts; keep it respectful.")]
         case "bills", "khata", "tuition":

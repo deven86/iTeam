@@ -67,7 +67,7 @@ struct RootView: View {
         for (info, spec) in [(ModuleRegistry.khata, BizSpecs.khata), (ModuleRegistry.tuition, BizSpecs.tuition), (ModuleRegistry.rent, BizSpecs.rent),
                              (ModuleRegistry.legal, BizSpecs.legal), (ModuleRegistry.clinic, BizSpecs.clinic), (ModuleRegistry.petCare, BizSpecs.petcare),
                              (ModuleRegistry.admissions, BizSpecs.admissions), (ModuleRegistry.vendors, BizSpecs.vendors), (ModuleRegistry.home, BizSpecs.home),
-                             (ModuleRegistry.lostfound, BizSpecs.lostfound), (ModuleRegistry.procurement, BizSpecs.procurement)] {
+                             (ModuleRegistry.lostfound, BizSpecs.lostfound), (ModuleRegistry.procurement, BizSpecs.procurement), (ModuleRegistry.research, BizSpecs.research)] {
             if modules.isOn(info) || (sharedBiz.contains(spec.module) && modules.isVisible(info)) { a.append(spec.tab) }
         }
         if modules.isOn(ModuleRegistry.businessTasks) { a.append(.tasks); a.append(.meetings) }
@@ -251,7 +251,7 @@ struct RootView: View {
             .onChange(of: inBar) { _, bar in
                 router.barTabs = bar
                 // A tab that just left the bar reopens inside the hub instead of vanishing.
-                if [Router.TabID.views, .events, .rooms, .doctor, .safety, .khata, .tuition, .rent, .legal, .clinic, .bills, .kids, .travel, .petcare, .admissions, .vendors, .home, .lostfound, .procurement, .grievance, .survey, .crm, .society, .build, .stock, .meetings, .attendance, .finance, .tasks, .care, .gym, .mind, .activity].contains(router.tab), !bar.contains(router.tab) {
+                if [Router.TabID.views, .events, .rooms, .doctor, .safety, .khata, .tuition, .rent, .legal, .clinic, .bills, .kids, .travel, .petcare, .admissions, .vendors, .home, .lostfound, .procurement, .grievance, .research, .survey, .crm, .society, .build, .stock, .meetings, .attendance, .finance, .tasks, .care, .gym, .mind, .activity].contains(router.tab), !bar.contains(router.tab) {
                     router.tab = .chats
                 }
             }
@@ -353,7 +353,7 @@ struct ModulesHubView: View {
         case .kids: BizHomeView(spec: BizSpecs.kids)
         case .travel: BizHomeView(spec: BizSpecs.travel)
         case .petcare: BizHomeView(spec: BizSpecs.petcare)
-        case .admissions, .vendors, .home, .lostfound, .procurement, .grievance:
+        case .admissions, .vendors, .home, .lostfound, .procurement, .grievance, .research:
             if let s = BizSpecs.all.first(where: { $0.tab == t }) { BizHomeView(spec: s) }
         case .meetings: MeetingsHomeView()
         case .attendance: AttendanceHomeView()
@@ -454,7 +454,7 @@ struct ModulesHubView: View {
         case .society: ("Society", ModuleRegistry.society.icon, ModuleRegistry.society.colors)
         case .build: ("Builder & Infra", ModuleRegistry.build.icon, ModuleRegistry.build.colors)
         case .stock: ("Stock", ModuleRegistry.stock.icon, ModuleRegistry.stock.colors)
-        case .khata, .tuition, .rent, .legal, .clinic, .bills, .kids, .travel, .petcare, .admissions, .vendors, .home, .lostfound, .procurement, .grievance:
+        case .khata, .tuition, .rent, .legal, .clinic, .bills, .kids, .travel, .petcare, .admissions, .vendors, .home, .lostfound, .procurement, .grievance, .research:
             BizSpecs.all.first { $0.tab == t }.map { ($0.title, $0.icon, $0.colors) } ?? ("", "square", [0, 0])
         case .tasks: ("Tasks", ModuleRegistry.businessTasks.icon, ModuleRegistry.businessTasks.colors)
         case .care: ("Care", ModuleRegistry.iLifeCare.icon, ModuleRegistry.iLifeCare.colors)

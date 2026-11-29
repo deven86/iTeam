@@ -310,6 +310,11 @@ enum BizSpecs {
                     fields: [.init(key: .title, label: "What needs fixing"), .init(key: .subtitle, label: "Type", options: ["Plumbing", "Electrical", "Carpentry", "Appliance", "Painting", "Pest control", "Cleaning", "Other"]),
                              .init(key: .date, label: "Reported / done"), .init(key: .due, label: "Next service"), .init(key: .amount, label: "Cost"), .init(key: .status, label: "Status"), .init(key: .notes, label: "Who fixed it, phone")],
                     statuses: ["Requested", "Scheduled", "Done"], doneStatuses: ["Done"]),
+            BizKind(id: "laundry", label: "Laundry", plural: "Laundry & dry cleaning", icon: "washer.fill",
+                    fields: [.init(key: .title, label: "Items (e.g. 5 shirts, 2 sarees)"), .init(key: .subtitle, label: "Type", options: ["Wash & fold", "Wash & iron", "Iron only", "Dry clean", "Shoes", "Curtains / bedsheets", "Other"]),
+                             .init(key: .date, label: "Given on"), .init(key: .due, label: "Ready by"), .init(key: .amount, label: "Charges"), .init(key: .status, label: "Status"),
+                             .init(key: .notes, label: "Laundry / dhobi name, phone, receipt no.")],
+                    statuses: ["Given", "Ready", "Collected", "Paid"], doneStatuses: ["Collected", "Paid"], sign: 1, countWhen: "Given"),
             BizKind(id: "policy", label: "Insurance / property paper", plural: "Insurance & property papers", icon: "doc.text.magnifyingglass",
                     fields: [.init(key: .title, label: "Policy / document"), .init(key: .subtitle, label: "Type", options: ["Home insurance", "Sale deed", "Agreement", "Share certificate", "Tax receipt", "Other"]),
                              .init(key: .amount, label: "Premium / value"), .init(key: .due, label: "Renew by"), .init(key: .notes, label: "Policy no., insurer")]),
@@ -374,7 +379,30 @@ enum BizSpecs {
         ],
         balanceLabel: "", clientWord: "handler", paid: false)
 
-    static let all: [BizSpec] = [khata, tuition, rent, legal, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance]
+    // MARK: Research
+    static let research = BizSpec(
+        module: "research", tab: .research, title: "Research", icon: "magnifyingglass.circle.fill", colors: [0x4776E6, 0x8E54E9],
+        parent: BizKind(id: "project", label: "Research project", plural: "Research projects", icon: "books.vertical.fill",
+                        fields: [.init(key: .title, label: "Topic / question"), .init(key: .subtitle, label: "Type", options: ["Legal research", "Market research", "Academic / thesis", "Product", "Investment", "Medical", "Other"]),
+                                 .init(key: .due, label: "Deadline"), .init(key: .status, label: "Status"), .init(key: .notes, label: "Aim, scope, what I need to find out")],
+                        statuses: ["Planning", "Researching", "Writing", "Done"], doneStatuses: ["Done"], linkable: true),
+        children: [
+            BizKind(id: "source", label: "Source", plural: "Sources & references", icon: "link",
+                    fields: [.init(key: .title, label: "Title"), .init(key: .subtitle, label: "Kind", options: ["Article", "Book", "Judgment / case law", "Website", "Paper", "Report", "Interview", "Data", "Other"]),
+                             .init(key: .date, label: "Published / read on"), .init(key: .notes, label: "Link, author, citation, page no."), .init(key: .status, label: "Status")],
+                    statuses: ["To read", "Read", "Cited"], doneStatuses: ["Read", "Cited"], clientCanAdd: true),
+            BizKind(id: "finding", label: "Finding / note", plural: "Findings & notes", icon: "lightbulb.fill",
+                    fields: [.init(key: .title, label: "Finding"), .init(key: .notes, label: "Details, quotes, how sure"), .init(key: .date, label: "Date")], clientCanAdd: true),
+            BizKind(id: "question", label: "Open question", plural: "Open questions", icon: "questionmark.circle",
+                    fields: [.init(key: .title, label: "Question"), .init(key: .notes, label: "Ideas, who to ask"), .init(key: .status, label: "Status")],
+                    statuses: ["Open", "Answered"], doneStatuses: ["Answered"], clientCanAdd: true),
+            BizKind(id: "milestone", label: "Milestone", plural: "Milestones", icon: "flag.fill",
+                    fields: [.init(key: .title, label: "Milestone"), .init(key: .due, label: "Due"), .init(key: .status, label: "Status")],
+                    statuses: ["To do", "Done"], doneStatuses: ["Done"]),
+        ],
+        balanceLabel: "", clientWord: "co-researcher", paid: false)
+
+    static let all: [BizSpec] = [khata, tuition, rent, legal, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research]
     static func spec(_ module: String) -> BizSpec? { all.first { $0.module == module } }
 
     static func money(_ v: Double) -> String { "₹" + (v.rounded() == v ? String(Int(v)) : String(format: "%.2f", v)) }

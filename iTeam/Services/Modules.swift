@@ -144,6 +144,12 @@ final class ModuleRegistry: ObservableObject {
                    "Home insurance and property papers in folders", "Share with family; costs flow into Finance"],
         note: "Free for everyone.")
 
+    static let research = biz("research", BizSpecs.research, tagline: "Research projects: sources, findings, open questions and milestones — alone or with your team.",
+        product: nil,
+        problems: ["Links and notes scattered across WhatsApp, notes and browser tabs", "Can't remember where a finding came from", "Team research with no shared place"],
+        benefits: ["One place per topic: sources, findings, questions, milestones", "Cite sources; mark read / cited", "Link a co-researcher — they add sources and findings too", "AI: summarise findings and suggest next steps", "Export a research report (PDF)"],
+        note: "Professional module — free for your first year.")
+
     static let lostfound = biz("lostfound", BizSpecs.lostfound, tagline: "Post lost or found phones, documents, pets and belongings to your groups.",
         product: nil,
         problems: ["Lost items posted once and forgotten", "Finders can't reach the owner"],
@@ -430,7 +436,7 @@ final class ModuleRegistry: ObservableObject {
         benefits: ["“What did I miss?” summaries", "Suggested tasks from messages", "Runs on-device with Apple Intelligence (iPhone 15 Pro and newer)"],
         previews: [.assistant], note: "In development.")
 
-    static let all: [ModuleInfo] = [businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace]
+    static let all: [ModuleInfo] = [businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace]
 
     @Published private var enabled: [String: Bool]
     /// Modules the user wants in the iPhone bottom bar, in order (Router.TabID raw values).
@@ -471,7 +477,7 @@ final class ModuleRegistry: ObservableObject {
     /// Shown in the app (paid modules show their store page until subscribed).
     /// Free extras are added from the Module Store ("Get"); core and paid ones start on.
     /// Core modules show for everyone; professional modules start hidden and are added from the Module Store.
-    static let optIn: Set<String> = ["survey", "crm", "society", "build", "petcare", "finance-pro", "business-pro", "gym-training", "mindfulness", "khata", "tuition", "rent", "legal", "clinic", "stock", "admissions", "vendors", "procurement", "home", "lostfound", "grievance"]
+    static let optIn: Set<String> = ["survey", "crm", "society", "build", "petcare", "finance-pro", "business-pro", "gym-training", "mindfulness", "khata", "tuition", "rent", "legal", "clinic", "stock", "admissions", "vendors", "procurement", "home", "lostfound", "grievance", "research"]
     func isVisible(_ m: ModuleInfo) -> Bool { enabled[m.id] ?? !Self.optIn.contains(m.id) }
 
     func setOn(_ m: ModuleInfo, _ on: Bool) {

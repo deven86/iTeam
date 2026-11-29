@@ -60,6 +60,7 @@ struct GroupInfoView: View {
             }
             .lookRows()
 
+            GroupTaskRanks(conv: conv)
             Section {
                 Toggle(isOn: Binding(get: { ai.groupAI.contains(conv.id) }, set: { on in
                     if on {

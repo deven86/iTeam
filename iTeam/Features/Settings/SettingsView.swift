@@ -54,6 +54,7 @@ struct SettingsView: View {
                         }
                     }
                     NavigationLink { BusinessCardView() } label: { Label("My business card", systemImage: "person.text.rectangle") }
+                    NavigationLink { BadgesView() } label: { Label("My badges", systemImage: "medal.fill") }
                     NavigationLink { MomentsView() } label: { Label("iTeam Moments", systemImage: "sparkles") }
                     NavigationLink { FAQView() } label: { Label("Questions & answers", systemImage: "questionmark.bubble.fill") }
                     NavigationLink { ComplaintsView(all: false) } label: { Label("Help & grievances", systemImage: "exclamationmark.bubble.fill") }

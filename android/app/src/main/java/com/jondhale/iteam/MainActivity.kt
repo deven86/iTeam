@@ -175,6 +175,17 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
     if (!signedIn) {
         SignInScreen(store, sync, onAuth = { authURL = it }, onDone = { signedIn = true; Push.register(ctx); app.nextPoll.longValue = 0; app.tick++ }, tick = app.tick); return
     }
+    if (store.me.isNotEmpty() && store.me in app.rooms.banned) {
+        Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("🚫", style = MaterialTheme.typography.displayMedium)
+            Text("Your iTeam account is suspended", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            Text(app.rooms.banReasons[store.me]?.ifEmpty { null } ?: "It broke iTeam's rules.")
+            Spacer(Modifier.height(10.dp))
+            Text("If you think this is a mistake, write to deven86@me.com.", style = MaterialTheme.typography.bodySmall)
+        }
+        return
+    }
     var setupDone by remember { mutableStateOf(store.pref("onboard.done", "") == "1") }
     if (!setupDone) { WelcomeSetup(store) { store.setPref("onboard.done", "1"); setupDone = true }; return }
 

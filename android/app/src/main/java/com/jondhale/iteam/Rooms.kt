@@ -38,12 +38,15 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
 
     private var banned: Set<String> = emptySet()
 
+    @Volatile var banReasons: Map<String, String> = emptyMap()
+
     fun loadBans() {
         runCatching {
             val r = cloud.lookup(listOf("iteam-config"))["iteam-config"] ?: return
             val data = r.optJSONObject("fields")?.optJSONObject("data")?.optString("value") ?: return
             val c = JSONObject(String(E2E.unb64(data)))
             banned = c.optJSONArray("banned")?.strings()?.toSet() ?: emptySet()
+            banReasons = c.optJSONObject("banReasons")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } } ?: emptyMap()
         }
     }
 

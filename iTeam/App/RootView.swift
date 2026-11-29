@@ -266,6 +266,7 @@ struct RootView: View {
             .sheet(isPresented: $router.openModuleStore) { NavigationStack { ModuleStoreView() } }
             .fullScreenCover(isPresented: Binding(get: { !tourDone && engine.isSetUp }, set: { if !$0 { tourDone = true } })) { WelcomeTour() }
             .overlay { if admin.updateRequired { UpdateRequiredView() } }
+            .overlay { if admin.isBanned(engine.me) { BannedView(reason: admin.config.banReasons?[engine.me] ?? "") } }
             .alert("\(engine.lockedModule?.title ?? "This module") is read-only", isPresented: Binding(get: { engine.lockedModule != nil }, set: { if !$0 { engine.lockedModule = nil } })) {
             Button("Open Module Store") { router.openModuleStore = true }
             Button("OK", role: .cancel) {}

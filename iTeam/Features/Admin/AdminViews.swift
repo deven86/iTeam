@@ -32,6 +32,8 @@ final class Admin: ObservableObject {
         var grievance: Grievance? = nil
         /// Builds older than this see "Please update". Old builds talk to the old (Development) iCloud database and can't reach anyone.
         var minBuild: Int? = nil
+        /// Banned user → reason shown to them. A banned user can't use iTeam at all.
+        var banReasons: [String: String]? = nil
     }
 
     struct UserRow: Identifiable { let id: String; let name: String; let joined: Date?; let seen: Date? }
@@ -50,10 +52,13 @@ final class Admin: ObservableObject {
     var grievance: Grievance { config.grievance ?? Grievance() }
 
     /// Owner / co-owner: ban or unban someone from all public Rooms.
-    func setBanned(_ user: String, _ on: Bool) async {
+    func setBanned(_ user: String, _ on: Bool, reason: String = "") async {
         var list = Set(config.banned ?? [])
         if on { list.insert(user) } else { list.remove(user) }
         config.banned = Array(list)
+        var r = config.banReasons ?? [:]
+        if on { r[user] = reason } else { r[user] = nil }
+        config.banReasons = r
         await saveConfig(force: true)
     }
 
@@ -171,6 +176,8 @@ struct AdminPanelView: View {
     @StateObject private var admin = Admin.shared
     @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
     @State private var adding = false
+    @State private var userSearch = ""
+    @State private var banTarget: Admin.UserRow?
 
     var body: some View {
         let week = Date.now.addingTimeInterval(-7 * 86400)
@@ -220,15 +227,24 @@ struct AdminPanelView: View {
             } header: { Text("Access") } footer: {
                 Text("Co-owners see this panel and get every module. Family and friends get every module free — for good or until a date. Everything is free for everyone in the first year anyway; this matters after that.")
             }
-            Section("Recently active users") {
-                ForEach(admin.users.prefix(40)) { u in
-                    HStack {
-                        Text(u.name)
-                        Spacer()
-                        Text(u.seen.map { $0.formatted(.relative(presentation: .named)) } ?? "—").font(.caption).foregroundStyle(.secondary)
+            Section {
+                TextField("Search users by name", text: $userSearch)
+                let shown = userSearch.isEmpty ? Array(admin.users.prefix(40))
+                    : admin.users.filter { $0.name.localizedCaseInsensitiveContains(userSearch) }.prefix(60).map { $0 }
+                ForEach(shown) { u in
+                    let uid = u.id.hasPrefix("P") ? String(u.id.dropFirst()) : u.id
+                    Button { banTarget = u } label: {
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(u.name).foregroundStyle(.primary)
+                                if admin.isBanned(uid) { Text("Banned: \(admin.config.banReasons?[uid] ?? "")").font(.caption).foregroundStyle(.red) }
+                            }
+                            Spacer()
+                            Text(u.seen.map { $0.formatted(.relative(presentation: .named)) } ?? "—").font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
-            }
+            } header: { Text(userSearch.isEmpty ? "Recently active users" : "Search results") } footer: { Text("Tap a user to ban or unban them.") }
             if let e = admin.error { Text(e).font(.caption).foregroundStyle(.red) }
         }
         .lookScreen()
@@ -240,6 +256,56 @@ struct AdminPanelView: View {
         }
         .refreshable { await admin.loadUsers(); await admin.loadComplaints(me: engine.me, all: true) }
         .sheet(isPresented: $adding) { NavigationStack { AddAccessView(contacts: contacts) } }
+        .sheet(item: $banTarget) { u in NavigationStack { BanUserView(user: u) } }
+    }
+}
+
+/// Owner panel: ban (with a reason the user sees) or unban someone.
+struct BanUserView: View {
+    let user: Admin.UserRow
+    @ObservedObject private var admin = Admin.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var reason = ""
+    private var uid: String { user.id.hasPrefix("P") ? String(user.id.dropFirst()) : user.id }
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("User", value: user.name)
+                LabeledContent("Joined", value: user.joined?.formatted(date: .abbreviated, time: .omitted) ?? "—")
+                LabeledContent("Last seen", value: user.seen?.formatted(.relative(presentation: .named)) ?? "—")
+            }
+            if admin.isBanned(uid) {
+                Section("Banned") {
+                    Text(admin.config.banReasons?[uid] ?? "No reason saved")
+                    Button("Unban") { Task { await admin.setBanned(uid, false); dismiss() } }
+                }
+            } else {
+                Section {
+                    TextField("Reason (the user will see this)", text: $reason, axis: .vertical).lineLimit(2...5)
+                    Button("Ban from iTeam", role: .destructive) { Task { await admin.setBanned(uid, true, reason: reason.trimmingCharacters(in: .whitespacesAndNewlines)); dismiss() } }
+                        .disabled(reason.trimmingCharacters(in: .whitespaces).isEmpty)
+                } footer: { Text("They see this reason and can't use iTeam until unbanned.") }
+            }
+        }
+        .navigationTitle("User")
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+    }
+}
+
+/// Full-screen notice for a banned user.
+struct BannedView: View {
+    let reason: String
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "hand.raised.slash.fill").font(.system(size: 60)).foregroundStyle(.red)
+            Text("Your iTeam account is suspended").font(.title2.bold()).multilineTextAlignment(.center)
+            Text(reason.isEmpty ? "It broke iTeam's rules." : reason).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            Text("If you think this is a mistake, write to deven86@me.com.").font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(30)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.background)
     }
 }
 

@@ -278,13 +278,21 @@ struct BanUserView: View {
             if admin.isBanned(uid) {
                 Section("Banned") {
                     Text(admin.config.banReasons?[uid] ?? "No reason saved")
-                    Button("Unban") { Task { await admin.setBanned(uid, false); dismiss() } }
+                    Button { Task { await admin.setBanned(uid, false); dismiss() } } label: {
+                        Label("Unban this user", systemImage: "checkmark.shield.fill").frame(maxWidth: .infinity).font(.headline)
+                    }
+                    .buttonStyle(.borderedProminent).tint(.green)
                 }
             } else {
                 Section {
                     TextField("Reason (the user will see this)", text: $reason, axis: .vertical).lineLimit(2...5)
-                    Button("Ban from iTeam", role: .destructive) { Task { await admin.setBanned(uid, true, reason: reason.trimmingCharacters(in: .whitespacesAndNewlines)); dismiss() } }
-                        .disabled(reason.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button(role: .destructive) {
+                        let r = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+                        Task { await admin.setBanned(uid, true, reason: r.isEmpty ? "Your account broke iTeam's rules." : r); dismiss() }
+                    } label: {
+                        Label("Ban this user", systemImage: "hand.raised.slash.fill").frame(maxWidth: .infinity).font(.headline)
+                    }
+                    .buttonStyle(.borderedProminent).tint(.red)
                 } footer: { Text("They see this reason and can't use iTeam until unbanned.") }
             }
         }

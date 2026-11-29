@@ -728,7 +728,14 @@ struct AttMyView: View {
                 .sheet(isPresented: $applyLeave) { NavigationStack { AttLeaveEditor(company: comp, member: m, staff: false) } }
                 .sheet(isPresented: $askVisit) { NavigationStack { AttVisitRequest(company: comp) } }
                 .confirmationDialog("Resign from “\(comp.company.name)”?", isPresented: $confirmResign, titleVisibility: .visible) {
-                    Button("Resign", role: .destructive) { engine.attResign(m) }
+                    Button("Resign", role: .destructive) {
+                        // Let the dialog close before the screen it sits on changes (this crashed before).
+                        let id = m.id, eng = engine
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                            if let fresh = eng.attRecord(id) { eng.attResign(fresh) }
+                            UserDefaults.standard.removeObject(forKey: "att.current")
+                        }
+                    }
                 } message: { Text("You stop punching here and leave the company's chats in every module. Your past records stay with you and the owner.") }
                 .modifier(AttPunchModifier(flow: $punch, company: comp, member: m))
         } else {
@@ -968,6 +975,8 @@ struct AttMemberEditor: View {
     }
 }
 
+struct AttPunchPhoto: Identifiable { let id = UUID(); let image: UIImage; let title: String }
+
 struct AttEntryEditor: View {
     let company: AttRecord
     let member: AttRecord
@@ -983,9 +992,24 @@ struct AttEntryEditor: View {
     @State private var note = ""
     @State private var reason = ""
     @State private var loaded = false
+    @State private var bigPhoto: AttPunchPhoto?
 
     private var isOwner: Bool { company.company.ownerID == engine.me }
     private var needsApproval: Bool { !isOwner && existing != nil }
+
+    @ViewBuilder private func punchPhoto(_ title: String, _ data: Data?) -> some View {
+        VStack(spacing: 4) {
+            if let data, let img = UIImage(data: data) {
+                Button { bigPhoto = AttPunchPhoto(image: img, title: "Punch \(title.lowercased())") } label: {
+                    Image(uiImage: img).resizable().scaledToFill().frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 14))
+                }.buttonStyle(.borderless)
+            } else {
+                RoundedRectangle(cornerRadius: 14).fill(.gray.opacity(0.15)).frame(width: 84, height: 84)
+                    .overlay { Image(systemName: "person.crop.square").foregroundStyle(.secondary) }
+            }
+            Text("Punch \(title.lowercased())").font(.caption2).foregroundStyle(.secondary)
+        }
+    }
 
     var body: some View {
         Form {
@@ -1000,6 +1024,18 @@ struct AttEntryEditor: View {
                 }
                 TextField("Note", text: $note)
             }
+            if let e = existing?.entry, e.photoIn != nil || e.photoOut != nil || !e.method.isEmpty {
+                Section("Punch details") {
+                    HStack(spacing: 16) {
+                        punchPhoto("In", e.photoIn)
+                        punchPhoto("Out", e.photoOut)
+                        Spacer()
+                    }
+                    if !e.method.isEmpty { LabeledContent("Method", value: e.method == "qr" ? "QR scan" : e.method == "photo" ? "Selfie" : e.method.capitalized) }
+                    if !e.qrIn.isEmpty { LabeledContent("QR", value: Att.qrValid(e.qrIn, secret: company.company.qrSecret, at: e.inAt ?? day) ? "Valid ✓" : "⚠️ Not valid") }
+                    if !e.markedBy.isEmpty { LabeledContent("Marked by", value: engine.name(of: e.markedBy)) }
+                }
+            }
             if needsApproval {
                 Section {
                     TextField("Reason for the change", text: $reason, axis: .vertical)
@@ -1012,6 +1048,7 @@ struct AttEntryEditor: View {
             }
         }
         .navigationTitle(member.member.name)
+        .sheet(item: $bigPhoto) { p in NavigationStack { Image(uiImage: p.image).resizable().scaledToFit().padding().navigationTitle(p.title).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { bigPhoto = nil } } } } }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

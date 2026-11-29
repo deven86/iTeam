@@ -179,6 +179,13 @@ final class SoundEngine {
         running = true
     }
 
+    /// Restart the audio after a phone call, Siri or a route change stopped it.
+    func ensureRunning() {
+        guard running, !engine.isRunning else { return }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        try? engine.start(); bellPlayer.play()
+    }
+
     func pause() { if running { engine.pause() } }
     func resume() { if running { try? engine.start(); bellPlayer.play() } }
 
@@ -320,14 +327,25 @@ final class MeditationPlayer: ObservableObject {
     private var clockTask: Task<Void, Never>?
     private var usedAppleMusic = false
 
-    init() { synth.delegate = waiter }
+    init() {
+        synth.delegate = waiter
+        // A call or Siri interrupts audio; carry on when it ends.
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+            Task { @MainActor in if self?.state == .running { self?.sound.ensureRunning() } }
+        }
+        NotificationCenter.default.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in if self?.state == .running { self?.sound.ensureRunning() } }
+        }
+    }
 
     var paused: Bool { state == .paused }
 
     func start(_ s: MeditationScript, minutes: Int, language: MLang, soundscape: Soundscape, fileURL: URL?) {
+        stop()
+        // After stop(): stop() ends the Lock Screen timer, so it must start afterwards.
         LiveActivities.start(kind: "mind", icon: "leaf.fill", tint: "7ED6B2", title: s.title(language),
                              detail: "Mindfulness · \(minutes) min", end: .now.addingTimeInterval(Double(minutes) * 60))
-        stop()
         script = s; lang = language
         total = Double(minutes * 60)
         elapsed = 0; caption = ""; breath = nil; pulseCount = 0
@@ -352,6 +370,11 @@ final class MeditationPlayer: ObservableObject {
             while let self, !Task.isCancelled, self.state == .running || self.state == .paused {
                 try? await Task.sleep(for: .milliseconds(250))
                 if self.state == .running { self.elapsed += 0.25 }
+                // Every few seconds: keep the screen awake (while open) and the sound going (also when locked).
+                if Int(self.elapsed * 4) % 16 == 0, self.state == .running {
+                    UIApplication.shared.isIdleTimerDisabled = true
+                    self.sound.ensureRunning()
+                }
                 if Int(self.elapsed * 4) % 20 == 0 { self.updateNowPlaying() }
             }
         }

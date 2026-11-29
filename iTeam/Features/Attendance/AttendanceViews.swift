@@ -702,6 +702,7 @@ struct AttMyView: View {
     @Query private var recs: [AttRecord]
     @State private var month = Date.now
     @State private var applyLeave = false
+    @State private var askVisit = false
     @State private var punch = AttPunchFlow()
 
     init(companyID: String, memberID: String) {
@@ -714,6 +715,7 @@ struct AttMyView: View {
         if let m = data.members.first(where: { $0.id == memberID }), let comp = data.company {
             list(data, m, comp)
                 .sheet(isPresented: $applyLeave) { NavigationStack { AttLeaveEditor(company: comp, member: m, staff: false) } }
+                .sheet(isPresented: $askVisit) { NavigationStack { AttVisitRequest(company: comp) } }
                 .modifier(AttPunchModifier(flow: $punch, company: comp, member: m))
         } else {
             ContentUnavailableView("Not found", systemImage: "person.fill.questionmark")
@@ -742,6 +744,7 @@ struct AttMyView: View {
         .toolbar {
             if m.member.accepted == true {
                 ToolbarItem(placement: .primaryAction) { Button("Apply leave", systemImage: "beach.umbrella") { applyLeave = true } }
+                ToolbarItem(placement: .primaryAction) { Button("Request a visit", systemImage: "car.fill") { askVisit = true } }
             }
         }
     }
@@ -1057,5 +1060,46 @@ struct AttMarkSheet: View {
         .navigationTitle("Mark attendance")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+    }
+}
+
+
+/// Going out during work hours: the employee asks; the owner approves or rejects (sent as an Approval in their chat).
+struct AttVisitRequest: View {
+    let company: AttRecord
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var place = ""
+    @State private var purpose = ""
+    @State private var from = Date.now
+    @State private var to = Date.now.addingTimeInterval(7200)
+    @State private var error: String?
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Where (client, site, office…)", text: $place)
+                TextField("Purpose", text: $purpose, axis: .vertical)
+                DatePicker("Leave at", selection: $from)
+                DatePicker("Back by", selection: $to, in: from...)
+            } footer: { Text("Goes to \(engine.name(of: company.company.ownerID)) for approval. You'll get a notification with the answer.") }
+            if let error { Text(error).foregroundStyle(.red) }
+        }
+        .navigationTitle("Request a visit")
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .confirmationAction) { Button("Send") { send() }.disabled(place.trimmingCharacters(in: .whitespaces).isEmpty) }
+        }
+    }
+
+    private func send() {
+        let owner = company.company.ownerID
+        guard let ct = engine.contact(owner) else { error = "The owner isn't in your contacts yet — open the company chat once and try again."; return }
+        let conv = engine.directConversation(with: ct)
+        let f = from.formatted(date: .abbreviated, time: .shortened), t = to.formatted(date: .omitted, time: .shortened)
+        engine.requestApproval(in: conv, title: "🚗 Visit: \(place.trimmingCharacters(in: .whitespaces))",
+                               details: "\(company.company.name) · \(f) – \(t)\(purpose.isEmpty ? "" : "\n" + purpose)", amount: nil, approvers: [owner])
+        Haptics.big()
+        dismiss()
     }
 }

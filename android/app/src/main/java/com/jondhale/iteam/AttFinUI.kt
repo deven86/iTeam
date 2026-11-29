@@ -40,6 +40,8 @@ private fun monthDays(): List<Long> {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
+    var visitFor by remember { mutableStateOf<Rec?>(null) }
+    visitFor?.let { comp -> VisitDialog(app, comp) { visitFor = null } }
     val me = app.store.me
     val all = remember(app.tick) { app.store.attList() }
     val companies = all.filter { it.ak == "company" && !it.deleted }
@@ -115,6 +117,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                                 Spacer(Modifier.width(8.dp))
                                 OutlinedButton({ leaveFor = m }) { Text("Apply leave") }
                             }
+                            TextButton({ visitFor = comp }) { Text("🚗 Request a visit") }
                             MonthStrip(app, m, c, all)
                         }
                     }
@@ -634,4 +637,32 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
     photo?.let { b -> androidx.compose.ui.window.Dialog({ photo = null }) {
         androidx.compose.foundation.Image(b.asImageBitmap(), "Punch photo", Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { photo = null })
     } }
+}
+
+
+/** Going out during work hours: the employee asks; the owner approves or rejects (an Approval in their chat). */
+@Composable
+private fun VisitDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
+    var place by remember { mutableStateOf("") }
+    var purpose by remember { mutableStateOf("") }
+    var leave by remember { mutableStateOf("") }
+    var back by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val owner = comp.d.optString("ownerID")
+    AlertDialog(onDone, title = { Text("Request a visit") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(place, { place = it }, label = { Text("Where (client, site, office…)") }, singleLine = true)
+            OutlinedTextField(purpose, { purpose = it }, label = { Text("Purpose") })
+            Row { OutlinedTextField(leave, { leave = it }, label = { Text("Leave at") }, placeholder = { Text("2:00 PM") }, singleLine = true, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp)); OutlinedTextField(back, { back = it }, label = { Text("Back by") }, placeholder = { Text("4:00 PM") }, singleLine = true, modifier = Modifier.weight(1f)) }
+            Text("Goes to ${app.store.name(owner)} for approval.", style = MaterialTheme.typography.bodySmall)
+        }
+    }, confirmButton = { TextButton({
+        app.run(scope) {
+            val conv = app.sync.addContactID(owner)
+            app.sync.askApproval(conv, "🚗 Visit: ${place.trim()}", "${comp.d.optString("name")} · ${dateText(System.currentTimeMillis())} ${leave.trim()} – ${back.trim()}" + if (purpose.isBlank()) "" else "\n${purpose.trim()}", null, listOf(owner))
+            app.toast = "Visit request sent"
+        }
+        onDone()
+    }, enabled = place.isNotBlank()) { Text("Send") } }, dismissButton = { TextButton(onDone) { Text("Cancel") } })
 }

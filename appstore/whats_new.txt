@@ -1,6 +1,12 @@
 Big update — new modules, smarter tools and many fixes.
 
 NEW
+• Task badges: from Simple to Metal, Bronze, Silver, Gold, Platinum, Diamond and beyond, with rings, and task ranks in groups
+• Gym: Body tests (InBody): scan or upload your report, read on your iPhone, see what changed
+• Backup: compressed, choose what to include, and save a copy to Google Drive, OneDrive or Files
+• Business card with your iTeam QR, iTeam Moments, Questions & answers, Invite friends
+• Research module; Laundry in My Home
+• Hindi and Marathi (partial; full support in the next update)
 • Chat with Android users: turn on Settings → Talk to Android users (beta)
 • Recent activity strip above your chats; tap to open
 • Broadcast a message to up to 200 people privately

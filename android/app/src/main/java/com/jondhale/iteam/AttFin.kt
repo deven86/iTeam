@@ -589,3 +589,26 @@ fun Store.pruneAttPhotos() {
     }
     if (changed) save()
 }
+
+
+/** Employee resigns: stops attendance (answers "no") and leaves the company's admin group. */
+fun Sync.attResign(m: Rec, company: Rec) {
+    attAnswerInvite(m, false)
+    val g = company.d.optString("adminConvID")
+    if (g.isNotEmpty() && store.convs[g]?.left == false) runCatching { leave(g) }
+    val owner = company.d.optString("ownerID")
+    runCatching { sendText(addContactID(owner), "👋 I have resigned from “${company.d.optString("name")}”.") }
+}
+
+/** Owner: remove from attendance and from the company's admin group. */
+fun Sync.attRemoveEverywhere(company: Rec, m: Rec) {
+    val u = m.d.optString("userID")
+    attDelete(m)
+    if (u.isNotEmpty() && company.d.optJSONArray("admins")?.strings()?.contains(u) == true) runCatching { attSetAdmin(company, m, false) }
+}
+
+fun Sync.attArchive(company: Rec, on: Boolean) {
+    val d = JSONObject(company.d.toString())
+    if (on) d.put("archived", true) else d.remove("archived")
+    attSaveCompany(company, d)
+}

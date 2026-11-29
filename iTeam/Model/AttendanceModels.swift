@@ -66,6 +66,8 @@ struct AttCompanyData: Codable, Equatable {
     var photoDays: Int? = nil
     /// Which office QR the owner allows: "live" (30 s), "daily" (printable, all day) or nil = both.
     var qrMode: String? = nil
+    /// Owner archived the company: hidden from lists, no punching; data kept and readable.
+    var archived: Bool? = nil
 
     var keepPhotoDays: Int { photoDays ?? 60 }
     var hasOffice: Bool { lat != 0 || lon != 0 }

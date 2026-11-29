@@ -58,7 +58,9 @@ struct AttendanceHomeView: View {
     private var companies: [AttRecord] {
         let me = engine.me
         let mine = Set(heads.filter { $0.kind == "member" && $0.member.userID == me && $0.member.accepted != false }.map(\.companyID))
-        return heads.filter { $0.kind == "company" && ($0.company.ownerID == me || mine.contains($0.id)) }
+        // Archived companies: only the owner still sees them (last), to restore or export.
+        return heads.filter { $0.kind == "company" && ($0.company.ownerID == me || (mine.contains($0.id) && $0.company.archived != true)) }
+            .sorted { ($0.company.archived == true ? 1 : 0) < ($1.company.archived == true ? 1 : 0) }
             .sorted { $0.company.name < $1.company.name }
     }
     private var current: AttRecord? { companies.first { $0.id == currentID } ?? companies.first }
@@ -320,6 +322,13 @@ struct AttStaffDashboard: View {
         ToolbarItem(placement: .primaryAction) { Button { addMember = true } label: { Image(systemName: "person.badge.plus") } }
         ToolbarItem(placement: .secondaryAction) {
             Button("Add another company", systemImage: "building.2.fill") { newCompany = true }
+        }
+        if let comp = data.company, comp.company.ownerID == engine.me {
+            ToolbarItem(placement: .secondaryAction) {
+                Button(comp.company.archived == true ? "Restore company" : "Archive company", systemImage: "archivebox") {
+                    engine.attArchive(comp, comp.company.archived != true)
+                }
+            }
         }
         ToolbarItem(placement: .secondaryAction) {
             Button("Export report (PDF)", systemImage: "doc.richtext") {
@@ -586,8 +595,9 @@ struct AttMemberDetail: View {
         .sheet(isPresented: $editProfile) { NavigationStack { AttMemberEditor(company: comp, existing: m) } }
         .sheet(isPresented: $leave) { NavigationStack { AttLeaveEditor(company: comp, member: m, staff: true) } }
         .confirmationDialog("Remove \(data.name(m, engine))?", isPresented: $confirmRemove, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { engine.attRemoveMember(company: comp, m); dismiss() }
-        } message: { Text("Their records stay in the archive and in your exports.") }
+            Button("Remove from attendance", role: .destructive) { engine.attRemoveMember(company: comp, m); dismiss() }
+            Button("Remove from all modules", role: .destructive) { engine.attRemoveEverywhere(company: comp, m); dismiss() }
+        } message: { Text("“All modules” also removes them from the company's admin and CRM groups. Their records stay in the archive and in your exports.") }
         .shareSheet($shareItems)
     }
 
@@ -703,6 +713,7 @@ struct AttMyView: View {
     @State private var month = Date.now
     @State private var applyLeave = false
     @State private var askVisit = false
+    @State private var confirmResign = false
     @State private var punch = AttPunchFlow()
 
     init(companyID: String, memberID: String) {
@@ -716,6 +727,9 @@ struct AttMyView: View {
             list(data, m, comp)
                 .sheet(isPresented: $applyLeave) { NavigationStack { AttLeaveEditor(company: comp, member: m, staff: false) } }
                 .sheet(isPresented: $askVisit) { NavigationStack { AttVisitRequest(company: comp) } }
+                .confirmationDialog("Resign from “\(comp.company.name)”?", isPresented: $confirmResign, titleVisibility: .visible) {
+                    Button("Resign", role: .destructive) { engine.attResign(m) }
+                } message: { Text("You stop punching here and leave the company's chats in every module. Your past records stay with you and the owner.") }
                 .modifier(AttPunchModifier(flow: $punch, company: comp, member: m))
         } else {
             ContentUnavailableView("Not found", systemImage: "person.fill.questionmark")
@@ -745,6 +759,7 @@ struct AttMyView: View {
             if m.member.accepted == true {
                 ToolbarItem(placement: .primaryAction) { Button("Apply leave", systemImage: "beach.umbrella") { applyLeave = true } }
                 ToolbarItem(placement: .primaryAction) { Button("Request a visit", systemImage: "car.fill") { askVisit = true } }
+                ToolbarItem(placement: .secondaryAction) { Button("Resign from company", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { confirmResign = true } }
             }
         }
     }

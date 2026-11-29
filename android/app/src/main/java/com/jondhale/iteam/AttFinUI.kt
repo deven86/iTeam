@@ -47,7 +47,8 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val companies = all.filter { it.ak == "company" && !it.deleted }
     val staffOf = companies.filter { isStaff(it.d, me) }
     val memberships = all.filter { it.ak == "member" && !it.deleted && it.d.optString("userID") == me }
-        .filter { m -> companies.any { it.id == m.s("companyID") && !isStaff(it.d, me) } }
+        .filter { m -> companies.any { it.id == m.s("companyID") && !isStaff(it.d, me) && !it.d.optBoolean("archived") } }
+        .filter { m -> !(m.d.has("accepted") && !m.d.optBoolean("accepted")) }
     var newCompany by remember { mutableStateOf(false) }
     var leaveFor by remember { mutableStateOf<Rec?>(null) }
     var showQR by remember { mutableStateOf<Rec?>(null) }
@@ -117,7 +118,15 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                                 Spacer(Modifier.width(8.dp))
                                 OutlinedButton({ leaveFor = m }) { Text("Apply leave") }
                             }
-                            TextButton({ visitFor = comp }) { Text("🚗 Request a visit") }
+                            Row {
+                                TextButton({ visitFor = comp }) { Text("🚗 Request a visit") }
+                                var confirmResign by remember { mutableStateOf(false) }
+                                TextButton({ confirmResign = true }) { Text("Resign", color = MaterialTheme.colorScheme.error) }
+                                if (confirmResign) AlertDialog({ confirmResign = false }, title = { Text("Resign from ${c.optString("name")}?") },
+                                    text = { Text("You stop punching here and leave the company's chats. Your past records stay.") },
+                                    confirmButton = { TextButton({ confirmResign = false; app.run(scope) { app.sync.attResign(m, comp) } }) { Text("Resign", color = MaterialTheme.colorScheme.error) } },
+                                    dismissButton = { TextButton({ confirmResign = false }) { Text("Cancel") } })
+                            }
                             MonthStrip(app, m, c, all)
                         }
                     }
@@ -256,6 +265,9 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
             actions = {
                 var rules by remember { mutableStateOf(false) }
                 if (owner) IconButton({ rules = true }) { Icon(Icons.Default.Tune, "Punch rules") }
+                if (owner) IconButton({ app.run(scope) { app.sync.attArchive(comp, !comp.d.optBoolean("archived")) }; app.toast = if (comp.d.optBoolean("archived")) "Company restored" else "Company archived" }) {
+                    Icon(if (comp.d.optBoolean("archived")) Icons.Default.Unarchive else Icons.Default.Archive, if (comp.d.optBoolean("archived")) "Restore company" else "Archive company")
+                }
                 if (rules) {
                     var needQR by remember { mutableStateOf(c.optBoolean("needQR")) }
                     var needPhoto by remember { mutableStateOf(c.optBoolean("needPhoto")) }
@@ -349,7 +361,8 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 TextButton({ leaveFor = m; marking = null }) { Text("Record leave…") }
                 val u = m.d.optString("userID")
                 if (owner && u.isNotEmpty() && m.d.optBoolean("accepted")) TextButton({ app.run(scope) { app.sync.attSetAdmin(comp, m, m.status != "admin") }; marking = null }) { Text(if (m.status == "admin") "Remove as admin" else "Make admin") }
-                if (owner) TextButton({ app.run(scope) { app.sync.attDelete(m) }; marking = null }) { Text("Remove from company", color = MaterialTheme.colorScheme.error) }
+                if (owner) TextButton({ app.run(scope) { app.sync.attDelete(m) }; marking = null }) { Text("Remove from attendance", color = MaterialTheme.colorScheme.error) }
+                if (owner) TextButton({ app.run(scope) { app.sync.attRemoveEverywhere(comp, m) }; marking = null }) { Text("Remove from all modules", color = MaterialTheme.colorScheme.error) }
             }
         }, confirmButton = { TextButton({ marking = null }) { Text("Close") } })
     }

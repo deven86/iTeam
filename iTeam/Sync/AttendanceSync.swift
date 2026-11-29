@@ -560,3 +560,42 @@ extension SyncEngine {
         if changed { try? context.save() }
     }
 }
+
+
+// MARK: - Resign, remove everywhere, archive (company-wide, across modules)
+@MainActor
+extension SyncEngine {
+    /// Company chats that belong to this company in any module (attendance admins' group, CRM groups).
+    func companyChats(_ companyID: String) -> [Conversation] {
+        var ids: [String] = []
+        if let c = attRecord(companyID)?.company, !c.adminConvID.isEmpty { ids.append(c.adminConvID) }
+        let groups = (try? context.fetch(FetchDescriptor<CRMGroup>(predicate: #Predicate { $0.companyID == companyID && !$0.deleted }))) ?? []
+        ids += groups.map(\.convID).filter { !$0.isEmpty }
+        return ids.compactMap { conversation($0) }.filter { !$0.left }
+    }
+
+    /// The employee leaves the company: stops attendance and leaves every company chat.
+    func attResign(_ m: AttRecord) {
+        guard let comp = attRecord(m.companyID) else { return }
+        attAnswerInvite(m, accept: false)
+        for g in companyChats(comp.id) where g.isMember(me) { leave(g) }
+        if let ct = contact(comp.company.ownerID) {
+            sendText("👋 I have resigned from “\(comp.company.name)”.", in: directConversation(with: ct))
+        }
+    }
+
+    /// Owner: removes the person from attendance and from every company chat in every module.
+    func attRemoveEverywhere(company: AttRecord, _ m: AttRecord) {
+        let user = m.member.userID
+        attRemoveMember(company: company, m)
+        guard !user.isEmpty else { return }
+        for g in companyChats(company.id) where g.isMember(user) && g.ownerID == me { removeMember(g, user) }
+    }
+
+    /// Owner: archive (or restore) the company. Nothing is deleted.
+    func attArchive(_ company: AttRecord, _ on: Bool) {
+        var d = company.company
+        d.archived = on ? true : nil
+        attSaveCompany(company, d)
+    }
+}

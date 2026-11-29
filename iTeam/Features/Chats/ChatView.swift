@@ -83,13 +83,17 @@ struct ChatView: View {
         ScrollView {
             LazyVStack(spacing: 4) {
                 encryptionNote
-                ForEach(Array(shown.enumerated()), id: \.element.id) { i, m in
-                    if i == 0 || !Calendar.current.isDate(shown[i - 1].createdAt, inSameDayAs: m.createdAt) {
+                // One snapshot with each message's previous one: reading `shown[i - 1]` again while
+                // messages were deleted or synced crashed with "Index out of range".
+                let snap = shown
+                let rows = snap.indices.map { (snap[$0], $0 > 0 ? snap[$0 - 1] : nil) }
+                ForEach(rows, id: \.0.id) { m, prev in
+                    if prev == nil || !Calendar.current.isDate(prev!.createdAt, inSameDayAs: m.createdAt) {
                         dayHeader(m.createdAt)
                     }
                     let showName = conv.isGroup && m.senderID != engine.me &&
-                        (i == 0 || shown[i - 1].senderID != m.senderID || shown[i - 1].isSystem)
-                    MessageBubble(message: m, conv: conv, showSender: showName, all: shown,
+                        (prev == nil || prev!.senderID != m.senderID || prev!.isSystem)
+                    MessageBubble(message: m, conv: conv, showSender: showName, all: snap,
                                   onReply: { replyTo = m; editing = nil; focused = true },
                                   onEdit: { editing = m; text = m.text; replyTo = nil; focused = true },
                                   onTask: { taskFrom = m },

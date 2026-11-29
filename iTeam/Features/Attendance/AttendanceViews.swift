@@ -58,9 +58,8 @@ struct AttendanceHomeView: View {
     private var companies: [AttRecord] {
         let me = engine.me
         let mine = Set(heads.filter { $0.kind == "member" && $0.member.userID == me && $0.member.accepted != false }.map(\.companyID))
-        // Archived companies: only the owner still sees them (last), to restore or export.
-        return heads.filter { $0.kind == "company" && ($0.company.ownerID == me || (mine.contains($0.id) && $0.company.archived != true)) }
-            .sorted { ($0.company.archived == true ? 1 : 0) < ($1.company.archived == true ? 1 : 0) }
+        // Archived companies leave the list (the owner restores them from "Archived companies").
+        return heads.filter { $0.kind == "company" && $0.company.archived != true && ($0.company.ownerID == me || mine.contains($0.id)) }
             .sorted { $0.company.name < $1.company.name }
     }
     private var current: AttRecord? { companies.first { $0.id == currentID } ?? companies.first }
@@ -169,6 +168,7 @@ struct AttStaffDashboard: View {
     @State private var shareItems: ShareItems?
     @State private var leaveToDecide: AttRecord?
     @State private var newCompany = false
+    @State private var showArchived = false
     @State private var newName = ""
 
     init(companyID: String) {
@@ -199,6 +199,7 @@ struct AttStaffDashboard: View {
         .sheet(isPresented: $qr) { if let comp = data.company { AttQRView(company: comp) } }
         .sheet(item: $leaveToDecide) { l in NavigationStack { AttLeaveDetail(leaveID: l.id, companyID: companyID) } }
         .fullScreenCover(isPresented: $kiosk) { AttKioskView(companyID: companyID) }
+        .sheet(isPresented: $showArchived) { NavigationStack { AttArchivedCompanies() } }
         .alert("New company or branch", isPresented: $newCompany) {
             TextField("Name", text: $newName)
             Button("Create") {
@@ -325,10 +326,15 @@ struct AttStaffDashboard: View {
         }
         if let comp = data.company, comp.company.ownerID == engine.me {
             ToolbarItem(placement: .secondaryAction) {
-                Button(comp.company.archived == true ? "Restore company" : "Archive company", systemImage: "archivebox") {
-                    engine.attArchive(comp, comp.company.archived != true)
+                Button("Archive company", systemImage: "archivebox") {
+                    // Wait for the menu to close before the company leaves the screen (this crashed before).
+                    let id = comp.id, eng = engine
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if let c = eng.attRecord(id) { eng.attArchive(c, true) } }
                 }
             }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button("Archived companies", systemImage: "archivebox.fill") { showArchived = true }
         }
         ToolbarItem(placement: .secondaryAction) {
             Button("Export report (PDF)", systemImage: "doc.richtext") {
@@ -1153,5 +1159,28 @@ struct AttVisitRequest: View {
                                details: "\(company.company.name) · \(f) – \(t)\(purpose.isEmpty ? "" : "\n" + purpose)", amount: nil, approvers: [owner])
         Haptics.big()
         dismiss()
+    }
+}
+
+
+/// Owner: archived companies — data kept and readable; restore puts them back in the list.
+struct AttArchivedCompanies: View {
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @Query(filter: #Predicate<AttRecord> { $0.kind == "company" && !$0.deleted }) private var all: [AttRecord]
+    var body: some View {
+        let list = all.filter { $0.company.archived == true && $0.company.ownerID == engine.me }
+        List {
+            if list.isEmpty { Text("No archived companies.").foregroundStyle(.secondary) }
+            ForEach(list) { c in
+                HStack {
+                    Text(c.company.name)
+                    Spacer()
+                    Button("Restore") { engine.attArchive(c, false); Haptics.success() }.buttonStyle(.bordered)
+                }
+            }
+        }
+        .navigationTitle("Archived companies")
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
     }
 }

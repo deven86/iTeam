@@ -45,7 +45,17 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val me = app.store.me
     val all = remember(app.tick) { app.store.attList() }
     val companies = all.filter { it.ak == "company" && !it.deleted }
-    val staffOf = companies.filter { isStaff(it.d, me) }
+    val staffOf = companies.filter { isStaff(it.d, me) && !it.d.optBoolean("archived") }
+    val archivedMine = companies.filter { it.d.optString("ownerID") == me && it.d.optBoolean("archived") }
+    var showArchived by remember { mutableStateOf(false) }
+    val scopeA = rememberCoroutineScope()
+    if (showArchived) AlertDialog({ showArchived = false }, confirmButton = { TextButton({ showArchived = false }) { Text("Done") } }, title = { Text("Archived companies") }, text = {
+        Column { if (archivedMine.isEmpty()) Text("No archived companies.")
+            archivedMine.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(c.d.optString("name"), Modifier.weight(1f))
+                TextButton({ val sc = c; app.run(scopeA) { app.sync.attArchive(sc, false) } }) { Text("Restore") }
+            } } }
+    })
     val memberships = all.filter { it.ak == "member" && !it.deleted && it.d.optString("userID") == me }
         .filter { m -> companies.any { it.id == m.s("companyID") && !isStaff(it.d, me) && !it.d.optBoolean("archived") } }
         .filter { m -> !(m.d.has("accepted") && !m.d.optBoolean("accepted")) }
@@ -89,7 +99,9 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         }
     }
     Scaffold(topBar = { TopAppBar(title = { Text(tr("Attendance")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = { newCompany = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New company")) }) }) { pad ->
+        floatingActionButton = { Column(horizontalAlignment = Alignment.End) {
+            if (archivedMine.isNotEmpty()) SmallFloatingActionButton({ showArchived = true }) { Icon(Icons.Default.Archive, "Archived companies") }
+            ExtendedFloatingActionButton(onClick = { newCompany = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New company")) }) } }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             if (memberships.isNotEmpty()) item { SectionHeader("My attendance") }
             items(memberships, key = { it.id }) { m ->

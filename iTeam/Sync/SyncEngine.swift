@@ -14,6 +14,8 @@ import UIKit
 /// Nothing in the outbox is ever discarded silently.
 @MainActor
 final class SyncEngine: ObservableObject {
+    nonisolated(unsafe) static var storeUnavailable = false
+
     static let shared = SyncEngine()
 
     enum Status: Equatable {
@@ -117,6 +119,8 @@ final class SyncEngine: ObservableObject {
     func sync() async {
         guard isSetUp, context != nil, !ScreenshotMode.on else { return }
         if running { again = true; return }
+        // Temporary store this launch: don't download (messages would be acknowledged and lost).
+        guard !Self.storeUnavailable else { return }
         running = true
         defer { running = false }
         prunePunchPhotos()

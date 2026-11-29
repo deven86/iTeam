@@ -31,6 +31,7 @@ struct iTeamApp: App {
         } else {
             // Last resort for this launch only: a temporary empty store, so the real data is never touched.
             UserDefaults.standard.set(true, forKey: "store.openFailed")
+            SyncEngine.storeUnavailable = true
             container = (try? ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)))
                 ?? (try! ModelContainer(for: Schema([]), configurations: ModelConfiguration(isStoredInMemoryOnly: true)))
         }

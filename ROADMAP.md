@@ -74,13 +74,13 @@ group-task cards (ref: task app), graphs with card effect (ref: Zenvest).
 - [x] Attachments open on tap + "Open case file / documents" freeze (Law, Building & infra, machines, vakalatnama)
 - [x] After backup/restore: chats show only "hi", profile photo missing (fix restore)
 - [x] Android attendance employee detail page (days present/absent, in/out times + photos) like iOS
-- [ ] Attendance visits: employee asks admin approval to go out during work hours
-- [ ] Tasks: add / remove members of a group task after creating it (both)
-- [ ] Resign from company (removed from all modules); owner "remove from all modules"; archive company (both)
-- [ ] Android backgrounds: photo wallpaper, colours, themes (like iOS)
-- [ ] Permissions screen at start (notifications, camera, location, photos, contacts) + later in Settings
-- [ ] Delete messages/photos/videos to free iCloud space
-- [ ] Owner panel: search user, ban with reason shown to the user
+- [x] Attendance visits: employee asks admin approval to go out during work hours
+- [x] Tasks: add / remove members of a group task after creating it (both)
+- [x] Resign from company (removed from all modules); owner "remove from all modules"; archive company (both)
+- [x] Android backgrounds: photo wallpaper, colours, themes (like iOS)
+- [x] Permissions screen at start (notifications, camera, location, photos, contacts) + later in Settings
+- [x] Delete messages/photos/videos to free iCloud space
+- [x] Owner panel: search user, ban with reason shown to the user
 ### Step 3 — big
 - [ ] Backup: compress; choose all / photos / videos / text; other cloud providers
 - [ ] New modules: Research; Laundry (in Home)

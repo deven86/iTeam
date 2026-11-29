@@ -38,7 +38,7 @@ struct OnboardingView: View {
                     case .permissions:
                         VStack(spacing: 8) {
                             Text("Allow what you need").font(.title.bold()).padding(.top, 30)
-                            PermissionsView(onboarding: true) { Task { await finish(askPermission: false) } }
+                            PermissionsView(onboarding: true) { _ = Task { await finish(askPermission: false) } }
                                 .frame(minHeight: 520)
                         }
                     case .notifications: notifications

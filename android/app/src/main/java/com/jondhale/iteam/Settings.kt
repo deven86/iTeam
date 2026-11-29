@@ -151,6 +151,9 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                     ctxInv.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(android.content.Intent.EXTRA_TEXT, "I use iTeam for chats, tasks and team work — free and private, on iPhone and Android: https://iteamchat.in/get.html"), "Invite to iTeam"))
                 }
+                var cardOpen by remember { mutableStateOf(false) }
+                Row1(Icons.Default.Badge, "My business card", "Your details + iTeam QR to share") { cardOpen = true }
+                if (cardOpen) BusinessCardDialog(app) { cardOpen = false }
                 var faqOpen by remember { mutableStateOf(false) }
                 Row1(Icons.Default.Help, "Questions & answers", "Common questions about iTeam") { faqOpen = true }
                 if (faqOpen) AlertDialog({ faqOpen = false }, confirmButton = { TextButton({ faqOpen = false }) { Text("Close") } }, title = { Text("Questions & answers") }, text = {
@@ -456,3 +459,58 @@ val FAQ_ITEMS = listOf(
     "Notifications are late or missing" to "Settings → Permissions → allow Notifications, and turn off battery optimisation for iTeam in phone settings.",
     "How do I report a problem?" to "Write to deven86@me.com.",
 )
+
+/** My business card: details + iTeam QR, shared as an image. */
+@Composable
+fun BusinessCardDialog(app: AppState, onDone: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val st = app.store
+    var title by remember { mutableStateOf(st.pref("card.title", "")) }
+    var company by remember { mutableStateOf(st.pref("card.company", "")) }
+    var phone by remember { mutableStateOf(st.pref("card.phone", "")) }
+    var email by remember { mutableStateOf(st.pref("card.email", "")) }
+    fun save() { st.setPref("card.title", title); st.setPref("card.company", company); st.setPref("card.phone", phone); st.setPref("card.email", email) }
+    fun render(): android.graphics.Bitmap {
+        val w = 1050; val h = 630
+        val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), 0xFF6C3EF4.toInt(), 0xFFB794F6.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 60f, 60f, p)
+        p.shader = null; p.color = android.graphics.Color.WHITE
+        var y = 110f
+        fun line(t: String, size: Float, bold: Boolean = false) {
+            if (t.isBlank()) return
+            p.textSize = size; p.typeface = if (bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+            c.drawText(t, 60f, y, p); y += size * 1.35f
+        }
+        line(st.name(st.me), 64f, true); line(title, 38f); line(company, 40f, true); y += 20f
+        line(phone, 34f); line(email, 34f)
+        p.textSize = 28f; c.drawText("Chat with me on iTeam", 60f, h - 50f, p)
+        runCatching {
+            val qr = com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap(app.sync.inviteLink(), com.google.zxing.BarcodeFormat.QR_CODE, 320, 320)
+            p.color = android.graphics.Color.WHITE
+            c.drawRoundRect(w - 400f, 140f, w - 60f, 480f, 30f, 30f, p)
+            c.drawBitmap(qr, w - 390f, 150f, null)
+        }
+        return b
+    }
+    AlertDialog(onDone, title = { Text("My business card") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(title, { title = it }, label = { Text("Title (e.g. Advocate, Director)") }, singleLine = true)
+            OutlinedTextField(company, { company = it }, label = { Text("Company / firm") }, singleLine = true)
+            OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, singleLine = true)
+            OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true)
+            Text("The QR adds you on iTeam.", style = MaterialTheme.typography.bodySmall)
+        }
+    }, confirmButton = { TextButton({
+        save()
+        runCatching {
+            val f = java.io.File(ctx.cacheDir, "business-card.png"); f.outputStream().use { render().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+            ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png")
+                .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share business card"))
+        }
+        onDone()
+    }) { Text("Share") } }, dismissButton = { TextButton({ save(); onDone() }) { Text("Save") } })
+}

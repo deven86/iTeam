@@ -12,7 +12,7 @@ struct PermissionsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
     @StateObject private var loc = LocationAsker()
-    @State private var states: [Kind: State] = [:]
+    @State private var states: [Kind: PState] = [:]
 
     enum Kind: String, CaseIterable, Identifiable {
         case notifications, camera, photos, microphone, location
@@ -45,7 +45,7 @@ struct PermissionsView: View {
             }
         }
     }
-    enum State { case unknown, allowed, denied }
+    enum PState { case unknown, allowed, denied }
 
     var body: some View {
         List {
@@ -98,7 +98,7 @@ struct PermissionsView: View {
     }
 
     private func refresh() async {
-        var s: [Kind: State] = [:]
+        var s: [Kind: PState] = [:]
         switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
         case .notDetermined: s[.notifications] = .unknown
         case .denied: s[.notifications] = .denied

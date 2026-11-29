@@ -63,7 +63,7 @@ group-task cards (ref: task app), graphs with card effect (ref: Zenvest).
 - [x] Android: links clickable + preview; recommendation "Add" button clickable
 - [x] Android: Recommend contact in ＋ menu
 - [x] Attendance owner setting: QR type Live 30 s / Today / Both
-- [ ] Attendance: punch photos viewable by admin (Android detail + iOS)
+- [x] Attendance: punch photos viewable by admin (Android detail + iOS)
 - [x] Attendance: admin changes logged with admin's name in group ("marked present by X")
 - [x] Rename button opens photo picker (fix)
 - [x] Archive: tapping arrow/module crashes (fix)
@@ -72,8 +72,8 @@ group-task cards (ref: task app), graphs with card effect (ref: Zenvest).
 - [x] Update available banner (App Store / APK version check)
 ### Step 2 — medium
 - [x] Attachments open on tap + "Open case file / documents" freeze (Law, Building & infra, machines, vakalatnama)
-- [ ] After backup/restore: chats show only "hi", profile photo missing (fix restore)
-- [ ] Android attendance employee detail page (days present/absent, in/out times + photos) like iOS
+- [x] After backup/restore: chats show only "hi", profile photo missing (fix restore)
+- [x] Android attendance employee detail page (days present/absent, in/out times + photos) like iOS
 - [ ] Attendance visits: employee asks admin approval to go out during work hours
 - [ ] Tasks: add / remove members of a group task after creating it (both)
 - [ ] Resign from company (removed from all modules); owner "remove from all modules"; archive company (both)

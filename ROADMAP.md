@@ -60,18 +60,18 @@ group-task cards (ref: task app), graphs with card effect (ref: Zenvest).
 ## Batch 8 — 27–29 Nov (small first, then big)
 ### Step 1 — small fixes
 - [x] Reinstalled user can't receive messages (stale saved chat key) — re-add clears it (both)
-- [ ] Android: links clickable + preview; recommendation "Add" button clickable
-- [ ] Android: Recommend contact in ＋ menu
-- [ ] Attendance owner setting: QR type Live 30 s / Today / Both
+- [x] Android: links clickable + preview; recommendation "Add" button clickable
+- [x] Android: Recommend contact in ＋ menu
+- [x] Attendance owner setting: QR type Live 30 s / Today / Both
 - [ ] Attendance: punch photos viewable by admin (Android detail + iOS)
-- [ ] Attendance: admin changes logged with admin's name in group ("marked present by X")
-- [ ] Rename button opens photo picker (fix)
-- [ ] Archive: tapping arrow/module crashes (fix)
-- [ ] Stock: "Issued to" → pick iTeam user; Builder CRM → pick iTeam user
-- [ ] Admin adding Android user as employee — invite never arrives (fix)
-- [ ] Update available banner (App Store / APK version check)
+- [x] Attendance: admin changes logged with admin's name in group ("marked present by X")
+- [x] Rename button opens photo picker (fix)
+- [x] Archive: tapping arrow/module crashes (fix)
+- [x] Stock: "Issued to" → pick iTeam user; Builder CRM → pick iTeam user
+- [x] Admin adding Android user as employee — invite never arrives (fix)
+- [x] Update available banner (App Store / APK version check)
 ### Step 2 — medium
-- [ ] Attachments open on tap + "Open case file / documents" freeze (Law, Building & infra, machines, vakalatnama)
+- [x] Attachments open on tap + "Open case file / documents" freeze (Law, Building & infra, machines, vakalatnama)
 - [ ] After backup/restore: chats show only "hi", profile photo missing (fix restore)
 - [ ] Android attendance employee detail page (days present/absent, in/out times + photos) like iOS
 - [ ] Attendance visits: employee asks admin approval to go out during work hours

@@ -227,6 +227,7 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
+    var detailFor by remember { mutableStateOf<Rec?>(null) }
     val me = app.store.me
     val all = remember(app.tick) { app.store.attList().filter { it.s("companyID") == id } }
     val comp = all.firstOrNull { it.id == id } ?: run { Centered("Not found"); return }
@@ -323,7 +324,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 val st = statusOf[m.id] ?: "none"
                 val e = entries[m.id]?.d
                 val waiting = m.d.optString("userID").isNotEmpty() && !m.d.has("accepted")
-                ListItem(modifier = Modifier.clickable { marking = m },
+                ListItem(modifier = Modifier.clickable { detailFor = m },
                     leadingContent = { Avatar(m.memberName.ifEmpty { "?" }, 40, photo = app.store.photoOf(m.d.optString("userID"))) },
                     headlineContent = { Text(m.memberName + if (m.status == "admin") " ⭐" else "") },
                     supportingContent = { Text(when { waiting -> "Invitation sent"; m.d.has("accepted") && !m.d.optBoolean("accepted") && m.d.optString("userID").isNotEmpty() -> "Declined"
@@ -333,6 +334,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
             item { Spacer(Modifier.height(90.dp)) }
         }
     }
+    detailFor?.let { m -> MemberDetail(app, comp, m, onMark = { detailFor = null; marking = m }) { detailFor = null } }
     marking?.let { m ->
         AlertDialog(onDismissRequest = { marking = null }, title = { Text("${m.memberName} · ${dateText(day)}") }, text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -556,4 +558,78 @@ fun AttQRDialog(comp: Rec, onDone: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         })
+}
+
+
+/** One employee: month calendar, totals, and every day with in/out times, method and both punch selfies (like iPhone). */
+@Composable
+private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, onDone: () -> Unit) {
+    val all = remember(app.tick) { app.store.attList().filter { it.s("companyID") == comp.id } }
+    val c = comp.d
+    val entries = all.filter { it.ak == "entry" && it.s("memberID") == m.id && !it.deleted }.sortedByDescending { it.s("day") }
+    val leaves = all.filter { it.ak == "leave" && it.s("memberID") == m.id && !it.deleted }
+    var photo by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    fun bmp(b64: String): android.graphics.Bitmap? = runCatching {
+        val raw = android.util.Base64.decode(b64, android.util.Base64.DEFAULT); android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.size)
+    }.getOrNull()
+    androidx.compose.ui.window.Dialog(onDone, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            LazyColumn(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp)) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                        IconButton(onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                        Avatar(m.memberName.ifEmpty { "?" }, 44, photo = app.store.photoOf(m.d.optString("userID")))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(m.memberName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(if (m.status == "admin") "Admin" else "Employee", style = MaterialTheme.typography.bodySmall)
+                        }
+                        TextButton(onMark) { Text("Mark today") }
+                    }
+                }
+                item { Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { MonthStrip(app, m, c, all) } } }
+                item {
+                    val withIn = entries.filter { it.d.has("inAt") }
+                    val late = entries.count { it.d.optString("status") == "late" }
+                    StatRow(Triple("Days punched", "${withIn.size}", null), Triple("Late", "$late", null), Triple("Leaves", "${leaves.size}", null))
+                }
+                item { SectionTitle("Day by day") }
+                if (entries.isEmpty()) item { Text("No attendance yet.", modifier = Modifier.padding(8.dp)) }
+                items(entries, key = { it.id }) { e ->
+                    val d = e.d
+                    val inT = d.optDoubleOrNull("inAt")?.let { time(SwiftDate.toMillis(it)) }
+                    val outT = d.optDoubleOrNull("outAt")?.let { time(SwiftDate.toMillis(it)) }
+                    val st = d.optString("status").ifEmpty { if (inT != null) "present" else "none" }
+                    Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.background(Color(AttData.color(st)), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) { Text(AttData.code(st), color = Color.White, fontWeight = FontWeight.Bold) }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(e.s("day"), fontWeight = FontWeight.SemiBold)
+                                Text(listOfNotNull(inT?.let { "In $it" }, outT?.let { "Out $it" }, d.optString("method").takeIf { it.isNotEmpty() }?.let { "by $it" },
+                                    d.optString("markedBy").takeIf { it.isNotEmpty() && it != m.d.optString("userID") }?.let { "marked by ${app.store.name(it)}" }).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall)
+                                d.optString("note").takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            }
+                            listOf("photoIn", "photoOut").forEach { k ->
+                                d.optString(k).takeIf { it.isNotEmpty() }?.let { b ->
+                                    val img = remember(b) { bmp(b) }
+                                    if (img != null) androidx.compose.foundation.Image(img.asImageBitmap(), k, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                        modifier = Modifier.padding(start = 6.dp).size(40.dp).clip(CircleShape).clickable { photo = img })
+                                }
+                            }
+                        }
+                    }
+                }
+                if (leaves.isNotEmpty()) {
+                    item { SectionTitle("Leaves") }
+                    items(leaves, key = { it.id }) { l -> Text("${l.d.optString("type")} · ${l.d.optDoubleOrNull("from")?.let { dateText(SwiftDate.toMillis(it)) } ?: ""} → ${l.d.optDoubleOrNull("to")?.let { dateText(SwiftDate.toMillis(it)) } ?: ""} · ${l.status}", modifier = Modifier.padding(vertical = 4.dp)) }
+                }
+                item { Spacer(Modifier.height(40.dp)) }
+            }
+        }
+    }
+    photo?.let { b -> androidx.compose.ui.window.Dialog({ photo = null }) {
+        androidx.compose.foundation.Image(b.asImageBitmap(), "Punch photo", Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { photo = null })
+    } }
 }

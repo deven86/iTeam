@@ -431,6 +431,7 @@ struct BuildProjectEditor: View {
             }
             Section("Project") {
                 ForEach(BuildKinds.project.fields) { f in BuildFieldRow(field: f, d: $d) }
+                PlaceFields(d: $d)
                 Picker("Stage", selection: $status) { ForEach(BuildKinds.project.statuses, id: \.self) { Text($0).tag($0) } }
             }
             Section {

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.ui.text.withLink
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -202,6 +203,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                             leadingIcon = { Icon(Icons.Default.Photo, null) })
                         DropdownMenuItem({ Text("Document") }, { attachMenu = false; pickFile.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Default.Description, null) })
                         DropdownMenuItem({ Text("Task") }, { attachMenu = false; newTask = true }, leadingIcon = { Icon(Icons.Default.AddTask, null) })
+                        DropdownMenuItem({ Text("Recommend a contact") }, { attachMenu = false; recommend = true }, leadingIcon = { Icon(Icons.Default.PersonAddAlt, null) })
                         DropdownMenuItem({ Text("View-once photo") }, { attachMenu = false; extra = "once" }, leadingIcon = { Icon(Icons.Default.VisibilityOff, null) })
                         DropdownMenuItem({ Text("✨ Magic moment") }, { attachMenu = false; extra = "magic" }, leadingIcon = { Icon(Icons.Default.AutoAwesome, null) })
                         DropdownMenuItem({ Text("Poll") }, { attachMenu = false; extra = "poll" }, leadingIcon = { Icon(Icons.Default.Poll, null) })
@@ -270,7 +272,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 if (!m.deleted) TextButton({ actionsFor = null; replyTo = m }) { Text("Reply") }
-                if (!m.deleted && m.from != me && m.text.contains("iteam://add?")) TextButton({
+                if (!m.deleted && m.from != me && isInviteLink(m.text)) TextButton({
                     actionsFor = null
                     app.run(scope) { val id = app.sync.addContact(m.text); app.changed(); open(Page.Chat(id)) }
                 }) { Text("➕ Add this contact") }
@@ -338,7 +340,16 @@ fun Bubble(app: AppState, m: Msg, conv: Conv, all: List<Msg>, onLong: () -> Unit
             else if (!m.deleted) m.atts.forEach { a -> AttachmentView(app, a, fg, onView) }
             m.expires?.let { Text("⏱", style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.6f)) }
             m.showAt?.takeIf { mine && it > System.currentTimeMillis() }?.let { Text("✨ shows ${dateText(it)} ${time(it)}", style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.8f)) }
-            if (m.text.isNotBlank() || m.deleted) Text(m.text, color = if (m.deleted) fg.copy(alpha = 0.6f) else fg)
+            if (m.deleted) Text(m.text, color = fg.copy(alpha = 0.6f))
+            else if (m.text.isNotBlank()) {
+                val linkScope = rememberCoroutineScope()
+                Text(linkified(m.text, fg) { url ->
+                    app.run(linkScope) { app.sync.addContact(url); app.toast = "Contact added"; app.changed() }
+                }, color = fg)
+                if (m.from != app.store.me && isInviteLink(m.text)) OutlinedButton({
+                    app.run(linkScope) { app.sync.addContact(m.text); app.toast = "Contact added — find them in Chats"; app.changed() }
+                }, modifier = Modifier.padding(top = 4.dp)) { Text("➕ Add this contact", color = fg) }
+            }
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (m.edited) Text("edited · ", style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.75f))
                 Text(time(m.at), style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.8f))
@@ -515,3 +526,26 @@ fun bubbleText(app: AppState, mine: Boolean): Color {
 }
 
 fun isLightColor(c: Long): Boolean { val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF; return (0.299 * r + 0.587 * g + 0.114 * b) > 160 }
+
+
+private val urlRe = Regex("""(https?://[^\s]+|iteam://[^\s]+|www\.[^\s]+)""")
+
+/** True for iTeam invite / recommend links (app link or web link with ?u=). */
+fun isInviteLink(t: String) = t.contains("iteam://add?") || Regex("""iteamchat\.in/\S*[?&]u=|github\.io/iteam-web/\S*[?&]u=""").containsMatchIn(t)
+
+/** Message text with tappable links; iTeam invite links add the contact instead of opening a browser. */
+fun linkified(text: String, fg: Color, onInvite: (String) -> Unit): androidx.compose.ui.text.AnnotatedString =
+    androidx.compose.ui.text.buildAnnotatedString {
+        var last = 0
+        for (mt in urlRe.findAll(text)) {
+            append(text.substring(last, mt.range.first))
+            val raw = mt.value.trimEnd('.', ',', ')', '!', '?')
+            val url = if (raw.startsWith("www.")) "https://$raw" else raw
+            val style = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(color = fg, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline, fontWeight = FontWeight.SemiBold))
+            if (isInviteLink(url)) withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("invite", style) { onInvite(url) }) { append(raw) }
+            else withLink(androidx.compose.ui.text.LinkAnnotation.Url(url, style)) { append(raw) }
+            append(mt.value.substring(raw.length))
+            last = mt.range.last + 1
+        }
+        append(text.substring(last))
+    }

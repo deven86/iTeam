@@ -64,6 +64,8 @@ struct AttCompanyData: Codable, Equatable {
     var currency: String? = nil
     /// Punch photos are kept this many days, then deleted from every phone (nil = 60).
     var photoDays: Int? = nil
+    /// Which office QR the owner allows: "live" (30 s), "daily" (printable, all day) or nil = both.
+    var qrMode: String? = nil
 
     var keepPhotoDays: Int { photoDays ?? 60 }
     var hasOffice: Bool { lat != 0 || lon != 0 }

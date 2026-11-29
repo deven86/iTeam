@@ -129,6 +129,9 @@ struct AttPunchModifier: ViewModifier {
             flow.message = "This QR code isn't for “\(c.name)”. Scan the code shown on the owner's or admin's phone."
             return
         }
+        let isDaily = text.contains("|-")
+        if c.qrMode == "live" && isDaily { Haptics.warning(); flow.message = "Scan the live QR on the owner's or admin's phone — the printed QR is turned off."; return }
+        if c.qrMode == "daily" && !isDaily { Haptics.warning(); flow.message = "Scan today's printed QR."; return }
         flow.qr = text
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(600))
@@ -310,8 +313,10 @@ struct AttQRView: View {
                 if company.company.qrSecret.isEmpty {
                     ContentUnavailableView("QR not ready", systemImage: "qrcode", description: Text("This phone hasn't received the company's QR key yet. Pull to refresh on the dashboard, or ask the owner."))
                 } else {
-                    Picker("Kind", selection: $daily) { Text("Live (30 s)").tag(false); Text("Today's QR").tag(true) }
-                        .pickerStyle(.segmented).padding(.horizontal)
+                    if company.company.qrMode == nil {
+                        Picker("Kind", selection: $daily) { Text("Live (30 s)").tag(false); Text("Today's QR").tag(true) }
+                            .pickerStyle(.segmented).padding(.horizontal)
+                    }
                     TimelineView(.periodic(from: .now, by: 1)) { ctx in
                         let token = daily ? Att.qrDayToken(companyID: company.id, secret: company.company.qrSecret, at: ctx.date)
                                           : Att.qrToken(companyID: company.id, secret: company.company.qrSecret, at: ctx.date)
@@ -341,7 +346,7 @@ struct AttQRView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true; daily = company.company.qrMode == "daily" }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 }
@@ -858,6 +863,9 @@ struct AttSettingsView: View {
                 Toggle("Employees punch on their own phone", isOn: $d.selfPunch)
                 if d.selfPunch {
                     Toggle("Require QR scan (rotating code)", isOn: $d.needQR)
+                    Picker("Office QR", selection: Binding(get: { d.qrMode ?? "both" }, set: { d.qrMode = $0 == "both" ? nil : $0 })) {
+                        Text("Live 30 s + Today's").tag("both"); Text("Live 30 s only").tag("live"); Text("Today's QR only").tag("daily")
+                    }
                     Toggle("Require selfie", isOn: $d.needPhoto)
                     if d.needPhoto {
                         Picker("Keep punch photos", selection: Binding(get: { d.keepPhotoDays }, set: { d.photoDays = $0 })) {

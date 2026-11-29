@@ -642,7 +642,8 @@ struct AttDayRow: View {
             bits.append(company.hasOffice && dist > company.radius ? "⚠️ \(Int(dist)) m from office" : "📍 \(Int(dist)) m")
         }
         if !e.qrIn.isEmpty, !company.qrSecret.isEmpty, let i = e.inAt {
-            bits.append(Att.qrValid(e.qrIn, secret: company.qrSecret, at: i) ? "QR ✓" : "⚠️ QR not valid")
+            let kindOK = company.qrMode == nil || (company.qrMode == "daily") == e.qrIn.contains("|-")
+            bits.append(Att.qrValid(e.qrIn, secret: company.qrSecret, at: i) && kindOK ? "QR ✓" : "⚠️ QR not valid")
         }
         if !e.note.isEmpty { bits.append(e.note) }
         return Text(bits.joined(separator: " · ")).font(.caption2).foregroundStyle(.secondary).lineLimit(2)

@@ -67,6 +67,11 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         val (_, comp) = pending ?: return@rememberLauncherForActivityResult
         val code = r.contents ?: run { pending = null; return@rememberLauncherForActivityResult }
         if (AttQR.company(code) != comp.id) { app.toast = "That's not this company's attendance QR"; pending = null; return@rememberLauncherForActivityResult }
+        val isDaily = code.split("|").getOrNull(2)?.startsWith("-") == true
+        when (comp.d.optString("qrMode", "")) {
+            "live" -> if (isDaily) { app.toast = "Scan the live QR on the admin's phone (printed QR is off)"; pending = null; return@rememberLauncherForActivityResult }
+            "daily" -> if (!isDaily) { app.toast = "Scan today's printed QR"; pending = null; return@rememberLauncherForActivityResult }
+        }
         scanned = code
         if (comp.d.optBoolean("needPhoto")) selfie.launch(null) else finish("")
     }
@@ -248,12 +253,16 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 if (rules) {
                     var needQR by remember { mutableStateOf(c.optBoolean("needQR")) }
                     var needPhoto by remember { mutableStateOf(c.optBoolean("needPhoto")) }
+                    var qrMode by remember { mutableStateOf(c.optString("qrMode", "")) }
                     var photoDays by remember { mutableStateOf(c.optInt("photoDays", 60).takeIf { it > 0 } ?: 60) }
                     val scope2 = rememberCoroutineScope()
                     AlertDialog({ rules = false }, title = { Text("How staff punch in") },
                         text = { Column {
                             Row(verticalAlignment = Alignment.CenterVertically) { Switch(needQR, { needQR = it }); Spacer(Modifier.width(10.dp)); Text("Scan the office QR (show it from the dashboard, or print today's QR)") }
                             Spacer(Modifier.height(10.dp))
+                            if (needQR) Row(Modifier.horizontalScroll(rememberScrollState())) {
+                                listOf("" to "Live + Today's", "live" to "Live 30 s only", "daily" to "Today's only").forEach { (k, n) -> FilterChip(qrMode == k, { qrMode = k }, label = { Text(n) }, modifier = Modifier.padding(end = 4.dp)) }
+                            }
                             Row(verticalAlignment = Alignment.CenterVertically) { Switch(needPhoto, { needPhoto = it }); Spacer(Modifier.width(10.dp)); Text("Take a selfie") }
                             if (needPhoto) {
                                 Text("Keep punch photos for", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
@@ -265,7 +274,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                             Text("\nWith neither, a tap is enough. You and admins can always mark anyone.", style = MaterialTheme.typography.bodySmall)
                         } },
                         confirmButton = { TextButton({
-                            val d = org.json.JSONObject(c.toString()).put("needQR", needQR).put("needPhoto", needPhoto).put("photoDays", photoDays)
+                            val d = org.json.JSONObject(c.toString()).put("needQR", needQR).put("needPhoto", needPhoto).also { if (qrMode.isEmpty()) it.remove("qrMode") else it.put("qrMode", qrMode) }.put("photoDays", photoDays)
                             app.run(scope2) { app.sync.attSaveCompany(comp, d) }; rules = false
                         }) { Text("Save") } },
                         dismissButton = { TextButton({ rules = false }) { Text("Cancel") } })
@@ -520,7 +529,8 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
 fun AttQRDialog(comp: Rec, onDone: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val secret = comp.d.optString("qrSecret")
-    var daily by remember { mutableStateOf(false) }
+    val qrMode = comp.d.optString("qrMode", "")
+    var daily by remember { mutableStateOf(qrMode == "daily") }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); now = System.currentTimeMillis() } }
     val token = if (secret.isEmpty()) "" else if (daily) AttQR.daily(comp.id, secret, now) else AttQR.live(comp.id, secret, now)
@@ -537,7 +547,7 @@ fun AttQRDialog(comp: Rec, onDone: () -> Unit) {
         title = { Text(comp.d.optString("name")) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row { FilterChip(!daily, { daily = false }, { Text("Live (30 s)") }); Spacer(Modifier.width(8.dp)); FilterChip(daily, { daily = true }, { Text("Today's QR") }) }
+                if (qrMode.isEmpty()) Row { FilterChip(!daily, { daily = false }, { Text("Live (30 s)") }); Spacer(Modifier.width(8.dp)); FilterChip(daily, { daily = true }, { Text("Today's QR") }) }
                 Spacer(Modifier.height(10.dp))
                 if (bmp == null) Text("This phone hasn't received the company's QR key yet. Pull to refresh, or ask the owner.")
                 else androidx.compose.foundation.Image(bmp.asImageBitmap(), "Attendance QR", Modifier.size(260.dp).background(Color.White, RoundedCornerShape(16.dp)).padding(10.dp))

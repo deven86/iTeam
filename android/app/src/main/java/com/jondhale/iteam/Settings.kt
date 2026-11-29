@@ -129,6 +129,18 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                     headlineContent = { Text(store.myName, fontWeight = FontWeight.Bold) },
                     supportingContent = { Text(store.pref("about").ifEmpty { "Name, photo, age, mobile, email" }) })
                 HorizontalDivider()
+                // Invite — at the top so it's easy to find.
+                Card(onClick = {
+                    val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,
+                        "Join me on iTeam — free, private chat and team work on iPhone and Android 🚀\n\nDownload: https://iteamchat.in/get.html\n\nThen add me: ${app.sync.inviteLink()}")
+                    ctx.startActivity(android.content.Intent.createChooser(i, "Invite friends"))
+                }, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = LookState.primary.copy(alpha = 0.12f)),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Send, null, tint = LookState.primary); Spacer(Modifier.width(12.dp))
+                        Column { Text(tr("Invite friends to iTeam"), fontWeight = FontWeight.Bold); Text(tr("Send the download link by WhatsApp, SMS or email"), style = MaterialTheme.typography.bodySmall) }
+                    }
+                }
                 Row1(Icons.Default.QrCode, "My QR code") { invite = true }
                 Row1(Icons.Default.Storefront, "Module Store", "Add or remove modules — all free on Android") { open(Page.ModuleStore) }
                 Row1(Icons.Default.Palette, "Appearance", "${LookState.look.name} · ${modeName(LookState.mode)}") { open(Page.Appearance) }
@@ -138,24 +150,15 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.Lightbulb, "Request a module") { open(Page.ModuleRequest) }
                 Row1(Icons.Default.Feedback, "Help & grievances") { open(Page.Help) }
                 HorizontalDivider()
-                Row1(Icons.Default.Share, "Invite friends", "One link for iPhone and Android") {
-                    val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,
-                        "Join me on iTeam — chat, tasks and business in one app 🚀\n\nDownload (iPhone & Android): https://deven86.github.io/iteam-web/\n\nThen add me: ${app.sync.inviteLink()}")
-                    ctx.startActivity(android.content.Intent.createChooser(i, "Invite friends"))
-                }
                 Row1(Icons.Default.NearMe, "People & businesses nearby") { open(Page.Nearby) }
                 Row1(Icons.Default.GroupAdd, "New group") { open(Page.NewGroup) }
                 Row1(Icons.Default.CloudUpload, "Backup & restore", "Google Drive, OneDrive, phone — encrypted") { open(Page.BackupPage) }
-                val ctxInv = androidx.compose.ui.platform.LocalContext.current
-                Row1(Icons.Default.Share, "Invite friends to iTeam", "Free, private — iPhone and Android") {
-                    ctxInv.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(android.content.Intent.EXTRA_TEXT, "I use iTeam for chats, tasks and team work — free and private, on iPhone and Android: https://iteamchat.in/get.html"), "Invite to iTeam"))
-                }
                 var langOpen by remember { mutableStateOf(false) }
                 val actL = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
-                Row1(Icons.Default.Language, tr("Language"), L10n.languages.first { it.first == L10n.lang }.second) { langOpen = true }
+                Row1(Icons.Default.Language, tr("Language"), L10n.languages.first { it.first == L10n.lang }.second + " · Hindi/Marathi partial — full in next update") { langOpen = true }
                 if (langOpen) AlertDialog({ langOpen = false }, confirmButton = { TextButton({ langOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Language")) }, text = {
-                    Column { L10n.languages.forEach { (code, name) ->
+                    Column { Text("Partial language support now — full support in the next update.", style = MaterialTheme.typography.bodySmall)
+                        L10n.languages.forEach { (code, name) ->
                         Row(Modifier.fillMaxWidth().clickable {
                             actL?.getSharedPreferences("iteam.ui", android.content.Context.MODE_PRIVATE)?.edit()?.putString("lang", code)?.apply()
                             langOpen = false; actL?.recreate()

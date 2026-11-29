@@ -83,6 +83,11 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                                 DropdownMenuItem({ Text(tr("Add contact")) }, { menu = false; adding = true }, leadingIcon = { Icon(Icons.Default.PersonAdd, null) })
                                 DropdownMenuItem({ Text(tr("New group")) }, { menu = false; open(Page.NewGroup) }, leadingIcon = { Icon(Icons.Default.GroupAdd, null) })
                                 DropdownMenuItem({ Text(tr("New broadcast")) }, { menu = false; open(Page.Broadcast) }, leadingIcon = { Icon(Icons.Default.Campaign, null) })
+                                val ctxI = androidx.compose.ui.platform.LocalContext.current
+                                DropdownMenuItem({ Text(tr("Invite friends to iTeam")) }, { menu = false
+                                    ctxI.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                                        .putExtra(android.content.Intent.EXTRA_TEXT, "Join me on iTeam — free, private chat and team work on iPhone and Android: https://iteamchat.in/get.html\n\nAdd me: ${app.sync.inviteLink()}"), "Invite friends"))
+                                }, leadingIcon = { Icon(Icons.Default.Send, null) })
                                 DropdownMenuItem({ Text(tr("People nearby")) }, { menu = false; open(Page.Nearby) }, leadingIcon = { Icon(Icons.Default.NearMe, null) })
                             }
                         }

@@ -31,6 +31,15 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section {
+                    ShareLink(item: URL(string: "https://iteamchat.in/get.html")!,
+                              message: Text("Join me on iTeam — free, private chat and team work on iPhone and Android:")) {
+                        Label { VStack(alignment: .leading, spacing: 2) {
+                            Text("Invite friends to iTeam").font(.headline)
+                            Text("Send the download link by WhatsApp, SMS or email").font(.caption).foregroundStyle(.secondary)
+                        } } icon: { Image(systemName: "paperplane.fill").foregroundStyle(.tint) }
+                    }
+                }
+                Section {
                     Button { editProfile = true } label: {
                         HStack(spacing: 14) {
                             AvatarView(name: engine.myName, imageData: engine.myAvatar, size: 64)
@@ -50,7 +59,10 @@ struct SettingsView: View {
                     NavigationLink { PermissionsView() } label: { Label("Permissions", systemImage: "hand.raised.fill") }
                     Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: {
                         LabeledContent { Text(Locale.current.localizedString(forLanguageCode: Bundle.main.preferredLocalizations.first ?? "en") ?? "English") } label: {
-                            Label("Language", systemImage: "globe")
+                            Label { VStack(alignment: .leading, spacing: 2) {
+                                Text("Language")
+                                Text("हिन्दी, मराठी: partial support now — full support in the next update").font(.caption2).foregroundStyle(.secondary)
+                            } } icon: { Image(systemName: "globe") }
                         }
                     }
                     NavigationLink { BusinessCardView() } label: { Label("My business card", systemImage: "person.text.rectangle") }
@@ -156,9 +168,7 @@ struct SettingsView: View {
                 Section("Privacy & security") {
                     NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised.fingers.spread.fill") }
                     Toggle(isOn: $attribution) { Label("Add “Made with iTeam” to PDFs & shares", systemImage: "seal") }
-                    ShareLink(item: URL(string: "https://iteamchat.in/get.html")!, message: Text("I use iTeam for chats, tasks and team work — free, private, iPhone and Android. Get it here:")) {
-                        Label("Invite friends to iTeam", systemImage: "person.2.badge.plus")
-                    }
+
                     NavigationLink { PlusView() } label: {
                         Label { HStack(spacing: 4) { Text("iTeam Plus"); PlusBadge() } } icon: { Image(systemName: "star.circle.fill") }
                     }

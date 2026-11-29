@@ -248,8 +248,14 @@ struct ChatListView: View {
                 .accessibilityLabel("My profile")
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { showAddContact = true } label: { Image(systemName: "person.crop.circle.badge.plus") }
-                    .accessibilityLabel("Scan or show QR code")
+                Menu {
+                    Button("Add contact (QR or link)", systemImage: "qrcode") { showAddContact = true }
+                    ShareLink(item: URL(string: "https://iteamchat.in/get.html")!,
+                              message: Text("Join me on iTeam — free, private chat and team work on iPhone and Android:")) {
+                        Label("Invite friends to iTeam", systemImage: "paperplane.fill")
+                    }
+                } label: { Image(systemName: "person.crop.circle.badge.plus") }
+                    .accessibilityLabel("Add or invite people")
                 Button { showNewChat = true } label: { Image(systemName: "square.and.pencil") }
                     .accessibilityLabel("New chat")
             }

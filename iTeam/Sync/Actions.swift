@@ -267,6 +267,7 @@ extension SyncEngine {
     static let maxGroupSize = 256
 
     func createGroup(title: String, members: [Contact], avatar: Data?) -> Conversation {
+        Nudges.shared.trigger(.groupMade)
         let members = Array(members.prefix(Self.maxGroupSize - 1))
         let id = "g_" + UUID().uuidString
         let key = E2E.newConversationKey()
@@ -450,6 +451,7 @@ extension SyncEngine {
 
     func setStatus(_ t: TaskItem, _ status: TaskStatus) {
         let wasDone = t.isDone
+        if status == .done && !wasDone { Nudges.shared.trigger(.firstTask) }
         updateTask(t, fields: ["status"], change: status == .done ? "completed" : "moved to \(status.title)", loud: status == .done) {
             $0.status = status
             $0.completedAt = status == .done ? .now : nil

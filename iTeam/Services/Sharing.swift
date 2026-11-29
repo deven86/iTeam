@@ -102,7 +102,9 @@ enum PDFMaker {
         }
 
         func drawFooter(pageNumber: Int, in page: CGRect) {
-            let text = "Made with iTeam\(module.isEmpty ? "" : " · " + module) · Page \(pageNumber + 1) of \(max(total, pageNumber + 1))"
+            // Settings → "Add 'Made with iTeam'" can switch this off for confidential / client documents.
+            let brand = Attribution.on ? "Made with iTeam\(module.isEmpty ? "" : " · " + module) · iteamchat.in · " : ""
+            let text = "\(brand)Page \(pageNumber + 1) of \(max(total, pageNumber + 1))"
             PDFMaker.drawText(text, at: CGPoint(x: 40, y: page.height - 26), font: .systemFont(ofSize: 7.5), color: .gray)
         }
     }
@@ -278,10 +280,10 @@ struct ShareMenu: View {
     var body: some View {
         Menu {
             Button("Copy", systemImage: "doc.on.doc") {
-                UIPasteboard.general.string = text()
+                UIPasteboard.general.string = Attribution.text(text(), module: module)
                 Haptics.success()
             }
-            Button("Share text…", systemImage: "square.and.arrow.up") { items = ShareItems(items: [text()]) }
+            Button("Share text…", systemImage: "square.and.arrow.up") { items = ShareItems(items: [Attribution.text(text(), module: module)]) }
             Button("Share as PDF…", systemImage: "doc.richtext") {
                 let body = html?() ?? PDFMaker.paragraphs(text())
                 if let url = PDFMaker.make(title: title, bodyHTML: body, fileName: title, module: module, icon: icon, colors: colors, charts: charts?() ?? []) { items = ShareItems(items: [url]) }
@@ -504,4 +506,23 @@ extension UIColor {
 
 extension Array {
     subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+}
+
+
+/// "Made with iTeam" on exports and shared text — useful and small, and the user can switch it off
+/// (Settings → Privacy & sharing) for confidential or client-facing documents.
+enum Attribution {
+    static var on: Bool {
+        get { UserDefaults.standard.object(forKey: "attribution.on") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "attribution.on") }
+    }
+    static func line(_ module: String) -> String {
+        switch module {
+        case "Tasks", "Business Tasks": "Manage your team's tasks with iTeam — iteamchat.in"
+        case "Meetings": "Action items managed in iTeam — iteamchat.in"
+        case "Attendance": "Attendance with iTeam — iteamchat.in"
+        default: "Created with iTeam — continue this work in iTeam: iteamchat.in"
+        }
+    }
+    static func text(_ body: String, module: String) -> String { on ? body + "\n\n— " + line(module) : body }
 }

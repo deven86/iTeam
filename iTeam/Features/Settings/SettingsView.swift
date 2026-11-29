@@ -5,6 +5,7 @@ import UserNotifications
 
 struct SettingsView: View {
     @AppStorage("haptics.everyTap") private var tapHaptics = true
+    @AppStorage("attribution.on") private var attribution = true
     @EnvironmentObject var router: Router
     @EnvironmentObject var engine: SyncEngine
     @EnvironmentObject var lock: AppLock
@@ -146,6 +147,10 @@ struct SettingsView: View {
 
                 Section("Privacy & security") {
                     NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised.fingers.spread.fill") }
+                    Toggle(isOn: $attribution) { Label("Add “Made with iTeam” to PDFs & shares", systemImage: "seal") }
+                    ShareLink(item: URL(string: "https://iteamchat.in/get.html")!, message: Text("I use iTeam for chats, tasks and team work — free, private, iPhone and Android. Get it here:")) {
+                        Label("Invite friends to iTeam", systemImage: "person.2.badge.plus")
+                    }
                     NavigationLink { PlusView() } label: {
                         Label { HStack(spacing: 4) { Text("iTeam Plus"); PlusBadge() } } icon: { Image(systemName: "star.circle.fill") }
                     }

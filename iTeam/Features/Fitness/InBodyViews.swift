@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 import SwiftData
 import PhotosUI
 import VisionKit
@@ -40,7 +41,7 @@ struct InBodyImportView: View {
             Form {
                 if result == nil && !isReading {
                     Section {
-                        Text("Use the camera to scan your InBody result sheet, or upload a photo or the PDF the InBody app emails you. \(ai.isOn ? "AI reads every value on the sheet and explains the result." : "Numbers are read on your device; turn on AI (More → AI Assistant) for a fuller, more accurate reading.")")
+                        Text("Use the camera to scan your InBody result sheet, or upload a photo or the PDF the InBody app emails you. \(ai.isOn ? "AI reads every value on the sheet and explains the result." : "Numbers are read on your device; Apple Intelligence gives a fuller reading.")")
                             .font(.callout).foregroundStyle(.secondary)
                     }
                     Section("Source") {
@@ -221,8 +222,15 @@ struct InBodyImportView: View {
 struct InBodyListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \InBodyScan.date, order: .reverse) private var scans: [InBodyScan]
+    @State private var adding = false
     var body: some View {
         List {
+            Section {
+                Button { adding = true } label: {
+                    Label("Add InBody report — scan, photo or PDF", systemImage: "doc.viewfinder").font(.headline)
+                }
+            } footer: { Text("Apple Intelligence reads every value on the phone. You check them, then save. Each report shows what changed since the last one.") }
+            if scans.isEmpty { Text("No reports yet.").foregroundStyle(.secondary) }
             ForEach(scans) { s in
                 NavigationLink { InBodyDetailView(scan: s) } label: {
                     VStack(alignment: .leading) {
@@ -234,7 +242,9 @@ struct InBodyListView: View {
             }
             .onDelete { idx in idx.forEach { context.delete(scans[$0]) } }
         }
-        .navigationTitle("InBody History")
+        .navigationTitle("Body tests (InBody)")
+        .toolbar { ToolbarItem(placement: .primaryAction) { Button("Add", systemImage: "plus") { adding = true } } }
+        .sheet(isPresented: $adding) { NavigationStack { InBodyImportView() } }
     }
 }
 
@@ -242,8 +252,53 @@ struct InBodyDetailView: View {
     let scan: InBodyScan
     @Query(sort: \InBodyScan.date, order: .reverse) private var allScans: [InBodyScan]
     private var previous: InBodyScan? { allScans.first { $0.date < scan.date } }
+    private struct Change: Identifiable { let id: String; let delta: Double; let unit: String; let goodWhenUp: Bool }
+    private var changes: [Change] {
+        guard let p = previous else { return [] }
+        let list: [(String, Double, Double, String, Bool)] = [
+            ("Weight", scan.weightKg, p.weightKg, "kg", false), ("Muscle", scan.skeletalMuscleKg, p.skeletalMuscleKg, "kg", true),
+            ("Body fat", scan.bodyFatKg, p.bodyFatKg, "kg", false), ("Fat %", scan.bodyFatPercent, p.bodyFatPercent, "%", false),
+            ("BMI", scan.bmi, p.bmi, "", false), ("Water", scan.totalBodyWaterL, p.totalBodyWaterL, "L", true),
+            ("Visceral fat", scan.visceralFatLevel, p.visceralFatLevel, "", false), ("BMR", scan.bmrKcal, p.bmrKcal, "kcal", true),
+            ("Score", scan.inBodyScore, p.inBodyScore, "", true), ("Protein", scan.proteinKg, p.proteinKg, "kg", true),
+            ("Right arm", scan.rightArmKg, p.rightArmKg, "kg", true), ("Left arm", scan.leftArmKg, p.leftArmKg, "kg", true),
+            ("Trunk", scan.trunkKg, p.trunkKg, "kg", true), ("Right leg", scan.rightLegKg, p.rightLegKg, "kg", true), ("Left leg", scan.leftLegKg, p.leftLegKg, "kg", true)]
+        return list.filter { $0.1 > 0 && $0.2 > 0 && abs($0.1 - $0.2) >= 0.05 }
+            .map { Change(id: $0.0, delta: $0.1 - $0.2, unit: $0.3, goodWhenUp: $0.4) }
+            .sorted { abs($0.delta) > abs($1.delta) }
+    }
+
     var body: some View {
         List {
+            if let p = previous, !changes.isEmpty {
+                Section("What changed since \(p.date.formatted(date: .abbreviated, time: .omitted))") {
+                    Chart(changes) { c in
+                        BarMark(x: .value("Change", c.delta), y: .value("Part", c.id))
+                            .foregroundStyle((c.delta > 0) == c.goodWhenUp ? Color.green : Color.red)
+                            .annotation(position: c.delta >= 0 ? .trailing : .leading) {
+                                Text(String(format: "%+.1f %@", c.delta, c.unit)).font(.caption2)
+                            }
+                    }
+                    .frame(height: CGFloat(changes.count) * 30 + 20)
+                    Text("Green = better, red = worse than last time.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if allScans.count > 1 {
+                Section("Trend") {
+                    Chart {
+                        ForEach(allScans.reversed().filter { $0.weightKg > 0 }) { s in
+                            LineMark(x: .value("Date", s.date), y: .value("kg", s.weightKg), series: .value("", "Weight")).foregroundStyle(by: .value("", "Weight"))
+                        }
+                        ForEach(allScans.reversed().filter { $0.skeletalMuscleKg > 0 }) { s in
+                            LineMark(x: .value("Date", s.date), y: .value("kg", s.skeletalMuscleKg), series: .value("", "Muscle")).foregroundStyle(by: .value("", "Muscle"))
+                        }
+                        ForEach(allScans.reversed().filter { $0.bodyFatKg > 0 }) { s in
+                            LineMark(x: .value("Date", s.date), y: .value("kg", s.bodyFatKg), series: .value("", "Body fat")).foregroundStyle(by: .value("", "Body fat"))
+                        }
+                    }
+                    .frame(height: 180)
+                }
+            }
             if let data = scan.image, let img = UIImage(data: data) {
                 Image(uiImage: img).resizable().scaledToFit()
             }
@@ -317,6 +372,34 @@ struct InBodyAIResult: Codable {
 @MainActor
 final class InBodyAI: ObservableObject {
     static let shared = InBodyAI()
-    var isOn: Bool { false }
-    func readInBody(_ images: [UIImage]) async throws -> InBodyAIResult { throw CancellationError() }
+    /// Apple Intelligence on the phone (or the user's AI key) reads every value; without it simple rules fill what they can.
+    var isOn: Bool { true }
+
+    static let spec = ScanSpec(title: "Read the InBody report", what: "an InBody / body-composition analysis result sheet", fields: [
+        .date("testDate", "Test date"), .number("weightKg", "Weight (kg)"), .number("skeletalMuscleKg", "Skeletal muscle mass (kg)"),
+        .number("bodyFatKg", "Body fat mass (kg)"), .number("bodyFatPercent", "Percent body fat (%)"), .number("bmi", "BMI"),
+        .number("totalBodyWaterL", "Total body water (L)"), .number("proteinKg", "Protein (kg)"), .number("mineralKg", "Minerals (kg)"),
+        .number("fatFreeMassKg", "Fat free mass (kg)"), .number("visceralFatLevel", "Visceral fat level"), .number("bmrKcal", "Basal metabolic rate (kcal)"),
+        .number("inBodyScore", "InBody score"), .number("waistHipRatio", "Waist-hip ratio"), .number("targetWeightKg", "Target weight (kg)"),
+        .number("weightControlKg", "Weight control (kg)"), .number("fatControlKg", "Fat control (kg)"), .number("muscleControlKg", "Muscle control (kg)"),
+        .number("rightArmKg", "Segmental lean: right arm (kg)"), .number("leftArmKg", "Segmental lean: left arm (kg)"), .number("trunkKg", "Segmental lean: trunk (kg)"),
+        .number("rightLegKg", "Segmental lean: right leg (kg)"), .number("leftLegKg", "Segmental lean: left leg (kg)"),
+        .long("summary", "In 3–4 short plain sentences: what this result means and what to improve")])
+
+    func readInBody(_ images: [UIImage]) async throws -> InBodyAIResult {
+        let text = await ScanFill.read(images: images)
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw CancellationError() }
+        let (o, _, _) = await ScanFill.fill(text, spec: Self.spec)
+        var r = InBodyAIResult()
+        if let d = o.date("testDate") { r.testDate = ScanFill.iso(d).prefix(10).description }
+        r.weightKg = o.number("weightKg"); r.skeletalMuscleKg = o.number("skeletalMuscleKg"); r.bodyFatKg = o.number("bodyFatKg")
+        r.bodyFatPercent = o.number("bodyFatPercent"); r.bmi = o.number("bmi"); r.totalBodyWaterL = o.number("totalBodyWaterL")
+        r.proteinKg = o.number("proteinKg"); r.mineralKg = o.number("mineralKg"); r.fatFreeMassKg = o.number("fatFreeMassKg")
+        r.visceralFatLevel = o.number("visceralFatLevel"); r.bmrKcal = o.number("bmrKcal"); r.inBodyScore = o.number("inBodyScore")
+        r.waistHipRatio = o.number("waistHipRatio"); r.targetWeightKg = o.number("targetWeightKg"); r.weightControlKg = o.number("weightControlKg")
+        r.fatControlKg = o.number("fatControlKg"); r.muscleControlKg = o.number("muscleControlKg")
+        r.rightArmKg = o.number("rightArmKg"); r.leftArmKg = o.number("leftArmKg"); r.trunkKg = o.number("trunkKg")
+        r.rightLegKg = o.number("rightLegKg"); r.leftLegKg = o.number("leftLegKg"); r.summary = o.str("summary")
+        return r
+    }
 }

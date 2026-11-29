@@ -6,6 +6,25 @@ import SwiftData
 final class WorkoutSessionController: ObservableObject {
     static let shared = WorkoutSessionController()
 
+    // A running workout is saved, so a long walk survives iOS closing the app in the background.
+    private struct Saved: Codable { var name: String; var category: String; var exercises: [String]; var start: Date; var paused: TimeInterval; var pauseStart: Date?; var index: Int }
+    private static let saveKey = "workout.active"
+    private func persist() {
+        guard isActive else { UserDefaults.standard.removeObject(forKey: Self.saveKey); return }
+        let v = Saved(name: name, category: category, exercises: exercises, start: startDate, paused: pausedAccum, pauseStart: pauseStart, index: exerciseIndex)
+        UserDefaults.standard.set(try? JSONEncoder().encode(v), forKey: Self.saveKey)
+    }
+    init() {
+        guard let d = UserDefaults.standard.data(forKey: Self.saveKey), let v = try? JSONDecoder().decode(Saved.self, from: d),
+              Date.now.timeIntervalSince(v.start) < 12 * 3600 else { UserDefaults.standard.removeObject(forKey: Self.saveKey); return }
+        name = v.name; category = v.category; exercises = v.exercises; exerciseIndex = v.index
+        exercisePhotos = Array(repeating: nil, count: v.exercises.count); exerciseEquipment = Array(repeating: "", count: v.exercises.count)
+        startDate = v.start; pausedAccum = v.paused; pauseStart = v.pauseStart; isPaused = v.pauseStart != nil; isActive = true
+        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.onTick() }
+        }
+    }
+
     @Published var isActive = false
     @Published var isPaused = false
     @Published var name = ""
@@ -50,6 +69,7 @@ final class WorkoutSessionController: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.onTick() }
         }
+        persist()
         startLiveActivity()
         Task { await MusicController.shared.startWorkoutMusic(); updateLiveActivity() }
     }
@@ -70,11 +90,12 @@ final class WorkoutSessionController: ObservableObject {
         if isPaused, let p = pauseStart { pausedAccum += Date.now.timeIntervalSince(p); pauseStart = nil }
         else { pauseStart = .now }
         isPaused.toggle()
+        persist()
         updateLiveActivity()
     }
 
     func nextExercise() {
-        if exerciseIndex < exercises.count - 1 { exerciseIndex += 1; updateLiveActivity() }
+        if exerciseIndex < exercises.count - 1 { exerciseIndex += 1; persist(); updateLiveActivity() }
     }
 
     func finish(context: ModelContext, save: Bool) async {
@@ -82,6 +103,7 @@ final class WorkoutSessionController: ObservableObject {
         if isPaused, let p = pauseStart { pausedAccum += Date.now.timeIntervalSince(p) }
         let duration = (Date.now.timeIntervalSince(startDate) - pausedAccum) / 60
         isActive = false
+        persist()
         MusicController.shared.stop()
         await endLiveActivity()
         guard save, duration >= 1 else { return }

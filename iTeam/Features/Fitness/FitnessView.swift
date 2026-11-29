@@ -34,9 +34,13 @@ struct FitnessView: View {
                 HStack(spacing: 12) {
                     Button { showQuickStart = true } label: { Label("Start Workout", systemImage: "play.fill").frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent).controlSize(.large).disabled(session.isActive)
-                    Button { showLog = true } label: { Label("Log Past", systemImage: "plus").frame(maxWidth: .infinity) }
+                    Button { showLog = true } label: { Label("Add workout (walk, run…)", systemImage: "plus").frame(maxWidth: .infinity) }
                         .buttonStyle(.bordered).controlSize(.large)
                 }
+                NavigationLink { InBodyListView() } label: {
+                    Label("Body tests (InBody) — scan or upload your report", systemImage: "figure.stand").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered).controlSize(.large)
                 }
 
                 switch tab {

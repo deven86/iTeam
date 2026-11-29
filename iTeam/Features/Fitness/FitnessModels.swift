@@ -462,3 +462,41 @@ extension Array where Element == WorkoutLog {
     }
 }
 
+
+// MARK: - Body composition (InBody) — from iLife
+
+@Model final class InBodyScan {
+    /// Family member this belongs to ("" = you).
+    var memberUID: String = ""
+    var date: Date = Date.now
+    var weightKg: Double = 0
+    var skeletalMuscleKg: Double = 0
+    var bodyFatKg: Double = 0
+    var bodyFatPercent: Double = 0
+    var bmi: Double = 0
+    var totalBodyWaterL: Double = 0
+    var visceralFatLevel: Double = 0
+    var bmrKcal: Double = 0
+    var inBodyScore: Double = 0
+    var notes: String = ""
+    // Extra values read by AI (0 = not on the sheet)
+    var proteinKg: Double = 0
+    var mineralKg: Double = 0
+    var fatFreeMassKg: Double = 0
+    var waistHipRatio: Double = 0
+    var targetWeightKg: Double = 0
+    var weightControlKg: Double = 0
+    var fatControlKg: Double = 0
+    var muscleControlKg: Double = 0
+    var rightArmKg: Double = 0
+    var leftArmKg: Double = 0
+    var trunkKg: Double = 0
+    var rightLegKg: Double = 0
+    var leftLegKg: Double = 0
+    /// "On-device" or "AI"
+    var readBy: String = "On-device"
+    var aiSummary: String = ""
+    @Attribute(.externalStorage) var image: Data?
+
+    init(date: Date = .now) { memberUID = Member.current; self.date = date }
+}

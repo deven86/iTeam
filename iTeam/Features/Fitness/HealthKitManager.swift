@@ -169,6 +169,21 @@ final class HealthKitManager: ObservableObject {
     }
 
     /// Saves meditation time to Apple Health as Mindful Minutes (asks permission the first time).
+    func saveInBody(_ scan: InBodyScan) async {
+        guard canWrite, scan.memberUID.isEmpty else { return }
+        var samples: [HKQuantitySample] = []
+        if scan.weightKg > 0 {
+            samples.append(HKQuantitySample(type: HKQuantityType(.bodyMass), quantity: HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: scan.weightKg), start: scan.date, end: scan.date))
+        }
+        if scan.bodyFatPercent > 0 {
+            samples.append(HKQuantitySample(type: HKQuantityType(.bodyFatPercentage), quantity: HKQuantity(unit: .percent(), doubleValue: scan.bodyFatPercent / 100), start: scan.date, end: scan.date))
+        }
+        if scan.weightKg > 0 && scan.bodyFatKg > 0 {
+            samples.append(HKQuantitySample(type: HKQuantityType(.leanBodyMass), quantity: HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: scan.weightKg - scan.bodyFatKg), start: scan.date, end: scan.date))
+        }
+        try? await store.save(samples)
+    }
+
     func saveMindful(start: Date, end: Date) async {
         guard canWrite, end > start else { return }
         let type = HKCategoryType(.mindfulSession)

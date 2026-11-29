@@ -43,14 +43,14 @@ group-task cards (ref: task app), graphs with card effect (ref: Zenvest).
 - [x] Gym (iOS): manual walk/run/cycle entry; walk that "disappeared" fix; body tests from iLife (full)
 - [x] Mind: keep music playing when phone locks (background audio), Live Activity timer, ask to turn on Focus/DND, manual meditation entry
 - [x] Recently asked questions (FAQ) in Settings
-- [ ] Group join: show "members (incl. future) can see/add you; private chat only after they add you" — check exact wording at accept
+- [x] Group join: show "members (incl. future) can see/add you; private chat only after they add you" — check exact wording at accept
 - [x] Invite to iTeam (share sheet + link) everywhere
 - [ ] Crush: secret hearts, counter + "revealed" list with both timestamps, match blast (18+ only, private)
 - [ ] Referral badges (5 active users / 1, 3, 10 active teams) — no cash; count only active users
 - [x] Smart "recommend iTeam" prompts (first task done, group made, project finished, 1 week active) — once each
 - [x] "Has iTeam helped?" → share / invite team / App Store review (Apple's review prompt)
 - [ ] Referral analytics on our server (invites, opens, joins, active users/team, teams from referrals, 7/30-day retention, K = new active teams per team)
-- [ ] Attendance QR scan code re-check
+- [x] Attendance QR scan code re-check
 - [ ] Digital business card with team-invite QR
 - [x] "Made with iTeam" footer on all PDFs/shares (switch off per export) + "Continue this work in iTeam" link
 - [ ] iTeam Moments (milestones, project done, monthly recap, anniversary, welcome, streaks)

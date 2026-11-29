@@ -83,6 +83,22 @@ final class Autopilot: ObservableObject {
         if sent > 0 { await engine.sync() }
     }
 
+    /// Quick rules before any AI: only questions or requests in words can need an answer.
+    static func mightNeedAnswer(_ t: String) -> Bool {
+        let s = t.trimmingCharacters(in: .whitespacesAndNewlines)
+        let low = s.lowercased()
+        if s.count < 4 { return false }
+        let skip = ["iteam://", "i recommend", "tap to add", "recommended", "📢", "🎮", "📊", "👤", "join me on iteam", "iteamchat.in", "challenged you", "invite"]
+        if skip.contains(where: { low.contains($0) }) { return false }
+        // Only a link (any site) → nothing to answer.
+        if let d = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) {
+            let linkLen = d.matches(in: s, range: NSRange(s.startIndex..., in: s)).reduce(0) { $0 + $1.range.length }
+            if Double(linkLen) > Double(s.utf16.count) * 0.6 { return false }
+        }
+        let asks = s.contains("?") || ["what", "when", "where", "which", "how", "status", "date", "next", "fees", "fee", "due", "send", "share", "please", "kindly", "update", "hearing", "kab", "kya", "kitna", "कब", "क्या", "कितना", "केव्हा", "काय", "किती"].contains(where: { low.contains($0) })
+        return asks
+    }
+
     /// Answers the newest unanswered message per chat.
     private func answer(_ engine: SyncEngine, _ ctx: ModelContext) async -> Int {
         let me = engine.me
@@ -100,6 +116,14 @@ final class Autopilot: ObservableObject {
             for m in list { done.insert(m.id) }
             guard !fresh.isEmpty, repliesToday(cid) < 12 else { continue }
             guard let c = context(for: conv, sender: last.senderID, engine: engine, ctx: ctx), moduleOn.contains(c.module), !companyOff.contains(c.company) else { continue }
+            // 1) Never answer things that aren't a question to me: recommendations, invite/contact links,
+            //    plain links, media, polls, games, broadcasts or very short chit-chat.
+            let newest = fresh.map(\.text).joined(separator: "\n")
+            guard Self.mightNeedAnswer(newest) else { continue }
+            // 2) Ask the AI first whether the message is really about these records.
+            let check = "RECORDS ARE ABOUT: \(c.title) (\(c.module) module).\nMESSAGE: \(newest)\n\nIs this message a question or request that these records can answer (for example a date, status, amount, document or next step)? A contact recommendation, invite, link, greeting, news, joke, personal chat or anything about another subject is NOT. Answer only YES or NO."
+            guard let verdict = try? await AIService.complete(check, instructions: "You decide if an assistant should answer. Answer only YES or NO."),
+                  verdict.trimmingCharacters(in: .whitespacesAndNewlines).uppercased().hasPrefix("YES") else { continue }
             let history = list.suffix(10).map { "\($0.senderID == me ? engine.myName : engine.name(of: $0.senderID)): \($0.text)" }.joined(separator: "\n")
             let asker = engine.name(of: last.senderID)
             let rules = """

@@ -383,7 +383,8 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
     Scaffold(bottomBar = {
         // Floating rounded bar, like the reference designs.
         Surface(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 10.dp) {
+            shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f), shadowElevation = 6.dp,
+            border = androidx.compose.foundation.BorderStroke(0.75.dp, Color.White.copy(alpha = 0.5f))) {
             NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp, windowInsets = WindowInsets(0, 0, 0, 0)) {
                 val unread = remember(app.tick) { app.store.unreadTotal() }
                 tabs.forEachIndexed { i, t ->

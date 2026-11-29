@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
@@ -60,25 +61,24 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     var filter by remember { mutableStateOf(0) } // 0 all, 1 direct, 2 groups
     val unread = convs.sumOf { it.unread }
     val shown = when (filter) { 1 -> convs.filter { !it.isGroup }; 2 -> convs.filter { it.isGroup }; else -> convs }
-    Scaffold(containerColor = MaterialTheme.colorScheme.background, floatingActionButton = {
+    var query by remember { mutableStateOf("") }
+    val shownQ = if (query.isBlank()) shown else shown.filter { it.title.contains(query.trim(), true) || (lastMsgs[it.id]?.text ?: "").contains(query.trim(), true) }
+    Box(Modifier.fillMaxSize().frostedBackdrop()) {
+    Scaffold(containerColor = Color.Transparent, floatingActionButton = {
         FloatingActionButton({ adding = true }, containerColor = Brand, contentColor = Color.White, shape = CircleShape) { Icon(Icons.Default.Add, "Add contact") }
     }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 96.dp)) {
             // Header card: greeting, unread count, quick actions, recent people.
             item {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                    .background(Brush.linearGradient(listOf(LookState.primary, LookState.primary.copy(alpha = 0.82f), LookState.secondary)))
-                    .statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 18.dp)) {
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Hi, " + app.store.myName.substringBefore(' ').ifBlank { "there" }, color = Color.White.copy(alpha = 0.85f))
-                            Text(if (unread > 0) "You have $unread new message${if (unread == 1) "" else "s"}" else "You're all caught up",
-                                color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                        }
-                        IconButton({ open(Page.RoomsPage) }) { Icon(Icons.Default.Groups, "Rooms", tint = Color.White) }
-                        IconButton({ showInvite = true }) { Icon(Icons.Default.QrCode, "My QR", tint = Color.White) }
+                        Spacer(Modifier.weight(1f))
+                        IconButton({ open(Page.RoomsPage) }, Modifier.frostedCircle()) { Icon(Icons.Default.Groups, "Rooms", tint = Brand) }
+                        Spacer(Modifier.width(8.dp))
+                        IconButton({ showInvite = true }, Modifier.frostedCircle()) { Icon(Icons.Default.QrCode, "My QR", tint = Brand) }
+                        Spacer(Modifier.width(8.dp))
                         Box {
-                            IconButton({ menu = true }) { Icon(Icons.Default.Edit, "New", tint = Color.White) }
+                            IconButton({ menu = true }, Modifier.frostedCircle()) { Icon(Icons.Default.Edit, "New", tint = Brand) }
                             DropdownMenu(menu, { menu = false }) {
                                 DropdownMenuItem({ Text(tr("Add contact")) }, { menu = false; adding = true }, leadingIcon = { Icon(Icons.Default.PersonAdd, null) })
                                 DropdownMenuItem({ Text(tr("New group")) }, { menu = false; open(Page.NewGroup) }, leadingIcon = { Icon(Icons.Default.GroupAdd, null) })
@@ -91,6 +91,16 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                                 DropdownMenuItem({ Text(tr("People nearby")) }, { menu = false; open(Page.Nearby) }, leadingIcon = { Icon(Icons.Default.NearMe, null) })
                             }
                         }
+                    }
+                    Text(tr("Chats"), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
+                    Text(if (unread > 0) "$unread new message${if (unread == 1) "" else "s"}" else tr("You're all caught up"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    Row(Modifier.padding(top = 10.dp, end = 12.dp).fillMaxWidth().frostedCard(14).padding(horizontal = 12.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextField(query, { query = it }, placeholder = { Text(tr("Search")) }, singleLine = true, modifier = Modifier.weight(1f),
+                            colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
+                        if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Default.Close, "Clear") }
                     }
                     val people0 = convs.filter { !it.isGroup }.take(20)
                     val peers = people0.mapNotNull { c -> app.sync.peerOf(c.id)?.let { c.id to it } }.toMap()
@@ -111,14 +121,14 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                                 Column(Modifier.width(60.dp).clickable { open(Page.Chat(c.id)) }, horizontalAlignment = Alignment.CenterHorizontally) {
                                     val ag = ago(c.id)
                                     Box {
-                                        Box(Modifier.border(2.dp, Color.White, CircleShape).padding(3.dp)) {
+                                        Box(Modifier.border(2.dp, Brush.linearGradient(listOf(LookState.primary, LookState.secondary)), CircleShape).padding(3.dp)) {
                                             Avatar(c.title, size = 50, photo = app.sync.peerOf(c.id)?.let { app.store.photoOf(it) } ?: "")
                                         }
-                                        if (ag < 180_000) Box(Modifier.align(Alignment.BottomEnd).size(14.dp).border(2.dp, Color.White, CircleShape).background(Color(0xFFE53935), CircleShape))
+                                        if (ag < 180_000) Box(Modifier.align(Alignment.BottomEnd).size(14.dp).border(2.dp, Color.White, CircleShape).background(Color(0xFF34C759), CircleShape))
                                     }
-                                    Text(c.title.substringBefore(' '), color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(c.title.substringBefore(' '), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     val lbl = when { ag < 180_000 -> "online"; ag < 3_600_000 -> "${ag / 60_000}m"; ag < 86_400_000 -> "${ag / 3_600_000}h"; else -> "" }
-                                    if (lbl.isNotEmpty()) Text(lbl, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
+                                    if (lbl.isNotEmpty()) Text(lbl, color = if (ag < 180_000) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
@@ -163,7 +173,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                 if (acts.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     acts.forEach { m ->
                         val title = app.store.conv(m.conv)?.title ?: ""
-                        Column(Modifier.width(170.dp).clip(RoundedCornerShape(18.dp)).background(LookState.primary.copy(alpha = 0.10f))
+                        Column(Modifier.width(170.dp).frostedCard(18)
                             .clickable {
                                 app.store.setPref("activity.seen", (app.store.prefList("activity.seen", emptyList()) + m.id).takeLast(300)); app.changed(); open(Page.Chat(m.conv))
                             }.padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -176,23 +186,26 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
             }
             // Pill filter: All / Direct / Groups
             item {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // iPhone-style segmented control
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().frostedCard(12).padding(3.dp)) {
                     listOf("All", "Direct", "Groups").forEachIndexed { i, t ->
                         val on = filter == i
-                        Text(t, Modifier.clip(RoundedCornerShape(50)).background(if (on) Brand else MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable { filter = i }.padding(horizontal = 18.dp, vertical = 8.dp),
-                            color = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                        Text(tr(t), Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) MaterialTheme.colorScheme.surface else Color.Transparent)
+                            .clickable { filter = i }.padding(vertical = 7.dp), textAlign = TextAlign.Center,
+                            color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
-            if (shown.isEmpty()) item {
+            if (shownQ.isEmpty()) item {
                 Text(if (convs.isEmpty()) "No chats yet.\n\nTap ＋ to scan an iTeam QR code or paste an invite link, or find people nearby." else "Nothing here yet.",
                     Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            items(shown, key = { it.id }) { c ->
+            itemsIndexed(shownQ, key = { _, c -> c.id }) { i, c ->
                 val last = lastMsgs[c.id]
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(22.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainer).clickable { open(Page.Chat(c.id)) }.padding(12.dp),
+                val top = if (i == 0) 20.dp else 0.dp; val bot = if (i == shownQ.lastIndex) 20.dp else 0.dp
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).frostedCard(0, RoundedCornerShape(top, top, bot, bot), border = false)) {
+                Row(Modifier.fillMaxWidth().clickable { open(Page.Chat(c.id)) }.padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Avatar(c.title, size = 50, group = c.isGroup, photo = app.sync.peerOf(c.id)?.let { app.store.photoOf(it) } ?: "")
                     Spacer(Modifier.width(12.dp))
@@ -210,8 +223,11 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                         }
                     }
                 }
+                if (i != shownQ.lastIndex) HorizontalDivider(Modifier.padding(start = 76.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                }
             }
         }
+    }
     }
     if (adding) AddContactDialog(app, pastedInvite.value ?: "") { id -> adding = false; pastedInvite.value = null; app.changed(); if (id != null) open(Page.Chat(id)) }
     if (showInvite) InviteDialog(app.sync) { showInvite = false }

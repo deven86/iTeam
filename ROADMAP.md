@@ -88,7 +88,9 @@ group-task cards (ref: task app), graphs with card effect (ref: Zenvest).
 ## Big projects (need a plan + your OK first)
 - [ ] In-app voice/video calls on our server (WebRTC + TURN; server bandwidth cost grows with use)
 - [ ] Web app
-- [ ] Feature map FEATURES.md (every screen, both apps) → then multi-language
+- [x] Feature map FEATURES.md
+- [ ] Hindi + Marathi: system done (l10n/ table → iOS String Catalog + Android assets); batch 1 of ~12 translated (setup, chats, settings). Next: remaining ~1,975 phrases, then phrases with numbers/names in them
+- [ ] Later: all Indian languages + French, German, Russian, etc.
 
 ## Last
 - [ ] App Store submission (after testing)

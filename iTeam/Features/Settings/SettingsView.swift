@@ -39,6 +39,7 @@ struct SettingsView: View {
                         } } icon: { Image(systemName: "paperplane.fill").foregroundStyle(.tint) }
                     }
                 }
+                Section("Updates") { UpdateStatusView() }
                 Section {
                     Button { editProfile = true } label: {
                         HStack(spacing: 14) {
@@ -57,8 +58,8 @@ struct SettingsView: View {
                 Section("Notifications") {
                     NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell.badge.fill") }
                     NavigationLink { PermissionsView() } label: { Label("Permissions", systemImage: "hand.raised.fill") }
-                    Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: {
-                        LabeledContent { Text(Locale.current.localizedString(forLanguageCode: Bundle.main.preferredLocalizations.first ?? "en") ?? "English") } label: {
+                    NavigationLink { LanguagePickerView() } label: {
+                        LabeledContent { Text(AppLanguage.options.first { $0.0 == (UserDefaults.standard.string(forKey: "app.lang") ?? "system") }?.1 ?? "") } label: {
                             Label { VStack(alignment: .leading, spacing: 2) {
                                 Text("Language")
                                 Text("हिन्दी, मराठी: partial support now — full support in the next update").font(.caption2).foregroundStyle(.secondary)

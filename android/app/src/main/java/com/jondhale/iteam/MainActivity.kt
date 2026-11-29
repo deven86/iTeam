@@ -498,6 +498,25 @@ fun SignInScreen(store: Store, sync: Sync, onAuth: (String) -> Unit, onDone: () 
         }
     }
     LaunchedEffect(tick) { if (store.webToken.isNotEmpty() && !busy) go(false) }
+    // First: choose the language (English / हिन्दी / मराठी) — the app restarts in it.
+    val actLang = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    val langChosen = remember { actLang?.getSharedPreferences("iteam.ui", android.content.Context.MODE_PRIVATE)?.contains("lang") == true }
+    if (!langChosen) {
+        Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Choose your language", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("भाषा चुनें · भाषा निवडा", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(24.dp))
+            L10n.languages.forEach { (code, name) ->
+                OutlinedButton({
+                    actLang?.getSharedPreferences("iteam.ui", android.content.Context.MODE_PRIVATE)?.edit()?.putString("lang", code)?.apply()
+                    actLang?.recreate()
+                }, Modifier.fillMaxWidth().padding(vertical = 6.dp).height(54.dp), shape = RoundedCornerShape(16.dp)) { Text(name, style = MaterialTheme.typography.titleMedium) }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Hindi & Marathi: partial support now — full in the next update.", style = MaterialTheme.typography.bodySmall)
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(132.dp).clip(CircleShape).background(Brand.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { Logo(84) }
         Spacer(Modifier.height(22.dp))

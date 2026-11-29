@@ -33,3 +33,60 @@ struct FAQView: View {
         .navigationTitle("Questions & answers")
     }
 }
+
+
+/// In-app language: English / हिन्दी / मराठी, switches instantly ("system" follows the iPhone).
+struct AppLanguage: ViewModifier {
+    @AppStorage("app.lang") private var lang = "system"
+    func body(content: Content) -> some View {
+        if lang == "system" { content } else { content.environment(\.locale, Locale(identifier: lang)) }
+    }
+    static let options: [(String, String)] = [("system", "Same as iPhone"), ("en", "English"), ("hi", "हिन्दी (Hindi)"), ("mr", "मराठी (Marathi)")]
+}
+
+/// Language picker (Settings and first setup step).
+struct LanguagePickerView: View {
+    @AppStorage("app.lang") private var lang = "system"
+    var onDone: (() -> Void)? = nil
+    var body: some View {
+        List {
+            Section {
+                ForEach(AppLanguage.options, id: \.0) { o in
+                    Button { lang = o.0; Haptics.tap() } label: {
+                        HStack { Text(o.1).foregroundStyle(.primary); Spacer(); if lang == o.0 { Image(systemName: "checkmark").foregroundStyle(.tint) } }
+                    }
+                }
+            } footer: {
+                Text("Hindi and Marathi: partial support now — full support in the next update. Untranslated text shows in English.")
+            }
+            if let onDone {
+                Button { onDone() } label: { Text("Continue").frame(maxWidth: .infinity) }
+                    .buttonStyle(.glassProminent).controlSize(.large).listRowBackground(Color.clear)
+            }
+        }
+        .navigationTitle("Language")
+    }
+}
+
+/// Settings: app version and whether an update is waiting.
+struct UpdateStatusView: View {
+    @State private var newer: String?
+    @State private var checked = false
+    @Environment(\.openURL) private var openURL
+    private var version: String { (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") + ")" }
+    var body: some View {
+        Group {
+            LabeledContent("Installed version", value: version)
+            if let v = newer {
+                Button { openURL(URL(string: "https://apps.apple.com/app/id\(AppUpdateBanner.appID)")!) } label: {
+                    Label("Update available: \(v) — tap to update", systemImage: "arrow.down.app.fill").foregroundStyle(.tint)
+                }
+            } else {
+                Label(checked ? "You have the latest version" : "Checking for updates…", systemImage: checked ? "checkmark.seal.fill" : "clock")
+                    .foregroundStyle(.secondary)
+            }
+            Button("Check again", systemImage: "arrow.clockwise") { Task { checked = false; newer = await AppUpdateBanner.check(); checked = true } }
+        }
+        .task { newer = await AppUpdateBanner.check(); checked = true }
+    }
+}

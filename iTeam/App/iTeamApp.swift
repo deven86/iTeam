@@ -49,6 +49,7 @@ struct iTeamApp: App {
             .environmentObject(LookManager.shared)
             .environmentObject(ModuleRegistry.shared)
             .onOpenURL { url in router.handle(url) }
+            .modifier(AppLanguage())
         }
         .modelContainer(container)
         .onChange(of: scenePhase) { _, phase in

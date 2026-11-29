@@ -11,8 +11,8 @@ struct OnboardingView: View {
     @Environment(\.look) private var look
     @Environment(\.colorScheme) private var colorScheme
 
-    enum Step { case welcome, icloud, profile, appearance, addPeople, permissions, notifications }
-    @State private var step: Step = .welcome
+    enum Step { case language, welcome, icloud, profile, appearance, addPeople, permissions, notifications }
+    @State private var step: Step = .language
     @State private var userID = ""
     @State private var name = ""
     @State private var avatar: Data?
@@ -31,6 +31,12 @@ struct OnboardingView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     switch step {
+                    case .language:
+                        VStack(spacing: 10) {
+                            Text("Choose your language").font(.title.bold()).padding(.top, 40)
+                            Text("भाषा चुनें · भाषा निवडा").foregroundStyle(.secondary)
+                            LanguagePickerView { withAnimation { step = .welcome } }.frame(minHeight: 420)
+                        }
                     case .welcome: welcome
                     case .icloud: icloud
                     case .profile: profile

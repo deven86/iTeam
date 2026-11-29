@@ -34,11 +34,16 @@ extension EventApplier {
             guard let r = attWrite(it, existing: existing, from: from, eventAt: e.at) else { continue }
             count += 1
             let comp = it.kind == "company" ? r.company : (attFetch(it.companyID)?.company ?? AttCompanyData())
+            // When the owner passes on an admin's change, name the admin who made it ("marked present by Rahul").
+            let actor: String = {
+                if let b = it.by, !b.isEmpty, b != from, from == comp.ownerID, comp.isStaff(b) { return b }
+                return from
+            }()
             if p.bulk != true, let conv, !personal {
-                let line = attLine(r, isNew: existing == nil, oldStatus: oldStatus, oldEntry: oldEntry, wasDeleted: wasDeleted, from: from, company: comp)
+                let line = attLine(r, isNew: existing == nil, oldStatus: oldStatus, oldEntry: oldEntry, wasDeleted: wasDeleted, from: actor, company: comp)
                 if !line.isEmpty {
                     system(conv, line, at: e.at)
-                    attActivity(r, line: line, from: from, company: comp, conv: conv, at: e.at, isNew: existing == nil)
+                    attActivity(r, line: line, from: actor, company: comp, conv: conv, at: e.at, isNew: existing == nil)
                 }
             }
             // The owner's phone passes things on, so nobody depends on having everyone as a contact:
@@ -46,7 +51,8 @@ extension EventApplier {
             if from != me, comp.ownerID == me, p.bulk != true {
                 relayCompany = comp
                 let user = r.kind == "member" ? r.member.userID : (attFetch(r.memberID)?.member.userID ?? "")
-                if !comp.isStaff(from), !comp.adminConvID.isEmpty, conv?.id != comp.adminConvID { toGroup.append(AttItem(r)) }
+                // Employees' changes, and admins' changes made outside the admins' group, go to the group so every admin sees them.
+                if (!comp.isStaff(from) || comp.admins.contains(from)), !comp.adminConvID.isEmpty, conv?.id != comp.adminConvID { toGroup.append(AttItem(r)) }
                 if comp.admins.contains(from) {
                     if r.kind == "member", existing == nil, r.member.isUser { invites.append(r.id) }
                     else if !user.isEmpty, !comp.isStaff(user), ["entry", "leave", "member"].contains(r.kind) { toUser[user, default: []].append(AttItem(r)) }

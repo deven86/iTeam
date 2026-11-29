@@ -8,7 +8,7 @@ import UserNotifications
 /// Each one is asked only when the person taps Allow, with the reason shown (Apple's guidance).
 struct PermissionsView: View {
     var onboarding = false
-    var onDone: (() -> Unit)? = nil
+    var onDone: (() -> Void)? = nil
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
     @StateObject private var loc = LocationAsker()

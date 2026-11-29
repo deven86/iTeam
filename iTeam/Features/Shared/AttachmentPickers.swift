@@ -123,12 +123,9 @@ struct PendingAttachmentsRow: View {
 struct AttachmentThumb: View {
     let ref: AttachmentRef
     var size: CGFloat = 64
-    @State private var openURL: URL?
-
     var body: some View {
-        Button {
-            Task { if let url = try? await Attachments.load(ref) { openURL = url } }
-        } label: {
+        // Opens through the shared presenter (works inside sheets and list rows), with a message if it fails.
+        Button { DocOpen.open(ref) } label: {
             Group {
                 if ref.kind == "image", let t = ref.thumb, let img = UIImage(data: t) {
                     Image(uiImage: img).resizable().scaledToFill()
@@ -144,10 +141,7 @@ struct AttachmentThumb: View {
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .sheet(item: Binding(get: { openURL.map(PreviewItem.init) }, set: { openURL = $0?.url })) { item in
-            QuickLookView(url: item.url).ignoresSafeArea()
-        }
+        .buttonStyle(.borderless)
     }
 }
 

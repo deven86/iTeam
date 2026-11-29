@@ -61,11 +61,14 @@ extension EventApplier {
             Task { @MainActor in
                 if !toGroup.isEmpty, let g = eng.conversation(c.adminConvID), !g.left { eng.send(.attendance(AttPayload(items: toGroup)), in: g, loud: false) }
                 for (user, items) in toUser {
-                    guard let ct = eng.contact(user), !ct.blocked else { continue }
+                    // The owner may not have this employee saved (an admin added them): look them up.
+                    guard let ct = try? await eng.ensureContact(user, asRequest: false), !ct.blocked else { continue }
                     eng.send(.attendance(AttPayload(items: SyncEngine.attForEmployee(items))), in: eng.directConversation(with: ct), loud: false)
                 }
                 for id in invites {
-                    if let m = eng.attRecord(id), let comp = eng.attRecord(m.companyID) { eng.attSendInvite(company: comp, member: m) }
+                    guard let m = eng.attRecord(id), let comp = eng.attRecord(m.companyID) else { continue }
+                    _ = try? await eng.ensureContact(m.member.userID, asRequest: false)
+                    eng.attSendInvite(company: comp, member: m)
                 }
             }
         }

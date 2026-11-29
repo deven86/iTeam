@@ -205,6 +205,8 @@ struct DocumentsSection: View {
     @Query private var docs: [DocItem]
     @State private var adding = false
     @State private var filing: AttachmentRef?
+    struct LibOpen: Identifiable { let id = UUID(); let folder: String? }
+    @State private var library: LibOpen?
 
     init(module: String, recordID: String, recordOwner: String, convID: String, title: String, canAdd: Bool = true, loose: [AttachmentRef] = []) {
         self.module = module; self.recordID = recordID; self.recordOwner = recordOwner; self.convID = convID; self.title = title
@@ -217,14 +219,19 @@ struct DocumentsSection: View {
         let unfiled = loose.filter { !filed.contains($0.blob) }
         let folders = Dictionary(grouping: docs, by: \.folder)
         Section {
-            NavigationLink {
-                DocumentLibraryView(module: module, recordID: recordID, recordOwner: recordOwner, convID: convID, title: title, canAdd: canAdd, loose: unfiled)
-            } label: {
+            // Opens as its own sheet: record screens are often sheets, and pushing from them froze the app.
+            Button { library = LibOpen(folder: nil) } label: {
                 Label { VStack(alignment: .leading) {
                     Text(module == "legal" ? "Open case file" : "Open documents").font(.headline)
                     Text(docs.isEmpty ? "No documents filed yet" : "\(docs.count) document\(docs.count == 1 ? "" : "s") in \(folders.count) folder\(folders.count == 1 ? "" : "s")")
                         .font(.caption).foregroundStyle(.secondary)
                 } } icon: { Image(systemName: "folder.fill").foregroundStyle(.tint) }
+            }
+            .foregroundStyle(.primary)
+            .sheet(item: $library) { l in
+                NavigationStack {
+                    DocumentLibraryView(module: module, recordID: recordID, recordOwner: recordOwner, convID: convID, title: title, canAdd: canAdd, loose: unfiled, folder: l.folder, inSheet: true)
+                }
             }
             // Sheets live on this one row: a modifier on a Section is copied onto every row,
             // and several rows presenting the same sheet made it close by itself (and could crash).
@@ -235,7 +242,9 @@ struct DocumentsSection: View {
                 NavigationStack { DocumentEditor(module: module, recordID: recordID, recordOwner: recordOwner, convID: convID, existing: nil, preset: r) }
             }
             ForEach(folders.keys.sorted(by: { order($0) < order($1) }), id: \.self) { f in
-                Label("\(f) · \(folders[f]?.count ?? 0)", systemImage: DocFolders.icon(f)).font(.subheadline)
+                Button { library = LibOpen(folder: f) } label: {
+                    Label("\(f) · \(folders[f]?.count ?? 0)", systemImage: DocFolders.icon(f)).font(.subheadline)
+                }
             }
             ForEach(unfiled) { r in
                 // Tap the name/icon to open (preview has Share/Print); "File it" is its own button.
@@ -280,9 +289,13 @@ struct DocumentLibraryView: View {
     @State private var error: String?
     @State private var newestFirst = true
 
-    init(module: String, recordID: String, recordOwner: String, convID: String, title: String, canAdd: Bool, loose: [AttachmentRef]) {
+    var inSheet = false
+    @Environment(\.dismiss) private var dismissLib
+
+    init(module: String, recordID: String, recordOwner: String, convID: String, title: String, canAdd: Bool, loose: [AttachmentRef], folder: String? = nil, inSheet: Bool = false) {
         self.module = module; self.recordID = recordID; self.recordOwner = recordOwner; self.convID = convID; self.title = title
-        self.canAdd = canAdd; self.loose = loose
+        self.canAdd = canAdd; self.loose = loose; self.inSheet = inSheet
+        _folder = State(initialValue: folder)
         _docs = Query(filter: #Predicate<DocItem> { $0.recordID == recordID && !$0.deleted }, sort: \DocItem.createdAt)
     }
 
@@ -340,6 +353,7 @@ struct DocumentLibraryView: View {
         .searchable(text: $search, prompt: "Search title, notes, folder")
         .navigationTitle(module == "legal" ? "Case file" : "Documents")
         .toolbar {
+            if inSheet { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismissLib() } } }
             if canAdd { ToolbarItem(placement: .primaryAction) { Button("Add", systemImage: "plus") { adding = true } } }
             ToolbarItem(placement: .secondaryAction) {
                 Button(newestFirst ? "Oldest first" : "Newest first", systemImage: "arrow.up.arrow.down") { newestFirst.toggle() }

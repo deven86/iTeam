@@ -68,16 +68,41 @@ struct ArchiveView: View {
                 }
             }
             Section("Archives inside modules") {
-                NavigationLink("Meetings (cancelled)") { MeetingsHomeView() }
-                NavigationLink("Events (cancelled)") { EventsHomeView() }
-                NavigationLink("Prescriptions (cancelled)") { DoctorHomeView() }
-                ForEach(BizSpecs.all, id: \.module) { spec in
-                    NavigationLink(spec.title) { BizArchiveView(spec: spec) }
-                }
+                archiveRow("Meetings (cancelled)", "meetings")
+                archiveRow("Events (cancelled)", "events")
+                archiveRow("Prescriptions (cancelled)", "doctor")
+                ForEach(BizSpecs.all, id: \.module) { spec in archiveRow(spec.title, "biz:" + spec.module) }
             }
         }
+        // These screens have their own navigation, so they open as sheets (pushing them crashed).
+        .fullScreenCover(item: $openModule) { m in moduleArchive(m.id) }
         .lookScreen()
         .navigationTitle("Archive")
+    }
+
+    struct OpenModule: Identifiable { let id: String }
+    @State private var openModule: OpenModule?
+
+    private func archiveRow(_ title: String, _ id: String) -> some View {
+        Button { openModule = OpenModule(id: id) } label: {
+            HStack { Text(title).foregroundStyle(.primary); Spacer(); Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }
+        }
+    }
+
+    @ViewBuilder private func moduleArchive(_ id: String) -> some View {
+        Group {
+            switch id {
+            case "meetings": MeetingsHomeView()
+            case "events": EventsHomeView()
+            case "doctor": DoctorHomeView()
+            default:
+                if let spec = BizSpecs.all.first(where: { "biz:" + $0.module == id }) { NavigationStack { BizArchiveView(spec: spec) } }
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            Button { openModule = nil } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary) }
+                .padding(.trailing, 16).padding(.top, 4)
+        }
     }
 
     private func row(_ title: String, by: String?, at: Date) -> some View {

@@ -322,7 +322,7 @@ internal fun Sync.applyAttendance(payload: JSONObject, from: String, convID: Str
         Thread {
             runCatching {
                 store.conv(c.optString("adminConvID"))?.takeIf { !it.left && toGroup.isNotEmpty() }?.let { g -> send(g.id, ev("attendance", JSONObject().put("items", JSONArray(toGroup)))) }
-                toUser.forEach { (u, items) -> if (store.contacts[u] != null) send(ensureDirect(u), ev("attendance", JSONObject().put("items", JSONArray(forEmployee(items))))) }
+                toUser.forEach { (u, items) -> if (store.contacts[u] != null || runCatching { addContactID(u) }.isSuccess) send(ensureDirect(u), ev("attendance", JSONObject().put("items", JSONArray(forEmployee(items))))) }
             }
         }.start()
     }

@@ -27,12 +27,13 @@ struct GroupInfoView: View {
                     PhotosPicker(selection: $photo, matching: .images) {
                         AvatarView(name: conv.title, imageData: conv.avatar, size: 96, isGroup: true)
                     }
+                    .buttonStyle(.borderless)
                     .disabled(!canManage)
                     Text(conv.title).font(.title2.bold())
                     Text("\(conv.members.count) members · created \(conv.createdAt.formatted(date: .abbreviated, time: .omitted))")
                         .font(.caption).foregroundStyle(look.textSecondary)
                     if canManage {
-                        Button("Rename") { newTitle = conv.title; editingTitle = true }.font(.caption)
+                        Button("Rename") { newTitle = conv.title; editingTitle = true }.font(.caption).buttonStyle(.borderless)
                     }
                 }
                 .frame(maxWidth: .infinity)

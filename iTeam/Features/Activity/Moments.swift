@@ -10,7 +10,7 @@ enum Moments {
         let today = Calendar.current.startOfDay(for: .now).timeIntervalSince1970
         guard d.double(forKey: "moments.day") < today else { return }
         d.set(today, forKey: "moments.day")
-        let ctx = engine.context
+        guard let ctx = engine.context as ModelContext? else { return }
         let me = engine.me
         let cal = Calendar.current
         var new: [String] = []

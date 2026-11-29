@@ -1,6 +1,38 @@
 {
  "sourceLanguage": "en",
  "strings": {
+  "AI & My Day": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI और मेरा दिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI आणि माझा दिवस"
+     }
+    }
+   }
+  },
+  "About (e.g. Available, At the gym)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परिचय (जैसे उपलब्ध, जिम में)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परिचय (उदा. उपलब्ध, जिममध्ये)"
+     }
+    }
+   }
+  },
   "About (e.g. Available, At work)": {
    "localizations": {
     "hi": {
@@ -13,6 +45,150 @@
      "stringUnit": {
       "state": "translated",
       "value": "परिचय (उदा. उपलब्ध, कामावर)"
+     }
+    }
+   }
+  },
+  "Accept": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वीकार करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वीकारा"
+     }
+    }
+   }
+  },
+  "Accept to start it, or decline with a reason.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुरू करने के लिए स्वीकार करें, या कारण के साथ अस्वीकार करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुरू करण्यासाठी स्वीकारा, किंवा कारणासह नाकारा."
+     }
+    }
+   }
+  },
+  "Accept — add to Care with reminders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वीकार करें — रिमाइंडर के साथ केयर में जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वीकारा — रिमाइंडरसह केअरमध्ये जोडा"
+     }
+    }
+   }
+  },
+  "Accept → Care": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वीकार करें → केयर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वीकारा → केअर"
+     }
+    }
+   }
+  },
+  "Acceptance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वीकृति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वीकृती"
+     }
+    }
+   }
+  },
+  "Accepted by the client": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट ने स्वीकार किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटने स्वीकारले"
+     }
+    }
+   }
+  },
+  "Add a poll": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोल जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मतदान जोडा"
+     }
+    }
+   }
+  },
+  "Add another company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक और कंपनी जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आणखी एक कंपनी जोडा"
+     }
+    }
+   }
+  },
+  "Add contact": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क जोडा"
      }
     }
    }
@@ -33,6 +209,22 @@
     }
    }
   },
+  "Add holiday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुट्टी जोडा"
+     }
+    }
+   }
+  },
   "Add your people": {
    "localizations": {
     "hi": {
@@ -45,6 +237,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आपली माणसे जोडा"
+     }
+    }
+   }
+  },
+  "Add “Made with iTeam” to PDFs & shares": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF और शेयर में “Made with iTeam” जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF आणि शेअरमध्ये “Made with iTeam” जोडा"
      }
     }
    }
@@ -81,6 +289,22 @@
     }
    }
   },
+  "Admin panel (owner)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एडमिन पैनल (मालिक)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ॲडमिन पॅनल (मालक)"
+     }
+    }
+   }
+  },
   "All members — including people who join later — can see your name and photo and can add you as a contact. They can message you privately only after you add them back.": {
    "localizations": {
     "hi": {
@@ -93,6 +317,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सर्व सदस्य — नंतर सामील होणारेही — तुमचे नाव आणि फोटो पाहू शकतात आणि तुम्हाला संपर्कात जोडू शकतात. तुम्ही त्यांना परत जोडल्यानंतरच ते तुम्हाला खाजगी संदेश पाठवू शकतील."
+     }
+    }
+   }
+  },
+  "Allow": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुमति दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परवानगी द्या"
      }
     }
    }
@@ -113,6 +353,54 @@
     }
    }
   },
+  "Android users": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android यूज़र्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android युजर्स"
+     }
+    }
+   }
+  },
+  "Anything on this device that isn't in the backup will be removed.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस डिवाइस पर जो बैकअप में नहीं है वह हटा दिया जाएगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या डिव्हाइसवरील जे बॅकअपमध्ये नाही ते काढले जाईल."
+     }
+    }
+   }
+  },
+  "Appearance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिसणे"
+     }
+    }
+   }
+  },
   "Apple doesn't share your Apple ID photo with apps, so pick one here.": {
    "localizations": {
     "hi": {
@@ -125,6 +413,118 @@
      "stringUnit": {
       "state": "translated",
       "value": "Apple तुमचा Apple ID फोटो ॲप्सना देत नाही, म्हणून इथे एक निवडा."
+     }
+    }
+   }
+  },
+  "Apply leave": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी के लिए आवेदन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजेसाठी अर्ज करा"
+     }
+    }
+   }
+  },
+  "Approval": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुरी"
+     }
+    }
+   }
+  },
+  "Approval request": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूरी अनुरोध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुरी विनंती"
+     }
+    }
+   }
+  },
+  "Approvals": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूरियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुऱ्या"
+     }
+    }
+   }
+  },
+  "Approvals & legal": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूरियाँ और कानूनी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुऱ्या आणि कायदेशीर"
+     }
+    }
+   }
+  },
+  "Archive (deleted items)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आर्काइव (हटाए गए आइटम)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संग्रह (हटवलेल्या गोष्टी)"
+     }
+    }
+   }
+  },
+  "Archives inside modules": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉड्यूल के अंदर आर्काइव"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉड्यूलमधील संग्रह"
      }
     }
    }
@@ -161,6 +561,86 @@
     }
    }
   },
+  "Assign a duty (walk, feed, vet trip)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई काम सौंपें (सैर, खाना, डॉक्टर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एखादे काम द्या (फिरायला नेणे, खाऊ घालणे, डॉक्टर)"
+     }
+    }
+   }
+  },
+  "Assign to": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसे सौंपें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणाला द्यायचे"
+     }
+    }
+   }
+  },
+  "Assigned to": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसे सौंपा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणाला दिले"
+     }
+    }
+   }
+  },
+  "Assigned: ": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सौंपा गया: "
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिलेले: "
+     }
+    }
+   }
+  },
+  "At due time": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय समय पर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय वेळी"
+     }
+    }
+   }
+  },
   "Attach": {
    "localizations": {
     "hi": {
@@ -173,6 +653,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "जोडा"
+     }
+    }
+   }
+  },
+  "Attendance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपस्थिति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हजेरी"
+     }
+    }
+   }
+  },
+  "Automatic": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपने-आप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपोआप"
+     }
+    }
+   }
+  },
+  "Automatic (from punch-in time)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपने-आप (पंच-इन समय से)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपोआप (पंच-इन वेळेवरून)"
+     }
+    }
+   }
+  },
+  "Back up automatically (daily)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर दिन अपने-आप बैकअप लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दररोज आपोआप बॅकअप घ्या"
      }
     }
    }
@@ -193,6 +737,38 @@
     }
    }
   },
+  "Back up now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी बैकअप लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आत्ता बॅकअप घ्या"
+     }
+    }
+   }
+  },
+  "Backup": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैकअप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅकअप"
+     }
+    }
+   }
+  },
   "Backup & restore": {
    "localizations": {
     "hi": {
@@ -205,6 +781,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "बॅकअप आणि रिस्टोअर"
+     }
+    }
+   }
+  },
+  "Backup downloaded": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैकअप डाउनलोड हो गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅकअप डाउनलोड झाला"
      }
     }
    }
@@ -225,6 +817,54 @@
     }
    }
   },
+  "Black": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काळा"
+     }
+    }
+   }
+  },
+  "Blocked": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ब्लॉक किए गए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ब्लॉक केलेले"
+     }
+    }
+   }
+  },
+  "Blue ✓ next to your name in chats, groups, Rooms and Views": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट, ग्रुप, रूम्स और Views में आपके नाम के आगे नीला ✓"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट, ग्रुप, रूम्स आणि Views मध्ये तुमच्या नावापुढे निळा ✓"
+     }
+    }
+   }
+  },
   "Broadcast": {
    "localizations": {
     "hi": {
@@ -237,6 +877,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "ब्रॉडकास्ट"
+     }
+    }
+   }
+  },
+  "Bubble": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बबल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बबल"
+     }
+    }
+   }
+  },
+  "Business Tasks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिज़नेस टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिझनेस टास्क"
+     }
+    }
+   }
+  },
+  "Business Tasks Pro": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिज़नेस टास्क प्रो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिझनेस टास्क प्रो"
      }
     }
    }
@@ -273,6 +961,22 @@
     }
    }
   },
+  "Calls, music & contacts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉल, संगीत और संपर्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉल, संगीत आणि संपर्क"
+     }
+    }
+   }
+  },
   "Camera": {
    "localizations": {
     "hi": {
@@ -285,6 +989,150 @@
      "stringUnit": {
       "state": "translated",
       "value": "कॅमेरा"
+     }
+    }
+   }
+  },
+  "Cancel anytime in your Apple ID subscriptions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपनी Apple ID सदस्यता में कभी भी रद्द करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या Apple ID सदस्यत्वात कधीही रद्द करा"
+     }
+    }
+   }
+  },
+  "Change QR code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR कोड बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR कोड बदला"
+     }
+    }
+   }
+  },
+  "Change my QR code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा QR कोड बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा QR कोड बदला"
+     }
+    }
+   }
+  },
+  "Change your QR code?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपना QR कोड बदलें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा QR कोड बदलायचा?"
+     }
+    }
+   }
+  },
+  "Changing a marked day goes to the owner for approval.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दर्ज दिन बदलने पर मालिक की मंज़ूरी चाहिए।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंदवलेला दिवस बदलल्यास मालकाची मंजुरी लागते."
+     }
+    }
+   }
+  },
+  "Chat bubble": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट बबल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट बबल"
+     }
+    }
+   }
+  },
+  "Chat bubble colour": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट बबल का रंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट बबलचा रंग"
+     }
+    }
+   }
+  },
+  "Chat lock": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट लॉक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट लॉक"
+     }
+    }
+   }
+  },
+  "Chat with me on iTeam": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam पर मुझसे चैट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam वर माझ्याशी चॅट करा"
      }
     }
    }
@@ -305,6 +1153,38 @@
     }
    }
   },
+  "Chat · Tasks · Modules": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट · टास्क · मॉड्यूल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट · टास्क · मॉड्यूल"
+     }
+    }
+   }
+  },
+  "Chats & data (no documents/media files)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट और डेटा (दस्तावेज़/मीडिया फ़ाइलों के बिना)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट आणि डेटा (दस्तऐवज/मीडिया फाइल्सशिवाय)"
+     }
+    }
+   }
+  },
   "Chats · two of your choice · Modules · Settings. Pick two:": {
    "localizations": {
     "hi": {
@@ -321,6 +1201,22 @@
     }
    }
   },
+  "Chats — biggest first": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट — सबसे बड़ी पहले"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट — सर्वात मोठ्या आधी"
+     }
+    }
+   }
+  },
   "Check In": {
    "localizations": {
     "hi": {
@@ -333,6 +1229,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "चेक इन"
+     }
+    }
+   }
+  },
+  "Check public holidays from my calendar": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे कैलेंडर से सार्वजनिक अवकाश देखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्या कॅलेंडरमधून सार्वजनिक सुट्ट्या पाहा"
+     }
+    }
+   }
+  },
+  "Cheque status": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेक की स्थिति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेकची स्थिती"
+     }
+    }
+   }
+  },
+  "Choose a photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो निवडा"
      }
     }
    }
@@ -369,6 +1313,70 @@
     }
    }
   },
+  "Clear downloaded files": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोड की गई फ़ाइलें हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोड केलेल्या फाइल्स काढा"
+     }
+    }
+   }
+  },
+  "Close company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी बंद करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी बंद करा"
+     }
+    }
+   }
+  },
+  "Close this company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह कंपनी बंद करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ही कंपनी बंद करा"
+     }
+    }
+   }
+  },
+  "Colour": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रंग"
+     }
+    }
+   }
+  },
   "Colours": {
    "localizations": {
     "hi": {
@@ -381,6 +1389,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रंग"
+     }
+    }
+   }
+  },
+  "Colours and buttons still follow the theme you pick above.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रंग और बटन ऊपर चुनी थीम के अनुसार ही रहते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रंग आणि बटणे वर निवडलेल्या थीमप्रमाणेच राहतात."
      }
     }
    }
@@ -401,6 +1425,198 @@
     }
    }
   },
+  "Comes on time · Leaves on time": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समय पर आता है · समय पर जाता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेळेवर येतो · वेळेवर जातो"
+     }
+    }
+   }
+  },
+  "Company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी"
+     }
+    }
+   }
+  },
+  "Company (for Finance)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी (वित्त के लिए)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी (वित्तासाठी)"
+     }
+    }
+   }
+  },
+  "Company / brand": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी / ब्रांड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी / ब्रँड"
+     }
+    }
+   }
+  },
+  "Company / firm": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी / फ़र्म"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी / फर्म"
+     }
+    }
+   }
+  },
+  "Company / team name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी / टीम का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी / टीमचे नाव"
+     }
+    }
+   }
+  },
+  "Company finance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी का वित्त"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनीचे वित्त"
+     }
+    }
+   }
+  },
+  "Company money you add goes to the owner for approval.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी जोड़ी कंपनी की रकम मालिक की मंज़ूरी के लिए जाती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही जोडलेली कंपनीची रक्कम मालकाच्या मंजुरीसाठी जाते."
+     }
+    }
+   }
+  },
+  "Company name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनीचे नाव"
+     }
+    }
+   }
+  },
+  "Company or branch name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी या शाखा का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी किंवा शाखेचे नाव"
+     }
+    }
+   }
+  },
+  "Company or project": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी या प्रोजेक्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी किंवा प्रोजेक्ट"
+     }
+    }
+   }
+  },
+  "Company profile": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी प्रोफ़ाइल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी प्रोफाइल"
+     }
+    }
+   }
+  },
   "Connecting to iCloud": {
    "localizations": {
     "hi": {
@@ -413,6 +1629,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "iCloud ला जोडत आहे"
+     }
+    }
+   }
+  },
+  "Contact details": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क विवरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क तपशील"
+     }
+    }
+   }
+  },
+  "Contacts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क"
      }
     }
    }
@@ -481,6 +1729,38 @@
     }
    }
   },
+  "Create new company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नई कंपनी बनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन कंपनी बनवा"
+     }
+    }
+   }
+  },
+  "Dark": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डार्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डार्क"
+     }
+    }
+   }
+  },
   "Deadline reminders — work offline too": {
    "localizations": {
     "hi": {
@@ -493,6 +1773,134 @@
      "stringUnit": {
       "state": "translated",
       "value": "डेडलाइन रिमाइंडर — ऑफलाइनही चालतात"
+     }
+    }
+   }
+  },
+  "Decline": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अस्वीकार करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नाकारा"
+     }
+    }
+   }
+  },
+  "Decline prescription": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रिस्क्रिप्शन अस्वीकार करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रिस्क्रिप्शन नाकारा"
+     }
+    }
+   }
+  },
+  "Decline the task?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क अस्वीकार करें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क नाकारायचा?"
+     }
+    }
+   }
+  },
+  "Decline this quote?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह कोटेशन अस्वीकार करें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे कोटेशन नाकारायचे?"
+     }
+    }
+   }
+  },
+  "Decline this task?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह टास्क अस्वीकार करें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा टास्क नाकारायचा?"
+     }
+    }
+   }
+  },
+  "Default message timer": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश का डिफ़ॉल्ट टाइमर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेशाचा डीफॉल्ट टायमर"
+     }
+    }
+   }
+  },
+  "Delete account": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाता हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाते हटवा"
+     }
+    }
+   }
+  },
+  "Delete all messages": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सभी संदेश हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व संदेश हटवा"
      }
     }
    }
@@ -525,6 +1933,118 @@
      "stringUnit": {
       "state": "translated",
       "value": "या डिव्हाइसवरून हटवा"
+     }
+    }
+   }
+  },
+  "Delete from this phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस फ़ोन से हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या फोनवरून हटवा"
+     }
+    }
+   }
+  },
+  "Delete media": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मीडिया हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मीडिया हटवा"
+     }
+    }
+   }
+  },
+  "Delete my account": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा खाता हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे खाते हटवा"
+     }
+    }
+   }
+  },
+  "Delete task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क हटवा"
+     }
+    }
+   }
+  },
+  "Delete this task for everyone?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह टास्क सबके लिए हटाएँ?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा टास्क सर्वांसाठी हटवायचा?"
+     }
+    }
+   }
+  },
+  "Delete your iTeam account?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपना iTeam खाता हटाएँ?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे iTeam खाते हटवायचे?"
+     }
+    }
+   }
+  },
+  "Deleted task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटाया गया टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटवलेला टास्क"
      }
     }
    }
@@ -577,6 +2097,22 @@
     }
    }
   },
+  "Dim the wallpaper": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वॉलपेपर हल्का करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वॉलपेपर मंद करा"
+     }
+    }
+   }
+  },
   "Disappearing message": {
    "localizations": {
     "hi": {
@@ -605,6 +2141,102 @@
      "stringUnit": {
       "state": "translated",
       "value": "रद्द करा"
+     }
+    }
+   }
+  },
+  "Doesn't repeat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोहराता नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुनरावृत्ती नाही"
+     }
+    }
+   }
+  },
+  "Downloaded files": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोड की गई फ़ाइलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोड केलेल्या फाइल्स"
+     }
+    }
+   }
+  },
+  "Due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय"
+     }
+    }
+   }
+  },
+  "Due ": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय "
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय "
+     }
+    }
+   }
+  },
+  "Due date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय तारीख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय तारीख"
+     }
+    }
+   }
+  },
+  "Due today": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज देय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज देय"
      }
     }
    }
@@ -641,6 +2273,118 @@
     }
    }
   },
+  "Edit name and photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नाम और फ़ोटो बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नाव आणि फोटो बदला"
+     }
+    }
+   }
+  },
+  "Email comes from Sign in with Apple. Both stay on this device.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल Sign in with Apple से आता है। दोनों इसी डिवाइस पर रहते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल Sign in with Apple मधून येतो. दोन्ही याच डिव्हाइसवर राहतात."
+     }
+    }
+   }
+  },
+  "Employee": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कर्मचारी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कर्मचारी"
+     }
+    }
+   }
+  },
+  "Employees punch on their own phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कर्मचारी अपने फ़ोन पर पंच करते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कर्मचारी स्वतःच्या फोनवर पंच करतात"
+     }
+    }
+   }
+  },
+  "Erase": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुसा"
+     }
+    }
+   }
+  },
+  "Erase all data on this device": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस डिवाइस का सारा डेटा मिटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या डिव्हाइसवरील सर्व डेटा पुसा"
+     }
+    }
+   }
+  },
+  "Erase everything on this device?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस डिवाइस पर सब कुछ मिटाएँ?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या डिव्हाइसवरील सर्व काही पुसायचे?"
+     }
+    }
+   }
+  },
   "Event invite": {
    "localizations": {
     "hi": {
@@ -653,6 +2397,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "इव्हेंट आमंत्रण"
+     }
+    }
+   }
+  },
+  "Everyone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सभी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व"
+     }
+    }
+   }
+  },
+  "Everyone in the task sees the reason as a comment.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क के सभी लोग कारण को टिप्पणी के रूप में देखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्कमधील सर्वांना कारण टिप्पणी म्हणून दिसते."
+     }
+    }
+   }
+  },
+  "Everything": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सब कुछ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व काही"
      }
     }
    }
@@ -689,6 +2481,22 @@
     }
    }
   },
+  "Export my chats and tasks (JSON)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी चैट और टास्क निर्यात करें (JSON)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे चॅट आणि टास्क एक्सपोर्ट करा (JSON)"
+     }
+    }
+   }
+  },
   "FaceTime audio": {
    "localizations": {
     "hi": {
@@ -701,6 +2509,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "FaceTime ऑडिओ"
+     }
+    }
+   }
+  },
+  "FaceTime phone or email": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FaceTime फ़ोन या ईमेल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FaceTime फोन किंवा ईमेल"
      }
     }
    }
@@ -769,6 +2593,70 @@
     }
    }
   },
+  "Follow the time of day": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिन के समय के अनुसार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिवसाच्या वेळेनुसार"
+     }
+    }
+   }
+  },
+  "Follow up on this task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस टास्क पर फ़ॉलो-अप करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या टास्कचा पाठपुरावा करा"
+     }
+    }
+   }
+  },
+  "Follow-up reminder": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ॉलो-अप रिमाइंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फॉलो-अप रिमाइंडर"
+     }
+    }
+   }
+  },
+  "Follow-up reminders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ॉलो-अप रिमाइंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फॉलो-अप रिमाइंडर"
+     }
+    }
+   }
+  },
   "Forwarded": {
    "localizations": {
     "hi": {
@@ -817,6 +2705,54 @@
     }
    }
   },
+  "Get Attendance in the Module Store": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉड्यूल स्टोर से उपस्थिति लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉड्यूल स्टोअरमधून हजेरी घ्या"
+     }
+    }
+   }
+  },
+  "Glass": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्लास"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्लास"
+     }
+    }
+   }
+  },
+  "Good to know": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जानने योग्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जाणून घ्या"
+     }
+    }
+   }
+  },
   "Got it": {
    "localizations": {
     "hi": {
@@ -845,6 +2781,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ग्रेडियंट"
+     }
+    }
+   }
+  },
+  "Group approval": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप मंज़ूरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप मंजुरी"
      }
     }
    }
@@ -897,6 +2849,38 @@
     }
    }
   },
+  "Group task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप टास्क"
+     }
+    }
+   }
+  },
+  "Group tasks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप टास्क"
+     }
+    }
+   }
+  },
   "Group video call": {
    "localizations": {
     "hi": {
@@ -909,6 +2893,86 @@
      "stringUnit": {
       "state": "translated",
       "value": "ग्रुप व्हिडिओ कॉल"
+     }
+    }
+   }
+  },
+  "Groups — who can add me": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप — कौन मुझे जोड़ सकता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप — मला कोण जोडू शकते"
+     }
+    }
+   }
+  },
+  "Haptic on every tap": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर टैप पर हल्का कंपन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक टॅपवर हलके कंपन"
+     }
+    }
+   }
+  },
+  "Help & grievances": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मदद और शिकायतें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मदत आणि तक्रारी"
+     }
+    }
+   }
+  },
+  "Hi! How's the site visit?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नमस्ते! साइट विज़िट कैसी रही?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नमस्कार! साइट भेट कशी झाली?"
+     }
+    }
+   }
+  },
+  "Hi! Is the site visit still on for today?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नमस्ते! क्या आज साइट विज़िट अब भी है?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नमस्कार! आज साइट भेट अजून आहे का?"
      }
     }
    }
@@ -929,6 +2993,150 @@
     }
    }
   },
+  "Holiday / weekend: ": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अवकाश / सप्ताहांत: "
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुट्टी / आठवड्याचा शेवट: "
+     }
+    }
+   }
+  },
+  "Holidays": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अवकाश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुट्ट्या"
+     }
+    }
+   }
+  },
+  "How attendance is marked": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपस्थिति कैसे दर्ज होती है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हजेरी कशी नोंदवली जाते"
+     }
+    }
+   }
+  },
+  "How iTeam keeps your data": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam आपका डेटा कैसे रखता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam तुमचा डेटा कसा ठेवते"
+     }
+    }
+   }
+  },
+  "How notifications work": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचनाएँ कैसे काम करती हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचना कशा काम करतात"
+     }
+    }
+   }
+  },
+  "How staff punch in": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टाफ़ कैसे पंच इन करता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टाफ कसा पंच इन करतो"
+     }
+    }
+   }
+  },
+  "If you delete iTeam now, everything on this device is lost.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगर आप अभी iTeam हटाते हैं, तो इस डिवाइस का सब कुछ खो जाएगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही आत्ता iTeam हटवल्यास, या डिव्हाइसवरील सर्व काही हरवेल."
+     }
+    }
+   }
+  },
+  "Invite friends to iTeam": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोस्तों को iTeam पर बुलाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मित्रांना iTeam वर बोलवा"
+     }
+    }
+   }
+  },
+  "It also appears in Attendance.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह उपस्थिति में भी दिखता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे हजेरीमध्येही दिसते."
+     }
+    }
+   }
+  },
   "Join video call": {
    "localizations": {
     "hi": {
@@ -945,6 +3153,118 @@
     }
    }
   },
+  "Keep punch photos": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच फ़ोटो रखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच फोटो ठेवा"
+     }
+    }
+   }
+  },
+  "Keep punch photos for": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच फ़ोटो कितने दिन रखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच फोटो किती दिवस ठेवायचे"
+     }
+    }
+   }
+  },
+  "Kept documents (case files)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रखे गए दस्तावेज़ (केस फ़ाइलें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठेवलेले दस्तऐवज (केस फाइल्स)"
+     }
+    }
+   }
+  },
+  "Key verified with iCloud": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iCloud से कुंजी सत्यापित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iCloud ने की पडताळली"
+     }
+    }
+   }
+  },
+  "Last seen & online": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आख़िरी बार देखा और ऑनलाइन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेवटचे पाहिले आणि ऑनलाइन"
+     }
+    }
+   }
+  },
+  "Leave": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजा"
+     }
+    }
+   }
+  },
+  "Leave at": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निकलने का समय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निघण्याची वेळ"
+     }
+    }
+   }
+  },
   "Leave group": {
    "localizations": {
     "hi": {
@@ -957,6 +3277,102 @@
      "stringUnit": {
       "state": "translated",
       "value": "ग्रुप सोडा"
+     }
+    }
+   }
+  },
+  "Leave not found": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी नहीं मिली"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजा सापडली नाही"
+     }
+    }
+   }
+  },
+  "Leave room": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूम छोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूम सोडा"
+     }
+    }
+   }
+  },
+  "Leave types (comma separated)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी के प्रकार (कॉमा से अलग)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजेचे प्रकार (स्वल्पविरामाने वेगळे)"
+     }
+    }
+   }
+  },
+  "Leaves": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजा"
+     }
+    }
+   }
+  },
+  "Let the other person scan this in iTeam → Add contact → Scan.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूसरे व्यक्ति से इसे iTeam → संपर्क जोड़ें → स्कैन में स्कैन करवाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुसऱ्या व्यक्तीला हे iTeam → संपर्क जोडा → स्कॅन मध्ये स्कॅन करू द्या."
+     }
+    }
+   }
+  },
+  "Light": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लाइट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लाइट"
      }
     }
    }
@@ -993,6 +3409,22 @@
     }
    }
   },
+  "Locked chats": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉक की गई चैट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉक केलेले चॅट"
+     }
+    }
+   }
+  },
   "Look": {
    "localizations": {
     "hi": {
@@ -1005,6 +3437,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दिसणे"
+     }
+    }
+   }
+  },
+  "Look & feel": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूप-रंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिसणे आणि अनुभव"
      }
     }
    }
@@ -1041,6 +3489,54 @@
     }
    }
   },
+  "Manage storage": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोरेज प्रबंधित करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोरेज व्यवस्थापित करा"
+     }
+    }
+   }
+  },
+  "Manage storage (free iCloud space)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोरेज प्रबंधित करें (iCloud में जगह खाली करें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोरेज व्यवस्थापित करा (iCloud मध्ये जागा मोकळी करा)"
+     }
+    }
+   }
+  },
+  "Mark attendance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपस्थिति दर्ज करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हजेरी नोंदवा"
+     }
+    }
+   }
+  },
   "Media, links & docs": {
    "localizations": {
     "hi": {
@@ -1058,6 +3554,22 @@
    }
   },
   "Meeting": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मीटिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मीटिंग"
+     }
+    }
+   }
+  },
+  "Meetings": {
    "localizations": {
     "hi": {
      "stringUnit": {
@@ -1153,6 +3665,22 @@
     }
    }
   },
+  "Mindfulness": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माइंडफुलनेस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माइंडफुलनेस"
+     }
+    }
+   }
+  },
   "Mobile number (optional)": {
    "localizations": {
     "hi": {
@@ -1165,6 +3693,150 @@
      "stringUnit": {
       "state": "translated",
       "value": "मोबाइल नंबर (ऐच्छिक)"
+     }
+    }
+   }
+  },
+  "Mode": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोड"
+     }
+    }
+   }
+  },
+  "More reminders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "और रिमाइंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आणखी रिमाइंडर"
+     }
+    }
+   }
+  },
+  "Morning challenges & Sunday summary reminders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुबह की चुनौतियाँ और रविवार सारांश रिमाइंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सकाळची आव्हाने आणि रविवार सारांश रिमाइंडर"
+     }
+    }
+   }
+  },
+  "Move back to Due?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस देय में ले जाएँ?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परत देयमध्ये न्यायचे?"
+     }
+    }
+   }
+  },
+  "Move unfinished tasks to tomorrow automatically": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अधूरे टास्क अपने-आप कल पर ले जाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपूर्ण टास्क आपोआप उद्यावर न्या"
+     }
+    }
+   }
+  },
+  "My QR code & invite link": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा QR कोड और आमंत्रण लिंक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा QR कोड आणि आमंत्रण लिंक"
+     }
+    }
+   }
+  },
+  "My attendance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी उपस्थिति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझी हजेरी"
+     }
+    }
+   }
+  },
+  "My business card": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा बिज़नेस कार्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे बिझनेस कार्ड"
+     }
+    }
+   }
+  },
+  "My contacts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे संपर्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे संपर्क"
      }
     }
    }
@@ -1185,6 +3857,38 @@
     }
    }
   },
+  "My leaves": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी छुट्टियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्या रजा"
+     }
+    }
+   }
+  },
+  "My messages": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे संदेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे संदेश"
+     }
+    }
+   }
+  },
   "My profile": {
    "localizations": {
     "hi": {
@@ -1201,6 +3905,22 @@
     }
    }
   },
+  "My reminder": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा रिमाइंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा रिमाइंडर"
+     }
+    }
+   }
+  },
   "NEW": {
    "localizations": {
     "hi": {
@@ -1213,6 +3933,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नवीन"
+     }
+    }
+   }
+  },
+  "Needs owner's approval (cheque / RTGS / payment)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मालिक की मंज़ूरी ज़रूरी (चेक / RTGS / भुगतान)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मालकाची मंजुरी आवश्यक (चेक / RTGS / पेमेंट)"
      }
     }
    }
@@ -1249,6 +3985,54 @@
     }
    }
   },
+  "New company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नई कंपनी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन कंपनी"
+     }
+    }
+   }
+  },
+  "New company or branch": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नई कंपनी या शाखा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन कंपनी किंवा शाखा"
+     }
+    }
+   }
+  },
+  "New company…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नई कंपनी…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन कंपनी…"
+     }
+    }
+   }
+  },
   "New group": {
    "localizations": {
     "hi": {
@@ -1277,6 +4061,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नवीन संदेश — iTeam बंद असतानाही"
+     }
+    }
+   }
+  },
+  "New people get it as a request and start once they accept.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नए लोगों को यह अनुरोध के रूप में मिलता है और स्वीकार करने पर शुरू होता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन लोकांना हे विनंती म्हणून मिळते आणि स्वीकारल्यावर सुरू होते."
      }
     }
    }
@@ -1313,6 +4113,54 @@
     }
    }
   },
+  "Next visit": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली विज़िट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील भेट"
+     }
+    }
+   }
+  },
+  "No attendance yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई उपस्थिति नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून हजेरी नाही."
+     }
+    }
+   }
+  },
+  "No backup found in your iCloud yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके iCloud में अभी कोई बैकअप नहीं मिला।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या iCloud मध्ये अजून बॅकअप सापडला नाही."
+     }
+    }
+   }
+  },
   "No contacts yet — add people first.": {
    "localizations": {
     "hi": {
@@ -1345,6 +4193,70 @@
     }
    }
   },
+  "No due date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई देय तारीख नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय तारीख नाही"
+     }
+    }
+   }
+  },
+  "No holidays yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई अवकाश नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून सुट्ट्या नाहीत."
+     }
+    }
+   }
+  },
+  "No leave applications yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई छुट्टी आवेदन नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून रजा अर्ज नाहीत."
+     }
+    }
+   }
+  },
+  "No locked chats. Open a chat's info and turn on Lock chat.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई लॉक चैट नहीं। चैट की जानकारी खोलें और चैट लॉक चालू करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉक केलेले चॅट नाहीत. चॅटची माहिती उघडा आणि चॅट लॉक सुरू करा."
+     }
+    }
+   }
+  },
   "No other contacts to recommend yet.": {
    "localizations": {
     "hi": {
@@ -1357,6 +4269,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "सुचवण्यासाठी अजून दुसरा संपर्क नाही."
+     }
+    }
+   }
+  },
+  "No servers. No phone number. No ads.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न सर्वर, न फ़ोन नंबर, न विज्ञापन।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ना सर्व्हर, ना फोन नंबर, ना जाहिराती."
+     }
+    }
+   }
+  },
+  "No tasks in this period.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस अवधि में कोई टास्क नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या काळात टास्क नाहीत."
+     }
+    }
+   }
+  },
+  "Not backed up yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी बैकअप नहीं हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून बॅकअप झाला नाही"
      }
     }
    }
@@ -1389,6 +4349,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "आत्ता नाही"
+     }
+    }
+   }
+  },
+  "Not paid yet (due)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी भुगतान नहीं (देय)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून भरले नाही (देय)"
+     }
+    }
+   }
+  },
+  "Not really": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वास्तव में नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरंच नाही"
      }
     }
    }
@@ -1441,6 +4433,86 @@
     }
    }
   },
+  "Nothing due today. 🎉": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज कुछ भी देय नहीं। 🎉"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज काहीही देय नाही. 🎉"
+     }
+    }
+   }
+  },
+  "Nothing is added to your medicines until you accept.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जब तक आप स्वीकार नहीं करते, आपकी दवाओं में कुछ नहीं जुड़ता।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही स्वीकारेपर्यंत तुमच्या औषधांमध्ये काहीही जोडले जात नाही."
+     }
+    }
+   }
+  },
+  "Notifications": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचना"
+     }
+    }
+   }
+  },
+  "Notifications are off for iTeam — open Settings": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam की सूचनाएँ बंद हैं — सेटिंग्स खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam च्या सूचना बंद आहेत — सेटिंग्ज उघडा"
+     }
+    }
+   }
+  },
+  "Notify me about": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इनके बारे में सूचित करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यांबद्दल सूचना द्या"
+     }
+    }
+   }
+  },
   "ORIGINAL": {
    "localizations": {
     "hi": {
@@ -1453,6 +4525,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "मूळ"
+     }
+    }
+   }
+  },
+  "On the card": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड पर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्डवर"
+     }
+    }
+   }
+  },
+  "On — Android users can reach you": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चालू — Android यूज़र्स आप तक पहुँच सकते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुरू — Android युजर्स तुमच्यापर्यंत पोहोचू शकतात"
      }
     }
    }
@@ -1473,6 +4577,22 @@
     }
    }
   },
+  "Only people I choose": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ जिन्हें मैं चुनूँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त मी निवडलेले"
+     }
+    }
+   }
+  },
   "Open FaceTime": {
    "localizations": {
     "hi": {
@@ -1485,6 +4605,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "FaceTime उघडा"
+     }
+    }
+   }
+  },
+  "Open meeting": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मीटिंग खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मीटिंग उघडा"
      }
     }
    }
@@ -1553,6 +4689,22 @@
     }
    }
   },
+  "Other cloud": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूसरा क्लाउड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुसरा क्लाउड"
+     }
+    }
+   }
+  },
   "Others scan this in iTeam (iPhone, iPad or Android) to add you, or share the link.": {
    "localizations": {
     "hi": {
@@ -1565,6 +4717,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "इतर लोक तुम्हाला जोडण्यासाठी हे iTeam (iPhone, iPad किंवा Android) मध्ये स्कॅन करतील, किंवा लिंक पाठवा."
+     }
+    }
+   }
+  },
+  "Overdue": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समय से पीछे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुदत संपलेले"
+     }
+    }
+   }
+  },
+  "Owner": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मालिक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मालक"
+     }
+    }
+   }
+  },
+  "Owner — all modules free on this Apple ID": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मालिक — इस Apple ID पर सभी मॉड्यूल मुफ़्त"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मालक — या Apple ID वर सर्व मॉड्यूल मोफत"
+     }
+    }
+   }
+  },
+  "Paid leave": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेतन सहित छुट्टी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पगारी रजा"
      }
     }
    }
@@ -1585,6 +4801,70 @@
     }
    }
   },
+  "Paste from clipboard": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लिपबोर्ड से पेस्ट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लिपबोर्डवरून पेस्ट करा"
+     }
+    }
+   }
+  },
+  "Pastel colour": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हल्का रंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिकट रंग"
+     }
+    }
+   }
+  },
+  "Payment approval": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान मंज़ूरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंट मंजुरी"
+     }
+    }
+   }
+  },
+  "Payment approvals": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान मंज़ूरियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंट मंजुऱ्या"
+     }
+    }
+   }
+  },
   "People nearby": {
    "localizations": {
     "hi": {
@@ -1601,6 +4881,38 @@
     }
    }
   },
+  "People not on iTeam": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जो iTeam पर नहीं हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जे iTeam वर नाहीत"
+     }
+    }
+   }
+  },
+  "People on this task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस टास्क पर लोग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या टास्कवरील लोक"
+     }
+    }
+   }
+  },
   "People you chat with see your name and photo. Email and mobile stay on this device.": {
    "localizations": {
     "hi": {
@@ -1613,6 +4925,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "ज्यांच्याशी तुम्ही चॅट करता ते तुमचे नाव आणि फोटो पाहतात. ईमेल आणि मोबाइल याच डिव्हाइसवर राहतात."
+     }
+    }
+   }
+  },
+  "Permissions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुमतियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परवानग्या"
+     }
+    }
+   }
+  },
+  "Personal Wallet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निजी वॉलेट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाजगी वॉलेट"
      }
     }
    }
@@ -1697,6 +5041,22 @@
     }
    }
   },
+  "Polls": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मतदान"
+     }
+    }
+   }
+  },
   "Post": {
    "localizations": {
     "hi": {
@@ -1709,6 +5069,166 @@
      "stringUnit": {
       "state": "translated",
       "value": "पोस्ट करा"
+     }
+    }
+   }
+  },
+  "Prices & offer codes (App Store Connect)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कीमतें और ऑफ़र कोड (App Store Connect)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किंमती आणि ऑफर कोड (App Store Connect)"
+     }
+    }
+   }
+  },
+  "Privacy": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गोपनीयता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गोपनीयता"
+     }
+    }
+   }
+  },
+  "Privacy & security": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गोपनीयता और सुरक्षा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गोपनीयता आणि सुरक्षा"
+     }
+    }
+   }
+  },
+  "Profile photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोफ़ाइल फ़ोटो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोफाइल फोटो"
+     }
+    }
+   }
+  },
+  "Punch anyway": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिर भी पंच करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तरीही पंच करा"
+     }
+    }
+   }
+  },
+  "Punch reminders on my phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे फ़ोन पर पंच रिमाइंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्या फोनवर पंच रिमाइंडर"
+     }
+    }
+   }
+  },
+  "Punched in": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच इन किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच इन केले"
+     }
+    }
+   }
+  },
+  "Punched out": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच आउट किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच आउट केले"
+     }
+    }
+   }
+  },
+  "Punches farther than this are allowed but flagged ⚠️.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इससे दूर के पंच मान्य हैं लेकिन ⚠️ चिह्नित होते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यापेक्षा दूरचे पंच चालतात पण ⚠️ चिन्हांकित होतात."
+     }
+    }
+   }
+  },
+  "Questions & answers": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सवाल और जवाब"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रश्न आणि उत्तरे"
      }
     }
    }
@@ -1729,6 +5249,22 @@
     }
    }
   },
+  "Rate on App Store": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "App Store पर रेटिंग दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "App Store वर रेटिंग द्या"
+     }
+    }
+   }
+  },
   "Read": {
    "localizations": {
     "hi": {
@@ -1745,6 +5281,22 @@
     }
    }
   },
+  "Read receipts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पढ़ने की रसीद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वाचल्याची पावती"
+     }
+    }
+   }
+  },
   "Recommend a contact": {
    "localizations": {
     "hi": {
@@ -1757,6 +5309,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपर्क सुचवा"
+     }
+    }
+   }
+  },
+  "Record leave": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी दर्ज करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजा नोंदवा"
+     }
+    }
+   }
+  },
+  "Record leave…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी दर्ज करें…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजा नोंदवा…"
      }
     }
    }
@@ -1793,6 +5377,150 @@
     }
    }
   },
+  "Recurring payments (rent, salary, EMIs)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवर्ती भुगतान (किराया, वेतन, EMI)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नियमित पेमेंट (भाडे, पगार, EMI)"
+     }
+    }
+   }
+  },
+  "Redeem a code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड रिडीम करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड रिडीम करा"
+     }
+    }
+   }
+  },
+  "Remind me": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुझे याद दिलाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मला आठवण करून द्या"
+     }
+    }
+   }
+  },
+  "Remind me daily to check in": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोज़ चेक इन की याद दिलाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोज चेक इनची आठवण करून द्या"
+     }
+    }
+   }
+  },
+  "Remind me for doses": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुराक की याद दिलाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डोसची आठवण करून द्या"
+     }
+    }
+   }
+  },
+  "Remind the whole group": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूरे ग्रुप को याद दिलाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपूर्ण ग्रुपला आठवण करून द्या"
+     }
+    }
+   }
+  },
+  "Remove demo chats": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेमो चैट हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेमो चॅट काढा"
+     }
+    }
+   }
+  },
+  "Remove from attendance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपस्थिति से हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हजेरीतून काढा"
+     }
+    }
+   }
+  },
+  "Remove my photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी फ़ोटो हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा फोटो काढा"
+     }
+    }
+   }
+  },
   "Remove photo": {
    "localizations": {
     "hi": {
@@ -1805,6 +5533,102 @@
      "stringUnit": {
       "state": "translated",
       "value": "फोटो काढा"
+     }
+    }
+   }
+  },
+  "Rename task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क का नाम बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्कचे नाव बदला"
+     }
+    }
+   }
+  },
+  "Reopen task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क फिर से खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क पुन्हा उघडा"
+     }
+    }
+   }
+  },
+  "Repeat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोहराएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुनरावृत्ती"
+     }
+    }
+   }
+  },
+  "Repeat & reminders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोहराना और रिमाइंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुनरावृत्ती आणि रिमाइंडर"
+     }
+    }
+   }
+  },
+  "Repeats": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोहराता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुनरावृत्ती होते"
+     }
+    }
+   }
+  },
+  "Replace everything on this device with this backup?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस डिवाइस का सब कुछ इस बैकअप से बदलें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या डिव्हाइसवरील सर्व काही या बॅकअपने बदलायचे?"
      }
     }
    }
@@ -1841,6 +5665,38 @@
     }
    }
   },
+  "Request a visit": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज़िट का अनुरोध करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेटीची विनंती करा"
+     }
+    }
+   }
+  },
+  "Request approval": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूरी माँगें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुरी मागा"
+     }
+    }
+   }
+  },
   "Reset to default": {
    "localizations": {
     "hi": {
@@ -1857,6 +5713,38 @@
     }
    }
   },
+  "Resign from company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी से इस्तीफ़ा दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनीचा राजीनामा द्या"
+     }
+    }
+   }
+  },
+  "Restore": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रीस्टोर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिस्टोअर करा"
+     }
+    }
+   }
+  },
   "Restore from a backup": {
    "localizations": {
     "hi": {
@@ -1869,6 +5757,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "बॅकअपमधून रिस्टोअर करा"
+     }
+    }
+   }
+  },
+  "Restore from a backup file": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैकअप फ़ाइल से रीस्टोर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅकअप फाइलमधून रिस्टोअर करा"
      }
     }
    }
@@ -1917,6 +5821,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुन्हा पाठवा"
+     }
+    }
+   }
+  },
+  "Save a copy to Google Drive, OneDrive, Files…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google Drive, OneDrive, Files… में कॉपी सहेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google Drive, OneDrive, Files… मध्ये प्रत जतन करा"
+     }
+    }
+   }
+  },
+  "Saved in Bills & Renewals with a reminder.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिमाइंडर के साथ बिल और नवीनीकरण में सहेजा गया।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिमाइंडरसह बिल आणि नूतनीकरणात जतन केले."
      }
     }
    }
@@ -1985,6 +5921,22 @@
     }
    }
   },
+  "See all modules, what they solve, previews and prices": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सभी मॉड्यूल, वे क्या हल करते हैं, झलक और कीमतें देखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व मॉड्यूल, ते काय सोडवतात, झलक आणि किंमती पाहा"
+     }
+    }
+   }
+  },
   "Sent": {
    "localizations": {
     "hi": {
@@ -1997,6 +5949,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पाठवला"
+     }
+    }
+   }
+  },
+  "Set up company & project": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी और प्रोजेक्ट सेट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी आणि प्रोजेक्ट सेट करा"
      }
     }
    }
@@ -2017,6 +5985,38 @@
     }
    }
   },
+  "Share as PDF": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF के रूप में साझा करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF म्हणून शेअर करा"
+     }
+    }
+   }
+  },
+  "Share as image": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो के रूप में साझा करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो म्हणून शेअर करा"
+     }
+    }
+   }
+  },
   "Share chat as text": {
    "localizations": {
     "hi": {
@@ -2029,6 +6029,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "चॅट मजकूर म्हणून शेअर करा"
+     }
+    }
+   }
+  },
+  "Share export file": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निर्यात फ़ाइल साझा करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक्सपोर्ट फाइल शेअर करा"
      }
     }
    }
@@ -2049,6 +6065,22 @@
     }
    }
   },
+  "Share my FaceTime with contacts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्कों से मेरा FaceTime साझा करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्कांसोबत माझे FaceTime शेअर करा"
+     }
+    }
+   }
+  },
   "Share or export chat": {
    "localizations": {
     "hi": {
@@ -2061,6 +6093,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "चॅट शेअर किंवा एक्सपोर्ट करा"
+     }
+    }
+   }
+  },
+  "Share what I'm listening to": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मैं क्या सुन रहा/रही हूँ, साझा करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मी काय ऐकत आहे ते शेअर करा"
      }
     }
    }
@@ -2097,6 +6145,38 @@
     }
    }
   },
+  "Show message previews": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेश की झलक दिखाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेशाचे पूर्वदर्शन दाखवा"
+     }
+    }
+   }
+  },
+  "Show message text on Lock Screen": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉक स्क्रीन पर संदेश दिखाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉक स्क्रीनवर संदेश दाखवा"
+     }
+    }
+   }
+  },
   "Show when you're online?": {
    "localizations": {
     "hi": {
@@ -2125,6 +6205,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचा QR कोड दाखवा — ते तो iTeam मध्ये स्कॅन करतील (चॅट्स → ＋)"
+     }
+    }
+   }
+  },
+  "Skin": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्किन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्किन"
+     }
+    }
+   }
+  },
+  "Skip — start fresh": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छोड़ें — नए सिरे से शुरू करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वगळा — नव्याने सुरू करा"
+     }
+    }
+   }
+  },
+  "Staff & labour attendance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टाफ़ और मज़दूर उपस्थिति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टाफ आणि मजूर हजेरी"
      }
     }
    }
@@ -2177,6 +6305,38 @@
     }
    }
   },
+  "Starts at once (no Accept needed)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुरंत शुरू (स्वीकार की ज़रूरत नहीं)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लगेच सुरू (स्वीकाराची गरज नाही)"
+     }
+    }
+   }
+  },
+  "Status": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्थिति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्थिती"
+     }
+    }
+   }
+  },
   "Stay in the loop": {
    "localizations": {
     "hi": {
@@ -2193,6 +6353,70 @@
     }
    }
   },
+  "Stop owner mode on this device": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस डिवाइस पर मालिक मोड बंद करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या डिव्हाइसवर मालक मोड बंद करा"
+     }
+    }
+   }
+  },
+  "Storage & sync": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोरेज और सिंक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोरेज आणि सिंक"
+     }
+    }
+   }
+  },
+  "Supports a private app with no ads and no data selling": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिना विज्ञापन और बिना डेटा बेचे एक निजी ऐप का समर्थन करता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जाहिरात आणि डेटा विक्रीशिवाय खाजगी ॲपला पाठिंबा देते"
+     }
+    }
+   }
+  },
+  "System": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिस्टम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिस्टम"
+     }
+    }
+   }
+  },
   "Take photo": {
    "localizations": {
     "hi": {
@@ -2205,6 +6429,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "फोटो घ्या"
+     }
+    }
+   }
+  },
+  "Talk to Android users (beta)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android यूज़र्स से बात करें (बीटा)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android युजर्सशी बोला (बीटा)"
+     }
+    }
+   }
+  },
+  "Tally (XML attendance vouchers)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tally (XML उपस्थिति वाउचर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tally (XML हजेरी व्हाउचर)"
      }
     }
    }
@@ -2257,6 +6513,38 @@
     }
    }
   },
+  "Task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क"
+     }
+    }
+   }
+  },
+  "Tasks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क"
+     }
+    }
+   }
+  },
   "Tasks assigned to you": {
    "localizations": {
     "hi": {
@@ -2273,6 +6561,22 @@
     }
    }
   },
+  "Text colour": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टेक्स्ट का रंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मजकुराचा रंग"
+     }
+    }
+   }
+  },
   "The QR adds you on iTeam.": {
    "localizations": {
     "hi": {
@@ -2285,6 +6589,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "QR ने तुम्ही iTeam वर जोडले जाता."
+     }
+    }
+   }
+  },
+  "The owner approves holidays added by admins.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एडमिन द्वारा जोड़े गए अवकाश मालिक मंज़ूर करता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ॲडमिनने जोडलेल्या सुट्ट्या मालक मंजूर करतो."
+     }
+    }
+   }
+  },
+  "Their messages": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उनके संदेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांचे संदेश"
+     }
+    }
+   }
+  },
+  "Theme": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थीम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थीम"
      }
     }
    }
@@ -2317,6 +6669,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "हा संदेश हटवला गेला"
+     }
+    }
+   }
+  },
+  "Title (e.g. Advocate, Director)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पद (जैसे वकील, निदेशक)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पद (उदा. वकील, संचालक)"
+     }
+    }
+   }
+  },
+  "Track my own attendance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपनी उपस्थिति खुद दर्ज करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझी स्वतःची हजेरी नोंदवा"
      }
     }
    }
@@ -2369,6 +6753,22 @@
     }
    }
   },
+  "Turn off": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बंद करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बंद करा"
+     }
+    }
+   }
+  },
   "Turn on": {
    "localizations": {
     "hi": {
@@ -2417,6 +6817,102 @@
     }
    }
   },
+  "Unblock": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनब्लॉक करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनब्लॉक करा"
+     }
+    }
+   }
+  },
+  "Unlock": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनलॉक करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनलॉक करा"
+     }
+    }
+   }
+  },
+  "Unlock to view": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देखने के लिए अनलॉक करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाहण्यासाठी अनलॉक करा"
+     }
+    }
+   }
+  },
+  "Until the task is done": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क पूरा होने तक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क पूर्ण होईपर्यंत"
+     }
+    }
+   }
+  },
+  "Upcoming holidays": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आने वाले अवकाश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "येणाऱ्या सुट्ट्या"
+     }
+    }
+   }
+  },
+  "Use a photo from my library": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी लाइब्रेरी से फ़ोटो लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्या लायब्ररीमधून फोटो घ्या"
+     }
+    }
+   }
+  },
   "Use for all chats": {
    "localizations": {
     "hi": {
@@ -2429,6 +6925,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सर्व चॅट्ससाठी वापरा"
+     }
+    }
+   }
+  },
+  "Vaccinations due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय टीके"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय लसी"
      }
     }
    }
@@ -2449,6 +6961,22 @@
     }
    }
   },
+  "Version": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संस्करण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवृत्ती"
+     }
+    }
+   }
+  },
   "Video": {
    "localizations": {
     "hi": {
@@ -2461,6 +6989,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "व्हिडिओ"
+     }
+    }
+   }
+  },
+  "Video calls": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वीडियो कॉल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हिडिओ कॉल"
      }
     }
    }
@@ -2497,6 +7041,70 @@
     }
    }
   },
+  "Views & mini": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Views और mini"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Views आणि mini"
+     }
+    }
+   }
+  },
+  "Visitor": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आगंतुक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाहुणा"
+     }
+    }
+   }
+  },
+  "Waiting approval": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूरी की प्रतीक्षा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुरीची वाट"
+     }
+    }
+   }
+  },
+  "Waiting for approval to move back to Due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय में लौटाने की मंज़ूरी का इंतज़ार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देयमध्ये परत नेण्याच्या मंजुरीची वाट"
+     }
+    }
+   }
+  },
   "Waiting to sync": {
    "localizations": {
     "hi": {
@@ -2529,6 +7137,22 @@
     }
    }
   },
+  "Website": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेबसाइट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेबसाइट"
+     }
+    }
+   }
+  },
   "Welcome to iTeam": {
    "localizations": {
     "hi": {
@@ -2541,6 +7165,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "iTeam मध्ये तुमचे स्वागत आहे"
+     }
+    }
+   }
+  },
+  "What (Birthday, Meeting, Trip…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या (जन्मदिन, मीटिंग, यात्रा…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय (वाढदिवस, मीटिंग, प्रवास…)"
      }
     }
    }
@@ -2573,6 +7213,150 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्ही काय करता?"
+     }
+    }
+   }
+  },
+  "What needs approval? (e.g. Travel to Pune)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किस चीज़ की मंज़ूरी चाहिए? (जैसे पुणे यात्रा)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कशासाठी मंजुरी हवी? (उदा. पुणे प्रवास)"
+     }
+    }
+   }
+  },
+  "What to back up": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसका बैकअप लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कशाचा बॅकअप घ्यायचा"
+     }
+    }
+   }
+  },
+  "What you get": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपको क्या मिलता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्हाला काय मिळते"
+     }
+    }
+   }
+  },
+  "White": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सफ़ेद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पांढरा"
+     }
+    }
+   }
+  },
+  "Who sees my photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी फ़ोटो कौन देखे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा फोटो कोण पाहील"
+     }
+    }
+   }
+  },
+  "Works with no server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिना सर्वर के काम करता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हरशिवाय चालते"
+     }
+    }
+   }
+  },
+  "Yes — see you at 4 PM 👍": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हाँ — 4 बजे मिलते हैं 👍"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हो — 4 वाजता भेटू 👍"
+     }
+    }
+   }
+  },
+  "Yes 👍": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हाँ 👍"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हो 👍"
+     }
+    }
+   }
+  },
+  "You can change these any time here or in the iPhone Settings app.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप इन्हें कभी भी यहाँ या iPhone की सेटिंग्स ऐप में बदल सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही हे कधीही इथे किंवा iPhone च्या सेटिंग्ज ॲपमध्ये बदलू शकता."
      }
     }
    }
@@ -2621,6 +7405,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचा Apple ID हेच तुमचे लॉगिन. ना फोन नंबर, ना पासवर्ड."
+     }
+    }
+   }
+  },
+  "Your admin marks attendance for you.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका एडमिन आपकी उपस्थिति दर्ज करता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा ॲडमिन तुमची हजेरी नोंदवतो."
+     }
+    }
+   }
+  },
+  "Your attendance is marked by the kiosk or your manager.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी उपस्थिति कियोस्क या आपके मैनेजर द्वारा दर्ज होती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमची हजेरी कियोस्क किंवा तुमच्या मॅनेजरद्वारे नोंदवली जाते."
      }
     }
    }
@@ -2689,6 +7505,22 @@
     }
    }
   },
+  "Your own wallpaper": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका अपना वॉलपेपर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा स्वतःचा वॉलपेपर"
+     }
+    }
+   }
+  },
   "Your profile": {
    "localizations": {
     "hi": {
@@ -2717,6 +7549,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमची प्रोफाइल, Nearby यादी आणि रूम सदस्यत्व iCloud वरून काढले जाते, आणि या फोनवरील सर्व iTeam डेटा पुसला जातो (चॅट्स, नोंदी, वॉलेट, की). तुम्ही आधी पाठवलेले संदेश दुसऱ्याच्या फोनवर राहतात. हे परत करता येत नाही."
+     }
+    }
+   }
+  },
+  "Your security code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका सुरक्षा कोड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा सुरक्षा कोड"
      }
     }
    }
@@ -2753,6 +7601,22 @@
     }
    }
   },
+  "iCloud Backup": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iCloud बैकअप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iCloud बॅकअप"
+     }
+    }
+   }
+  },
   "iCloud is full — backup failed": {
    "localizations": {
     "hi": {
@@ -2769,6 +7633,70 @@
     }
    }
   },
+  "iLife ⇄ iTeam (export / import)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iLife ⇄ iTeam (निर्यात / आयात)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iLife ⇄ iTeam (एक्सपोर्ट / इम्पोर्ट)"
+     }
+    }
+   }
+  },
+  "iTeam Plus": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam Plus"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam Plus"
+     }
+    }
+   }
+  },
+  "iTeam Plus is a supporter badge. It does not verify identity.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam Plus एक समर्थक बैज है। यह पहचान सत्यापित नहीं करता।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam Plus हा समर्थक बॅज आहे. तो ओळख पडताळत नाही."
+     }
+    }
+   }
+  },
+  "iTeam data on this phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस फ़ोन पर iTeam का डेटा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या फोनवरील iTeam डेटा"
+     }
+    }
+   }
+  },
   "iTeam uses your iCloud account as your identity and to deliver encrypted messages.": {
    "localizations": {
     "hi": {
@@ -2781,6 +7709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "iTeam तुमची ओळख आणि कूटबद्ध संदेश पोहोचवण्यासाठी तुमचे iCloud खाते वापरते."
+     }
+    }
+   }
+  },
+  "mini — default audience": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "mini — डिफ़ॉल्ट दर्शक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "mini — डीफॉल्ट प्रेक्षक"
      }
     }
    }
@@ -2845,6 +7789,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "📹 मला तुमच्याशी FaceTime करायचे आहे. कृपया iTeam मध्ये सेटिंग्ज → प्रोफाइल → “संपर्कांसोबत माझे FaceTime शेअर करा” सुरू करा."
+     }
+    }
+   }
+  },
+  "🚗 Request a visit": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "🚗 विज़िट का अनुरोध करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "🚗 भेटीची विनंती करा"
      }
     }
    }

@@ -95,6 +95,8 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
             sending--
         }
     }
+    var wallOpen by remember { mutableStateOf(false) }
+    if (wallOpen) WallpaperDialog(app, convID) { wallOpen = false }
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
         if (uris.isNotEmpty()) sendFiles({ uris.map { Media.file(ctx, it) } })
     }
@@ -160,6 +162,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
             IconButton({ if (conv.isGroup) pickOpponent = true else app.sync.peerOf(convID)?.let { o -> app.run(scope) { app.sync.gameInvite(convID, o) } } }) {
                 Icon(Icons.Default.Grid3x3, "X and O")
             }
+            IconButton({ wallOpen = true }) { Icon(Icons.Default.Wallpaper, "Chat wallpaper") }
         })
     }, bottomBar = {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
@@ -229,6 +232,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
             }
         }
     }) { pad ->
+        ChatWallpaper(app, convID, Modifier.padding(pad).fillMaxSize())
         LazyColumn(state = list, modifier = Modifier.padding(pad).fillMaxSize().padding(horizontal = 10.dp)) {
             // First visit to a group someone else added me to: what members can see.
             val seenGroups = app.store.prefList("groupNotice.seen", emptyList())
@@ -549,3 +553,64 @@ fun linkified(text: String, fg: Color, onInvite: (String) -> Unit): androidx.com
         }
         append(text.substring(last))
     }
+
+
+// MARK: Chat wallpaper — colour, gradient or own photo; for one chat or all chats (like iPhone).
+
+private val wallColors = listOf(0xFFF3EEFF, 0xFFE8F5E9, 0xFFE3F2FD, 0xFFFFF3E0, 0xFFFCE4EC, 0xFFECEFF1, 0xFF1E1B2E, 0xFF0D1B2A)
+private val wallGradients = listOf(listOf(0xFFB794F6, 0xFF6C3EF4), listOf(0xFF89F7FE, 0xFF66A6FF), listOf(0xFFFFD3A5, 0xFFFD6585), listOf(0xFFA8E063, 0xFF56AB2F), listOf(0xFF232526, 0xFF414345))
+
+private fun wallValue(app: AppState, conv: String) = app.store.pref("wall.$conv", "").ifEmpty { app.store.pref("wall.default", "") }
+
+@Composable
+fun ChatWallpaper(app: AppState, conv: String, modifier: Modifier) {
+    val v = remember(app.tick, conv) { wallValue(app, conv) }
+    when {
+        v.startsWith("color:") -> Box(modifier.background(Color(v.removePrefix("color:").toLong())))
+        v.startsWith("grad:") -> v.removePrefix("grad:").toIntOrNull()?.let { wallGradients.getOrNull(it) }?.let { g ->
+            Box(modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(g.map { Color(it) }))) }
+        v.startsWith("photo:") -> {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val bmp = remember(v) { runCatching { android.graphics.BitmapFactory.decodeFile(java.io.File(ctx.filesDir, "wall/" + v.removePrefix("photo:")).path) }.getOrNull() }
+            if (bmp != null) androidx.compose.foundation.Image(bmp.asImageBitmap(), null, modifier, contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = 0.9f)
+        }
+    }
+}
+
+@Composable
+fun WallpaperDialog(app: AppState, conv: String, onDone: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var all by remember { mutableStateOf(false) }
+    fun set(v: String) {
+        app.store.setPref(if (all) "wall.default" else "wall.$conv", v)
+        if (all) app.store.setPref("wall.$conv", "")
+        app.changed(); onDone()
+    }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val dir = java.io.File(ctx.filesDir, "wall").apply { mkdirs() }
+            val name = "w_${System.currentTimeMillis()}.jpg"
+            val src = ctx.contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it) }
+            val scale = minOf(1f, 1600f / maxOf(src.width, src.height))
+            val b = android.graphics.Bitmap.createScaledBitmap(src, (src.width * scale).toInt(), (src.height * scale).toInt(), true)
+            java.io.File(dir, name).outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+            set("photo:$name")
+        }.onFailure { app.toast = "Couldn't use that photo" }
+    }
+    AlertDialog(onDone, confirmButton = { TextButton(onDone) { Text("Close") } }, title = { Text("Chat wallpaper") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Switch(all, { all = it }); Spacer(Modifier.width(8.dp)); Text("Use for all chats") }
+            Text("Colours", style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                wallColors.forEach { c -> Box(Modifier.size(40.dp).clip(CircleShape).background(Color(c)).border(1.dp, Color.Gray.copy(alpha = 0.4f), CircleShape).clickable { set("color:$c") }) }
+            }
+            Text("Gradients", style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                wallGradients.forEachIndexed { i, g -> Box(Modifier.size(40.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(g.map { Color(it) })).clickable { set("grad:$i") }) }
+            }
+            OutlinedButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth()) { Text("Choose a photo") }
+            TextButton({ set("") }) { Text("Reset to default") }
+        }
+    })
+}

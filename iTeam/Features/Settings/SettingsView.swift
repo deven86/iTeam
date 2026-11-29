@@ -181,6 +181,7 @@ struct SettingsView: View {
                     SyncStatusCard().listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                     LabeledContent("Downloaded files", value: Fmt.bytes(cacheSize))
                     Button("Clear downloaded files") { Attachments.clearCache(); cacheSize = 0 }
+                    NavigationLink { StorageManageView() } label: { Label("Manage storage (free iCloud space)", systemImage: "internaldrive") }
                     Button {
                         exportURL = DataExport.make(context: engine.context, me: engine.me)
                     } label: { Label("Export my chats and tasks (JSON)", systemImage: "square.and.arrow.up") }

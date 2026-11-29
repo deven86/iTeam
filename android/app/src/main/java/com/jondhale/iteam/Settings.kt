@@ -545,7 +545,7 @@ fun BusinessCardDialog(app: AppState, onDone: () -> Unit) {
 
 /** Android version control: newest APK info from the install page's release (version.json: code, name, min). */
 object AppVersion {
-    private const val URL = "https://github.com/deven86/iTeam/releases/download/android-latest/version.json"
+    private const val URL = "https://iteamchat.in/version.json"
     @Volatile var minCode = 0; private set
     /** Newer version name, or null if this is the newest (or offline). Also reads the minimum supported version. */
     fun newer(): String? = runCatching {

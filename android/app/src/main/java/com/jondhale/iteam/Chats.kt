@@ -132,7 +132,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                 LaunchedEffect(Unit) {
                     newer = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         runCatching {
-                            val j = org.json.JSONObject(java.net.URL("https://github.com/deven86/iTeam/releases/download/android-latest/version.json").readText())
+                            val j = org.json.JSONObject(java.net.URL("https://iteamchat.in/version.json").readText())
                             j.optString("name").takeIf { j.optInt("code") > BuildConfig.VERSION_CODE }
                         }.getOrNull()
                     }

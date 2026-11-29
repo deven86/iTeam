@@ -90,13 +90,13 @@ if ar:
 
 # ---------- Withdraw a waiting submission (to swap the build) ----------
 if E.get("WITHDRAW") == "yes":
-    for st in ("WAITING_FOR_REVIEW", "READY_FOR_REVIEW"):
+    for st in ("WAITING_FOR_REVIEW", "READY_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES"):
         for sub in (call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]={st}") or {}).get("data", []):
             if call("PATCH", f"/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"canceled": True}}}) is not None:
                 note("withdrawn", f"submission {sub['id']} removed from review")
     for _ in range(30):
         vs = call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=5")["data"]
-        if not any(x["attributes"].get("appStoreState") in ("WAITING_FOR_REVIEW",) for x in vs): break
+        if not any(x["attributes"].get("appStoreState") in ("WAITING_FOR_REVIEW", "IN_REVIEW") for x in vs): break
         print("waiting for the version to become editable…"); time.sleep(20)
 
 # ---------- Version ----------

@@ -244,7 +244,7 @@ struct InBodyListView: View {
         }
         .navigationTitle("Body tests (InBody)")
         .toolbar { ToolbarItem(placement: .primaryAction) { Button("Add", systemImage: "plus") { adding = true } } }
-        .sheet(isPresented: $adding) { NavigationStack { InBodyImportView() } }
+        .sheet(isPresented: $adding) { InBodyImportView() }
     }
 }
 

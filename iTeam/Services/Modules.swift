@@ -436,7 +436,40 @@ final class ModuleRegistry: ObservableObject {
         benefits: ["“What did I miss?” summaries", "Suggested tasks from messages", "Runs on-device with Apple Intelligence (iPhone 15 Pro and newer)"],
         previews: [.assistant], note: "In development.")
 
-    static let all: [ModuleInfo] = [businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace]
+    // Premium — coming soon
+    static let calls = ModuleInfo(
+        id: "calls", title: "iTeam Calls (Premium)",
+        tagline: "Voice and video calls inside iTeam — iPhone and Android together.",
+        icon: "video.fill", colors: [0x00B09B, 0x96C93D], availability: .comingSoon, productID: nil, fallbackPrice: "Coming soon",
+        problems: ["FaceTime doesn't reach Android users", "Switching apps to call your team"],
+        benefits: ["Encrypted calls through iTeam's own server", "Group calls with your team", "Works between iPhone and Android"],
+        previews: [.workspaces], note: "Premium · in development.")
+
+    static let webApp = ModuleInfo(
+        id: "web", title: "iTeam on the Web (Premium)",
+        tagline: "Use iTeam on your computer.",
+        icon: "desktopcomputer", colors: [0x4776E6, 0x8E54E9], availability: .comingSoon, productID: nil, fallbackPrice: "Coming soon",
+        problems: ["Typing long replies and reports on a phone"],
+        benefits: ["Chats, tasks and modules in the browser", "Linked to your phone — still end-to-end encrypted"],
+        previews: [.library], note: "Premium · in development.")
+
+    static let crush = ModuleInfo(
+        id: "crush", title: "Crush 💗 (18+)",
+        tagline: "Secret hearts that reveal only when it's mutual.",
+        icon: "heart.fill", colors: [0xFF5F9E, 0xFF9A8B], availability: .comingSoon, productID: nil, fallbackPrice: "Coming soon",
+        problems: ["Afraid to say it first"],
+        benefits: ["Nobody knows unless you both pick each other", "See how many hearts you have", "Match celebration with both times shown"],
+        previews: [.assistant], note: "Adults only · in development.")
+
+    static let rewards = ModuleInfo(
+        id: "rewards", title: "Referral Rewards (Premium)",
+        tagline: "Badges and perks for bringing active teams to iTeam.",
+        icon: "gift.fill", colors: [0xF7971E, 0xFFD200], availability: .comingSoon, productID: nil, fallbackPrice: "Coming soon",
+        problems: ["No thanks for spreading the word"],
+        benefits: ["Badges for 5 active users, 1, 3 and 10 active teams", "Premium themes and recognition — never cash for installs"],
+        previews: [.assistant], note: "Premium · in development.")
+
+    static let all: [ModuleInfo] = [businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace, calls, webApp, crush, rewards]
 
     @Published private var enabled: [String: Bool]
     /// Modules the user wants in the iPhone bottom bar, in order (Router.TabID raw values).

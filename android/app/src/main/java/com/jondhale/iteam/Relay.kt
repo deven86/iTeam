@@ -106,7 +106,10 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         return store.secret("relay.user") ?: throw AuthNeeded("")
     }
 
-    override fun lookup(names: List<String>, keys: List<String>?): Map<String, JSONObject> = emptyMap()
+    // App-wide settings (bans with reasons, minimum version) live in iCloud's public database:
+    // read them with the app's read-only token. Everything else goes through the relay.
+    override fun lookup(names: List<String>, keys: List<String>?): Map<String, JSONObject> =
+        if (names.all { it.startsWith("iteam-config") }) runCatching { super.lookup(names, keys) }.getOrDefault(emptyMap()) else emptyMap()
 
     override fun profile(userID: String): Profile? {
         val list = call("POST", "/v1/profiles", JSONObject().put("ids", JSONArray().put(userID))).optJSONArray("profiles") ?: return null

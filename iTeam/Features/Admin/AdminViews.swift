@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import CloudKit
 import SwiftData
 
@@ -34,6 +35,8 @@ final class Admin: ObservableObject {
         var minBuild: Int? = nil
         /// Banned user → reason shown to them. A banned user can't use iTeam at all.
         var banReasons: [String: String]? = nil
+        /// Banned user → small proof picture (JPEG, base64) shown with the reason.
+        var banProof: [String: String]? = nil
     }
 
     struct UserRow: Identifiable { let id: String; let name: String; let joined: Date?; let seen: Date? }
@@ -52,7 +55,10 @@ final class Admin: ObservableObject {
     var grievance: Grievance { config.grievance ?? Grievance() }
 
     /// Owner / co-owner: ban or unban someone from all public Rooms.
-    func setBanned(_ user: String, _ on: Bool, reason: String = "") async {
+    func setBanned(_ user: String, _ on: Bool, reason: String = "", proof: Data? = nil) async {
+        var pr = config.banProof ?? [:]
+        if on, let proof { pr[user] = proof.base64EncodedString() } else if !on { pr[user] = nil }
+        config.banProof = pr.isEmpty ? nil : pr
         var list = Set(config.banned ?? [])
         if on { list.insert(user) } else { list.remove(user) }
         config.banned = Array(list)
@@ -85,6 +91,12 @@ final class Admin: ObservableObject {
         let r = (try? await db.record(for: configID)) ?? CKRecord(recordType: "AppConfig", recordID: configID)
         r["data"] = (try? JSONEncoder().encode(config)) as CKRecordValue?
         do { _ = try await db.save(r) } catch { self.error = error.cloudMessage }
+    }
+
+    /// Android users (relay, IDs start with "u_") aren't in iCloud: add the ones in my contacts.
+    func mergeAndroid(_ list: [(String, String, Date?)]) {
+        let have = Set(users.map(\.id))
+        users += list.filter { !have.contains($0.0) }.map { UserRow(id: $0.0, name: $0.1 + " (Android)", joined: nil, seen: $0.2) }
     }
 
     func loadUsers() async {
@@ -177,6 +189,7 @@ struct AdminPanelView: View {
     @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
     @State private var adding = false
     @State private var userSearch = ""
+    @State private var removing: String?
     @State private var banTarget: Admin.UserRow?
 
     var body: some View {
@@ -212,10 +225,17 @@ struct AdminPanelView: View {
             }
             Section {
                 ForEach(admin.config.people) { p in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(p.name).font(.subheadline.weight(.semibold))
-                        Text("\(p.role == "owner" ? "Co-owner (admin panel + everything)" : p.role.capitalized + " · full access")\(p.until.map { " · until " + $0.formatted(date: .abbreviated, time: .omitted) } ?? " · no end date")\(p.active ? "" : " · expired")")
-                            .font(.caption).foregroundStyle(p.active ? Color.secondary : Color.red)
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(p.name).font(.subheadline.weight(.semibold))
+                            Text("\(p.role == "owner" ? "Co-owner (admin panel + everything)" : p.role.capitalized + " · full access")\(p.until.map { " · until " + $0.formatted(date: .abbreviated, time: .omitted) } ?? " · no end date")\(p.active ? "" : " · expired")")
+                                .font(.caption).foregroundStyle(p.active ? Color.secondary : Color.red)
+                        }
+                        Spacer()
+                        if admin.isSuperOwner {
+                            Button(role: .destructive) { removing = p.id } label: { Image(systemName: "minus.circle.fill").font(.title3) }
+                                .buttonStyle(.borderless)
+                        }
                     }
                 }
                 .onDelete { idx in
@@ -252,11 +272,18 @@ struct AdminPanelView: View {
         .task {
             await admin.load(me: engine.me)
             await admin.loadUsers()
+            admin.mergeAndroid(contacts.filter { $0.userID.hasPrefix("u_") }.map { ($0.userID, $0.name, $0.lastSeen) })
             await admin.loadComplaints(me: engine.me, all: true)
         }
         .refreshable { await admin.loadUsers(); await admin.loadComplaints(me: engine.me, all: true) }
         .sheet(isPresented: $adding) { NavigationStack { AddAccessView(contacts: contacts) } }
         .sheet(item: $banTarget) { u in NavigationStack { BanUserView(user: u) } }
+        .confirmationDialog("Remove their access?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
+            Button("Remove", role: .destructive) {
+                if let id = removing { admin.config.people.removeAll { $0.id == id }; Task { await admin.saveConfig() } }
+                removing = nil
+            }
+        }
     }
 }
 
@@ -266,6 +293,8 @@ struct BanUserView: View {
     @ObservedObject private var admin = Admin.shared
     @Environment(\.dismiss) private var dismiss
     @State private var reason = ""
+    @State private var proofItem: PhotosPickerItem?
+    @State private var proof: Data?
     private var uid: String { user.id.hasPrefix("P") ? String(user.id.dropFirst()) : user.id }
 
     var body: some View {
@@ -286,9 +315,21 @@ struct BanUserView: View {
             } else {
                 Section {
                     TextField("Reason (the user will see this)", text: $reason, axis: .vertical).lineLimit(2...5)
+                    PhotosPicker(selection: $proofItem, matching: .images) {
+                        Label(proof == nil ? "Attach proof (screenshot or photo)" : "Proof attached ✓ — change", systemImage: "paperclip")
+                    }
+                    .onChange(of: proofItem) { _, it in
+                        Task {
+                            guard let d = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: d) else { return }
+                            let s = min(1, 900 / max(img.size.width, img.size.height))
+                            let r = UIGraphicsImageRenderer(size: CGSize(width: img.size.width * s, height: img.size.height * s))
+                            proof = r.image { _ in img.draw(in: CGRect(origin: .zero, size: r.format.bounds.size)) }.jpegData(compressionQuality: 0.5)
+                        }
+                    }
+                    if let proof, let img = UIImage(data: proof) { Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 160) }
                     Button(role: .destructive) {
                         let r = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-                        Task { await admin.setBanned(uid, true, reason: r.isEmpty ? "Your account broke iTeam's rules." : r); dismiss() }
+                        Task { await admin.setBanned(uid, true, reason: r.isEmpty ? "Your account broke iTeam's rules." : r, proof: proof); dismiss() }
                     } label: {
                         Label("Ban this user", systemImage: "hand.raised.slash.fill").frame(maxWidth: .infinity).font(.headline)
                     }
@@ -304,11 +345,15 @@ struct BanUserView: View {
 /// Full-screen notice for a banned user.
 struct BannedView: View {
     let reason: String
+    var proof: String? = nil
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "hand.raised.slash.fill").font(.system(size: 60)).foregroundStyle(.red)
             Text("Your iTeam account is suspended").font(.title2.bold()).multilineTextAlignment(.center)
             Text(reason.isEmpty ? "It broke iTeam's rules." : reason).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            if let p = proof, let d = Data(base64Encoded: p), let img = UIImage(data: d) {
+                Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 220).clipShape(RoundedRectangle(cornerRadius: 12))
+            }
             Text("If you think this is a mistake, write to deven86@me.com.").font(.footnote).foregroundStyle(.secondary)
         }
         .padding(30)

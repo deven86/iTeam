@@ -85,6 +85,14 @@ group-task cards (ref: task app), graphs with card effect (ref: Zenvest).
 - [x] Backup: compress; choose all / photos / videos / text; other cloud providers
 - [x] New modules: Research; Laundry (in Home)
 
+## Next batch (from "Generate units" PDF, 29 Nov) — waiting for more items from Devendra
+- [ ] Builder › Generate units: add Toilet type; "Other" lets you type a custom type name
+- [ ] Builder survey: a clear label on every field so each number is understandable
+- [ ] Owner panel: search by unique user code; show each user's photo; show email / Apple ID (relay address if "Hide my email")
+- [ ] Settings › My details: photo on top, details below
+- [ ] Builder & Infra: people added to a project team get a line in their chat; check every other "added to …" place too
+- [ ] Hindi + Marathi: remaining ~1,680 phrases (488 done)
+
 ## Big projects (need a plan + your OK first)
 - [ ] In-app voice/video calls on our server (WebRTC + TURN; server bandwidth cost grows with use)
 - [ ] Web app

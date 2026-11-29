@@ -262,6 +262,10 @@ struct SessionSetupSheet: View {
                 Section("How do you feel right now?") {
                     MoodPicker(mood: $moodBefore)
                 }
+                Section {
+                    Label("Block notifications? Swipe down from the top-right corner → Focus → Do Not Disturb. The music keeps playing and the timer shows on the Lock Screen even when the phone locks.", systemImage: "moon.fill")
+                        .font(.caption)
+                }
             }
             .navigationTitle("Meditation")
         .sheet(isPresented: $showPlaylists) { PlaylistPicker() }
@@ -563,6 +567,7 @@ struct AIMeditationSheet: View {
 
 struct MindHistoryView: View {
     @Environment(\.modelContext) private var context
+    @State private var addingManual = false
     @Query(filter: #Predicate<MeditationLog> { !$0.deleted }, sort: \MeditationLog.date, order: .reverse) private var logs: [MeditationLog]
 
     private var historyText: String {
@@ -621,6 +626,48 @@ struct MindHistoryView: View {
         }
         .lookScreen()
         .navigationTitle("Meditation History")
+        .toolbar { ToolbarItem(placement: .primaryAction) { Button("Add my own session", systemImage: "plus") { addingManual = true } } }
+        .sheet(isPresented: $addingManual) { NavigationStack { ManualMeditationSheet() } }
+    }
+}
+
+/// "I meditated on my own" — log it (and to Apple Health as mindful minutes).
+struct ManualMeditationSheet: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = "My own meditation"
+    @State private var date = Date.now
+    @State private var minutes = 10
+    @State private var mood = 0
+    @State private var note = ""
+
+    var body: some View {
+        Form {
+            TextField("What (e.g. breathing, walking, prayer)", text: $title)
+            DatePicker("When", selection: $date, in: ...Date.now)
+            Stepper("\(minutes) minutes", value: $minutes, in: 1...240)
+            Picker("How do you feel now?", selection: $mood) {
+                Text("—").tag(0)
+                ForEach(1...5, id: \.self) { i in Text(["😣","😕","😐","🙂","😌"][i-1]).tag(i) }
+            }
+            TextField("Note", text: $note, axis: .vertical)
+        }
+        .navigationTitle("Add a session")
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .confirmationAction) { Button("Save") { save() } }
+        }
+    }
+
+    private func save() {
+        let l = MeditationLog(date: date, sessionID: "manual", title: title.trimmingCharacters(in: .whitespaces).isEmpty ? "My own meditation" : title, minutes: Double(minutes))
+        l.category = "manual"; l.moodAfter = mood; l.note = note
+        context.insert(l)
+        try? context.save()
+        let start = date, end = date.addingTimeInterval(Double(minutes) * 60)
+        Task { await HealthKitManager.shared.saveMindful(start: start, end: end) }
+        Haptics.success()
+        dismiss()
     }
 }
 

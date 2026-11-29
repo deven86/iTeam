@@ -268,7 +268,11 @@ struct InBodyDetailView: View {
             }
         }
         .navigationTitle(scan.date.formatted(date: .abbreviated, time: .omitted))
-        .toolbar { ShareMenuButton(name: "InBody \(scan.date.formatted(date: .numeric, time: .omitted))") { InBodyShareCard(scan: scan, previous: previous) } }
+        .toolbar {
+            ShareMenu(title: "InBody \(scan.date.formatted(date: .abbreviated, time: .omitted))",
+                      text: { "Weight \(scan.weightKg.clean) kg · Muscle \(scan.skeletalMuscleKg.clean) kg · Body fat \(scan.bodyFatPercent.clean)% · BMI \(scan.bmi.clean) · Visceral fat \(scan.visceralFatLevel.clean) · Score \(scan.inBodyScore.clean)" },
+                      module: "Gym", icon: "figure.stand")
+        }
     }
     private func row(_ t: String, _ v: Double, _ u: String) -> some View {
         HStack { Text(t); Spacer(); Text(v > 0 ? "\(v.clean) \(u)" : "–").foregroundStyle(.secondary) }

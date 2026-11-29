@@ -602,13 +602,12 @@ extension SyncEngine {
 }
 
 
-@MainActor
-extension SyncEngine {
+extension EventApplier {
     /// True when this exact system line is already among the chat's last messages (from the last 12 hours).
     func recentLineExists(_ convID: String, _ text: String) -> Bool {
         let since = Date.now.addingTimeInterval(-12 * 3600)
         var d = FetchDescriptor<Message>(predicate: #Predicate { $0.convID == convID && $0.createdAt > since }, sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
         d.fetchLimit = 40
-        return ((try? context.fetch(d)) ?? []).contains { $0.isSystem && $0.text == text }
+        return ((try? ctx.fetch(d)) ?? []).contains { $0.isSystem && $0.text == text }
     }
 }

@@ -38,7 +38,7 @@ struct OnboardingView: View {
                     case .permissions:
                         VStack(spacing: 8) {
                             Text("Allow what you need").font(.title.bold()).padding(.top, 30)
-                            PermissionsView(onboarding: true) { _ = Task { await finish(askPermission: false) } }
+                            PermissionsView(onboarding: true, onDone: finishFromPermissions)
                                 .frame(minHeight: 520)
                         }
                     case .notifications: notifications
@@ -295,6 +295,8 @@ struct OnboardingView: View {
             self.error = "Couldn't save your profile: \(error.cloudMessage)"
         }
     }
+
+    private func finishFromPermissions() { Task { await finish(askPermission: false) } }
 
     private func finish(askPermission: Bool) async {
         busy = true

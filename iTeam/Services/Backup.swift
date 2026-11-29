@@ -4,6 +4,7 @@ import CloudKit
 import CryptoKit
 import SwiftUI
 import UIKit
+import SQLite3
 
 /// iCloud Backup, like WhatsApp: everything iTeam keeps on this device (chats, tasks, module data,
 /// photos, settings) is packed into one file, encrypted on the device with a key kept in iCloud
@@ -85,7 +86,14 @@ final class Backup: ObservableObject {
             let sealed = work.appendingPathComponent("iteam.backup")
             let defaults = Self.exportDefaults()
             try await Task.detached(priority: .utility) {
-                try Self.pack(root: URL.applicationSupportDirectory, defaults: defaults, to: plain)
+                // A consistent copy of each database (includes changes still in the -wal file).
+                var snaps: [String: URL] = [:]
+                let root = URL.applicationSupportDirectory
+                for f in (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? [] where f.hasSuffix(".store") {
+                    let snap = work.appendingPathComponent("snap-" + f)
+                    if Self.snapshot(root.appendingPathComponent(f), to: snap) { snaps[f] = snap }
+                }
+                try Self.pack(root: root, defaults: defaults, to: plain, snapshots: snaps)
                 try Self.encrypt(plain, to: sealed, key: key)
                 try? FileManager.default.removeItem(at: plain)
             }.value
@@ -202,7 +210,18 @@ final class Backup: ObservableObject {
         return try? PropertyListSerialization.data(fromPropertyList: clean, format: .binary, options: 0)
     }
 
-    nonisolated private static func pack(root: URL, defaults: Data?, to out: URL) throws {
+    /// SQLite "VACUUM INTO": a complete, consistent single-file copy while the app keeps using the database.
+    nonisolated private static func snapshot(_ db: URL, to dst: URL) -> Bool {
+        try? FileManager.default.removeItem(at: dst)
+        var h: OpaquePointer?
+        guard sqlite3_open_v2(db.path, &h, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { sqlite3_close(h); return false }
+        defer { sqlite3_close(h) }
+        sqlite3_busy_timeout(h, 5000)
+        let sql = "VACUUM INTO '\(dst.path.replacingOccurrences(of: "'", with: "''"))'"
+        return sqlite3_exec(h, sql, nil, nil, nil) == SQLITE_OK && FileManager.default.fileExists(atPath: dst.path)
+    }
+
+    nonisolated private static func pack(root: URL, defaults: Data?, to out: URL, snapshots: [String: URL] = [:]) throws {
         let fm = FileManager.default
         fm.createFile(atPath: out.path, contents: nil)
         let h = try FileHandle(forWritingTo: out)
@@ -224,9 +243,12 @@ final class Backup: ObservableObject {
             guard full.hasPrefix(base + "/") else { continue }
             let rel = String(full.dropFirst(base.count + 1))
             if let top = rel.split(separator: "/").first, skip.contains(String(top)) { walker.skipDescendants(); continue }
-            let v = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+            // Databases: pack the clean snapshot and leave out their -wal / -shm side files.
+            if let base = snapshots.keys.first(where: { rel == $0 + "-wal" || rel == $0 + "-shm" }), !base.isEmpty { continue }
+            let srcURL = snapshots[rel] ?? url
+            let v = try srcURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
             guard v.isRegularFile == true else { continue }
-            let src = try FileHandle(forReadingFrom: url)
+            let src = try FileHandle(forReadingFrom: srcURL)
             defer { try? src.close() }
             try write(rel, size: UInt64(v.fileSize ?? 0)) { dst in
                 var left = UInt64(v.fileSize ?? 0)

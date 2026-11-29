@@ -64,7 +64,10 @@ struct StorageManageView: View {
             var x = by[m.convID] ?? (0, 0, 0)
             x.0 += 1
             if (m.attachmentsData?.count ?? 0) > 0 { x.1 += 1 }
-            x.2 += m.text.utf8.count + (m.attachmentsData?.count ?? 0) + (m.reactionsData?.count ?? 0) + 200
+            let att: Int = m.attachmentsData?.count ?? 0
+            let rx: Int = m.reactionsData?.count ?? 0
+            let txt: Int = m.text.utf8.count
+            x.2 += txt + att + rx + 200
             by[m.convID] = x
         }
         rows = by.map { id, v in Row(id: id, title: engine.conversation(id)?.title ?? "Chat", messages: v.0, media: v.1, bytes: v.2) }

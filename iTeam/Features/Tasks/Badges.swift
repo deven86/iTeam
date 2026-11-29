@@ -4,8 +4,8 @@ import SwiftData
 /// Task badges. 3 tasks = Simple badge. From 10, every 10 tasks adds a ring (1–3 rings, three colours);
 /// every 30 tasks the badge becomes the next metal: Simple → Metal (40) → Bronze (70) → Silver (100) → Gold (130)
 /// → Platinum (160) → Diamond (190) → … Steps grow: every 10 tasks up to 500, every 100 up to 10,000,
-/// every 1,000 up to 1 lakh, every 10,000 up to 1 crore. The same ladder is used on Android (Badges.kt).
-enum Badges {
+/// every 1,000 up to 1 lakh, every 10,000 up to 1 crore. The same ladder is used on Android (TaskBadges.kt).
+enum TaskBadges {
     struct Tier { let name: String; let colors: [Color]; let motto: String }
     struct Level: Identifiable { let id: Int; let threshold: Int; let tier: Int; let rings: Int }
 
@@ -67,14 +67,14 @@ enum Badges {
 
 /// The medal: tier colours with 0–3 coloured rings around it.
 struct BadgeView: View {
-    let level: Badges.Level?
+    let level: TaskBadges.Level?
     var size: CGFloat = 64
     var body: some View {
         ZStack {
             if let l = level {
-                let t = Badges.tier(l.tier)
+                let t = TaskBadges.tier(l.tier)
                 ForEach(0..<l.rings, id: \.self) { i in
-                    Circle().stroke(Badges.ringColors[i], lineWidth: size * 0.05)
+                    Circle().stroke(TaskBadges.ringColors[i], lineWidth: size * 0.05)
                         .frame(width: size * (1.0 + CGFloat(i + 1) * 0.16), height: size * (1.0 + CGFloat(i + 1) * 0.16))
                 }
                 Circle().fill(LinearGradient(colors: t.colors, startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: size, height: size)
@@ -100,41 +100,41 @@ struct BadgesView: View {
         List {
             Section {
                 VStack(spacing: 10) {
-                    let cur = Badges.level(for: done)
+                    let cur = TaskBadges.level(for: done)
                     BadgeView(level: cur, size: 90)
-                    Text(cur.map { Badges.tier($0.tier).name + ($0.rings > 0 ? " · \($0.rings) ring\($0.rings == 1 ? "" : "s")" : "") } ?? "No badge yet").font(.title2.bold())
-                    if let cur { Text(Badges.tier(cur.tier).motto).foregroundStyle(.secondary) }
+                    Text(cur.map { TaskBadges.tier($0.tier).name + ($0.rings > 0 ? " · \($0.rings) ring\($0.rings == 1 ? "" : "s")" : "") } ?? "No badge yet").font(.title2.bold())
+                    if let cur { Text(TaskBadges.tier(cur.tier).motto).foregroundStyle(.secondary) }
                     Text("\(done) tasks completed").font(.headline)
-                    if let n = Badges.next(after: done) {
+                    if let n = TaskBadges.next(after: done) {
                         let from = cur?.threshold ?? 0
                         ProgressView(value: Double(done - from), total: Double(max(1, n.threshold - from)))
-                        Text("\(n.threshold - done) more to \(Badges.tier(n.tier).name)\(n.rings > 0 ? " · \(n.rings) ring\(n.rings == 1 ? "" : "s")" : "")").font(.caption).foregroundStyle(.secondary)
+                        Text("\(n.threshold - done) more to \(TaskBadges.tier(n.tier).name)\(n.rings > 0 ? " · \(n.rings) ring\(n.rings == 1 ? "" : "s")" : "")").font(.caption).foregroundStyle(.secondary)
                     }
-                    ShareLink(item: "🏅 I reached \(cur.map { Badges.tier($0.tier).name } ?? "my first") badge — \(done) tasks completed on iTeam! iteamchat.in") {
+                    ShareLink(item: "🏅 I reached \(cur.map { TaskBadges.tier($0.tier).name } ?? "my first") badge — \(done) tasks completed on iTeam! iteamchat.in") {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
             }
             Section("All levels") {
-                ForEach(Badges.levels.prefix(showAll)) { l in
+                ForEach(TaskBadges.levels.prefix(showAll)) { l in
                     HStack {
                         BadgeView(level: l, size: 26).opacity(done >= l.threshold ? 1 : 0.35)
                         VStack(alignment: .leading) {
-                            Text(Badges.tier(l.tier).name + (l.rings > 0 ? " · \(l.rings) ring\(l.rings == 1 ? "" : "s")" : "")).font(.subheadline.bold())
+                            Text(TaskBadges.tier(l.tier).name + (l.rings > 0 ? " · \(l.rings) ring\(l.rings == 1 ? "" : "s")" : "")).font(.subheadline.bold())
                             Text("\(l.threshold.formatted()) tasks").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if done >= l.threshold { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
                     }
                 }
-                if showAll < Badges.levels.count {
-                    Button("Show more levels (\(Badges.levels.count) up to 1 crore tasks)") { showAll = min(Badges.levels.count, showAll + 150) }
+                if showAll < TaskBadges.levels.count {
+                    Button("Show more levels (\(TaskBadges.levels.count) up to 1 crore tasks)") { showAll = min(TaskBadges.levels.count, showAll + 150) }
                 }
             }
         }
         .navigationTitle("My badges")
-        .onAppear { done = Badges.completed(by: engine.me, in: ctx) }
+        .onAppear { done = TaskBadges.completed(by: engine.me, in: ctx) }
     }
 }
 
@@ -144,13 +144,13 @@ struct GroupTaskRanks: View {
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.modelContext) private var ctx
     var body: some View {
-        let rows = conv.members.map { ($0.id, Badges.completed(by: $0.id, in: ctx, conv: conv.id)) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
+        let rows = conv.members.map { ($0.id, TaskBadges.completed(by: $0.id, in: ctx, conv: conv.id)) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
         if !rows.isEmpty {
             Section("Task ranks in this group") {
                 ForEach(Array(rows.prefix(20).enumerated()), id: \.offset) { i, r in
                     HStack {
                         Text("#\(i + 1)").font(.headline.monospacedDigit()).frame(width: 34, alignment: .leading)
-                        BadgeView(level: Badges.level(for: r.1), size: 22)
+                        BadgeView(level: TaskBadges.level(for: r.1), size: 22)
                         Text(r.0 == engine.me ? "Me" : engine.name(of: r.0))
                         Spacer()
                         Text("\(r.1) done").font(.subheadline).foregroundStyle(.secondary)

@@ -41,7 +41,8 @@ extension EventApplier {
             }()
             if p.bulk != true, let conv, !personal {
                 let line = attLine(r, isNew: existing == nil, oldStatus: oldStatus, oldEntry: oldEntry, wasDeleted: wasDeleted, from: actor, company: comp)
-                if !line.isEmpty {
+                // The same change can arrive twice (directly and passed on by the owner's phone): one line only.
+                if !line.isEmpty, !recentLineExists(conv.id, line) {
                     system(conv, line, at: e.at)
                     attActivity(r, line: line, from: actor, company: comp, conv: conv, at: e.at, isNew: existing == nil)
                 }
@@ -597,5 +598,17 @@ extension SyncEngine {
         var d = company.company
         d.archived = on ? true : nil
         attSaveCompany(company, d)
+    }
+}
+
+
+@MainActor
+extension SyncEngine {
+    /// True when this exact system line is already among the chat's last messages (from the last 12 hours).
+    func recentLineExists(_ convID: String, _ text: String) -> Bool {
+        let since = Date.now.addingTimeInterval(-12 * 3600)
+        var d = FetchDescriptor<Message>(predicate: #Predicate { $0.convID == convID && $0.createdAt > since }, sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        d.fetchLimit = 40
+        return ((try? context.fetch(d)) ?? []).contains { $0.isSystem && $0.text == text }
     }
 }

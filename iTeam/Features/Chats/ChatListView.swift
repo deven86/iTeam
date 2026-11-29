@@ -123,6 +123,7 @@ struct ChatListView: View {
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 syncBanner
                 AppUpdateBanner()
+                AndroidBridgePrompt()
                 if backup.iCloudFull {
                     NavigationLink { BackupView() } label: {
                         Label {
@@ -463,5 +464,33 @@ struct AppUpdateBanner: View {
               let store = r["version"] as? String else { return nil }
         if let id = r["trackId"] as? Int { appID = String(id) }
         return store.compare(mine, options: .numeric) == .orderedDescending ? store : nil
+    }
+}
+
+
+/// Android connection is the default: until it's on, offer it once at the top of Chats (one tap with Apple ID).
+struct AndroidBridgePrompt: View {
+    @EnvironmentObject var engine: SyncEngine
+    @AppStorage("bridge.promptDismissed") private var dismissed = false
+    @State private var busy = false
+    @State private var on = RelayClient.shared.isOn
+    var body: some View {
+        if !on && !dismissed && !engine.me.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Chat with Android users too", systemImage: "candybarphone").font(.subheadline.bold())
+                Text("Turn on once with your Apple ID — messages stay end-to-end encrypted.").font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Button(busy ? "Connecting…" : "Turn on") {
+                        busy = true
+                        Task {
+                            do { try await RelayClient.shared.join(me: engine.me); on = true; Haptics.success() } catch { Haptics.warning() }
+                            busy = false
+                        }
+                    }.buttonStyle(.borderedProminent).disabled(busy)
+                    Button("Not now") { dismissed = true }.buttonStyle(.bordered)
+                }
+            }
+            .listRowSeparator(.hidden)
+        }
     }
 }

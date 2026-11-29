@@ -47,6 +47,7 @@ struct SettingsView: View {
                 Section("Notifications") {
                     NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell.badge.fill") }
                     NavigationLink { PermissionsView() } label: { Label("Permissions", systemImage: "hand.raised.fill") }
+                    NavigationLink { FAQView() } label: { Label("Questions & answers", systemImage: "questionmark.bubble.fill") }
                     NavigationLink { ComplaintsView(all: false) } label: { Label("Help & grievances", systemImage: "exclamationmark.bubble.fill") }
                     if Admin.shared.isAdmin(engine.me) {
                         NavigationLink { AdminPanelView() } label: { Label("Admin panel (owner)", systemImage: "crown.fill") }

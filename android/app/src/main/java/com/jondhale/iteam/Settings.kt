@@ -146,6 +146,20 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.NearMe, "People & businesses nearby") { open(Page.Nearby) }
                 Row1(Icons.Default.GroupAdd, "New group") { open(Page.NewGroup) }
                 Row1(Icons.Default.CloudUpload, "Backup & restore", "Google Drive, OneDrive, phone — encrypted") { open(Page.BackupPage) }
+                var faqOpen by remember { mutableStateOf(false) }
+                Row1(Icons.Default.Help, "Questions & answers", "Common questions about iTeam") { faqOpen = true }
+                if (faqOpen) AlertDialog({ faqOpen = false }, confirmButton = { TextButton({ faqOpen = false }) { Text("Close") } }, title = { Text("Questions & answers") }, text = {
+                    LazyColumn(Modifier.heightIn(max = 480.dp)) {
+                        items(FAQ_ITEMS) { (q, a) ->
+                            var open by remember { mutableStateOf(false) }
+                            Column(Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 8.dp)) {
+                                Text(q, fontWeight = FontWeight.SemiBold)
+                                if (open) Text(a, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                            }
+                            HorizontalDivider()
+                        }
+                    }
+                })
                 var permsOpen by remember { mutableStateOf(false) }
                 Row1(Icons.Default.Lock, "Permissions", "Notifications, camera, microphone, location") { permsOpen = true }
                 if (permsOpen) AlertDialog({ permsOpen = false }, confirmButton = { TextButton({ permsOpen = false }) { Text("Done") } },
@@ -422,3 +436,18 @@ fun BackupScreen(app: AppState, onBack: () -> Unit) {
         }
     }
 }
+
+
+val FAQ_ITEMS = listOf(
+    "How do I add someone?" to "Chats → ＋ → show your QR code, scan theirs, or share your invite link. They tap it and you're connected.",
+    "Can I chat with iPhone users?" to "Yes. The iPhone user turns on Settings → Talk to Android users once. Then add each other by QR or link.",
+    "A message didn't arrive after someone reinstalled iTeam" to "Their phone made a new security key. Add them again with their QR code or link — new messages will then work. Old messages on a deleted app can't come back without a backup.",
+    "Are my chats private?" to "Yes. Messages and files are end-to-end encrypted on your phone. Nobody else — not even iTeam — can read them.",
+    "How do I back up?" to "Settings → Backup & restore: encrypted with your password to Google Drive, OneDrive or the phone. Turn on daily backup.",
+    "I got a new phone — how do I get my chats?" to "Install iTeam, sign in with the same Google account, then Settings → Backup & restore → Restore and enter your password.",
+    "How do I update iTeam?" to "When 'Update available' shows above your chats, tap it, or open iteamchat.in/get.html. Your chats stay.",
+    "How does attendance with QR and selfie work?" to "The owner sets Punch rules. Employees open Attendance → Punch in, scan the QR and take a selfie.",
+    "How do I leave a company?" to "Attendance → your company → Resign. You leave its chats and stop punching; your past records stay.",
+    "Notifications are late or missing" to "Settings → Permissions → allow Notifications, and turn off battery optimisation for iTeam in phone settings.",
+    "How do I report a problem?" to "Write to deven86@me.com.",
+)

@@ -30,6 +30,21 @@ struct FitnessView: View {
                 }
                 .pickerStyle(.segmented)
 
+                if session.isActive {
+                    Button { NotificationCenter.default.post(name: .openActiveWorkout, object: nil) } label: {
+                        HStack {
+                            Image(systemName: "figure.walk.motion").font(.title2)
+                            VStack(alignment: .leading) {
+                                Text("\(session.name.isEmpty ? "Workout" : session.name) in progress").font(.headline)
+                                Text("Tap to open — pause, finish or save").font(.caption)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                        }
+                        .padding(14).foregroundStyle(.white)
+                        .background(LinearGradient(colors: [.green, .teal], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 18))
+                    }.buttonStyle(.plain)
+                }
                 if tab < 2 {
                 HStack(spacing: 12) {
                     Button { showQuickStart = true } label: { Label("Start Workout", systemImage: "play.fill").frame(maxWidth: .infinity) }

@@ -104,8 +104,13 @@ struct FitnessHomeView: View {
             ActiveWorkoutView().environmentObject(session).environmentObject(health).environmentObject(MusicController.shared)
         }
         .onChange(of: session.isActive) { _, active in if active { showSession = true } }
+        // A workout restored after iOS closed the app: show it again (it was running with no screen).
+        .onAppear { if session.isActive { showSession = true } }
+        .onReceive(NotificationCenter.default.publisher(for: .openActiveWorkout)) { _ in if session.isActive { showSession = true } }
     }
 }
+
+extension Notification.Name { static let openActiveWorkout = Notification.Name("openActiveWorkout") }
 
 /// Today's numbers from Apple Health (Apple Watch, iPhone and any app that writes to Health).
 struct HealthStrip: View {

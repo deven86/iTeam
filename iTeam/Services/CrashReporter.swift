@@ -205,6 +205,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
     nonisolated(unsafe) private static var beat = Date()
     nonisolated(unsafe) private static var foreground = true
     nonisolated(unsafe) private static var frozenSince: Date?
+    nonisolated(unsafe) private static var sampled = false
     private var watching = false
 
     func startWatchdog() {
@@ -221,8 +222,9 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
                 }
                 let gap = Date().timeIntervalSince(Self.beat)
                 if Self.foreground && gap > 2.5 {
-                    if Self.frozenSince == nil {
-                        Self.frozenSince = Self.beat
+                    if Self.frozenSince == nil { Self.frozenSince = Self.beat; Self.sampled = false }
+                    if gap > 5 && !Self.sampled {
+                        Self.sampled = true
                         // Where is the main thread stuck? Ask it once per freeze.
                         Self.mainSample = ""
                         if let t = Self.mainThread { pthread_kill(t, SIGUSR2) }
@@ -340,7 +342,7 @@ private func gradeColor(_ g: String) -> Color {
     }
 }
 
-private func reportText(_ r: PubRecord) -> String {
+nonisolated func reportText(_ r: PubRecord) -> String {
     ["[\(r.value("grade") as? String ?? "?")] \(r.value("kind") as? String ?? "")",
      "Summary: \(r.value("summary") as? String ?? "")",
      "Who: \(r.value("name") as? String ?? "") (\(r.value("user") as? String ?? ""))",
@@ -393,7 +395,6 @@ struct CrashReportsView: View {
             }
             if !list.isEmpty {
                 gradeSection
-                daysSection
                 whereSection
             }
             Section {
@@ -549,4 +550,18 @@ struct CrashActivitySheet: UIViewControllerRepresentable {
     let items: [Any]
     func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: items, applicationActivities: nil) }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+}
+
+
+/// "Copy new crash reports" straight from the Owner panel — works even if the reports screen can't open.
+enum CrashCopy {
+    @MainActor static func copyNew() async -> Int {
+        let seen = Set((UserDefaults.standard.string(forKey: "crash.seen") ?? "").split(separator: ",").map(String.init))
+        let all = await RelayClient.shared.pubQuery("Crash", limit: 60)
+        let pick = all.filter { !seen.contains($0.name) }
+        let use = pick.isEmpty ? Array(all.prefix(20)) : pick
+        let text = await Task.detached { use.map(reportText).joined(separator: "\n\n==========\n\n") }.value
+        UIPasteboard.general.string = text.isEmpty ? "No crash reports." : text
+        return use.count
+    }
 }

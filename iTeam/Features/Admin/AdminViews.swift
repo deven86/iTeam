@@ -204,8 +204,15 @@ struct AdminPanelView: View {
     @State private var userSearch = ""
     @State private var removing: String?
     @State private var banTarget: Admin.UserRow?
+    @State private var copiedCrashes = 0
+    @State private var showCopied = false
 
     var body: some View {
+        adminList
+            .alert("Copied \(copiedCrashes) crash reports — paste them to Claude.", isPresented: $showCopied) { Button("OK") {} }
+    }
+
+    @ViewBuilder private var adminList: some View {
         let week = Date.now.addingTimeInterval(-7 * 86400)
         List {
             Section {
@@ -218,6 +225,9 @@ struct AdminPanelView: View {
             .listRowBackground(Color.clear)
             Section {
                 NavigationLink { CrashReportsView() } label: { Label("Crash reports", systemImage: "ant.fill") }
+                Button {
+                    Task { copiedCrashes = await CrashCopy.copyNew(); showCopied = true }
+                } label: { Label("Copy crash reports (to send to Claude)", systemImage: "doc.on.doc") }
                 NavigationLink { ComplaintsView(all: true) } label: { Label("Grievances (\(admin.complaints.count))", systemImage: "exclamationmark.bubble.fill") }
                 NavigationLink { GrievanceOfficerEditor() } label: { Label("Grievance Officer details", systemImage: "person.text.rectangle") }
                 LabeledContent("Banned from Rooms", value: "\((admin.config.banned ?? []).count)")

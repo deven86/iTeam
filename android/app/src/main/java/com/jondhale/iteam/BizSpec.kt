@@ -394,7 +394,7 @@ object BizSpecs {
 
     val lostfound = BizSpec(
         module = "lostfound", tab = "lostfound", title = "Lost & Found", icon = "magnifyingglass.circle.fill", colors = longListOf(0xFFEB3349, 0xFFF45C43),
-        parent = nil,
+        parent = null,
         children = listOf(
             BizKind(id = "item", label = "Lost or found item", plural = "Lost & found", icon = "questionmark.diamond",
                     fields = listOf(BF(key = BK.subtitle, label = "Lost or found?", options = listOf("Lost", "Found")), BF(key = BK.title, label = "What (phone, wallet, pet, document…)"),
@@ -406,7 +406,7 @@ object BizSpecs {
 
     val grievance = BizSpec(
         module = "grievance", tab = "grievance", title = "Grievances", icon = "exclamationmark.bubble.fill", colors = longListOf(0xFFC04848, 0xFF480048),
-        parent = nil,
+        parent = null,
         children = listOf(
             BizKind(id = "grievance", label = "Grievance", plural = "Grievances", icon = "exclamationmark.bubble",
                     fields = listOf(BF(key = BK.title, label = "Subject"),

@@ -347,7 +347,7 @@ fun Bubble(app: AppState, m: Msg, conv: Conv, all: List<Msg>, onLong: () -> Unit
                 }
             }
             if (!m.deleted && m.once) ViewOnceBubble(app, m, mine, fg)
-            else if (!m.deleted) m.atts.forEach { a -> AttachmentView(app, a, fg, onView) }
+            else if (!m.deleted) m.atts.forEach { a -> AttachmentView(app, a, fg, onLong, onView) }
             m.expires?.let { Text("⏱", style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.6f)) }
             m.showAt?.takeIf { mine && it > System.currentTimeMillis() }?.let { Text("✨ shows ${dateText(it)} ${time(it)}", style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.8f)) }
             if (m.deleted) Text(m.text, color = fg.copy(alpha = 0.6f))
@@ -380,8 +380,9 @@ fun Bubble(app: AppState, m: Msg, conv: Conv, all: List<Msg>, onLong: () -> Unit
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun AttachmentView(app: AppState, a: Att, fg: Color, onView: (File) -> Unit) {
+fun AttachmentView(app: AppState, a: Att, fg: Color, onLong: (() -> Unit)? = null, onView: (File) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -399,7 +400,7 @@ fun AttachmentView(app: AppState, a: Att, fg: Color, onView: (File) -> Unit) {
             val thumb = remember(a.id) { Media.thumb(a) }
             Box(Modifier.padding(bottom = 4.dp).size(220.dp, ((a.height ?: 3.0) / (a.width ?: 4.0) * 220).coerceIn(90.0, 300.0).dp)
                 .clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.2f))
-                .clickable { withFile { f -> if (a.kind == "image") onView(f) else Media.open(ctx, f, a) } }, contentAlignment = Alignment.Center) {
+                .combinedClickable(onClick = { withFile { f -> if (a.kind == "image") onView(f) else Media.open(ctx, f, a) } }, onLongClick = onLong), contentAlignment = Alignment.Center) {
                 if (thumb != null) Image(thumb.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 if (a.kind == "video") Icon(Icons.Default.PlayCircle, null, tint = Color.White, modifier = Modifier.size(48.dp))
                 if (busy) CircularProgressIndicator(color = Color.White)
@@ -413,7 +414,7 @@ fun AttachmentView(app: AppState, a: Att, fg: Color, onView: (File) -> Unit) {
             Text("🎤 Voice note · ${(a.duration ?: 0.0).toInt()} s", color = fg)
         }
         else -> Row(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.12f))
-            .clickable { withFile { f -> Media.open(ctx, f, a) } }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            .combinedClickable(onClick = { withFile { f -> Media.open(ctx, f, a) } }, onLongClick = onLong).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = fg) else Icon(Icons.Default.Description, null, tint = fg)
             Spacer(Modifier.width(8.dp))
             Column {

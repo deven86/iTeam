@@ -1,0 +1,97 @@
+import PhotosUI
+import SwiftData
+import SwiftUI
+
+/// Company logos on PDFs (premium extra: the owner and his family & friends).
+/// One default brand plus one per company; a PDF uses the selected company's logo, else the default.
+enum CompanyBrand {
+    private static var dir: URL {
+        let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Brand", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+    static func url(_ key: String) -> URL { dir.appendingPathComponent((key.isEmpty ? "default" : key) + ".png") }
+    static func logo(_ key: String) -> UIImage? { UIImage(contentsOfFile: url(key).path) }
+    static func name(_ key: String) -> String { UserDefaults.standard.string(forKey: "brand.name." + (key.isEmpty ? "default" : key)) ?? "" }
+    static func set(_ key: String, image: UIImage?, name: String) {
+        if let image, let png = image.resized(maxSide: 600).pngData() { try? png.write(to: url(key)) } else if image == nil { try? FileManager.default.removeItem(at: url(key)) }
+        UserDefaults.standard.set(name, forKey: "brand.name." + (key.isEmpty ? "default" : key))
+    }
+    /// What goes at the top-left of PDFs now: (logo, name) or nil for the iTeam brand.
+    static var current: (UIImage, String)? {
+        guard UserDefaults.standard.bool(forKey: "premium.extras") else { return nil }
+        let active = UserDefaults.standard.string(forKey: "activeCompanyID") ?? ""
+        if !active.isEmpty, let l = logo(active) { return (l, name(active)) }
+        if let l = logo("") { return (l, name("")) }
+        return nil
+    }
+}
+
+extension UIImage {
+    func resized(maxSide: CGFloat) -> UIImage {
+        let s = max(size.width, size.height)
+        guard s > maxSide else { return self }
+        let k = maxSide / s
+        let n = CGSize(width: size.width * k, height: size.height * k)
+        return UIGraphicsImageRenderer(size: n).image { _ in draw(in: CGRect(origin: .zero, size: n)) }
+    }
+}
+
+struct CompanyLogoView: View {
+    @Query(filter: #Predicate<AttRecord> { $0.kind == "company" && !$0.deleted }) private var companies: [AttRecord]
+    var body: some View {
+        List {
+            Section {
+                NavigationLink { BrandEditor(key: "", title: "Default (all PDFs)") } label: { row("", "Default (all PDFs)") }
+            } footer: { Text("Used when no company is selected, or the selected company has no logo of its own.") }
+            if !companies.isEmpty {
+                Section("Companies") {
+                    ForEach(companies) { c in
+                        NavigationLink { BrandEditor(key: c.id, title: c.company.name) } label: { row(c.id, c.company.name) }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Company logo")
+        .lookScreen()
+    }
+    private func row(_ key: String, _ title: String) -> some View {
+        HStack(spacing: 12) {
+            if let l = CompanyBrand.logo(key) { Image(uiImage: l).resizable().scaledToFit().frame(width: 44, height: 44) }
+            else { Image(systemName: "photo.badge.plus").frame(width: 44, height: 44).foregroundStyle(.secondary) }
+            Text(title.isEmpty ? "Company" : title)
+        }
+    }
+}
+
+private struct BrandEditor: View {
+    let key: String
+    let title: String
+    @State private var item: PhotosPickerItem?
+    @State private var image: UIImage?
+    @State private var name = ""
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Form {
+            Section("Logo") {
+                HStack {
+                    Spacer()
+                    if let image { Image(uiImage: image).resizable().scaledToFit().frame(height: 110) }
+                    else { Image(systemName: "photo").font(.largeTitle).foregroundStyle(.secondary).frame(height: 110) }
+                    Spacer()
+                }
+                PhotosPicker(selection: $item, matching: .images) { Label(image == nil ? "Choose logo" : "Change logo", systemImage: "photo.on.rectangle") }
+                if image != nil { Button("Remove logo", role: .destructive) { image = nil } }
+            }
+            Section("Name shown next to it") { TextField("e.g. Jondhale & Associates", text: $name) }
+            Section { Text("Appears at the top-left of every PDF you export, in place of the iTeam logo.").font(.footnote).foregroundStyle(.secondary) }
+        }
+        .navigationTitle(title.isEmpty ? "Company" : title)
+        .toolbar { Button("Save") { CompanyBrand.set(key, image: image, name: name); Haptics.success(); dismiss() } }
+        .onAppear { image = CompanyBrand.logo(key); name = CompanyBrand.name(key).isEmpty ? title : CompanyBrand.name(key) }
+        .onChange(of: item) { _, it in
+            Task { if let d = try? await it?.loadTransferable(type: Data.self), let i = UIImage(data: d) { image = i } }
+        }
+    }
+}

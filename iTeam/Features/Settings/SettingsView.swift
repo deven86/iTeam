@@ -46,7 +46,7 @@ struct SettingsView: View {
                         HStack(spacing: 14) {
                             AvatarView(name: engine.myName, imageData: engine.myAvatar, size: 64)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(engine.myName).font(.title3.bold())
+                                HStack(spacing: 5) { Text(engine.myName).font(.title3.bold()); NameBadge(userID: engine.me, plus: store.hasPlus, size: 15) }
                                 Text("Edit name and photo").font(.caption).foregroundStyle(look.textSecondary)
                             }
                         }
@@ -172,7 +172,12 @@ struct SettingsView: View {
 
                 Section("Privacy & security") {
                     NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised.fingers.spread.fill") }
-                    Toggle(isOn: $attribution) { Label("Add “Made with iTeam” to PDFs & shares", systemImage: "seal") }
+                    if store.hasExtras {
+                        Toggle(isOn: $attribution) { Label("Add “Made with iTeam” to PDFs & shares", systemImage: "seal") }
+                        NavigationLink { CompanyLogoView() } label: { Label("Company logo on PDFs", systemImage: "building.2.crop.circle") }
+                    } else {
+                        Label { VStack(alignment: .leading) { Text("“Made with iTeam” on PDFs & shares"); Text("Premium: switching it off and adding your company logo").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "lock.fill") }
+                    }
 
                     NavigationLink { PlusView() } label: {
                         Label { HStack(spacing: 4) { Text("iTeam Plus"); PlusBadge() } } icon: { Image(systemName: "star.circle.fill") }

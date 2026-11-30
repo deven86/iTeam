@@ -37,7 +37,9 @@ final class Store: ObservableObject {
     @Published private(set) var testUnlocked: Set<String>
     @Published var lastError: String?
     /// The app owner (super user): every module free on his Apple ID. See Owner.swift.
-    @Published private(set) var isOwner = false
+    @Published private(set) var isOwner = false { didSet { UserDefaults.standard.set(isOwner, forKey: "premium.extras") } }
+    /// Owner-only extras (company logo, switching off "Made with iTeam"): the owner and the family & friends he picks in the Owner panel.
+    var hasExtras: Bool { isOwner }
 
     private var updates: Task<Void, Never>?
 
@@ -45,6 +47,7 @@ final class Store: ObservableObject {
         testUnlocked = Set(UserDefaults.standard.stringArray(forKey: "store.testUnlocked") ?? [])
         if UserDefaults.standard.bool(forKey: "care.testUnlock") { testUnlocked.insert(Self.careProductID) }
         isOwner = Owner.storedMatch()
+        UserDefaults.standard.set(isOwner, forKey: "premium.extras")
         // App Store screenshots: no StoreKit (it would show an Apple Account sign-in alert on the simulator).
         if CommandLine.arguments.contains("-uiScreenshots") { return }
         updates = Task { [weak self] in

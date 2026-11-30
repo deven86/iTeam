@@ -67,6 +67,7 @@ enum PDFCharts {
 
     // MARK: Business modules (Khata, Tuition, Rent, Legal, Clinic, Bills, Kids, Travel)
     static func biz(_ spec: BizSpec, records: [BizRecord]) -> [PDFChart] {
+        if spec.module == "legal" { return legal(spec, records: records) }
         let tops = records.filter { $0.parentID.isEmpty }
         let bal = tops.map { r in (r.title, spec.parent == nil ? BizMath.contribution(r, spec) : BizMath.balance(of: r.id, in: records, spec: spec)) }
             .filter { $0.1 != 0 }.sorted { abs($0.1) > abs($1.1) }
@@ -78,6 +79,51 @@ enum PDFCharts {
         out.append(perMonth(entries.map { $0.date ?? $0.due ?? $0.createdAt }, title: "Entries per month"))
         return out
     }
+    /// Legal: stages, hearings over time, outcomes, courts, fees — the detailed picture of a practice.
+    static func legal(_ spec: BizSpec, records: [BizRecord]) -> [PDFChart] {
+        let cal = Calendar.current
+        let matters = records.filter { $0.parentID.isEmpty && $0.kind == "case" }
+        let hearings = records.filter { $0.kind == "hearing" }
+        let fees = records.filter { $0.kind == "fee" }
+        var out: [PDFChart] = []
+        let stages = spec.parent?.statuses ?? []
+        out.append(pie("Matters by stage", stages.map { st in (st, Double(matters.filter { $0.status == st }.count)) } +
+                       [("No stage", Double(matters.filter { $0.status.isEmpty }.count))],
+                       colors: [0x5B8DEF, 0xFF9500, 0xAF52DE, 0x5AC8FA, 0x34C759, 0x8E8E93]))
+        // Hearings: last 6 months and next 3 months.
+        let start = cal.dateInterval(of: .month, for: .now)?.start ?? .now
+        let months = (-5...3).compactMap { cal.date(byAdding: .month, value: $0, to: start) }
+        out.append(PDFChart(kind: .bar, title: "Hearings per month (6 back, 3 ahead)", labels: months.map(monthKey),
+                            values: months.map { m in Double(hearings.filter { $0.date.map { cal.isDate($0, equalTo: m, toGranularity: .month) } ?? false }.count) }))
+        let passed = hearings.filter { ($0.status == "Upcoming" || $0.status.isEmpty) && ($0.date ?? .distantFuture) < .now }.count
+        out.append(pie("Hearing outcomes", [("Upcoming", Double(hearings.filter { ($0.status == "Upcoming" || $0.status.isEmpty) && ($0.date ?? .distantFuture) >= .now }.count)),
+                                            ("Done", Double(hearings.filter { $0.status == "Done" }.count)),
+                                            ("Adjourned", Double(hearings.filter { $0.status == "Adjourned" }.count)),
+                                            ("Time passed, not updated", Double(passed))],
+                       colors: [0x5B8DEF, 0x34C759, 0xFF9500, 0xFF3B30]))
+        // Courts: the part before the first comma / "No." in "Court & case no."
+        func court(_ s: String) -> String {
+            let c = s.components(separatedBy: CharacterSet(charactersIn: ",·-")).first?.trimmingCharacters(in: .whitespaces) ?? ""
+            return c.isEmpty ? "Not given" : String(c.prefix(28))
+        }
+        let byCourt = Dictionary(grouping: matters, by: { court($0.subtitle) }).map { ($0.key, Double($0.value.count)) }.sorted { $0.1 > $1.1 }
+        if !byCourt.isEmpty { out.append(PDFChart(kind: .bar, title: "Matters by court", labels: byCourt.prefix(10).map(\.0), values: byCourt.prefix(10).map(\.1))) }
+        // Hearings per matter (busiest first).
+        let perMatter = matters.map { m in (m.title, Double(hearings.filter { $0.parentID == m.id }.count)) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
+        if !perMatter.isEmpty { out.append(PDFChart(kind: .bar, title: "Hearings per matter", labels: perMatter.prefix(10).map(\.0), values: perMatter.prefix(10).map(\.1))) }
+        if !fees.isEmpty {
+            out.append(pie("Fees: received vs due (₹)", [("Received", fees.filter { $0.status == "Paid" }.reduce(0) { $0 + $1.amount }),
+                                                     ("Due", fees.filter { $0.status != "Paid" }.reduce(0) { $0 + $1.amount })], colors: [0x34C759, 0xFF9500]))
+            let dueBy = matters.map { m in (m.title, fees.filter { $0.parentID == m.id && $0.status != "Paid" }.reduce(0) { $0 + $1.amount }) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
+            if !dueBy.isEmpty { out.append(PDFChart(kind: .bar, title: "Fees due by matter (₹)", labels: dueBy.prefix(10).map(\.0), values: dueBy.prefix(10).map(\.1))) }
+            let mon = (-5...0).compactMap { cal.date(byAdding: .month, value: $0, to: start) }
+            out.append(PDFChart(kind: .line, title: "Fees received per month (₹)", labels: mon.map(monthKey),
+                                values: mon.map { m in fees.filter { $0.status == "Paid" && cal.isDate($0.updatedAt, equalTo: m, toGranularity: .month) }.reduce(0) { $0 + $1.amount } }))
+        }
+        out.append(perMonth(matters.map(\.createdAt), title: "New matters per month"))
+        return out
+    }
+
     static func bizStatement(_ spec: BizSpec, children: [BizRecord]) -> [PDFChart] {
         let sorted = children.sorted { ($0.date ?? $0.due ?? $0.createdAt) < ($1.date ?? $1.due ?? $1.createdAt) }
         var running = 0.0

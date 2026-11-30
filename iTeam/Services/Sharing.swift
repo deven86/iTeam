@@ -86,9 +86,17 @@ enum PDFMaker {
 
         func drawHeader(pageNumber: Int, in page: CGRect) {
             let y: CGFloat = 22
-            logo.draw(in: CGRect(x: 40, y: y, width: 30, height: 30))
-            PDFMaker.drawText("iTeam", at: CGPoint(x: 76, y: y + 2), font: .boldSystemFont(ofSize: 15), color: .black)
-            PDFMaker.drawText("Chat · Tasks · Modules", at: CGPoint(x: 76, y: y + 19), font: .systemFont(ofSize: 7.5), color: .gray)
+            if let (brand, name) = CompanyBrand.current {
+                // Premium: the company's own logo (aspect-fit, up to 110 × 30) and name.
+                let k = min(110 / max(brand.size.width, 1), 30 / max(brand.size.height, 1))
+                let w = brand.size.width * k
+                brand.draw(in: CGRect(x: 40, y: y + (30 - brand.size.height * k) / 2, width: w, height: brand.size.height * k))
+                if !name.isEmpty { PDFMaker.drawText(name, at: CGPoint(x: 40 + w + 8, y: y + 8), font: .boldSystemFont(ofSize: 13), color: .black) }
+            } else {
+                logo.draw(in: CGRect(x: 40, y: y, width: 30, height: 30))
+                PDFMaker.drawText("iTeam", at: CGPoint(x: 76, y: y + 2), font: .boldSystemFont(ofSize: 15), color: .black)
+                PDFMaker.drawText("Chat · Tasks · Modules", at: CGPoint(x: 76, y: y + 19), font: .systemFont(ofSize: 7.5), color: .gray)
+            }
             if !module.isEmpty {
                 let font = UIFont.boldSystemFont(ofSize: 12)
                 let w = (module as NSString).size(withAttributes: [.font: font]).width
@@ -513,7 +521,8 @@ extension Array {
 /// (Settings → Privacy & sharing) for confidential or client-facing documents.
 enum Attribution {
     static var on: Bool {
-        get { UserDefaults.standard.object(forKey: "attribution.on") as? Bool ?? true }
+        // Switching it off is a premium extra (owner + family & friends); for everyone else it stays on.
+        get { !UserDefaults.standard.bool(forKey: "premium.extras") || (UserDefaults.standard.object(forKey: "attribution.on") as? Bool ?? true) }
         set { UserDefaults.standard.set(newValue, forKey: "attribution.on") }
     }
     static func line(_ module: String) -> String {

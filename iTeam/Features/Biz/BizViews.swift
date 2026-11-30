@@ -155,11 +155,21 @@ enum BizReminders {
                     let fire = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: due) ?? due
                     if fire > .now { items.append((fire, "\(kind.label) due: \(r.title.isEmpty ? parent : r.title)", [parent, r.amount > 0 ? BizSpecs.money(r.amount) : ""].filter { !$0.isEmpty }.joined(separator: " · "))) }
                 }
-                if let d = r.date, !kind.statuses.isEmpty, d > .now.addingTimeInterval(3600) {
-                    items.append((d.addingTimeInterval(-3600), "\(kind.label) in 1 hour", [parent, r.title].filter { !$0.isEmpty }.joined(separator: " — ")))
+                if let d = r.date, !kind.statuses.isEmpty, d > .now {
+                    let what = [parent, r.title].filter { !$0.isEmpty }.joined(separator: " — ")
+                    let cal = Calendar.current
+                    // Evening before, morning of, 1 hour before and at the time — whichever are still ahead.
+                    if let eve = cal.date(bySettingHour: 19, minute: 0, second: 0, of: d.addingTimeInterval(-86400)), eve > .now {
+                        items.append((eve, "\(kind.label) tomorrow \(d.formatted(date: .omitted, time: .shortened))", what))
+                    }
+                    if let morning = cal.date(bySettingHour: 8, minute: 0, second: 0, of: d), morning > .now, morning < d.addingTimeInterval(-3600) {
+                        items.append((morning, "\(kind.label) today \(d.formatted(date: .omitted, time: .shortened))", what))
+                    }
+                    if d.addingTimeInterval(-3600) > .now { items.append((d.addingTimeInterval(-3600), "\(kind.label) in 1 hour", what)) }
+                    items.append((d, "\(kind.label) now", what))
                 }
             }
-            for (i, item) in items.sorted(by: { $0.0 < $1.0 }).prefix(20).enumerated() {
+            for (i, item) in items.sorted(by: { $0.0 < $1.0 }).prefix(30).enumerated() {
                 let c = UNMutableNotificationContent()
                 c.title = item.1; c.body = item.2; c.sound = .default
                 let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: item.0)
@@ -228,6 +238,13 @@ struct BizHomeView: View {
                 stats.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 if !upcoming.isEmpty {
                     Section("Next 7 days") { ForEach(upcoming.prefix(8)) { r in BizRow(record: r, spec: spec, showParent: true) } }.lookRows()
+                }
+                if !mine.isEmpty {
+                    Section {
+                        NavigationLink { ChartsScreen(title: "\(spec.title) — graphs", charts: PDFCharts.biz(spec, records: mine.filter { !$0.deleted })) } label: {
+                            Label("Graphs & insights", systemImage: "chart.pie.fill")
+                        }
+                    }.lookRows()
                 }
                 if tops.isEmpty && shared.isEmpty { empty.listRowBackground(Color.clear) }
                 if !tops.isEmpty {
@@ -409,8 +426,16 @@ struct BizRow: View {
             }
             Spacer()
             if record.amount != 0 { Text(BizSpecs.money(record.amount)).font(.subheadline.bold()).foregroundStyle((k?.sign ?? 0) < 0 || record.kind == "payment" ? .green : .primary) }
-            if !record.status.isEmpty { Text(record.status).font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2).background(.thinMaterial, in: Capsule()) }
+            if isMissed {
+                Text("Time passed — update").font(.caption2.bold()).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(.red, in: Capsule())
+            } else if !record.status.isEmpty { Text(record.status).font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2).background(.thinMaterial, in: Capsule()) }
         }
+    }
+
+    /// A dated item (hearing, filing…) whose time has gone by but is still marked open.
+    private var isMissed: Bool {
+        guard let k = spec.kind(record.kind), !k.statuses.isEmpty, !k.doneStatuses.contains(record.status), let d = record.date else { return false }
+        return d < .now
     }
 
     private var detail: String {

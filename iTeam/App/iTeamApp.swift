@@ -78,6 +78,7 @@ struct iTeamApp: App {
                 Task {
                     await lock.unlock()
                     await engine.sync()
+                    BizReminders.reschedule(engine)   // hearings/filings added by others, and times that moved
                 }
             case .background:
                 CrashReporter.shared.setOpen(false)

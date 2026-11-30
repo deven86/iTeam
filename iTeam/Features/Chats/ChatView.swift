@@ -380,7 +380,7 @@ struct ChatView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 3) {
                     Text(conv.title).font(.headline).lineLimit(1)
-                    if !conv.isGroup, let p = conv.peerID, engine.contact(p)?.plus == true { PlusBadge(size: 11) }
+                    if !conv.isGroup, let p = conv.peerID { NameBadge(userID: p, plus: engine.contact(p)?.plus == true, size: 11) }
                 }
                 Text(subtitle(conv)).font(.caption2).foregroundStyle(look.textSecondary).lineLimit(1)
             }

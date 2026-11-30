@@ -37,6 +37,9 @@ final class Admin: ObservableObject {
         var banReasons: [String: String]? = nil
         /// Banned user → small proof picture (JPEG, base64) shown with the reason.
         var banProof: [String: String]? = nil
+        /// The owner's iTeam ID and title ("Chairman"), shown with a blue tick next to his name everywhere.
+        var chairman: String? = nil
+        var chairmanTitle: String? = nil
     }
 
     struct UserRow: Identifiable { let id: String; let name: String; let joined: Date?; let seen: Date? }
@@ -71,6 +74,12 @@ final class Admin: ObservableObject {
     static var currentBuild: Int { Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0 }
     var updateRequired: Bool { (config.minBuild ?? 0) > Self.currentBuild }
 
+    /// "Chairman" for the owner; nil for everyone else.
+    func title(of id: String?) -> String? {
+        guard let id, !id.isEmpty, id == config.chairman else { return nil }
+        return config.chairmanTitle ?? "Chairman"
+    }
+
     func isAdmin(_ me: String) -> Bool { isSuperOwner || config.people.contains { $0.id == me && $0.role == "owner" && $0.active } }
 
     /// Loads the owner's access list and gives me everything if I'm on it (until the end date).
@@ -84,6 +93,10 @@ final class Admin: ObservableObject {
         if pinned == nil { UserDefaults.standard.set(creator, forKey: "admin.configCreator") }
         config = c
         if c.people.contains(where: { $0.id == me && $0.active }) { Store.shared.setOwner(true) }
+        if isSuperOwner && !me.isEmpty && config.chairman != me {
+            config.chairman = me; config.chairmanTitle = config.chairmanTitle ?? "Chairman"
+            await saveConfig()
+        }
     }
 
     func saveConfig(force: Bool = false) async {

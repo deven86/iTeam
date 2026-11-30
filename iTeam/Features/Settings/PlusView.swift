@@ -12,6 +12,22 @@ struct PlusBadge: View {
     }
 }
 
+/// Name + blue tick + title ("Chairman") for anyone; tick shows for Plus members and the owner.
+struct NameBadge: View {
+    let userID: String?
+    var plus: Bool = false
+    var size: CGFloat = 13
+    @ObservedObject private var admin = Admin.shared
+    var body: some View {
+        let title = admin.title(of: userID)
+        if plus || title != nil { PlusBadge(size: size) }
+        if let title {
+            Text(title).font(.system(size: size - 1, weight: .semibold)).foregroundStyle(Color(hex: 0x1D9BF0))
+                .padding(.horizontal, 5).padding(.vertical, 1).background(Color(hex: 0x1D9BF0).opacity(0.12), in: Capsule())
+        }
+    }
+}
+
 /// iTeam Plus: a monthly supporter badge (₹99 / $0.99). It is not identity verification.
 struct PlusView: View {
     @ObservedObject private var store = Store.shared

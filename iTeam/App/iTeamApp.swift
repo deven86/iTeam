@@ -13,6 +13,7 @@ struct iTeamApp: App {
     let container: ModelContainer
 
     init() {
+        _ = CrashReporter.previousRunEndedOpen()   // first thing: was the last run killed while open?
         // A restore downloaded last session replaces the data before the database opens.
         Backup.applyPendingRestore()
         let schema = Schema(ITeamSchema.models)

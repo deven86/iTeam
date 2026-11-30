@@ -108,8 +108,16 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
 
     // App-wide settings (bans with reasons, minimum version) live in iCloud's public database:
     // read them with the app's read-only token. Everything else goes through the relay.
-    override fun lookup(names: List<String>, keys: List<String>?): Map<String, JSONObject> =
-        if (names.all { it.startsWith("iteam-config") }) runCatching { super.lookup(names, keys) }.getOrDefault(emptyMap()) else emptyMap()
+    // Room identities (rm-…) of iPhone people are there too, Android people's are on the relay.
+    override fun lookup(names: List<String>, keys: List<String>?): Map<String, JSONObject> {
+        val out = runCatching { super.lookup(names, keys) }.getOrDefault(emptyMap()).toMutableMap()
+        val missing = names.filter { it !in out && it.startsWith("rm-") }.toSet()
+        if (missing.isNotEmpty()) runCatching {
+            val a = call("POST", "/v1/pub/query", JSONObject().put("recordType", "RoomMember").put("limit", 500)).optJSONArray("records")
+            if (a != null) for (i in 0 until a.length()) { val r = a.getJSONObject(i); val n = r.optString("recordName"); if (n in missing) out[n] = r }
+        }
+        return out
+    }
 
     override fun profile(userID: String): Profile? {
         val list = call("POST", "/v1/profiles", JSONObject().put("ids", JSONArray().put(userID))).optJSONArray("profiles") ?: return null

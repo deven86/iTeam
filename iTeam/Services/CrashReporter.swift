@@ -15,16 +15,25 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
 
     static var enabled: Bool { UserDefaults.standard.object(forKey: "crash.send") as? Bool ?? true }
 
+    /// Read at the very start of launch (iTeamApp.init), before this run marks itself open.
+    nonisolated static func previousRunEndedOpen() -> Bool {
+        let d = UserDefaults.standard
+        let was = d.bool(forKey: "crash.open")
+        d.set(false, forKey: "crash.open")
+        d.set(was, forKey: "crash.prevOpen")
+        return was
+    }
+
     func start() {
         MXMetricManager.shared.add(self)
-        // The previous run was open (foreground) and never closed cleanly?
-        if d.bool(forKey: "crash.open"), let crumbs = d.stringArray(forKey: "crash.crumbs") {
+        // The previous run was open (foreground) and never reached the background: iOS killed it.
+        if d.bool(forKey: "crash.prevOpen"), let crumbs = d.stringArray(forKey: "crash.crumbs") {
             let mem = d.integer(forKey: "crash.memMB")
             send(kind: "Closed unexpectedly",
                  summary: "The app was open and was closed by iOS (crash, too much memory, or frozen screen).",
                  detail: "Memory free at last step: \(mem) MB", crumbs: crumbs, at: d.object(forKey: "crash.lastAt") as? Date)
         }
-        d.set(false, forKey: "crash.open")
+        d.set(false, forKey: "crash.prevOpen")
     }
 
     /// Foreground/background marks for the unclean-exit check.
@@ -95,6 +104,9 @@ struct CrashReportsView: View {
     @State private var loading = true
     @State private var denied = false
     @State private var filter = "All"
+    @AppStorage("crash.seen") private var seenRaw = ""
+    private var seen: Set<String> { Set(seenRaw.split(separator: ",").map(String.init)) }
+    private func markSeen(_ id: String) { if !seen.contains(id) { seenRaw = (Array(seen) + [id]).suffix(800).joined(separator: ",") } }
 
     var body: some View {
         List {
@@ -108,13 +120,19 @@ struct CrashReportsView: View {
                 Section {
                     let kinds = Dictionary(grouping: list, by: { $0.value("kind") as? String ?? "?" })
                     ForEach(kinds.keys.sorted(), id: \.self) { k in LabeledContent(k, value: "\(kinds[k]?.count ?? 0)") }
-                } header: { Text("Last 60 days") }
+                } header: { Text("Last 60 days · \(list.filter { !seen.contains($0.name) }.count) new") }
+                Button("Mark all as seen") { seenRaw = list.map(\.name).suffix(800).joined(separator: ",") }
                 Picker("Show", selection: $filter) { ForEach(["All", "iOS", "Android"], id: \.self) { Text($0) } }.pickerStyle(.segmented)
             }
             ForEach(list.filter { filter == "All" || ($0.value("platform") as? String) == filter }, id: \.name) { r in
-                NavigationLink { CrashDetail(r: r) } label: {
+                NavigationLink { CrashDetail(r: r).onAppear { markSeen(r.name) } } label: {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("\(r.value("kind") as? String ?? "") · \(r.value("platform") as? String ?? "")").font(.headline)
+                        HStack(spacing: 6) {
+                            if !seen.contains(r.name) {
+                                Text("NEW").font(.caption2.bold()).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(.red, in: Capsule())
+                            }
+                            Text("\(r.value("kind") as? String ?? "") · \(r.value("platform") as? String ?? "")").font(.headline)
+                        }
                         Text(r.value("summary") as? String ?? "").font(.subheadline).lineLimit(2)
                         Text("\(r.value("name") as? String ?? "Someone") · \(r.value("app") as? String ?? "") · \((r.value("at") as? Date ?? r.created ?? .now).formatted(date: .abbreviated, time: .shortened))")
                             .font(.caption).foregroundStyle(.secondary)

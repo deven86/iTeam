@@ -22,3 +22,28 @@ for s in subs:
     for i, l in enumerate(lines):
         if "Crashed:" in l:
             print("\n".join(lines[i:i + 28])); break
+
+# Apple's own diagnostics per build (no tester action needed): hangs, launches, disk writes — with stack trees.
+print("\n" + "#" * 60 + "\nDIAGNOSTICS (hangs etc.) for recent builds")
+builds = get(f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=6&fields[builds]=version,uploadedDate").get("data", [])
+for b in builds:
+    v = b["attributes"].get("version")
+    for kind in ("HANGS", "LAUNCHES", "DISK_WRITES"):
+        sigs = get(f"/v1/builds/{b['id']}/diagnosticSignatures?filter[diagnosticType]={kind}&limit=5").get("data", [])
+        for sg in sigs:
+            at = sg["attributes"]
+            print("=" * 60); print("build", v, kind, "weight", at.get("weight"), "|", at.get("signature"))
+            logs = get(f"/v1/diagnosticSignatures/{sg['id']}/logs?limit=1")
+            for prod in (logs.get("productData") or [])[:1]:
+                for dl in (prod.get("diagnosticLogs") or [])[:1]:
+                    meta = dl.get("diagnosticMetaData", {})
+                    print("device", meta.get("deviceType"), "os", meta.get("osVersion"), "event", meta.get("event"), "duration", meta.get("eventDuration"))
+                    def walk(frames, depth=0, out=[]):
+                        for f in frames or []:
+                            if len(out) > 40: return out
+                            out.append("  " * min(depth, 12) + f"{f.get('binaryName', '?')}  {f.get('symbol') or hex(f.get('rawFrame', 0) or 0)}  {(f.get('fileName') or '')}:{f.get('lineNumber') or ''}")
+                            walk(f.get("subFrames"), depth + 1, out)
+                        return out
+                    for tree in (dl.get("callStackTree") or [])[:1]:
+                        for cs in (tree.get("callStacks") or [])[:1]:
+                            print("\n".join(walk(cs.get("callStackRootFrames"), 0, [])))

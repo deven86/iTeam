@@ -124,12 +124,14 @@ jobs:
 
       - name: Keep crash symbols (dSYMs) for reading crash reports
         if: success()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP/iTeam.xcarchive" && zip -qr "$RUNNER_TEMP/dSYMs-${{ github.run_number }}.zip" dSYMs
-          gh release view dsyms >/dev/null 2>&1 || gh release create dsyms --title "Crash symbols (dSYMs)" --notes "Per build, to decode crash reports." --prerelease
-          gh release upload dsyms "$RUNNER_TEMP/dSYMs-${{ github.run_number }}.zip" --clobber || true
+          R="--repo ${{ github.repository }}"
+          gh release view dsyms $R >/dev/null 2>&1 || gh release create dsyms $R --title "Crash symbols (dSYMs)" --notes "Per build, to decode crash reports." --prerelease || true
+          gh release upload dsyms "$RUNNER_TEMP/dSYMs-${{ github.run_number }}.zip" $R --clobber || true
 
       - name: Development iCloud build — re-sign and upload
         if: ${{ github.event.inputs.cloud_env == 'Development' }}

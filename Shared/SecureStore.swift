@@ -85,8 +85,18 @@ enum E2E {
 
     // MARK: Identity
 
+    // In-memory copies: Keychain reads are slow (tens of ms each) and were done for every message,
+    // on the screen thread — 100+ per sync froze the app. Keys never change once stored, so caching is safe.
+    private static let cacheLock = NSLock()
+    nonisolated(unsafe) private static var identityRaw: Data?
+    nonisolated(unsafe) private static var keyCache: [String: Data] = [:]
+    nonisolated(unsafe) private static var missCache: [String: Date] = [:]
+
     static var identity: Curve25519.KeyAgreement.PrivateKey? {
+        cacheLock.lock(); let cached = identityRaw; cacheLock.unlock()
+        if let cached { return try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: cached) }
         guard let raw = Keychain.get(identityAccount) else { return nil }
+        cacheLock.lock(); identityRaw = raw; cacheLock.unlock()
         return try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: raw)
     }
 
@@ -94,7 +104,20 @@ enum E2E {
     static func createIdentity() -> Curve25519.KeyAgreement.PrivateKey {
         let key = Curve25519.KeyAgreement.PrivateKey()
         Keychain.set(key.rawRepresentation, account: identityAccount)
+        cacheLock.lock(); identityRaw = key.rawRepresentation; cacheLock.unlock()
         return key
+    }
+
+    /// Deletes a stored conversation key (e.g. the other person changed phones).
+    static func deleteConversationKey(conv: String, version: Int) {
+        let account = "conv.\(conv).\(version)"
+        Keychain.delete(account)
+        cacheLock.lock(); keyCache[account] = nil; missCache[account] = nil; cacheLock.unlock()
+    }
+
+    /// Forget cached keys (after restoring a backup or signing out).
+    static func clearKeyCache() {
+        cacheLock.lock(); identityRaw = nil; keyCache = [:]; missCache = [:]; cacheLock.unlock()
     }
 
     static func publicKeyString(_ key: Curve25519.KeyAgreement.PrivateKey) -> String {
@@ -130,11 +153,23 @@ enum E2E {
 
     static func storeConversationKey(_ key: SymmetricKey, conv: String, version: Int) {
         let data = key.withUnsafeBytes { Data($0) }
-        Keychain.set(data, account: "conv.\(conv).\(version)")
+        let account = "conv.\(conv).\(version)"
+        Keychain.set(data, account: account)
+        cacheLock.lock(); keyCache[account] = data; missCache[account] = nil; cacheLock.unlock()
     }
 
     static func conversationKey(conv: String, version: Int) -> SymmetricKey? {
-        guard let data = Keychain.get("conv.\(conv).\(version)") else { return nil }
+        let account = "conv.\(conv).\(version)"
+        cacheLock.lock()
+        if let d = keyCache[account] { cacheLock.unlock(); return SymmetricKey(data: d) }
+        // A key we just looked for and didn't have: don't ask the Keychain again for 2 minutes.
+        if let miss = missCache[account], Date().timeIntervalSince(miss) < 120 { cacheLock.unlock(); return nil }
+        cacheLock.unlock()
+        guard let data = Keychain.get(account) else {
+            cacheLock.lock(); missCache[account] = Date(); cacheLock.unlock()
+            return nil
+        }
+        cacheLock.lock(); keyCache[account] = data; cacheLock.unlock()
         return SymmetricKey(data: data)
     }
 

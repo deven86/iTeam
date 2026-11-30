@@ -422,6 +422,8 @@ final class SyncEngine: ObservableObject {
         var newlySeen: [String] = []
         // Key shares first, so messages in the same batch can be read.
         let ordered = incoming.filter { $0.kind == 1 } + incoming.filter { $0.kind != 1 }
+        let chatsBefore = (try? context.fetchCount(FetchDescriptor<Conversation>())) ?? 0
+        defer { if ((try? context.fetchCount(FetchDescriptor<Conversation>())) ?? 0) != chatsBefore { pendingMayUnlock = true } }
         for inc in ordered where !seen.contains(inc.recordName) {
             await handle(inc)
             seen.insert(inc.recordName)
@@ -452,6 +454,7 @@ final class SyncEngine: ObservableObject {
                 let share = try JSONDecoder().decode(KeyShare.self, from: E2E.open(parts.1, key: pk))
                 guard share.conv == conv else { return true }
                 E2E.storeConversationKey(SymmetricKey(data: share.key), conv: conv, version: share.version)
+                pendingMayUnlock = true
                 if let c = conversation(conv), share.version > c.keyVersion { c.keyVersion = share.version }
                 return true
             } catch {
@@ -487,17 +490,33 @@ final class SyncEngine: ObservableObject {
         context.insert(PendingEnvelope(recordName: name, conv: inc.conv, from: inc.from, kind: inc.kind, body: inc.body))
     }
 
+    /// Set when something arrived that could unlock waiting messages (a key, a new chat).
+    var pendingMayUnlock = true
+    private var lastFullRetry = Date.distantPast
+
     private func retryPending() async {
+        // Retrying every waiting message on every sync (every 20 s) froze the screen and got the app killed.
+        // Only retry when a key or chat just arrived, or every 10 minutes.
+        let due = Date.now.timeIntervalSince(lastFullRetry) > 600
+        guard pendingMayUnlock || due else { return }
+        pendingMayUnlock = false
+        if due { lastFullRetry = .now }
         let items = (try? context.fetch(FetchDescriptor<PendingEnvelope>(sortBy: [SortDescriptor(\.receivedAt)]))) ?? []
         guard !items.isEmpty else { return }
+        CrashReporter.shared.crumb("retry \(items.count) waiting")
         // Keys first, then the rest, twice (a key may unlock a group event that creates the conversation).
-        for _ in 0..<2 {
+        var n = 0
+        for pass in 0..<2 {
             for p in items.sorted(by: { $0.kind > $1.kind }) where !p.isDeleted {
+                // Long-stuck ones only on the 10-minute retry.
+                if p.tries >= 6 && !due { continue }
                 if await process(conv: p.conv, from: p.from, kind: p.kind, body: p.body) {
                     context.delete(p)
-                } else {
+                } else if pass == 0 {
                     p.tries += 1
                 }
+                n += 1
+                if n % 8 == 0 { await Task.yield() }   // let the screen draw between items
             }
         }
     }
@@ -587,7 +606,7 @@ final class SyncEngine: ObservableObject {
         if p.publicKey != c.publicKey {
             c.publicKey = p.publicKey
             c.verified = false
-            Keychain.delete("conv.\(Self.directID(me, c.userID)).0")
+            E2E.deleteConversationKey(conv: Self.directID(me, c.userID), version: 0)
             context.insert(ActivityItem(kind: .contact, text: "\(c.name)'s security key changed (new device or reinstall). Verify it with them.", actorID: c.userID))
         }
         save()

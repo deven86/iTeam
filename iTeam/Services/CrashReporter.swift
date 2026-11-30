@@ -211,7 +211,8 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
     func startWatchdog() {
         guard !watching else { return }
         watching = true
-        Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in Self.beat = Date() }
+        let t = Timer(timeInterval: 0.5, repeats: true) { _ in Self.beat = Date() }
+        RunLoop.main.add(t, forMode: .common)   // keeps beating while you scroll
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { _ in Task { @MainActor in CrashReporter.shared.refreshContext() } }
         Thread.detachNewThread {
             while true {

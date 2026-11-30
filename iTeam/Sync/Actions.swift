@@ -108,7 +108,7 @@ extension SyncEngine {
             c.name = p.name
             if existing.publicKey != p.publicKey {
                 // They reinstalled (new key): forget the old chat key so new messages use the new one.
-                Keychain.delete("conv.\(Self.directID(me, p.userID)).0")
+                E2E.deleteConversationKey(conv: Self.directID(me, p.userID), version: 0)
             }
             c.publicKey = p.publicKey
             c.avatar = p.avatar

@@ -32,6 +32,7 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Apple Distribution"
           PROVISIONING_PROFILE_SPECIFIER: "match AppStore com.jondhale.iteam"
+          STRIP_INSTALLED_PRODUCT: NO   # keep function names so crash/freeze reports are readable
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jondhale.iteam
         TARGETED_DEVICE_FAMILY: "1,2"

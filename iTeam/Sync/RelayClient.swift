@@ -25,9 +25,17 @@ final class RelayClient {
     }
 
     private let defaults = UserDefaults.standard
+    /// Read from the Keychain once, then kept in memory (Keychain reads on the screen thread can stall).
+    private var cachedToken: String?
     private var token: String {
-        get { Keychain.get("relay.token").flatMap { String(data: $0, encoding: .utf8) } ?? "" }
+        get {
+            if let t = cachedToken { return t }
+            let t = Keychain.get("relay.token").flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            cachedToken = t
+            return t
+        }
         set {
+            cachedToken = newValue
             if newValue.isEmpty { Keychain.delete("relay.token") }
             else { _ = Keychain.set(Data(newValue.utf8), account: "relay.token", sync: false) }
         }

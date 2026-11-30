@@ -26,6 +26,9 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
     // State the crash handlers can read without doing work while the app is dying.
     nonisolated(unsafe) static var contextText = ""
     nonisolated(unsafe) static var fatalPath = ""
+    nonisolated(unsafe) static var diskFree = "?"
+    nonisolated(unsafe) static var mainThread: pthread_t?
+    nonisolated(unsafe) static var mainSample = ""
     private let launchedAt = Date()
     private var foregroundSince = Date()
     private var memoryWarnings = 0
@@ -83,7 +86,8 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
             send(grade: "High", kind: frozen > 0 ? "Frozen, then closed by iOS" : "Closed while open",
                  summary: frozen > 0 ? "The screen was frozen for \(frozen)s when iOS closed the app."
                                      : "iOS closed the app while it was open, with no crash trail (a system kill, not a code crash).",
-                 detail: "", crumbs: crumbs, at: d.object(forKey: "crash.lastAt") as? Date, useSaved: true)
+                 detail: frozen > 0 ? "Where the screen thread was stuck:\n" + (d.string(forKey: "crash.frozenStack") ?? "") : "",
+                 crumbs: crumbs, at: d.object(forKey: "crash.lastAt") as? Date, useSaved: true)
         }
         d.set(false, forKey: "crash.prevOpen")
         d.set(0, forKey: "crash.frozenFor")
@@ -148,8 +152,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         case .unplugged: charging = "on battery"
         default: charging = "?"
         }
-        let free = (try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
-        let disk = free.map { "\($0 / 1_073_741_824) GB" } ?? "?"
+        let disk = Self.diskFree
         var counts = ""
         if let ctx = engine.context {
             let chats = (try? ctx.fetchCount(FetchDescriptor<Conversation>())) ?? -1
@@ -187,6 +190,8 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
             CrashReporter.writeFatal("Exception \(e.name.rawValue): \(e.reason ?? "")", stack: e.callStackSymbols)
         }
         for s in [SIGABRT, SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE] { signal(s, crashSignalHandler) }
+        mainThread = pthread_self()              // init runs on the main thread
+        signal(SIGUSR2, sampleSignalHandler)     // the freeze detector asks the frozen main thread "where are you?"
     }
 
     nonisolated static func writeFatal(_ reason: String, stack: [String]) {
@@ -210,9 +215,20 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         Thread.detachNewThread {
             while true {
                 Thread.sleep(forTimeInterval: 1)
+                if Int(Date().timeIntervalSince1970) % 60 == 0 {
+                    let free = (try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity
+                    Self.diskFree = free.map { "\($0 / 1_073_741_824) GB" } ?? "?"
+                }
                 let gap = Date().timeIntervalSince(Self.beat)
-                if Self.foreground && gap > 3 {
-                    if Self.frozenSince == nil { Self.frozenSince = Self.beat }
+                if Self.foreground && gap > 2.5 {
+                    if Self.frozenSince == nil {
+                        Self.frozenSince = Self.beat
+                        // Where is the main thread stuck? Ask it once per freeze.
+                        Self.mainSample = ""
+                        if let t = Self.mainThread { pthread_kill(t, SIGUSR2) }
+                        Thread.sleep(forTimeInterval: 0.3)
+                        UserDefaults.standard.set(Self.mainSample.isEmpty ? "(main thread did not answer)" : Self.mainSample, forKey: "crash.frozenStack")
+                    }
                     UserDefaults.standard.set(Int(gap), forKey: "crash.frozenFor")   // still frozen if the app dies now
                 } else if let f = Self.frozenSince {
                     Self.frozenSince = nil
@@ -221,7 +237,10 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
                     DispatchQueue.main.async {
                         let me = CrashReporter.shared
                         me.crumb("⚠️ screen froze for \(secs)s")
-                        if secs >= 5 { me.send(grade: "Medium", kind: "Screen froze", summary: "The screen stopped responding for \(secs)s, then recovered.", detail: "") }
+                        if secs >= 5 {
+                            me.send(grade: "Medium", kind: "Screen froze", summary: "The screen stopped responding for \(secs)s, then recovered.",
+                                    detail: "Where the screen thread was stuck:\n" + (UserDefaults.standard.string(forKey: "crash.frozenStack") ?? ""))
+                        }
                     }
                 }
             }
@@ -286,6 +305,11 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         ]
         Task.detached { try? await RelayClient.shared.pubSave("Crash", fields: fields) }
     }
+}
+
+/// Freeze sampler: runs on the frozen main thread and records where it is.
+private func sampleSignalHandler(_ sig: Int32) {
+    CrashReporter.mainSample = Thread.callStackSymbols.prefix(60).joined(separator: "\n")
 }
 
 /// C signal handler: write the crash with its code trail, then let iOS finish the crash as usual.

@@ -2314,5 +2314,7 @@
 "One person does it. They must accept before it starts.": "एक व्यक्ति करेगा। शुरू होने से पहले उसे स्वीकार करना होगा।",
 "Each person gets their own steps. When they tick all of theirs, their part is done; the task completes when everyone's is.": "हर व्यक्ति को अपने स्टेप मिलते हैं। सब टिक करने पर उसका हिस्सा पूरा; सबका पूरा होने पर काम पूरा।",
 "Steps for": "इनके स्टेप:",
-"Creating…": "बन रहा है…"
+"Creating…": "बन रहा है…",
+"No QR code found in that photo.": "उस फ़ोटो में कोई QR कोड नहीं मिला।",
+"That doesn't look like an iTeam invite link.": "यह iTeam न्योता लिंक जैसा नहीं लगता।"
 }

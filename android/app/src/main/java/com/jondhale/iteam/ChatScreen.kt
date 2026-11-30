@@ -118,6 +118,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
     var peerSeen by remember { mutableStateOf(0L) }
     var recommend by remember { mutableStateOf(false) }
     if (recommend) {
+        val ctxRec = LocalContext.current
         val people = remember(app.tick) { app.store.contacts.values.filter { it.userID != me && it.userID !in conv.members }.sortedBy { it.name.lowercase() } }
         AlertDialog({ recommend = false }, confirmButton = { TextButton({ recommend = false }) { Text(tr("Cancel")) } },
             title = { Text(tr("Recommend a contact")) },
@@ -125,7 +126,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                 if (people.isEmpty()) Text(tr("No other contacts to recommend yet."))
                 else LazyColumn(Modifier.heightIn(max = 380.dp)) {
                     items(people, key = { it.userID }) { c ->
-                        ListItem(modifier = Modifier.clickable { recommend = false; app.run(scope) { app.sync.recommend(c.userID, convID) } },
+                        ListItem(modifier = Modifier.clickable { recommend = false; app.run(scope) { app.sync.recommend(c.userID, convID, ctxRec) } },
                             leadingContent = { Avatar(c.name, size = 36, photo = c.photo) }, headlineContent = { Text(c.name) })
                     }
                 }

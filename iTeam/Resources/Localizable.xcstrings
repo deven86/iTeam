@@ -19345,6 +19345,22 @@
     }
    }
   },
+  "No QR code found in that photo.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उस फ़ोटो में कोई QR कोड नहीं मिला।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्या फोटोमध्ये QR कोड सापडला नाही."
+     }
+    }
+   }
+  },
   "No abuse, harassment, hate, nudity, scams or spam — zero tolerance.": {
    "localizations": {
     "hi": {
@@ -31229,6 +31245,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मजकुराचा रंग"
+     }
+    }
+   }
+  },
+  "That doesn't look like an iTeam invite link.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह iTeam न्योता लिंक जैसा नहीं लगता।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ही iTeam आमंत्रण लिंक वाटत नाही."
      }
     }
    }

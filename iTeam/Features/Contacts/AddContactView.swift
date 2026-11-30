@@ -1,6 +1,7 @@
 import SwiftUI
 import CoreImage.CIFilterBuiltins
 import VisionKit
+import PhotosUI
 
 /// Contacts are added face to face (scan their QR) or by pasting their invite link.
 /// The key in the code is checked against their iCloud profile, so nobody can slip in a fake key.
@@ -23,6 +24,7 @@ struct AddContactView: View {
     @State private var result: String?
     @State private var error: String?
     @State private var added: Contact?
+    @State private var photoItem: PhotosPickerItem?
 
     var body: some View {
         NavigationStack {
@@ -95,8 +97,28 @@ struct AddContactView: View {
         .lookCard()
     }
 
+    /// Scan from a photo: a QR saved in the gallery (e.g. a recommended contact's QR card from a chat).
+    private var photoScan: some View {
+        PhotosPicker(selection: $photoItem, matching: .images) {
+            Label("Scan from a photo", systemImage: "photo.on.rectangle")
+        }
+        .buttonStyle(.glass)
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                defer { photoItem = nil }
+                guard let data = try? await item.loadTransferable(type: Data.self),
+                      let img = ImageLoader.data(data, maxPixels: 2000),
+                      let text = BuildQR.read(img) else { error = String(localized: "No QR code found in that photo."); return }
+                guard let inv = SyncEngine.Invite(text: text) else { error = String(localized: "That doesn't look like an iTeam invite link."); return }
+                await add(inv)
+            }
+        }
+    }
+
     @ViewBuilder
     private var scanner: some View {
+        photoScan
         if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
             QRScanner { text in
                 guard !busy, added == nil else { return }

@@ -77,11 +77,14 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     }
 
     /** Shares a contact in a chat (same text as the iPhone), and tells that person they were recommended. */
-    fun recommend(contactID: String, convID: String) {
+    fun recommend(contactID: String, convID: String, ctx: android.content.Context? = null) {
         val c = store.contacts[contactID] ?: return
         fun safe(s: String) = s.replace('+', '-').replace('/', '_').trimEnd('=')
         val link = "iteam://add?u=${c.userID}&k=${safe(c.pubkey)}&n=" + java.net.URLEncoder.encode(c.name, "UTF-8").replace("+", "%20") + "&r=1"
-        sendText(convID, "👤 I recommend ${c.name} — tap to add: $link")
+        // QR only — no link to forward. The person scans it (camera, or Add contact → Scan from a photo).
+        val card = ctx?.let { runCatching { Media.bitmap(it, Media.qrCard(link, "Scan to add ${c.name}"), "QR – ${c.name}.jpg") }.getOrNull() }
+        if (card != null) sendText(convID, "👤 I recommend ${c.name} — scan the QR to add them", atts = listOf(card.att), files = mapOf(card.blob))
+        else sendText(convID, "👤 I recommend ${c.name} — tap to add: $link")
         val direct = directID(me, contactID)
         if (store.convs.containsKey(direct)) runCatching { sendText(direct, "📣 I recommended you to ${store.conv(convID)?.title ?: "a chat"}") }
     }

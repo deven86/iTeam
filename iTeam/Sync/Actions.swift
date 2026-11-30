@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import SwiftData
 import CryptoKit
 import CloudKit
@@ -73,8 +74,30 @@ extension SyncEngine {
     func recommend(_ c: Contact, in conv: Conversation) {
         var inv = Invite(userID: c.userID, publicKey: c.publicKey, name: c.name)
         inv.recommended = true
-        sendText("👤 I recommend \(c.name) — tap to add: \(inv.url.absoluteString)", in: conv)
+        // QR only — no link that can be forwarded. They scan it with the camera, or Add contact → Scan → Scan from a photo.
+        if let card = Self.qrCard(inv.url.absoluteString, caption: "Scan to add \(c.name)"),
+           let jpg = card.jpegData(compressionQuality: 0.92), let p = try? Attachments.prepareImage(jpg, original: true) {
+            sendText("👤 I recommend \(c.name) — scan the QR to add them", in: conv, attachments: [p.ref], uploads: [p.upload.0: p.upload.1])
+        } else {
+            sendText("👤 I recommend \(c.name) — tap to add: \(inv.url.absoluteString)", in: conv)
+        }
         sendText("📣 I recommended you to \(conv.title)", in: directConversation(with: c))
+    }
+
+    /// A white card with the QR code and a line of text under it.
+    static func qrCard(_ text: String, caption: String) -> UIImage? {
+        guard let qr = QRCode.image(text) else { return nil }
+        let size = CGSize(width: 900, height: 1060)
+        return UIGraphicsImageRenderer(size: size).image { ctx in
+            UIColor.white.setFill(); ctx.fill(CGRect(origin: .zero, size: size))
+            ctx.cgContext.interpolationQuality = .none
+            qr.draw(in: CGRect(x: 70, y: 60, width: 760, height: 760))
+            let para = NSMutableParagraphStyle(); para.alignment = .center
+            (String(caption.prefix(42)) as NSString).draw(in: CGRect(x: 20, y: 860, width: 860, height: 60), withAttributes: [
+                .font: UIFont.systemFont(ofSize: 40, weight: .bold), .foregroundColor: UIColor(white: 0.12, alpha: 1), .paragraphStyle: para])
+            ("iTeam → Add contact → Scan" as NSString).draw(in: CGRect(x: 20, y: 930, width: 860, height: 50), withAttributes: [
+                .font: UIFont.systemFont(ofSize: 30), .foregroundColor: UIColor(white: 0.45, alpha: 1), .paragraphStyle: para])
+        }
     }
 
     /// Makes old copies of my QR code stop working (e.g. after it was shared too widely).

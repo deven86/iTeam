@@ -316,12 +316,21 @@ fun AddContactDialog(app: AppState, initial: String, onDone: (String?) -> Unit) 
         }
     }
     val scan = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let { text = it; add(it) } }
+    val ctxQ = LocalContext.current
+    val fromPhoto = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            val found = runCatching { Media.decodeQR(ctxQ, uri) }.getOrNull()
+            if (found != null) { text = found; add(found) } else msg = tr("No QR code found in that photo.")
+        }
+    }
     AlertDialog(onDismissRequest = { onDone(null) }, title = { Text(tr("Add contact")) },
         text = {
             Column {
                 OutlinedButton({
                     scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan an iTeam QR code").setBeepEnabled(false).setOrientationLocked(true))
                 }, Modifier.fillMaxWidth()) { Icon(Icons.Default.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text(tr("Scan QR code")) }
+                OutlinedButton({ fromPhoto.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    Modifier.fillMaxWidth().padding(top = 6.dp)) { Icon(Icons.Default.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text(tr("Scan from a photo")) }
                 Text(tr("…or paste the invite link they shared (iPhone or Android)."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
                 OutlinedTextField(text, { text = it }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 msg?.let { Text(it, color = MaterialTheme.colorScheme.error) }

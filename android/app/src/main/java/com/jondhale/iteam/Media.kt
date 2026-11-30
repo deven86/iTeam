@@ -71,6 +71,44 @@ object Media {
         return prepare(bytes, name, mime, "file", cache = cacheDir(ctx))
     }
 
+    /** Reads a QR code from a photo in the gallery (null if none). */
+    fun decodeQR(ctx: Context, uri: Uri): String? {
+        val src = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
+            val big = maxOf(info.size.width, info.size.height)
+            if (big > 2000) d.setTargetSampleSize((big / 2000).coerceAtLeast(1))
+            d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+        val w = src.width; val h = src.height
+        val px = IntArray(w * h); src.getPixels(px, 0, w, 0, 0, w, h)
+        val lum = com.google.zxing.RGBLuminanceSource(w, h, px)
+        val hints = mapOf(com.google.zxing.DecodeHintType.TRY_HARDER to true, com.google.zxing.DecodeHintType.POSSIBLE_FORMATS to listOf(com.google.zxing.BarcodeFormat.QR_CODE))
+        for (bin in listOf(com.google.zxing.common.HybridBinarizer(lum), com.google.zxing.common.GlobalHistogramBinarizer(lum))) {
+            runCatching { return com.google.zxing.MultiFormatReader().decode(com.google.zxing.BinaryBitmap(bin), hints).text }
+        }
+        return null
+    }
+
+    /** A picture made in the app (e.g. a contact's QR card), sent like a photo. */
+    fun bitmap(ctx: Context, b: Bitmap, name: String = "Photo.jpg"): Prepared =
+        prepare(jpeg(b, 92), name, "image/jpeg", "image", b.width.toDouble(), b.height.toDouble(), jpeg(scaled(b, 240), 60), cache = cacheDir(ctx))
+
+    /** White card: the QR code with "Scan to add <name> on iTeam" under it. */
+    fun qrCard(text: String, caption: String): Bitmap {
+        val qr = com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap(text, com.google.zxing.BarcodeFormat.QR_CODE, 760, 760)
+        val out = Bitmap.createBitmap(900, 1060, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        c.drawColor(android.graphics.Color.WHITE)
+        c.drawBitmap(qr, 70f, 60f, null)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(30, 30, 40); textSize = 40f; textAlign = android.graphics.Paint.Align.CENTER
+            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+        }
+        c.drawText(caption.take(42), 450f, 900f, paint)
+        paint.textSize = 30f; paint.typeface = android.graphics.Typeface.DEFAULT; paint.color = android.graphics.Color.rgb(110, 110, 125)
+        c.drawText("iTeam → Add contact → Scan", 450f, 960f, paint)
+        return out
+    }
+
     fun voice(ctx: Context, f: File, seconds: Double): Prepared =
         prepare(f.readBytes(), "Voice note.m4a", "audio/mp4", "audio", duration = seconds, cache = cacheDir(ctx))
 

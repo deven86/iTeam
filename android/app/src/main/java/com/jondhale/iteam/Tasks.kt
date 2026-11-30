@@ -35,6 +35,7 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
             0 -> t.status != "done" && (t.assignees.contains(me) || t.assignees.isEmpty())
             1 -> t.status != "done" && t.createdBy == me
             2 -> t.needsAcceptance && t.assignees.contains(me) && t.answer(me) == null
+            3 -> t.status != "done" && t.conv?.let { app.store.conv(it)?.isGroup } == true
             else -> t.status == "done"
         }
     }.sortedWith(compareBy<TaskRec> { it.due ?: Long.MAX_VALUE }.thenByDescending { it.updated })
@@ -49,6 +50,7 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
     val days = lastDays(7)
     val doneByDay = days.map { (_, start) -> all.count { it.status == "done" && it.updated in start until start + 86_400_000L }.toFloat() }
     fun people(t: TaskRec) = t.assignees.map { app.store.name(it) }
+    val badgeCounts = remember(app.tick) { TaskBadges.counts(app.store) }
     fun leftText(t: TaskRec) = t.due?.let { d -> val days2 = ((d - now) / 86_400_000L).toInt()
         when { d < now -> "Overdue"; days2 == 0 -> "Due today"; days2 == 1 -> "1 day remaining"; else -> "$days2 days remaining" } } ?: "No due date"
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
@@ -60,6 +62,7 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
                 }
             }
             item { StatRow(Triple("Open", "${mine.size}", null), Triple("Overdue", "${overdue.size}", null), Triple("To accept", "${toAccept.size}", { filter = 2 })) }
+            item { MyBadgeCard(app.store) }
             item {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip({ open(Page.Meetings) }, { Text(tr("Meetings")) }, leadingIcon = { Icon(Icons.Default.Groups, null, Modifier.size(18.dp)) })
@@ -84,11 +87,38 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
             item { BarChartCard("Completed this week", "${doneByDay.sum().toInt()} done", days.map { it.first }, doneByDay) }
             item {
                 ScrollableTabRow(filter, edgePadding = 8.dp, containerColor = Color.Transparent) {
-                    listOf("For me", "I assigned", "To accept", "Done").forEachIndexed { i, s -> Tab(filter == i, { filter = i }, text = { Text(s) }) }
+                    listOf("For me", "I assigned", "To accept", "Groups", "Done").forEachIndexed { i, s -> Tab(filter == i, { filter = i }, text = { Text(tr(s)) }) }
                 }
             }
             if (shown.isEmpty()) item { Centered("No tasks here.\n\nCreate a task from any chat with the ✓+ button, or long-press a message → Make a task.") }
-            run {
+            if (filter == 3) {
+                // Group tasks, grouped by group, with each person's progress and badge.
+                val byGroup = shown.groupBy { t -> t.conv?.let { app.store.conv(it)?.title } ?: "Group" }.toSortedMap()
+                byGroup.forEach { (group, list) ->
+                    item(key = "g-$group") { SectionTitle(group, list.size) }
+                    items(list, key = { "g-" + it.id }) { t ->
+                        Card(onClick = { open(Page.Task(t.id)) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(t.title, fontWeight = FontWeight.SemiBold)
+                                Text(leftText(t), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val ppl = t.assignees.ifEmpty { t.conv?.let { app.store.conv(it)?.members } ?: emptyList() }
+                                if (ppl.isNotEmpty()) Column(Modifier.padding(top = 6.dp)) {
+                                    ppl.take(8).forEach { u ->
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(if (t.doneBy.containsKey(u)) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null, Modifier.size(16.dp),
+                                                tint = if (t.doneBy.containsKey(u)) Color(0xFF22C55E) else MaterialTheme.colorScheme.outline)
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(app.store.name(u), style = MaterialTheme.typography.bodyMedium)
+                                            NameMedal(badgeCounts, u)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else run {
                 items(shown, key = { it.id }) { t ->
                     ListItem(modifier = Modifier.clickable { open(Page.Task(t.id)) },
                         leadingContent = {

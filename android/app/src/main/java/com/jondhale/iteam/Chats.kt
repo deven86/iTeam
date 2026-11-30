@@ -60,12 +60,16 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     LaunchedEffect(pastedInvite.value) { if (pastedInvite.value != null) adding = true }
     val convs = remember(app.tick) { app.store.convList() }
     val lastMsgs = remember(app.tick) { app.store.lastMessages() }
+    LaunchedEffect(Unit) {
+        Rewards.referrals = app.store.pref("rewards.referrals", "0").toIntOrNull() ?: 0
+        while (true) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Rewards.refresh(app.store, app.sync.cloudKit) }; kotlinx.coroutines.delay(60_000) }
+    }
     var filter by remember { mutableStateOf(0) } // 0 all, 1 direct, 2 groups
     val unread = convs.sumOf { it.unread }
     val shown = when (filter) { 1 -> convs.filter { !it.isGroup }; 2 -> convs.filter { it.isGroup }; else -> convs }
     var query by remember { mutableStateOf("") }
     val shownQ = if (query.isBlank()) shown else shown.filter { it.title.contains(query.trim(), true) || (lastMsgs[it.id]?.text ?: "").contains(query.trim(), true) }
-    Box(Modifier.fillMaxSize().frostedBackdrop()) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     Scaffold(containerColor = Color.Transparent, floatingActionButton = {
         FloatingActionButton({ adding = true }, containerColor = Brand, contentColor = Color.White, shape = CircleShape) { Icon(Icons.Default.Add, "Add contact") }
     }) { pad ->
@@ -206,7 +210,10 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
             itemsIndexed(shownQ, key = { _, c -> c.id }) { i, c ->
                 val last = lastMsgs[c.id]
                 val top = if (i == 0) 20.dp else 0.dp; val bot = if (i == shownQ.lastIndex) 20.dp else 0.dp
+                val peerTheme = if (c.isGroup) 0 else app.sync.peerOf(c.id)?.let { Rewards.others[it] } ?: 0
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).frostedCard(0, RoundedCornerShape(top, top, bot, bot), border = false)) {
+                Box {
+                if (peerTheme > 0) ThemeCardBackdrop(peerTheme, Modifier.matchParentSize())
                 Row(Modifier.fillMaxWidth().combinedClickable(onClick = { open(Page.Chat(c.id)) }, onLongClick = { deleting = c }).padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Avatar(c.title, size = 50, group = c.isGroup, photo = app.sync.peerOf(c.id)?.let { app.store.photoOf(it) } ?: "")
@@ -227,6 +234,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                                 color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         }
                     }
+                }
                 }
                 if (i != shownQ.lastIndex) HorizontalDivider(Modifier.padding(start = 76.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 }

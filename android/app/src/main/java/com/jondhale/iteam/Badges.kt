@@ -157,15 +157,19 @@ fun NameMedal(counts: Map<String, Int>, user: String) {
 
 /** My badge card: current level, next level and progress. */
 @Composable
-fun MyBadgeCard(store: Store) {
-    val done = TaskBadges.completed(store, store.me)
+fun MyBadgeCard(store: Store, openRewards: (() -> Unit)? = null) {
+    // People who joined with my reference code count like completed tasks.
+    val done = TaskBadges.completed(store, store.me) + Rewards.referrals
     val cur = TaskBadges.level(done); val nxt = TaskBadges.next(done)
     Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             BadgeMedal(cur, 34)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(cur?.let { TaskBadges.tier(it.tier).name } ?: "No badge yet", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(cur?.let { TaskBadges.tier(it.tier).name } ?: "No badge yet", style = MaterialTheme.typography.titleMedium)
+                    if (openRewards != null) { Spacer(Modifier.width(8.dp)); RewardPill(openRewards) }
+                }
                 Text("$done tasks done" + (nxt?.let { " · ${it.threshold - done} to next level" } ?: ""), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 nxt?.let { n ->

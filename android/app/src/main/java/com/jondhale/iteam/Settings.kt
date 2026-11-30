@@ -165,6 +165,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                     }
                 }
                 Row1(Icons.Default.QrCode, "My QR code") { invite = true }
+                Row1(Icons.Default.CardGiftcard, "Rewards and themes") { open(Page.Rewards) }
                 Row1(Icons.Default.Storefront, "Module Store", "Add or remove modules — all free on Android") { open(Page.ModuleStore) }
                 Row1(Icons.Default.Palette, "Appearance", "${LookState.look.name} · ${modeName(LookState.mode)}") { open(Page.Appearance) }
                 Row1(Icons.Default.ViewWeek, "Bottom bar", store.prefList("pinned", listOf("tasks", "views")).joinToString(" · ") { id -> tabOptions.firstOrNull { it.id == id }?.title ?: id }) { open(Page.BottomBar) }

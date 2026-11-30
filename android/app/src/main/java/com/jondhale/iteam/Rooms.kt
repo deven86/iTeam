@@ -49,6 +49,9 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
             banned = c.optJSONArray("banned")?.strings()?.toSet() ?: emptySet()
             banReasons = c.optJSONObject("banReasons")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } } ?: emptyMap()
             Chairman.id = c.optString("chairman"); Chairman.title = c.optString("chairmanTitle").ifEmpty { "Chairman" }
+            Chairman.people = c.optJSONArray("people")?.let { a -> (0 until a.length()).mapNotNull { i ->
+                val p = a.getJSONObject(i); val until = p.optDouble("until", Double.NaN)
+                if (until.isNaN() || SwiftDate.toMillis(until) > System.currentTimeMillis()) p.optString("id") else null } }?.toSet() ?: emptySet()
         }
     }
 
@@ -222,5 +225,7 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
 object Chairman {
     @Volatile var id: String = ""
     @Volatile var title: String = "Chairman"
+    /** Co-owners, family and friends the owner added (they get premium extras and every theme). */
+    @Volatile var people: Set<String> = emptySet()
     fun of(user: String?): String? = if (!user.isNullOrEmpty() && user == id) title else null
 }

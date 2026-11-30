@@ -273,6 +273,7 @@ sealed class Page {
     data class BuildProject(val id: String) : Page()
     data class BuildRec(val id: String) : Page()
     object FSI : Page()
+    object Rewards : Page()
     object ModuleStore : Page()
     object Attendance : Page()
     data class AttCompany(val id: String) : Page()
@@ -368,6 +369,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             is Page.BuildProject -> BuildProjectScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             is Page.BuildRec -> BuildRecScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             Page.FSI -> FSIScreen(onBack = { pop() })
+            Page.Rewards -> RewardsScreen(app, onBack = { pop() })
         }
         return
     }

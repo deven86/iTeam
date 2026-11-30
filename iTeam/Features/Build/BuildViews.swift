@@ -418,6 +418,7 @@ struct BuildProjectEditor: View {
 
     var body: some View {
         Form {
+            NotifyTeamSection()
             if existing == nil {
                 Section {
                     Picker("Company", selection: $company) {

@@ -11,7 +11,8 @@ extension SyncEngine {
         let isNew = (try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == p.id })).first) == nil
         if !convID.isEmpty, let conv = conversation(convID) {
             let answer = BizSpecs.spec(p.module)?.kind(p.kind)?.clientAnswers == true
-            send(.biz(p), in: conv, loud: (isNew || answer) && !p.deleted, preview: isNew || answer ? BizSpecs.logLine(p, who: myName, isNew: isNew) : nil, uploads: uploads)
+            let loud = answer || NotifyTeam.on
+            send(.biz(p), in: conv, loud: loud, preview: loud ? BizSpecs.logLine(p, who: myName, isNew: isNew) : nil, uploads: uploads)
         } else {
             send(.biz(p), convID: selfConversationID, recipients: [], keyVersion: 0, loud: false, hint: nil, uploads: uploads)
         }
@@ -777,6 +778,7 @@ struct BizEditor: View {
     var body: some View {
         Form {
             AIScanSection(spec: scanSpec, onApply: applyScan)
+            NotifyTeamSection()
             if existing == nil && parent == nil && kind.linkable {
                 Section {
                     Picker("Pick an iTeam user", selection: $linkTo) {

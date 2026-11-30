@@ -215,6 +215,7 @@ struct BuildEditor: View {
 
     var body: some View {
         Form {
+            NotifyTeamSection()
             AIScanSection(spec: scanSpec, onApply: applyScan)
             ForEach(sections, id: \.self) { sec in
                 Section(sec.isEmpty ? k.label : sec) {

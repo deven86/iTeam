@@ -172,8 +172,8 @@ extension SyncEngine {
         let owner = existing?.ownerID ?? bRecord(project)?.ownerID ?? me
         let it = item(id, kind: kind, company: company, project: project, parent: parent, status: status, owner: owner, data: data)
         let isNew = existing == nil
-        bSend([it], loud: loud || isNew && ["sale", "payment", "demand", "test", "approval", "dispute", "inspection"].contains(kind),
-              preview: isNew ? "🏗️ \(BuildKinds.of(kind).label): \(data.title(kind))" : nil, uploads: uploads)
+        bSend([it], loud: loud || NotifyTeam.on || isNew && ["sale", "payment", "demand", "test", "approval", "dispute", "inspection"].contains(kind),
+              preview: isNew ? "🏗️ \(BuildKinds.of(kind).label): \(data.title(kind))" : "🏗️ \(myName) updated \(BuildKinds.of(kind).label.lowercased()): \(data.title(kind))", uploads: uploads)
         bFinanceLink(it, data: data)
         BuildReminders.reschedule(self)
         return id
@@ -250,7 +250,18 @@ extension SyncEngine {
             let g = createGroup(title: "\(d["name"]) · Project", members: team.compactMap { contact($0) }, avatar: nil)
             d.convID = g.id
         }
-        return bSave(kind: "project", existing: nil, company: company, project: "", status: "Planning", data: d, loud: true)
+        let id = bSave(kind: "project", existing: nil, company: company, project: "", status: "Planning", data: d, loud: true)
+        bTellAdded(team, project: d["name"])
+        return id
+    }
+
+    /// A direct message to each person newly put on a project team, so they know (and can open it).
+    func bTellAdded(_ people: [String], project: String) {
+        for id in people where id != me {
+            guard let c = contact(id), !c.blocked else { continue }
+            sendText("👷 \(myName) added you to the team of “\(project)” in Builder & Infra. You'll get its updates in the project chat. Open: iteam://open/build",
+                     in: directConversation(with: c))
+        }
     }
 
     func bSaveProject(_ r: BuildRecord, data: BuildData, status: String) {
@@ -263,7 +274,9 @@ extension SyncEngine {
         } else if !d.team.isEmpty {
             d.convID = createGroup(title: "\(d["name"]) · Project", members: d.team.compactMap { contact($0) }, avatar: nil).id
         }
+        let newly = d.team.filter { !r.d.team.contains($0) }
         bSave(kind: "project", existing: r, company: r.companyID, project: "", status: status, data: d)
+        if !newly.isEmpty { bTellAdded(newly, project: d["name"]) }
     }
 
     /// Units for every wing × floor of a building.

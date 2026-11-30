@@ -458,6 +458,22 @@ private struct LookCardModifier: ViewModifier {
     }
 }
 
+/// The normal row fill for the current look (what `.lookRows()` puts behind a row).
+struct LookRowFill: View {
+    @Environment(\.look) private var look
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        if look.glassCards {
+            Rectangle().fill(.ultraThinMaterial).opacity(look.glassClear ? 0.7 : 1)
+                .overlay(readabilityTint(scheme, clear: look.glassClear))
+        } else if look.style == .calm {
+            look.surface
+        } else {
+            Color(.secondarySystemGroupedBackground)
+        }
+    }
+}
+
 private struct LookRowsModifier: ViewModifier {
     @Environment(\.look) private var look
     @Environment(\.colorScheme) private var scheme

@@ -227,7 +227,8 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                             maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(if (c.updated > 0) time(c.updated) else "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (c.updated > 0) time(c.updated) else "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = if (peerTheme > 0) Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.75f)).padding(horizontal = 5.dp, vertical = 1.dp) else Modifier)
                         if (c.unread > 0) {
                             Spacer(Modifier.height(4.dp))
                             Text("${c.unread}", Modifier.clip(CircleShape).background(Brand).padding(horizontal = 7.dp, vertical = 1.dp),

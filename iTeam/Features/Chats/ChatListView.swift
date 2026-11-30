@@ -193,6 +193,7 @@ struct ChatListView: View {
                 ForEach(Array(visible.enumerated()), id: \.element.id) { i, c in
                     NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { miniRing[$0] }, peer: c.peerID.flatMap { contactsByID[$0] }, me: engine.me, theme: c.isGroup ? 0 : (c.peerID.flatMap { rewards.others[$0] } ?? 0)) }
                         .tag(c.id)
+                        .modifier(ThemedRow(theme: c.isGroup ? 0 : (c.peerID.flatMap { rewards.others[$0] } ?? 0)))
                         .appear(i)
                         .swipeActions(edge: .leading) {
                             Button { c.unread = c.unread > 0 ? 0 : 1; engine.save() } label: {
@@ -388,6 +389,7 @@ struct ConversationRow: View {
                     Spacer()
                     Text(Fmt.chatTime(conv.lastActivity)).font(.caption)
                         .foregroundStyle(conv.unread > 0 && !conv.muted ? look.accent : look.textSecondary)
+                        .modifier(TimeGlow(on: theme > 0))
                 }
                 HStack {
                     Text(conv.left ? "You're no longer in this group" : (conv.lastPreview.isEmpty ? "No messages yet" : conv.lastPreview))
@@ -398,9 +400,25 @@ struct ConversationRow: View {
             }
         }
         .padding(.vertical, 4)
-        .background(alignment: .trailing) {
-            if theme > 0 { ThemeCardBackdrop(themeID: theme).padding(.vertical, -10).padding(.trailing, -20).opacity(0.9) }
-        }
+    }
+}
+
+/// Puts a person's reward theme behind the whole row (edge to edge, clipped by the card's corners).
+struct ThemedRow: ViewModifier {
+    let theme: Int
+    func body(content: Content) -> some View {
+        if theme > 0 { content.listRowBackground(ThemeRowBackground(themeID: theme)) } else { content }
+    }
+}
+
+/// A soft white glow so the time stays readable on top of a theme scene.
+struct TimeGlow: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on {
+            content.padding(.horizontal, 5).padding(.vertical, 1)
+                .background(Capsule().fill(.white.opacity(0.75)).blur(radius: 3))
+        } else { content }
     }
 }
 

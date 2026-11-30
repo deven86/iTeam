@@ -41,8 +41,11 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Reward themes — same 20 scenes, unlock counts and reference codes as the iPhone. */
-data class RewardTheme(val id: Int, val name: String, val unlockAt: Int, val sky: Long, val parts: List<String>)
+/** Reward themes (design/chat-card-themes.md) — same scenes, unlock counts and reference codes as the iPhone. */
+data class RewardTheme(val id: Int, val name: String, val unlockAt: Int, val sky: Long, val parts: List<String>) {
+    /** Themes past the first 20 are premium. */
+    val premium get() = id > 20
+}
 
 object Rewards {
     val all = listOf(
@@ -66,6 +69,7 @@ object Rewards {
         RewardTheme(18, "Under the sea", 150, 0xFF185FA5, listOf("bubbles", "fish", "sand:FAC775")),
         RewardTheme(19, "Northern lights", 175, 0xFF04342C, listOf("stars", "aurora", "mountains:2C2C2A")),
         RewardTheme(20, "Golden palace", 200, 0xFFFAC775, listOf("sun:FAEEDA", "domes", "birds", "sand:EF9F27")),
+        RewardTheme(21, "Flying hearts", 300, 0xFFFBEAF0, listOf("hearts")),
     )
     fun byId(id: Int) = all.firstOrNull { it.id == id }
 
@@ -270,6 +274,19 @@ private fun DrawScope.paintTheme(th: RewardTheme, t: Double) {
                 drawPath(Path().apply { moveTo(f(w * 0.3), f(base)); var x = w * 0.3; while (x <= w) { lineTo(f(x), f(base + sin(x / (18 * d) + t * 0.8 + i) * 6 * d)); x += 6 * d } },
                     (if (i == 1) Color(0xFF5DCAA5) else Color(0xFF97C459)).copy(alpha = 0.55f), style = Stroke(6 * d))
             }
+            "hearts" -> {
+                val cols = listOf(0xFFE24B4A, 0xFFED93B1, 0xFFD4537E, 0xFFF4C0D1)
+                for (i in 0 until 9) {
+                    val seed = i * 1.7
+                    val speed = 0.10 + (i % 3) * 0.035
+                    val prog = ((t * speed + seed / 9) % 1.0 + 1.0) % 1.0
+                    val y = h * (1.05 - prog * 1.15)
+                    val x = w * (0.30 + ((i * 29) % 66) / 100.0) + sin(t * 1.6 + seed) * 6 * d
+                    val r = (4.0 + (i % 3) * 2) * d
+                    val o = if (prog < 0.8) 0.95 else ((1 - prog) * 4.75).coerceAtLeast(0.0)
+                    drawPath(heartPath(x, y, r), Color(cols[i % cols.size]).copy(alpha = o.toFloat()))
+                }
+            }
             "domes" -> {
                 val base = h * 0.86
                 listOf(0.66 to 14.0, 0.80 to 20.0, 0.93 to 12.0).forEach { (x, r0) ->
@@ -280,6 +297,17 @@ private fun DrawScope.paintTheme(th: RewardTheme, t: Double) {
             }
         }
     }
+}
+
+/** A heart centred at (x, y), about 2r wide. */
+private fun heartPath(x: Double, y: Double, r: Double) = Path().apply {
+    val f = { v: Double -> v.toFloat() }
+    moveTo(f(x), f(y + r))
+    cubicTo(f(x - r * 0.6), f(y + r * 0.6), f(x - r), f(y + r * 0.2), f(x - r), f(y - r * 0.3))
+    cubicTo(f(x - r), f(y - r * 0.95), f(x), f(y - r * 0.95), f(x), f(y - r * 0.4))
+    cubicTo(f(x), f(y - r * 0.95), f(x + r), f(y - r * 0.95), f(x + r), f(y - r * 0.3))
+    cubicTo(f(x + r), f(y + r * 0.2), f(x + r * 0.6), f(y + r * 0.6), f(x), f(y + r))
+    close()
 }
 
 /** Gold "Reward" pill shown next to badges. */
@@ -298,8 +326,8 @@ fun RewardPill(onClick: () -> Unit) {
 fun ThemeCardBackdrop(themeId: Int, modifier: Modifier = Modifier) {
     val th = Rewards.byId(themeId) ?: return
     Box(modifier) {
-        ThemeScene(th, Modifier.fillMaxHeight().width(200.dp).align(Alignment.CenterEnd))
-        Box(Modifier.fillMaxHeight().width(200.dp).align(Alignment.CenterEnd)
+        ThemeScene(th, Modifier.fillMaxHeight().width(210.dp).align(Alignment.CenterEnd))
+        Box(Modifier.fillMaxHeight().width(210.dp).align(Alignment.CenterEnd)
             .background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.surfaceContainer, Color.Transparent), endX = 260f)))
     }
 }
@@ -335,7 +363,7 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                             LinearProgressIndicator({ (Rewards.referrals.toFloat() / next.unlockAt).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 8.dp), color = Color(0xFFEF9F27))
                         } else {
                             Text(tr("Every theme is yours"), style = MaterialTheme.typography.titleLarge)
-                            Text(tr(if (all) "Owner, family and friends get all 20." else "You've unlocked all 20 — thank you!"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (all) "Owner, family and friends get all ${Rewards.all.size}." else "You've unlocked all ${Rewards.all.size} — thank you!", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(tr("Each person who joins also counts as a completed task for your badge."), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
@@ -359,7 +387,7 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                     }
                 }
             }
-            item(span = { GridItemSpan(2) }) { Text("Themes · ${if (all) 20 else Rewards.all.count { it.unlockAt <= Rewards.referrals }} of 20 unlocked", style = MaterialTheme.typography.titleMedium) }
+            item(span = { GridItemSpan(2) }) { Text("Themes · ${if (all) Rewards.all.size else Rewards.all.count { it.unlockAt <= Rewards.referrals }} of ${Rewards.all.size} unlocked", style = MaterialTheme.typography.titleMedium) }
             items(Rewards.all, key = { it.id }) { th ->
                 val open = Rewards.unlocked(store, th)
                 Column(Modifier.clickable(enabled = open) {
@@ -372,6 +400,11 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                         contentAlignment = Alignment.Center) {
                         ThemeScene(th, Modifier.fillMaxSize(), animated = open)
                         if (!open) { Box(Modifier.fillMaxSize().background(Color(0x59000000))); Icon(Icons.Default.Lock, null, tint = Color.White) }
+                        if (th.premium) Row(Modifier.align(Alignment.TopStart).padding(5.dp).clip(RoundedCornerShape(50)).background(Color(0xFFEF9F27)).padding(horizontal = 6.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Star, null, tint = Color.White, modifier = Modifier.size(11.dp))
+                            Text(" Premium", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        }
                     }
                     Text(th.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
                     Text(if (open) (if (chosen == th.id) "On your card" else "Tap to use") else "${th.unlockAt} ${if (th.unlockAt == 1) "person" else "people"}",

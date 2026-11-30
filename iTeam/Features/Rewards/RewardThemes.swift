@@ -1,7 +1,7 @@
 import CryptoKit
 import SwiftUI
 
-// MARK: - The 20 themes
+// MARK: - The reward themes (see design/chat-card-themes.md)
 
 /// A reward theme: a small calm scene shown on the right of a person's chat card.
 /// Unlocked by people who join iTeam with your reference code (owner, family and friends get all).
@@ -16,7 +16,7 @@ struct RewardTheme: Identifiable, Hashable {
     enum Part: Hashable {
         case sun(UInt32), moon, stars, waves(UInt32), sand(UInt32), grass(UInt32), hills(UInt32), dunes(UInt32), mountains(UInt32)
         case palm, tree(UInt32), pines, dog, cat, camel, sailboat, birds, snow, petals, leaves, fireflies, balloons
-        case lighthouse, rain, fish, bubbles, rocket, aurora, domes
+        case lighthouse, rain, fish, bubbles, rocket, aurora, domes, hearts
     }
 
     static let all: [RewardTheme] = [
@@ -40,7 +40,11 @@ struct RewardTheme: Identifiable, Hashable {
         .init(id: 18, name: "Under the sea", unlockAt: 150, sky: 0x185FA5, ground: 0x0C447C, parts: [.bubbles, .fish, .sand(0xFAC775)]),
         .init(id: 19, name: "Northern lights", unlockAt: 175, sky: 0x04342C, ground: 0x2C2C2A, parts: [.stars, .aurora, .mountains(0x2C2C2A)]),
         .init(id: 20, name: "Golden palace", unlockAt: 200, sky: 0xFAC775, ground: 0xEF9F27, parts: [.sun(0xFAEEDA), .domes, .birds, .sand(0xEF9F27)]),
+        // Premium: needs many more shares.
+        .init(id: 21, name: "Flying hearts", unlockAt: 300, sky: 0xFBEAF0, ground: 0xF4C0D1, parts: [.hearts]),
     ]
+    /// Themes past the first 20 are premium (marked with a crown in Rewards).
+    var premium: Bool { id > 20 }
     static func byID(_ id: Int) -> RewardTheme? { all.first { $0.id == id } }
 }
 
@@ -71,6 +75,17 @@ struct ThemeScene: View {
 }
 
 enum ThemePainter {
+    /// A heart centred at (x, y), about 2r wide.
+    static func heart(x: Double, y: Double, r: Double) -> Path {
+        var p = Path()
+        p.move(to: .init(x: x, y: y + r))
+        p.addCurve(to: .init(x: x - r, y: y - r * 0.3), control1: .init(x: x - r * 0.6, y: y + r * 0.6), control2: .init(x: x - r, y: y + r * 0.2))
+        p.addCurve(to: .init(x: x, y: y - r * 0.4), control1: .init(x: x - r, y: y - r * 0.95), control2: .init(x: x, y: y - r * 0.95))
+        p.addCurve(to: .init(x: x + r, y: y - r * 0.3), control1: .init(x: x, y: y - r * 0.95), control2: .init(x: x + r, y: y - r * 0.95))
+        p.addCurve(to: .init(x: x, y: y + r), control1: .init(x: x + r, y: y + r * 0.2), control2: .init(x: x + r * 0.6, y: y + r * 0.6))
+        p.closeSubpath()
+        return p
+    }
     private static func c(_ hex: UInt32, _ o: Double = 1) -> Color { Color(hex: hex).opacity(o) }
 
     static func paint(_ th: RewardTheme, in g: inout GraphicsContext, size s: CGSize, t: Double) {
@@ -246,6 +261,19 @@ enum ThemePainter {
                     while x <= w { a.addLine(to: .init(x: x, y: base + sin(x / 18 + t * 0.8 + Double(i)) * 6)); x += 6 }
                     g.stroke(a, with: .color(c(i == 1 ? 0x5DCAA5 : 0x97C459, 0.55)), lineWidth: 6)
                 }
+            case .hearts:
+                // Small hearts rising from the bottom with a gentle sway, fading near the top.
+                let cols: [UInt32] = [0xE24B4A, 0xED93B1, 0xD4537E, 0xF4C0D1]
+                for i in 0..<9 {
+                    let seed = Double(i) * 1.7
+                    let speed = 0.10 + Double(i % 3) * 0.035
+                    let prog = (t * speed + seed / 9).truncatingRemainder(dividingBy: 1)
+                    let y = h * (1.05 - prog * 1.15)
+                    let x = w * (0.30 + Double((i * 29) % 66) / 100) + sin(t * 1.6 + seed) * 6
+                    let r = 4.0 + Double(i % 3) * 2
+                    let o = prog < 0.8 ? 0.95 : max(0, (1 - prog) * 4.75)
+                    g.fill(ThemePainter.heart(x: x, y: y, r: r), with: .color(c(cols[i % cols.count], o)))
+                }
             case .domes:
                 let base = h * 0.86
                 for (x, r) in [(0.66, 14.0), (0.80, 20.0), (0.93, 12.0)] {
@@ -272,7 +300,7 @@ final class Rewards: ObservableObject {
 
     /// Owner, family and friends get every theme.
     var allUnlocked: Bool { Store.shared.hasExtras }
-    var unlockedCount: Int { allUnlocked ? 20 : RewardTheme.all.filter { $0.unlockAt <= referrals }.count }
+    var unlockedCount: Int { allUnlocked ? RewardTheme.all.count : RewardTheme.all.filter { $0.unlockAt <= referrals }.count }
     func isUnlocked(_ th: RewardTheme) -> Bool { allUnlocked || th.unlockAt <= referrals }
     var nextLocked: RewardTheme? { allUnlocked ? nil : RewardTheme.all.first { $0.unlockAt > referrals } }
 
@@ -340,10 +368,25 @@ struct ThemeCardBackdrop: View {
                 Spacer(minLength: 0)
                 ThemeScene(theme: th)
                     .frame(width: 210)
+                    .frame(maxHeight: .infinity)
                     .mask(LinearGradient(colors: [.clear, .black.opacity(0.9), .black], startPoint: .leading, endPoint: .trailing))
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+        }
+    }
+}
+
+/// The full row background for a themed chat card: the look's normal row fill with the scene on the right.
+/// Used as `listRowBackground`, so it reaches the card's right edge and the grouped list clips it to the
+/// card's rounded corners (first and last rows curve with the card).
+struct ThemeRowBackground: View {
+    let themeID: Int
+    @Environment(\.look) private var look
+    var body: some View {
+        ZStack {
+            LookRowFill()
+            ThemeCardBackdrop(themeID: themeID).opacity(0.9)
         }
     }
 }
@@ -361,7 +404,7 @@ struct RewardsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 hero
                 shareCard
-                Text("Themes · \(rewards.unlockedCount) of 20 unlocked").font(.headline)
+                Text("Themes · \(rewards.unlockedCount) of \(RewardTheme.all.count) unlocked").font(.headline)
                 LazyVGrid(columns: cols, spacing: 12) {
                     ForEach(RewardTheme.all) { th in tile(th) }
                 }
@@ -385,7 +428,7 @@ struct RewardsView: View {
                 ProgressView(value: Double(rewards.referrals), total: Double(next.unlockAt)).tint(Color(hex: 0xEF9F27))
             } else {
                 Text("Every theme is yours").font(.title3.bold())
-                Text(rewards.allUnlocked ? "Owner, family and friends get all 20." : "You've unlocked all 20 — thank you!").font(.subheadline).foregroundStyle(.secondary)
+                Text(rewards.allUnlocked ? "Owner, family and friends get all \(RewardTheme.all.count)." : "You've unlocked all \(RewardTheme.all.count) — thank you!").font(.subheadline).foregroundStyle(.secondary)
             }
             Text("Each person who joins also counts as a completed task for your badge.").font(.caption).foregroundStyle(.secondary)
         }
@@ -429,6 +472,13 @@ struct RewardsView: View {
                         }
                     }
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(rewards.chosen == th.id ? Color.accentColor : .clear, lineWidth: 2.5))
+                    .overlay(alignment: .topLeading) {
+                        if th.premium {
+                            Label("Premium", systemImage: "crown.fill").font(.caption2.weight(.bold))
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(Capsule().fill(Color(hex: 0xEF9F27))).foregroundStyle(.white).padding(5)
+                        }
+                    }
                 Text(th.name).font(.caption.weight(.semibold)).lineLimit(1)
                 Text(open ? (rewards.chosen == th.id ? "On your card" : "Tap to use") : "\(th.unlockAt) \(th.unlockAt == 1 ? "person" : "people")")
                     .font(.caption2).foregroundStyle(.secondary)

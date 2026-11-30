@@ -57,6 +57,10 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     var showInvite by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Conv?>(null) }
+    var actions by remember { mutableStateOf<Conv?>(null) }
+    var pinTick by remember { mutableStateOf(0) }
+    val pinned = remember(app.tick, pinTick) { app.store.pref("chats.pinned", "").split(',').filter { it.isNotBlank() } }
+    var pinLimit by remember { mutableStateOf(false) }
     LaunchedEffect(pastedInvite.value) { if (pastedInvite.value != null) adding = true }
     val convs = remember(app.tick) { app.store.convList() }
     val lastMsgs = remember(app.tick) { app.store.lastMessages() }
@@ -68,7 +72,8 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     val unread = convs.sumOf { it.unread }
     val shown = when (filter) { 1 -> convs.filter { !it.isGroup }; 2 -> convs.filter { it.isGroup }; else -> convs }
     var query by remember { mutableStateOf("") }
-    val shownQ = if (query.isBlank()) shown else shown.filter { it.title.contains(query.trim(), true) || (lastMsgs[it.id]?.text ?: "").contains(query.trim(), true) }
+    val shownQ = (if (query.isBlank()) shown else shown.filter { it.title.contains(query.trim(), true) || (lastMsgs[it.id]?.text ?: "").contains(query.trim(), true) })
+        .sortedBy { if (it.id in pinned) pinned.indexOf(it.id) else Int.MAX_VALUE }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     Scaffold(containerColor = Color.Transparent, floatingActionButton = {
         FloatingActionButton({ adding = true }, containerColor = Brand, contentColor = Color.White, shape = CircleShape) { Icon(Icons.Default.Add, "Add contact") }
@@ -214,7 +219,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).frostedCard(0, RoundedCornerShape(top, top, bot, bot), border = false)) {
                 Box {
                 if (peerTheme > 0) ThemeCardBackdrop(peerTheme, Modifier.matchParentSize())
-                Row(Modifier.fillMaxWidth().combinedClickable(onClick = { open(Page.Chat(c.id)) }, onLongClick = { deleting = c }).padding(horizontal = 14.dp, vertical = 10.dp),
+                Row(Modifier.fillMaxWidth().combinedClickable(onClick = { open(Page.Chat(c.id)) }, onLongClick = { actions = c }).padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Avatar(c.title, size = 50, group = c.isGroup, photo = app.sync.peerOf(c.id)?.let { app.store.photoOf(it) } ?: "")
                     Spacer(Modifier.width(12.dp))
@@ -222,6 +227,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(c.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             NameBadge(if (c.isGroup) null else app.sync.peerOf(c.id))
+                            if (c.id in pinned) Icon(Icons.Default.PushPin, tr("Pinned"), Modifier.padding(start = 4.dp).size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(last?.let { (if (c.isGroup && !it.system) app.store.name(it.from) + ": " else "") + preview(it) } ?: "Say hello 👋",
                             maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -243,6 +249,27 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
         }
     }
     }
+    actions?.let { c ->
+        val isPinned = c.id in pinned
+        AlertDialog(onDismissRequest = { actions = null }, title = { Text(c.title) },
+            text = {
+                Column {
+                    TextButton({
+                        actions = null
+                        if (isPinned) { app.store.setPref("chats.pinned", (pinned - c.id).joinToString(",")); pinTick++ }
+                        else if (pinned.size >= 3) pinLimit = true
+                        else { app.store.setPref("chats.pinned", (pinned + c.id).joinToString(",")); pinTick++ }
+                    }) { Icon(Icons.Default.PushPin, null); Spacer(Modifier.width(10.dp)); Text(tr(if (isPinned) "Unpin" else "Pin")) }
+                    TextButton({ actions = null; deleting = c }) {
+                        Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(10.dp))
+                        Text(tr(if (c.isGroup) "Delete chat" else "Delete contact and data"), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = { TextButton({ actions = null }) { Text(tr("Cancel")) } })
+    }
+    if (pinLimit) AlertDialog(onDismissRequest = { pinLimit = false }, title = { Text(tr("You can pin up to 3 chats")) },
+        text = { Text(tr("Unpin one to pin this chat.")) }, confirmButton = { TextButton({ pinLimit = false }) { Text(tr("OK")) } })
     deleting?.let { c ->
         val scope = rememberCoroutineScope()
         AlertDialog(onDismissRequest = { deleting = null },

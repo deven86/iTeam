@@ -8081,6 +8081,22 @@
     }
    }
   },
+  "Creating…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बन रहा है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तयार होत आहे…"
+     }
+    }
+   }
+  },
   "Custom": {
    "localizations": {
     "hi": {
@@ -8689,6 +8705,22 @@
     }
    }
   },
+  "Delete chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट हटवा"
+     }
+    }
+   }
+  },
   "Delete chat from this device": {
    "localizations": {
     "hi": {
@@ -8701,6 +8733,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "या डिव्हाइसवरून चॅट हटवा"
+     }
+    }
+   }
+  },
+  "Delete contact and data": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉन्टैक्ट और डेटा हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क आणि डेटा हटवा"
      }
     }
    }
@@ -9409,6 +9457,22 @@
     }
    }
   },
+  "Direct": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सीधी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थेट"
+     }
+    }
+   }
+  },
   "Directions": {
    "localizations": {
     "hi": {
@@ -10029,6 +10093,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रत्येकाला हे तुमच्या खाजगी चॅटमध्ये मिळते आणि ते फक्त तुम्हालाच उत्तर देतात. आणखी कोणाला मिळाले हे त्यांना दिसत नाही."
+     }
+    }
+   }
+  },
+  "Each person gets their own steps. When they tick all of theirs, their part is done; the task completes when everyone's is.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर व्यक्ति को अपने स्टेप मिलते हैं। सब टिक करने पर उसका हिस्सा पूरा; सबका पूरा होने पर काम पूरा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येकाला स्वतःच्या पायऱ्या मिळतात. सर्व टिक केल्यावर त्यांचा भाग पूर्ण; सर्वांचा पूर्ण झाल्यावर काम पूर्ण."
      }
     }
    }
@@ -13325,6 +13405,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ग्रुप व्हिडिओ कॉल"
+     }
+    }
+   }
+  },
+  "Groups": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप"
      }
     }
    }
@@ -17745,6 +17841,22 @@
     }
    }
   },
+  "Mute": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "म्यूट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "म्यूट करा"
+     }
+    }
+   }
+  },
   "Mute notifications": {
    "localizations": {
     "hi": {
@@ -21361,6 +21473,22 @@
     }
    }
   },
+  "One person does it. They must accept before it starts.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक व्यक्ति करेगा। शुरू होने से पहले उसे स्वीकार करना होगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक व्यक्ती करेल. सुरू होण्यापूर्वी त्यांनी स्वीकारले पाहिजे."
+     }
+    }
+   }
+  },
   "One step per line": {
    "localizations": {
     "hi": {
@@ -23325,6 +23453,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचा फायटर निवडा, मग प्रतिस्पर्धी. सराव कॉम्प्युटरविरुद्ध आहे — ऑनलाइन लढती iPhone वर राहतात."
+     }
+    }
+   }
+  },
+  "Pin": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिन करा"
+     }
+    }
+   }
+  },
+  "Pinned": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिन किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिन केलेले"
      }
     }
    }
@@ -28897,6 +29057,22 @@
     }
    }
   },
+  "Shared with everyone in the chat — starts right away.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट में सभी से साझा — तुरंत शुरू।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅटमधील सर्वांशी शेअर — लगेच सुरू."
+     }
+    }
+   }
+  },
   "Shared with me": {
    "localizations": {
     "hi": {
@@ -29837,6 +30013,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपर्कात राहा"
+     }
+    }
+   }
+  },
+  "Steps for": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इनके स्टेप:"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यांच्या पायऱ्या:"
      }
     }
    }
@@ -32705,6 +32897,22 @@
     }
    }
   },
+  "Unarchive": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आर्काइव से निकालें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संग्रहातून काढा"
+     }
+    }
+   }
+  },
   "Unban this user": {
    "localizations": {
     "hi": {
@@ -32849,6 +33057,38 @@
     }
    }
   },
+  "Unmute": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनम्यूट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनम्यूट करा"
+     }
+    }
+   }
+  },
+  "Unpin": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनपिन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनपिन करा"
+     }
+    }
+   }
+  },
   "Unpin one to pin this chat.": {
    "localizations": {
     "hi": {
@@ -32861,6 +33101,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हे चॅट पिन करण्यासाठी एखादे अनपिन करा."
+     }
+    }
+   }
+  },
+  "Unread": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनपढ़ा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न वाचलेले"
      }
     }
    }

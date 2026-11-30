@@ -172,9 +172,9 @@ internal fun Sync.applyExtras(case: String, v: JSONObject, p: JSONObject?, from:
 
 // MARK: - Actions
 
-fun Sync.checklistSave(taskID: String, conv: String, id: String?, title: String, done: Boolean, position: Double, deleted: Boolean = false) =
+fun Sync.checklistSave(taskID: String, conv: String, id: String?, title: String, done: Boolean, position: Double, deleted: Boolean = false, assignee: String? = null) =
     send(conv, ev("checklist", JSONObject().put("id", id ?: newID()).put("taskID", taskID).put("title", title).put("done", done).put("position", position)
-        .put("deleted", deleted).put("at", SwiftDate.now())))
+        .put("deleted", deleted).put("at", SwiftDate.now()).apply { if (!assignee.isNullOrEmpty()) put("assignee", assignee) }))
 
 fun Sync.expenseSave(taskID: String, conv: String, title: String, amount: Double, category: String) =
     send(conv, ev("expense", JSONObject().put("id", newID()).put("taskID", taskID).put("title", title).put("amount", amount).put("date", SwiftDate.now())

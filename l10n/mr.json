@@ -2298,5 +2298,21 @@
 "हिन्दी, मराठी: fully translated": "हिंदी, मराठी: पूर्णपणे उपलब्ध",
 "Hindi and Marathi are fully translated. Names and technical terms stay in English.": "हिंदी आणि मराठी: पूर्ण भाषांतर उपलब्ध. भाषांतर न झालेला मजकूर इंग्रजीत दिसतो.",
 "Hindi & Marathi: fully translated.": "हिंदी आणि मराठी: पूर्ण भाषांतर उपलब्ध.",
-"Hindi and Marathi are fully translated.": "हिंदी आणि मराठी पूर्णपणे उपलब्ध."
+"Hindi and Marathi are fully translated.": "हिंदी आणि मराठी पूर्णपणे उपलब्ध.",
+"Pin": "पिन करा",
+"Unpin": "अनपिन करा",
+"Pinned": "पिन केलेले",
+"Delete chat": "चॅट हटवा",
+"Delete contact and data": "संपर्क आणि डेटा हटवा",
+"Unread": "न वाचलेले",
+"Mute": "म्यूट करा",
+"Unmute": "अनम्यूट करा",
+"Unarchive": "संग्रहातून काढा",
+"Direct": "थेट",
+"Groups": "ग्रुप",
+"Shared with everyone in the chat — starts right away.": "चॅटमधील सर्वांशी शेअर — लगेच सुरू.",
+"One person does it. They must accept before it starts.": "एक व्यक्ती करेल. सुरू होण्यापूर्वी त्यांनी स्वीकारले पाहिजे.",
+"Each person gets their own steps. When they tick all of theirs, their part is done; the task completes when everyone's is.": "प्रत्येकाला स्वतःच्या पायऱ्या मिळतात. सर्व टिक केल्यावर त्यांचा भाग पूर्ण; सर्वांचा पूर्ण झाल्यावर काम पूर्ण.",
+"Steps for": "यांच्या पायऱ्या:",
+"Creating…": "तयार होत आहे…"
 }

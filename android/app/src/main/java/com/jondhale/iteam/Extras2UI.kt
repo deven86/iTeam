@@ -85,10 +85,23 @@ fun TaskExtras(app: AppState, t: TaskRec) {
         if (uri != null) app.run(scope) { val f = Media.file(ctx, uri); app.sync.taskFileAdd(t.id, conv, f.att, mapOf(f.blob)) }
     }
     Text("Checklist (${items.count { it.p.optBoolean("done") }}/${items.size})", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+    val me = app.store.me
     items.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(c.p.optBoolean("done"), { d -> app.run(scope) { app.sync.checklistSave(t.id, conv, c.id, c.s("title"), d, c.p.optDouble("position")) } })
-        Text(c.s("title"), Modifier.weight(1f))
-        IconButton({ app.run(scope) { app.sync.checklistSave(t.id, conv, c.id, c.s("title"), c.p.optBoolean("done"), c.p.optDouble("position"), true) } }) { Icon(Icons.Default.Close, "Remove", Modifier.size(16.dp)) }
+        val who = c.s("assignee")
+        Checkbox(c.p.optBoolean("done"), { d -> app.run(scope) {
+            app.sync.checklistSave(t.id, conv, c.id, c.s("title"), d, c.p.optDouble("position"), assignee = who)
+            // My own steps all ticked → my part of the task is done (same as iPhone).
+            if (who == me) {
+                val mine = items.filter { it.s("assignee") == me }
+                val allDone = mine.all { if (it.id == c.id) d else it.p.optBoolean("done") }
+                if (allDone != t.doneBy.containsKey(me)) app.sync.taskPart(t.id, allDone)
+            }
+        } })
+        Column(Modifier.weight(1f)) {
+            Text(c.s("title"))
+            if (who.isNotEmpty()) Text(if (who == me) tr("Me") else app.store.name(who), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
+        IconButton({ app.run(scope) { app.sync.checklistSave(t.id, conv, c.id, c.s("title"), c.p.optBoolean("done"), c.p.optDouble("position"), true, who) } }) { Icon(Icons.Default.Close, "Remove", Modifier.size(16.dp)) }
     } }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(step, { step = it }, placeholder = { Text(tr("Add a step")) }, singleLine = true, modifier = Modifier.weight(1f))

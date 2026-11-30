@@ -302,6 +302,10 @@ fun TaskEditorDialog(app: AppState, conv: Conv, onDone: () -> Unit) {
     var pickDate by remember { mutableStateOf(false) }
     val people = remember { mutableStateListOf<String>().also { l -> if (!conv.isGroup) app.sync.peerOf(conv.id)?.let { l.add(it) } } }
     var everyone by remember { mutableStateOf(false) }
+    // Group chats: 0 Everyone · 1 One person · 2 Each a checklist (same as iPhone).
+    var mode by remember { mutableIntStateOf(0) }
+    val steps = remember { mutableStateMapOf<String, String>() }
+    val badgeCounts = remember(app.tick) { TaskBadges.counts(app.store) }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var followUp by remember { mutableStateOf<org.json.JSONObject?>(null) }
@@ -317,13 +321,33 @@ fun TaskEditorDialog(app: AppState, conv: Conv, onDone: () -> Unit) {
                 TextButton({ pickDate = true }) { Icon(Icons.Default.Event, null); Spacer(Modifier.width(6.dp)); Text(due?.let { "Due ${dateText(it)}" } ?: "Add a due date") }
                 TextButton({ editFollow = true }) { Icon(Icons.Default.NotificationsActive, null); Spacer(Modifier.width(6.dp)); Text(followUp?.let { followUpText(it) } ?: "Add follow-up reminders") }
                 Text(tr("Assign to"), style = MaterialTheme.typography.labelMedium)
-                conv.members.forEach { u ->
-                    Row(Modifier.fillMaxWidth().clickable { if (u in people) people.remove(u) else people.add(u) }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(u in people, { if (it) people.add(u) else people.remove(u) })
-                        Text(if (u == me) "Me" else app.store.name(u))
+                if (conv.isGroup) {
+                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        listOf("Everyone", "One person", "Each a checklist").forEachIndexed { i, l ->
+                            FilterChip(mode == i, { mode = i; if (i == 1 && people.size > 1) { val f = people.first(); people.clear(); people.add(f) } },
+                                { Text(tr(l)) }, modifier = Modifier.padding(end = 6.dp))
+                        }
+                    }
+                    Text(tr(when (mode) { 0 -> "Shared with everyone in the chat — starts right away."
+                        1 -> "One person does it. They must accept before it starts."
+                        else -> "Each person gets their own steps. When they tick all of theirs, their part is done; the task completes when everyone's is." }),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (!conv.isGroup || mode != 0) conv.members.forEach { u ->
+                    Row(Modifier.fillMaxWidth().clickable {
+                        if (conv.isGroup && mode == 1) { people.clear(); people.add(u) } else if (u in people) people.remove(u) else people.add(u)
+                    }, verticalAlignment = Alignment.CenterVertically) {
+                        if (conv.isGroup && mode == 1) RadioButton(u in people, { people.clear(); people.add(u) })
+                        else Checkbox(u in people, { if (it) people.add(u) else people.remove(u) })
+                        Text(if (u == me) tr("Me") else app.store.name(u))
+                        Spacer(Modifier.width(6.dp)); NameMedal(badgeCounts, u)
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (conv.isGroup && mode == 2) people.toList().forEach { u ->
+                    OutlinedTextField(steps[u] ?: "", { steps[u] = it }, label = { Text(tr("Steps for") + " " + (if (u == me) tr("Me") else app.store.name(u))) },
+                        placeholder = { Text(tr("One step per line")) }, minLines = 2, maxLines = 6, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                }
+                if (!conv.isGroup) Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(everyone, { everyone = it }); Spacer(Modifier.width(8.dp))
                     Text(tr("Starts at once (no Accept needed)"), style = MaterialTheme.typography.bodySmall)
                 }
@@ -334,12 +358,17 @@ fun TaskEditorDialog(app: AppState, conv: Conv, onDone: () -> Unit) {
                 busy = true
                 scope.launch {
                     try {
-                        withContext(Dispatchers.IO) { app.sync.createTask(conv.id, title.trim(), notes.trim(), people.toList(), due, priority, everyone, followUp) }
+                        withContext(Dispatchers.IO) {
+                            if (conv.isGroup && mode == 0) app.sync.createTask(conv.id, title.trim(), notes.trim(), emptyList(), due, priority, true, followUp)
+                            else if (conv.isGroup && mode == 2) app.sync.createTask(conv.id, title.trim(), notes.trim(), people.toList(), due, priority, false, followUp,
+                                policy = "all", personSteps = people.associateWith { (steps[it] ?: "").split('\n') })
+                            else app.sync.createTask(conv.id, title.trim(), notes.trim(), people.toList(), due, priority, everyone, followUp)
+                        }
                         app.changed(); onDone()
                     } catch (e: Exception) { app.toast = e.message }
                     busy = false
                 }
-            }, enabled = title.isNotBlank() && !busy) { Text(if (busy) "Creating…" else "Create") }
+            }, enabled = title.isNotBlank() && !busy && (!conv.isGroup || mode == 0 || people.isNotEmpty())) { Text(tr(if (busy) "Creating…" else "Create")) }
         },
         dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
     if (pickDate) {

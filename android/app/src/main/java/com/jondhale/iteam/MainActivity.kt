@@ -65,6 +65,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashReport.install(this)
         L10n.load(this, getSharedPreferences("iteam.ui", MODE_PRIVATE).getString("lang", "en") ?: "en")
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         PollWorker.schedule(this)
@@ -127,6 +128,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
     val cloud = remember { newCloud(store) }
     val sync = remember { Sync(store, cloud) }
     val app = remember { AppState(store, sync) }
+    LaunchedEffect(store.me) { if (store.me.isNotEmpty()) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CrashReport.sendPending(store, cloud) } }
     // Once this phone has its key, chats open straight away — even before iCloud reconnects.
     var signedIn by remember { mutableStateOf(store.me.isNotEmpty() && store.identity != null) }
     var authURL by remember { mutableStateOf<String?>(null) }
@@ -309,7 +311,7 @@ sealed class Page {
 fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pastedInvite: MutableState<String?>) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val stack = remember { mutableStateListOf<Page>() }
-    fun push(p: Page) { stack.add(p) }
+    fun push(p: Page) { CrashReport.crumb(p.toString().take(60)); stack.add(p) }
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.size - 1) }
 
     LaunchedEffect(openConv.value) { openConv.value?.let { if (app.store.conv(it) != null) { stack.clear(); stack.add(Page.Chat(it)) }; openConv.value = null } }

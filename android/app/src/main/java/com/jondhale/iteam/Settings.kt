@@ -307,6 +307,8 @@ fun PrivacyScreen(app: AppState, onBack: () -> Unit) {
         }
         Toggle("Show my About to contacts", null, aboutContacts) { aboutContacts = it; s.setPref("aboutContacts", it); app.run(scope) { app.sync.sendAbout() } }
         Toggle("Read receipts", "Off = others don't see blue ticks from you", receipts) { receipts = it; s.setPref("readReceipts", it) }
+        var crashes by remember { mutableStateOf(CrashReport.enabled) }
+        Toggle("Send crash reports", "Helps us fix the app. No messages are included.", crashes) { crashes = it; CrashReport.enabled = it }
         var rem by remember { mutableStateOf(s.prefBool("reminders", true)) }
         val ctx = androidx.compose.ui.platform.LocalContext.current
         Toggle("Reminders on this phone", "Medicines, punch-in, bills, events, meetings, tasks", rem) { rem = it; s.setPref("reminders", it); Reminders.reschedule(ctx) }

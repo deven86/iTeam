@@ -1,21 +1,29 @@
 package com.jondhale.iteam
 
-// Generated from the iPhone's BizSpecs.swift — the shared record engine (Khata, Tuition, Rent, Legal, Clinic, Bills, Kids, Travel, Pet Care).
+// Generated from the iPhone's BizSpecs.swift — the shared record engine (Khata, Tuition, Rent, Legal, Clinic, Bills, Kids, Travel, Pet Care, Admissions, Vendors, Procurement, My Home, Research, Farm, Lost & Found, Grievances).
 
 enum class BK { title, subtitle, phone, amount, date, due, status, notes }
 
-data class BF(val key: BK, val label: String, val options: List<String> = emptyList())
+/** Field. `label` is shown translated (tr); the English text stays the key. */
+class BF(val key: BK, label: String, val options: List<String> = emptyList()) { private val en = label; val label: String get() = tr(en) }
 
-data class BizKind(val id: String, val label: String, val plural: String, val icon: String, val fields: List<BF>,
+class BizKind(val id: String, label: String, plural: String, val icon: String, val fields: List<BF>,
                    val statuses: List<String> = emptyList(), val doneStatuses: List<String> = emptyList(), val linkable: Boolean = false,
                    val sign: Int = 0, val countWhen: String? = null, val clientCanAdd: Boolean = false, val clientAnswers: Boolean = false,
                    val extras: List<String> = emptyList()) {
+    private val enLabel = label; private val enPlural = plural
+    val label: String get() = tr(enLabel)
+    val plural: String get() = tr(enPlural)
     fun has(k: BK) = fields.any { it.key == k }
     fun label(k: BK) = fields.firstOrNull { it.key == k }?.label
 }
 
-data class BizSpec(val module: String, val tab: String, val title: String, val icon: String, val colors: List<Long>, val parent: BizKind?,
-                   val children: List<BizKind>, val balanceLabel: String, val clientWord: String, val paid: Boolean = true) {
+class BizSpec(val module: String, val tab: String, title: String, val icon: String, val colors: List<Long>, val parent: BizKind?,
+                   val children: List<BizKind>, balanceLabel: String, clientWord: String, val paid: Boolean = true) {
+    private val enTitle = title; private val enBalance = balanceLabel; private val enClient = clientWord
+    val title: String get() = tr(enTitle)
+    val balanceLabel: String get() = tr(enBalance)
+    val clientWord: String get() = tr(enClient)
     fun kind(id: String) = if (parent?.id == id) parent else children.firstOrNull { it.id == id }
     val flat: BizKind? get() = if (parent == null) children.firstOrNull() else null
 }
@@ -205,6 +213,211 @@ object BizSpecs {
 
 
 
-    val all = listOf(khata, tuition, rent, legal, clinic, bills, kids, travel, petcare)
+    val admissions = BizSpec(
+        module = "admissions", tab = "admissions", title = "Admissions", icon = "graduationcap.circle.fill", colors = longListOf(0xFF00B4DB, 0xFF0083B0),
+        parent = BizKind(id = "applicant", label = "Applicant", plural = "Applicants", icon = "person.crop.circle.badge.plus",
+                        fields = listOf(BF(key = BK.title, label = "Student name"), BF(key = BK.subtitle, label = "Class / course applying for"),
+                                 BF(key = BK.phone, label = "Parent / student phone"), BF(key = BK.date, label = "Enquiry date"),
+                                 BF(key = BK.status, label = "Stage"), BF(key = BK.notes, label = "Notes")),
+                        statuses = listOf("Enquiry", "Applied", "Documents pending", "Test / interview", "Selected", "Waitlisted", "Admitted", "Rejected", "Withdrawn"),
+                        doneStatuses = listOf("Admitted", "Rejected", "Withdrawn"), linkable = true,
+                        extras = listOf("Parent / guardian", "Academic year", "Previous school / college", "Marks / %", "Category", "Source (walk-in, website, referral)")),
+        children = listOf(
+            BizKind(id = "followup", label = "Follow-up", plural = "Follow-ups", icon = "phone.arrow.up.right",
+                    fields = listOf(BF(key = BK.date, label = "Date & time"), BF(key = BK.title, label = "Call / visit about"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Outcome")),
+                    statuses = listOf("Planned", "Done", "No answer"), doneStatuses = listOf("Done", "No answer")),
+            BizKind(id = "test", label = "Entrance test / interview", plural = "Tests & interviews", icon = "pencil.and.list.clipboard",
+                    fields = listOf(BF(key = BK.date, label = "Date & time"), BF(key = BK.title, label = "Test / interview"), BF(key = BK.status, label = "Result"), BF(key = BK.notes, label = "Marks, remarks")),
+                    statuses = listOf("Scheduled", "Passed", "Failed", "Absent"), doneStatuses = listOf("Passed", "Failed", "Absent")),
+            BizKind(id = "document", label = "Document", plural = "Documents checklist", icon = "doc.badge.ellipsis",
+                    fields = listOf(BF(key = BK.title, label = "Document (LC, marksheet, Aadhaar…)"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Notes")),
+                    statuses = listOf("Pending", "Received", "Verified"), doneStatuses = listOf("Verified"), clientCanAdd = true),
+            BizKind(id = "fee", label = "Admission fee", plural = "Fees", icon = "indianrupeesign.circle",
+                    fields = listOf(BF(key = BK.title, label = "For (form, admission, term 1…)"), BF(key = BK.amount, label = "Amount"), BF(key = BK.due, label = "Due"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("Due", "Paid"), doneStatuses = listOf("Paid"), sign = 1, countWhen = "Due"),
+            BizKind(id = "payment", label = "Payment received", plural = "Payments", icon = "arrow.down.circle.fill",
+                    fields = listOf(BF(key = BK.amount, label = "Amount"), BF(key = BK.date, label = "Date"), BF(key = BK.subtitle, label = "Mode", options = listOf("Cash", "UPI", "Bank", "Cheque", "DD")), BF(key = BK.notes, label = "Receipt no."))),
+        ),
+        balanceLabel = "Fees due", clientWord = "parent")
+
+    val vendors = BizSpec(
+        module = "vendors", tab = "vendors", title = "Vendors & Contracts", icon = "shippingbox.and.arrow.backward.fill", colors = longListOf(0xFF614385, 0xFF516395),
+        parent = BizKind(id = "vendor", label = "Vendor", plural = "Vendors", icon = "building.2",
+                        fields = listOf(BF(key = BK.title, label = "Vendor / supplier name"),
+                                 BF(key = BK.subtitle, label = "Type", options = listOf("Supplier", "AMC / service", "Contractor", "Consultant", "Transporter", "Other")),
+                                 BF(key = BK.phone, label = "Phone"), BF(key = BK.notes, label = "Address, bank (last 4 digits), notes")),
+                        linkable = true, extras = listOf("Contact person", "Email", "GSTIN", "PAN", "Rating (1–5)")),
+        children = listOf(
+            BizKind(id = "rate", label = "Rate card / quotation", plural = "Rate cards & quotations", icon = "list.bullet.rectangle",
+                    fields = listOf(BF(key = BK.title, label = "Item / service"), BF(key = BK.amount, label = "Rate"), BF(key = BK.date, label = "Valid from"), BF(key = BK.due, label = "Valid till"), BF(key = BK.notes, label = "Unit, terms"))),
+            BizKind(id = "contract", label = "Contract / AMC", plural = "Contracts & AMCs", icon = "doc.text.fill",
+                    fields = listOf(BF(key = BK.title, label = "Contract / AMC"), BF(key = BK.amount, label = "Value"), BF(key = BK.date, label = "Start"), BF(key = BK.due, label = "Expiry / renewal"),
+                             BF(key = BK.subtitle, label = "Renews", options = listOf("Yearly", "Every 6 months", "Monthly", "Once")), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Scope, rate revision clause")),
+                    statuses = listOf("Active", "Renewal due", "Renewed", "Expired", "Cancelled"), doneStatuses = listOf("Renewed", "Expired", "Cancelled")),
+            BizKind(id = "wo", label = "Work / purchase order", plural = "Work orders", icon = "doc.plaintext",
+                    fields = listOf(BF(key = BK.title, label = "WO / PO no. & what"), BF(key = BK.amount, label = "Amount"), BF(key = BK.date, label = "Issued"), BF(key = BK.due, label = "Deliver / finish by"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("Issued", "In progress", "Delivered", "Cancelled"), doneStatuses = listOf("Delivered", "Cancelled")),
+            BizKind(id = "challan", label = "Delivery challan", plural = "Delivery challans", icon = "shippingbox",
+                    fields = listOf(BF(key = BK.title, label = "Challan no. & items"), BF(key = BK.date, label = "Received on"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Short / damaged items")),
+                    statuses = listOf("Received OK", "Short", "Damaged", "Rejected"), doneStatuses = listOf("Received OK", "Short", "Damaged", "Rejected")),
+            BizKind(id = "bill", label = "Vendor bill", plural = "Bills", icon = "doc.text",
+                    fields = listOf(BF(key = BK.title, label = "Bill no. & for"), BF(key = BK.amount, label = "Amount"), BF(key = BK.due, label = "Due"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("Due", "Approving", "Paid"), doneStatuses = listOf("Paid"), sign = 1, countWhen = "Due"),
+            BizKind(id = "payment", label = "Payment made", plural = "Payments", icon = "arrow.up.circle.fill",
+                    fields = listOf(BF(key = BK.amount, label = "Amount"), BF(key = BK.date, label = "Date"), BF(key = BK.subtitle, label = "Mode", options = listOf("UPI", "Bank / RTGS", "Cheque", "Cash")), BF(key = BK.notes, label = "UTR / cheque no."))),
+        ),
+        balanceLabel = "Payable", clientWord = "vendor")
+
+    val procurement = BizSpec(
+        module = "procurement", tab = "procurement", title = "Procurement", icon = "cart.fill.badge.plus", colors = longListOf(0xFF1D976C, 0xFF93F9B9),
+        parent = BizKind(id = "request", label = "Purchase requisition", plural = "Requisitions", icon = "doc.badge.plus",
+                        fields = listOf(BF(key = BK.title, label = "What is needed"), BF(key = BK.subtitle, label = "Department / site"), BF(key = BK.amount, label = "Budget"),
+                                 BF(key = BK.due, label = "Needed by"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Specs, quantity, reason")),
+                        statuses = listOf("Draft", "Waiting for approval", "Approved", "Rejected", "Ordered", "Delivered", "Closed"),
+                        doneStatuses = listOf("Rejected", "Delivered", "Closed"), linkable = true, extras = listOf("Quantity", "Requested by", "Project / cost centre")),
+        children = listOf(
+            BizKind(id = "quote", label = "Supplier quotation", plural = "Quotations", icon = "list.bullet.rectangle.portrait",
+                    fields = listOf(BF(key = BK.title, label = "Supplier"), BF(key = BK.amount, label = "Quoted amount"), BF(key = BK.date, label = "Received"), BF(key = BK.due, label = "Valid till"),
+                             BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Delivery days, warranty, terms")),
+                    statuses = listOf("Received", "Selected", "Rejected"), doneStatuses = listOf("Selected", "Rejected")),
+            BizKind(id = "approval", label = "Approval", plural = "Approvals", icon = "checkmark.seal",
+                    fields = listOf(BF(key = BK.title, label = "What needs approval"), BF(key = BK.amount, label = "Amount"), BF(key = BK.date, label = "Asked"), BF(key = BK.status, label = "Decision"), BF(key = BK.notes, label = "Approver's note")),
+                    statuses = listOf("Waiting", "Approved", "Rejected"), doneStatuses = listOf("Approved", "Rejected"), clientAnswers = true),
+            BizKind(id = "po", label = "Purchase order", plural = "Purchase orders", icon = "doc.plaintext.fill",
+                    fields = listOf(BF(key = BK.title, label = "PO no. & supplier"), BF(key = BK.amount, label = "Amount"), BF(key = BK.date, label = "Issued"), BF(key = BK.due, label = "Delivery by"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("Issued", "Partly delivered", "Delivered", "Cancelled"), doneStatuses = listOf("Delivered", "Cancelled")),
+            BizKind(id = "delivery", label = "Delivery / GRN", plural = "Deliveries", icon = "shippingbox",
+                    fields = listOf(BF(key = BK.title, label = "Challan / GRN no."), BF(key = BK.date, label = "Received"), BF(key = BK.status, label = "Condition"), BF(key = BK.notes, label = "Short / damaged items")),
+                    statuses = listOf("Received OK", "Short", "Damaged", "Rejected"), doneStatuses = listOf("Received OK", "Short", "Damaged", "Rejected")),
+            BizKind(id = "bill", label = "Supplier bill", plural = "Bills", icon = "doc.text",
+                    fields = listOf(BF(key = BK.title, label = "Bill no."), BF(key = BK.amount, label = "Amount"), BF(key = BK.due, label = "Due"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("Due", "Paid"), doneStatuses = listOf("Paid"), sign = 1, countWhen = "Due"),
+            BizKind(id = "rating", label = "Supplier rating", plural = "Supplier performance", icon = "star.leadinghalf.filled",
+                    fields = listOf(BF(key = BK.title, label = "Supplier"), BF(key = BK.subtitle, label = "Rating", options = listOf("★★★★★ Excellent", "★★★★ Good", "★★★ OK", "★★ Poor", "★ Bad")),
+                             BF(key = BK.notes, label = "On time? Quality? Price?"))),
+        ),
+        balanceLabel = "To pay", clientWord = "requester")
+
+    val home = BizSpec(
+        module = "home", tab = "home", title = "My Home", icon = "house.fill", colors = longListOf(0xFFF7971E, 0xFFFFD200),
+        parent = BizKind(id = "house", label = "Home", plural = "Homes", icon = "house",
+                        fields = listOf(BF(key = BK.title, label = "Home (e.g. Dadar flat)"), BF(key = BK.subtitle, label = "Address"), BF(key = BK.notes, label = "Notes")),
+                        linkable = true),
+        children = listOf(
+            BizKind(id = "utility", label = "Utility bill", plural = "Electricity, water, gas & internet", icon = "bolt.fill",
+                    fields = listOf(BF(key = BK.subtitle, label = "Type", options = listOf("Electricity", "Water", "Gas", "Internet", "Mobile", "DTH / OTT", "Property tax", "Other")),
+                             BF(key = BK.title, label = "Month / account"), BF(key = BK.amount, label = "Amount"), BF(key = BK.due, label = "Due"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("Due", "Paid"), doneStatuses = listOf("Paid"), sign = 1, countWhen = "Due"),
+            BizKind(id = "maintenance", label = "Society maintenance", plural = "Society maintenance", icon = "building.2",
+                    fields = listOf(BF(key = BK.title, label = "Month / period"), BF(key = BK.amount, label = "Amount"), BF(key = BK.due, label = "Due"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("Due", "Paid"), doneStatuses = listOf("Paid"), sign = 1, countWhen = "Due"),
+            BizKind(id = "appliance", label = "Appliance & warranty", plural = "Appliances & warranties", icon = "washer",
+                    fields = listOf(BF(key = BK.title, label = "Appliance"), BF(key = BK.subtitle, label = "Brand / model / serial"), BF(key = BK.date, label = "Bought on"),
+                             BF(key = BK.due, label = "Warranty / AMC till"), BF(key = BK.amount, label = "Price"), BF(key = BK.notes, label = "Service centre, invoice no."))),
+            BizKind(id = "repair", label = "Repair / service", plural = "Repairs & services", icon = "wrench.and.screwdriver",
+                    fields = listOf(BF(key = BK.title, label = "What needs fixing"), BF(key = BK.subtitle, label = "Type", options = listOf("Plumbing", "Electrical", "Carpentry", "Appliance", "Painting", "Pest control", "Cleaning", "Other")),
+                             BF(key = BK.date, label = "Reported / done"), BF(key = BK.due, label = "Next service"), BF(key = BK.amount, label = "Cost"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Who fixed it, phone")),
+                    statuses = listOf("Requested", "Scheduled", "Done"), doneStatuses = listOf("Done")),
+            BizKind(id = "laundry", label = "Laundry", plural = "Laundry & dry cleaning", icon = "washer.fill",
+                    fields = listOf(BF(key = BK.title, label = "Items (e.g. 5 shirts, 2 sarees)"), BF(key = BK.subtitle, label = "Type", options = listOf("Wash & fold", "Wash & iron", "Iron only", "Dry clean", "Shoes", "Curtains / bedsheets", "Other")),
+                             BF(key = BK.date, label = "Given on"), BF(key = BK.due, label = "Ready by"), BF(key = BK.amount, label = "Charges"), BF(key = BK.status, label = "Status"),
+                             BF(key = BK.notes, label = "Laundry / dhobi name, phone, receipt no.")),
+                    statuses = listOf("Given", "Ready", "Collected", "Paid"), doneStatuses = listOf("Collected", "Paid"), sign = 1, countWhen = "Given"),
+            BizKind(id = "policy", label = "Insurance / property paper", plural = "Insurance & property papers", icon = "doc.text.magnifyingglass",
+                    fields = listOf(BF(key = BK.title, label = "Policy / document"), BF(key = BK.subtitle, label = "Type", options = listOf("Home insurance", "Sale deed", "Agreement", "Share certificate", "Tax receipt", "Other")),
+                             BF(key = BK.amount, label = "Premium / value"), BF(key = BK.due, label = "Renew by"), BF(key = BK.notes, label = "Policy no., insurer"))),
+        ),
+        balanceLabel = "Bills due", clientWord = "family member", paid = false)
+
+    val research = BizSpec(
+        module = "research", tab = "research", title = "Research", icon = "magnifyingglass.circle.fill", colors = longListOf(0xFF4776E6, 0xFF8E54E9),
+        parent = BizKind(id = "project", label = "Research project", plural = "Research projects", icon = "books.vertical.fill",
+                        fields = listOf(BF(key = BK.title, label = "Topic / question"), BF(key = BK.subtitle, label = "Type", options = listOf("Legal research", "Market research", "Academic / thesis", "Product", "Investment", "Medical", "Other")),
+                                 BF(key = BK.due, label = "Deadline"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Aim, scope, what I need to find out")),
+                        statuses = listOf("Planning", "Researching", "Writing", "Done"), doneStatuses = listOf("Done"), linkable = true),
+        children = listOf(
+            BizKind(id = "source", label = "Source", plural = "Sources & references", icon = "link",
+                    fields = listOf(BF(key = BK.title, label = "Title"), BF(key = BK.subtitle, label = "Kind", options = listOf("Article", "Book", "Judgment / case law", "Website", "Paper", "Report", "Interview", "Data", "Other")),
+                             BF(key = BK.date, label = "Published / read on"), BF(key = BK.notes, label = "Link, author, citation, page no."), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("To read", "Read", "Cited"), doneStatuses = listOf("Read", "Cited"), clientCanAdd = true),
+            BizKind(id = "finding", label = "Finding / note", plural = "Findings & notes", icon = "lightbulb.fill",
+                    fields = listOf(BF(key = BK.title, label = "Finding"), BF(key = BK.notes, label = "Details, quotes, how sure"), BF(key = BK.date, label = "Date")), clientCanAdd = true),
+            BizKind(id = "question", label = "Open question", plural = "Open questions", icon = "questionmark.circle",
+                    fields = listOf(BF(key = BK.title, label = "Question"), BF(key = BK.notes, label = "Ideas, who to ask"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("Open", "Answered"), doneStatuses = listOf("Answered"), clientCanAdd = true),
+            BizKind(id = "milestone", label = "Milestone", plural = "Milestones", icon = "flag.fill",
+                    fields = listOf(BF(key = BK.title, label = "Milestone"), BF(key = BK.due, label = "Due"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("To do", "Done"), doneStatuses = listOf("Done")),
+        ),
+        balanceLabel = "", clientWord = "co-researcher", paid = false)
+
+    val farm = BizSpec(
+        module = "farm", tab = "farm", title = "Farm", icon = "leaf.fill", colors = longListOf(0xFF56AB2F, 0xFFA8E063),
+        parent = BizKind(id = "farmunit", label = "Farm", plural = "Farms", icon = "house.lodge.fill",
+                        fields = listOf(BF(key = BK.title, label = "Farm name"), BF(key = BK.subtitle, label = "Type", options = listOf("Dairy", "Poultry", "Goat / sheep", "Crops", "Fishery", "Mixed", "Other")),
+                                 BF(key = BK.phone, label = "Manager phone"), BF(key = BK.notes, label = "Village, area (acres), notes"), BF(key = BK.status, label = "Status")),
+                        statuses = listOf("Active", "Closed"), doneStatuses = listOf("Closed"), linkable = true),
+        children = listOf(
+            BizKind(id = "animals", label = "Animal batch", plural = "Animals", icon = "pawprint.fill",
+                    fields = listOf(BF(key = BK.title, label = "How many (e.g. 100 chickens, 12 buffaloes)"), BF(key = BK.subtitle, label = "Animal", options = listOf("Cow", "Buffalo", "Goat", "Sheep", "Chicken", "Duck", "Pig", "Fish", "Horse", "Other")),
+                             BF(key = BK.date, label = "Bought / born on"), BF(key = BK.amount, label = "Value"), BF(key = BK.status, label = "Status"),
+                             BF(key = BK.notes, label = "Breed, tag / QR numbers (1–100), vaccinations, photos in Documents")),
+                    statuses = listOf("Healthy", "Sick", "Sold", "Died"), doneStatuses = listOf("Sold", "Died"), clientCanAdd = true),
+            BizKind(id = "produce", label = "Milk / eggs / wool", plural = "Milk, eggs & produce", icon = "drop.fill",
+                    fields = listOf(BF(key = BK.title, label = "Quantity (e.g. 24 L, 180 eggs, 5 kg wool)"), BF(key = BK.subtitle, label = "What", options = listOf("Cow milk", "Buffalo milk", "Goat milk", "Eggs", "Wool / fur", "Honey", "Manure", "Other")),
+                             BF(key = BK.date, label = "Date"), BF(key = BK.amount, label = "Value"), BF(key = BK.notes, label = "Collected by, fat % / grade, shed")), clientCanAdd = true),
+            BizKind(id = "crop", label = "Crop", plural = "Crops", icon = "leaf.circle.fill",
+                    fields = listOf(BF(key = BK.title, label = "Crop & variety"), BF(key = BK.subtitle, label = "Season", options = listOf("Kharif", "Rabi", "Zaid", "All year", "Perennial")),
+                             BF(key = BK.date, label = "Sown on"), BF(key = BK.due, label = "Expected harvest"), BF(key = BK.amount, label = "Expected price (per kg / quintal / ton)"),
+                             BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Area, seed, times a year, expected output (kg / quintal / ton)")),
+                    statuses = listOf("Sown", "Growing", "Harvested", "Sold"), doneStatuses = listOf("Harvested", "Sold"), clientCanAdd = true),
+            BizKind(id = "harvest", label = "Harvest / output", plural = "Harvests", icon = "scalemass.fill",
+                    fields = listOf(BF(key = BK.title, label = "Output (e.g. 12 quintal wheat)"), BF(key = BK.subtitle, label = "Unit", options = listOf("kg", "quintal", "ton", "litre", "dozen", "piece", "bag")),
+                             BF(key = BK.date, label = "Date"), BF(key = BK.amount, label = "Value"), BF(key = BK.notes, label = "Grade, moisture, weights")), clientCanAdd = true),
+            BizKind(id = "sale", label = "Sale", plural = "Sales", icon = "indianrupeesign.circle.fill",
+                    fields = listOf(BF(key = BK.title, label = "What & how much (e.g. 50 kg tomatoes, 2 goats)"), BF(key = BK.subtitle, label = "Unit", options = listOf("kg", "quintal", "ton", "litre", "dozen", "piece", "animal", "bag")),
+                             BF(key = BK.date, label = "Sold on"), BF(key = BK.amount, label = "Price received"), BF(key = BK.status, label = "Payment"),
+                             BF(key = BK.notes, label = "Buyer, sold by (employee), rate per unit")),
+                    statuses = listOf("Payment due", "Paid"), doneStatuses = listOf("Paid"), sign = 1, countWhen = "Payment due", clientCanAdd = true),
+            BizKind(id = "expense", label = "Expense", plural = "Expenses", icon = "cart.fill",
+                    fields = listOf(BF(key = BK.title, label = "Feed, fertiliser, seed, labour, vet…"), BF(key = BK.date, label = "Date"), BF(key = BK.amount, label = "Amount"), BF(key = BK.notes, label = "Paid to, bill no.")), clientCanAdd = true),
+            BizKind(id = "work", label = "Daily work", plural = "Daily work", icon = "figure.walk",
+                    fields = listOf(BF(key = BK.title, label = "Work done"), BF(key = BK.subtitle, label = "Type", options = listOf("Feeding", "Milking", "Cleaning", "Watering", "Spraying", "Harvesting", "Vaccination", "Other")),
+                             BF(key = BK.date, label = "Date"), BF(key = BK.notes, label = "Done by, notes")), clientCanAdd = true),
+            BizKind(id = "contract", label = "Buyer contract", plural = "Contracts", icon = "signature",
+                    fields = listOf(BF(key = BK.title, label = "Buyer (restaurant chain, retailer, processor, exporter…)"), BF(key = BK.subtitle, label = "Product"),
+                             BF(key = BK.date, label = "From"), BF(key = BK.due, label = "Until"), BF(key = BK.amount, label = "Rate"), BF(key = BK.status, label = "Status"),
+                             BF(key = BK.notes, label = "Quantity, quality terms, delivery")),
+                    statuses = listOf("Draft", "Active", "Completed"), doneStatuses = listOf("Completed")),
+        ),
+        balanceLabel = "Payments due", clientWord = "farm team member", paid = false)
+
+    val lostfound = BizSpec(
+        module = "lostfound", tab = "lostfound", title = "Lost & Found", icon = "magnifyingglass.circle.fill", colors = longListOf(0xFFEB3349, 0xFFF45C43),
+        parent = nil,
+        children = listOf(
+            BizKind(id = "item", label = "Lost or found item", plural = "Lost & found", icon = "questionmark.diamond",
+                    fields = listOf(BF(key = BK.subtitle, label = "Lost or found?", options = listOf("Lost", "Found")), BF(key = BK.title, label = "What (phone, wallet, pet, document…)"),
+                             BF(key = BK.date, label = "When"), BF(key = BK.notes, label = "Where & how it looks"), BF(key = BK.phone, label = "Contact phone"),
+                             BF(key = BK.amount, label = "Reward (optional)"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("Searching", "Found / returned", "Closed"), doneStatuses = listOf("Found / returned", "Closed")),
+        ),
+        balanceLabel = "", clientWord = "", paid = false)
+
+    val grievance = BizSpec(
+        module = "grievance", tab = "grievance", title = "Grievances", icon = "exclamationmark.bubble.fill", colors = longListOf(0xFFC04848, 0xFF480048),
+        parent = nil,
+        children = listOf(
+            BizKind(id = "grievance", label = "Grievance", plural = "Grievances", icon = "exclamationmark.bubble",
+                    fields = listOf(BF(key = BK.title, label = "Subject"),
+                             BF(key = BK.subtitle, label = "About", options = listOf("A member", "An admin", "Work / tasks", "Payment / salary", "Behaviour", "Process", "Other")),
+                             BF(key = BK.date, label = "Raised"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "What happened, and what would fix it")),
+                    statuses = listOf("Open", "Under review", "Resolved", "Not upheld", "Closed"), doneStatuses = listOf("Resolved", "Not upheld", "Closed"), clientAnswers = true,
+                    extras = listOf("Group", "Handled by", "Resolution")),
+        ),
+        balanceLabel = "", clientWord = "handler", paid = false)
+
+    val all = listOf(khata, tuition, rent, legal, clinic, bills, kids, travel, petcare,
+        admissions, vendors, procurement, home, research, farm, lostfound, grievance)
     fun spec(module: String) = all.firstOrNull { it.module == module }
 }

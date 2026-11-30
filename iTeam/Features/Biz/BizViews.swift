@@ -613,7 +613,7 @@ struct BizParentView: View {
                     VStack(alignment: .leading) {
                         Text(r.title).font(.title3.bold())
                         if !r.subtitle.isEmpty { Text(r.subtitle).font(.caption).foregroundStyle(look.textSecondary) }
-                        if !r.status.isEmpty { Text(r.status).font(.caption.bold()) }
+                        if !r.status.isEmpty { Text(LocalizedStringKey(r.status)).font(.caption.bold()) }
                     }
                     Spacer()
                     if !r.phone.isEmpty, let url = URL(string: "tel:" + r.phone.filter { $0.isNumber || $0 == "+" }) {
@@ -862,7 +862,7 @@ struct BizEditor: View {
         case .title: TextField(f.label, text: $title)
         case .subtitle:
             if f.options.isEmpty { TextField(f.label, text: $subtitle) }
-            else { Picker(f.label, selection: $subtitle) { ForEach(f.options, id: \.self) { Text($0).tag($0) } } }
+            else { Picker(f.label, selection: $subtitle) { ForEach(f.options, id: \.self) { Text(LocalizedStringKey($0)).tag($0) } } }
         case .phone: TextField(f.label, text: $phone).keyboardType(.phonePad)
         case .amount: TextField(f.label + " (₹)", text: $amount).keyboardType(.decimalPad)
         case .date:
@@ -871,7 +871,7 @@ struct BizEditor: View {
         case .due:
             DatePicker(f.label, selection: $due, displayedComponents: [.date])
             if checksHolidays { HolidayWarning(date: due) }
-        case .status: Picker(f.label, selection: $status) { ForEach(kind.statuses, id: \.self) { Text($0).tag($0) } }
+        case .status: Picker(f.label, selection: $status) { ForEach(kind.statuses, id: \.self) { Text(LocalizedStringKey($0)).tag($0) } }
         case .notes: TextField(f.label, text: $notes, axis: .vertical).lineLimit(2...6)
         }
     }

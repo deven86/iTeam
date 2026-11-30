@@ -17,6 +17,22 @@
     }
    }
   },
+  " + detail)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": " + विवरण)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": " + तपशील)"
+     }
+    }
+   }
+  },
   " Call 112": {
    "localizations": {
     "hi": {
@@ -529,6 +545,22 @@
     }
    }
   },
+  "A member": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई सदस्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एखादा सदस्य"
+     }
+    }
+   }
+  },
   "A nudge at 7:00 to plan the day and at 21:30 to review it.": {
    "localizations": {
     "hi": {
@@ -653,6 +685,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "AI प्रोव्हायडर"
+     }
+    }
+   }
+  },
+  "AMC / service": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AMC / सर्विस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AMC / सेवा"
      }
     }
    }
@@ -785,6 +833,54 @@
     }
    }
   },
+  "Absent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुपस्थित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गैरहजर"
+     }
+    }
+   }
+  },
+  "Academic / thesis": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शैक्षणिक / थीसिस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शैक्षणिक / प्रबंध"
+     }
+    }
+   }
+  },
+  "Academic year": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शैक्षणिक वर्ष"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शैक्षणिक वर्ष"
+     }
+    }
+   }
+  },
   "Accept": {
    "localizations": {
     "hi": {
@@ -897,6 +993,22 @@
     }
    }
   },
+  "Accepted": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वीकृत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वीकारले"
+     }
+    }
+   }
+  },
   "Accepted by the client": {
    "localizations": {
     "hi": {
@@ -925,6 +1037,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ॲक्सेस"
+     }
+    }
+   }
+  },
+  "Account no., notes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाता नं., नोट्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाते क्र., नोंदी"
      }
     }
    }
@@ -2321,6 +2449,22 @@
     }
    }
   },
+  "Address, bank (last 4 digits), notes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पता, बैंक (अंतिम 4 अंक), नोट्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पत्ता, बँक (शेवटचे 4 अंक), नोंदी"
+     }
+    }
+   }
+  },
   "Adds Republic Day (26 Jan), Independence Day (15 Aug) and Gandhi Jayanti (2 Oct). Festival dates change every year — add them yourself.": {
    "localizations": {
     "hi": {
@@ -2333,6 +2477,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रजासत्ताक दिन (26 जानेवारी), स्वातंत्र्य दिन (15 ऑगस्ट) आणि गांधी जयंती (2 ऑक्टोबर) जोडते. सणांच्या तारखा दरवर्षी बदलतात — त्या स्वतः जोडा."
+     }
+    }
+   }
+  },
+  "Adjourned": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्थगित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तहकूब"
      }
     }
    }
@@ -2381,6 +2541,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "ॲडमिन मीटिंग एडिट करू शकतात, हजेरी नोंदवू शकतात, मते जोडू शकतात आणि इतिवृत्त लिहू शकतात."
+     }
+    }
+   }
+  },
+  "Admission fee": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवेश शुल्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवेश शुल्क"
+     }
+    }
+   }
+  },
+  "Admissions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवेश"
+     }
+    }
+   }
+  },
+  "Admitted": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवेश हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवेश झाला"
      }
     }
    }
@@ -2481,6 +2689,22 @@
     }
    }
   },
+  "Advocate(s) / terms": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वकील / शर्तें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वकील / अटी"
+     }
+    }
+   }
+  },
   "Age": {
    "localizations": {
     "hi": {
@@ -2493,6 +2717,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वय"
+     }
+    }
+   }
+  },
+  "Age / gender": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उम्र / लिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वय / लिंग"
      }
     }
    }
@@ -2513,6 +2753,70 @@
     }
    }
   },
+  "Agreement": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुबंध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "करार"
+     }
+    }
+   }
+  },
+  "Agreement / document": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुबंध / दस्तावेज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "करार / कागदपत्र"
+     }
+    }
+   }
+  },
+  "Agreement start": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुबंध शुरू"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "करार सुरू"
+     }
+    }
+   }
+  },
+  "Agreements & documents": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुबंध और दस्तावेज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "करार आणि कागदपत्रे"
+     }
+    }
+   }
+  },
   "Agreements, title deeds, 7/12, approvals and partnership deeds.": {
    "localizations": {
     "hi": {
@@ -2525,6 +2829,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "करार, मालकी हक्क दस्तऐवज, 7/12, मंजुरी आणि भागीदारी करार."
+     }
+    }
+   }
+  },
+  "Aim, scope, what I need to find out": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उद्देश्य, दायरा, मुझे क्या पता करना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उद्देश, व्याप्ती, मला काय शोधायचे आहे"
      }
     }
    }
@@ -2673,6 +2993,22 @@
     }
    }
   },
+  "All year": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूरे साल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्षभर"
+     }
+    }
+   }
+  },
   "Allergies": {
    "localizations": {
     "hi": {
@@ -2685,6 +3021,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ॲलर्जी"
+     }
+    }
+   }
+  },
+  "Allergies, blood group, notes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एलर्जी, ब्लड ग्रुप, नोट्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ॲलर्जी, रक्तगट, नोंदी"
      }
     }
    }
@@ -2913,6 +3265,22 @@
     }
    }
   },
+  "An admin": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई एडमिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एखादा ॲडमिन"
+     }
+    }
+   }
+  },
   "Android users": {
    "localizations": {
     "hi": {
@@ -2925,6 +3293,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "Android युजर्स"
+     }
+    }
+   }
+  },
+  "Animal": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशु"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्राणी"
+     }
+    }
+   }
+  },
+  "Animal batch": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशु बैच"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्राणी बॅच"
+     }
+    }
+   }
+  },
+  "Animals": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशु"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्राणी"
      }
     }
    }
@@ -2957,6 +3373,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "उत्तराचा प्रकार"
+     }
+    }
+   }
+  },
+  "Answered": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जवाब दिया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्तर दिले"
      }
     }
    }
@@ -3121,6 +3553,102 @@
     }
    }
   },
+  "Appliance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपकरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपकरण"
+     }
+    }
+   }
+  },
+  "Appliance & warranty": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपकरण और वारंटी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपकरण आणि वॉरंटी"
+     }
+    }
+   }
+  },
+  "Appliances & warranties": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपकरण और वारंटी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपकरणे आणि वॉरंटी"
+     }
+    }
+   }
+  },
+  "Applicant": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवेदक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अर्जदार"
+     }
+    }
+   }
+  },
+  "Applicants": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवेदक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अर्जदार"
+     }
+    }
+   }
+  },
+  "Applied": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवेदन किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अर्ज केला"
+     }
+    }
+   }
+  },
   "Applies to new messages for everyone in this chat.": {
    "localizations": {
     "hi": {
@@ -3149,6 +3677,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "रजेसाठी अर्ज करा"
+     }
+    }
+   }
+  },
+  "Appointment": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपॉइंटमेंट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपॉइंटमेंट"
+     }
+    }
+   }
+  },
+  "Appointments": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपॉइंटमेंट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपॉइंटमेंट"
      }
     }
    }
@@ -3213,6 +3773,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मंजुऱ्या आणि कायदेशीर"
+     }
+    }
+   }
+  },
+  "Approvals from client": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट से मंज़ूरियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटकडून मंजुरी"
      }
     }
    }
@@ -3329,6 +3905,22 @@
     }
    }
   },
+  "Approver's note": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूर करने वाले का नोट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजूर करणाऱ्याची टीप"
+     }
+    }
+   }
+  },
   "Approvers": {
    "localizations": {
     "hi": {
@@ -3341,6 +3933,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मंजुरी देणारे"
+     }
+    }
+   }
+  },
+  "Approving": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूरी में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुरीत"
      }
     }
    }
@@ -3489,6 +4097,38 @@
     }
    }
   },
+  "Area, seed, times a year, expected output (kg / quintal / ton)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्षेत्र, बीज, साल में कितनी बार, अपेक्षित उपज (kg / क्विंटल / टन)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्षेत्र, बियाणे, वर्षातून किती वेळा, अपेक्षित उत्पादन (kg / क्विंटल / टन)"
+     }
+    }
+   }
+  },
+  "Arguments": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बहस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "युक्तिवाद"
+     }
+    }
+   }
+  },
   "Arrived": {
    "localizations": {
     "hi": {
@@ -3501,6 +4141,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पोहोचले"
+     }
+    }
+   }
+  },
+  "Article": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लेख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लेख"
      }
     }
    }
@@ -3617,6 +4273,22 @@
     }
    }
   },
+  "Asked": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूछा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विचारले"
+     }
+    }
+   }
+  },
   "Asked by": {
    "localizations": {
     "hi": {
@@ -3677,6 +4349,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोणाला द्यायचे"
+     }
+    }
+   }
+  },
+  "Assigned": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सौंपा गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोपवले"
      }
     }
    }
@@ -4241,6 +4929,22 @@
     }
    }
   },
+  "Bank / RTGS": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैंक / RTGS"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बँक / RTGS"
+     }
+    }
+   }
+  },
   "Bank statement": {
    "localizations": {
     "hi": {
@@ -4305,6 +5009,22 @@
     }
    }
   },
+  "Batch / vet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैच / पशु चिकित्सक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅच / पशुवैद्य"
+     }
+    }
+   }
+  },
   "Be findable nearby": {
    "localizations": {
     "hi": {
@@ -4337,6 +5057,22 @@
     }
    }
   },
+  "Behaviour": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यवहार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्तन"
+     }
+    }
+   }
+  },
   "Best day": {
    "localizations": {
     "hi": {
@@ -4353,6 +5089,22 @@
     }
    }
   },
+  "Bill": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल"
+     }
+    }
+   }
+  },
   "Bill (electricity meter, water, insurance…)": {
    "localizations": {
     "hi": {
@@ -4365,6 +5117,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "बिल (वीज मीटर, पाणी, विमा…)"
+     }
+    }
+   }
+  },
+  "Bill / renewal": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल / नवीनीकरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल / नूतनीकरण"
+     }
+    }
+   }
+  },
+  "Bill no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल क्र."
+     }
+    }
+   }
+  },
+  "Bill no. & for": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल नं. और किसलिए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल क्र. आणि कशासाठी"
      }
     }
    }
@@ -4417,6 +5217,22 @@
     }
    }
   },
+  "Bills & Renewals": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल और नवीनीकरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिले आणि नूतनीकरण"
+     }
+    }
+   }
+  },
   "Bills & vouchers": {
    "localizations": {
     "hi": {
@@ -4449,6 +5265,22 @@
     }
    }
   },
+  "Bills due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय बिल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय बिले"
+     }
+    }
+   }
+  },
   "Binaural tones need headphones.": {
    "localizations": {
     "hi": {
@@ -4461,6 +5293,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "बायनॉरल टोनसाठी हेडफोन लागतात."
+     }
+    }
+   }
+  },
+  "Bird": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पक्षी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पक्षी"
+     }
+    }
+   }
+  },
+  "Birth date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जन्म तिथि"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जन्मतारीख"
      }
     }
    }
@@ -4673,6 +5537,22 @@
     }
    }
   },
+  "Book": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुक करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुक करा"
+     }
+    }
+   }
+  },
   "Book this unit": {
    "localizations": {
     "hi": {
@@ -4685,6 +5565,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "हे युनिट बुक करा"
+     }
+    }
+   }
+  },
+  "Booked": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुक हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुक झाले"
+     }
+    }
+   }
+  },
+  "Booking": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुकिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुकिंग"
+     }
+    }
+   }
+  },
+  "Bookings": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुकिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुकिंग"
      }
     }
    }
@@ -4721,6 +5649,38 @@
     }
    }
   },
+  "Bought / born on": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीदा / जन्म तिथि"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी / जन्म तारीख"
+     }
+    }
+   }
+  },
+  "Bought on": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीदने की तारीख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी तारीख"
+     }
+    }
+   }
+  },
   "Bounced": {
    "localizations": {
     "hi": {
@@ -4753,6 +5713,22 @@
     }
    }
   },
+  "Brand / model / serial": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ब्रांड / मॉडल / सीरियल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ब्रँड / मॉडेल / सिरियल"
+     }
+    }
+   }
+  },
   "Breathe in… 4": {
    "localizations": {
     "hi": {
@@ -4765,6 +5741,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "श्वास आत… 4"
+     }
+    }
+   }
+  },
+  "Breed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नस्ल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जात"
+     }
+    }
+   }
+  },
+  "Breed, tag / QR numbers (1–100), vaccinations, photos in Documents": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नस्ल, टैग / QR नंबर (1–100), टीके, Documents में फ़ोटो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जात, टॅग / QR क्रमांक (1–100), लसीकरण, Documents मध्ये फोटो"
      }
     }
    }
@@ -4813,6 +5821,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "बजेट"
+     }
+    }
+   }
+  },
+  "Buffalo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भैंस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "म्हैस"
+     }
+    }
+   }
+  },
+  "Buffalo milk": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भैंस का दूध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "म्हशीचे दूध"
      }
     }
    }
@@ -4881,6 +5921,22 @@
     }
    }
   },
+  "Bus": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बस"
+     }
+    }
+   }
+  },
   "Business": {
    "localizations": {
     "hi": {
@@ -4941,6 +5997,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "बिझनेस टास्क प्रो"
+     }
+    }
+   }
+  },
+  "Buyer (restaurant chain, retailer, processor, exporter…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीदार (रेस्टोरेंट चेन, रिटेलर, प्रोसेसर, निर्यातक…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदीदार (रेस्टॉरंट साखळी, किरकोळ विक्रेता, प्रक्रियादार, निर्यातदार…)"
+     }
+    }
+   }
+  },
+  "Buyer contract": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीदार अनुबंध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदीदार करार"
+     }
+    }
+   }
+  },
+  "Buyer, sold by (employee), rate per unit": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीदार, किसने बेचा (कर्मचारी), प्रति यूनिट दर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदीदार, कोणी विकले (कर्मचारी), प्रति युनिट दर"
      }
     }
    }
@@ -5089,6 +6193,22 @@
     }
    }
   },
+  "Cab": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैब"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॅब"
+     }
+    }
+   }
+  },
   "Call": {
    "localizations": {
     "hi": {
@@ -5101,6 +6221,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कॉल"
+     }
+    }
+   }
+  },
+  "Call / visit about": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किस बारे में कॉल / विज़िट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कशाबद्दल कॉल / भेट"
      }
     }
    }
@@ -5409,6 +6545,22 @@
     }
    }
   },
+  "Card": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड"
+     }
+    }
+   }
+  },
   "Cardio (log time & distance)": {
    "localizations": {
     "hi": {
@@ -5441,6 +6593,22 @@
     }
    }
   },
+  "Carpentry": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बढ़ईगिरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुतारकाम"
+     }
+    }
+   }
+  },
   "Carpet area (sq ft)": {
    "localizations": {
     "hi": {
@@ -5453,6 +6621,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कार्पेट एरिया (sq ft)"
+     }
+    }
+   }
+  },
+  "Cash": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नकद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोख"
      }
     }
    }
@@ -5489,6 +6673,22 @@
     }
    }
   },
+  "Cat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल्ली"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मांजर"
+     }
+    }
+   }
+  },
   "Category": {
    "localizations": {
     "hi": {
@@ -5517,6 +6717,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "कारण / स्थिती (उदा. घशाचा संसर्ग)"
+     }
+    }
+   }
+  },
+  "Challan / GRN no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चालान / GRN नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चलन / GRN क्र."
+     }
+    }
+   }
+  },
+  "Challan no. & items": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चालान नं. और आइटम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चलन क्र. आणि वस्तू"
      }
     }
    }
@@ -5725,6 +6957,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "या महिन्यातील अक्षरे"
+     }
+    }
+   }
+  },
+  "Charges": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुल्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुल्क"
      }
     }
    }
@@ -6113,6 +7361,22 @@
     }
    }
   },
+  "Cheque": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेक"
+     }
+    }
+   }
+  },
   "Cheque no.": {
    "localizations": {
     "hi": {
@@ -6173,6 +7437,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "चेक आणि बाउन्स फॉलो-अप"
+     }
+    }
+   }
+  },
+  "Chicken": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुर्गी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोंबडी"
+     }
+    }
+   }
+  },
+  "Child": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बच्चा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मूल"
+     }
+    }
+   }
+  },
+  "Children": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बच्चे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुले"
      }
     }
    }
@@ -6577,6 +7889,22 @@
     }
    }
   },
+  "Cited": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचीबद्ध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उल्लेखित"
+     }
+    }
+   }
+  },
   "City": {
    "localizations": {
     "hi": {
@@ -6605,6 +7933,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "शहर / गाव / खेडे"
+     }
+    }
+   }
+  },
+  "Class / activity": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कक्षा / गतिविधि"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्ग / उपक्रम"
+     }
+    }
+   }
+  },
+  "Class / batch": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कक्षा / बैच"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्ग / बॅच"
+     }
+    }
+   }
+  },
+  "Class / course applying for": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किस कक्षा / कोर्स के लिए आवेदन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणत्या वर्ग / अभ्यासक्रमासाठी अर्ज"
+     }
+    }
+   }
+  },
+  "Cleaning": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सफ़ाई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वच्छता"
      }
     }
    }
@@ -6641,6 +8033,22 @@
     }
    }
   },
+  "Client approval": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट की मंज़ूरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटची मंजुरी"
+     }
+    }
+   }
+  },
   "Client on iTeam": {
    "localizations": {
     "hi": {
@@ -6653,6 +8061,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "iTeam वरील क्लायंट"
+     }
+    }
+   }
+  },
+  "Client phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट का फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटचा फोन"
+     }
+    }
+   }
+  },
+  "Client question": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट का सवाल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटचा प्रश्न"
+     }
+    }
+   }
+  },
+  "Client questions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट के सवाल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटचे प्रश्न"
+     }
+    }
+   }
+  },
+  "Client update": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट अपडेट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंट अपडेट"
      }
     }
    }
@@ -6685,6 +8157,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "क्लायंट, मदतनीस, विक्रेते किंवा कुटुंब जे अजून iTeam वर नाहीत. त्यांना एकदा जोडा, मग Legal, CRM, Clinic, Tuition, Tasks इत्यादीमध्ये निवडा. ते iTeam वर आले की त्यांना त्यांचे नाव क्लेम करण्यासाठी आमंत्रित करा — स्वीकारताच त्याखालील सर्व त्यांच्याशी शेअर होते."
+     }
+    }
+   }
+  },
+  "Clinic Desk": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लिनिक डेस्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लिनिक डेस्क"
      }
     }
    }
@@ -6737,6 +8225,22 @@
     }
    }
   },
+  "Closed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बंद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बंद"
+     }
+    }
+   }
+  },
   "Co-owner": {
    "localizations": {
     "hi": {
@@ -6781,6 +8285,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रतिसाद गोळा करा (ऑफलाइन / फील्ड)"
+     }
+    }
+   }
+  },
+  "Collected": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इकट्ठा किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गोळा केले"
+     }
+    }
+   }
+  },
+  "Collected by, fat % / grade, shed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसने इकट्ठा किया, फ़ैट % / ग्रेड, शेड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणी गोळा केले, फॅट % / ग्रेड, गोठा"
      }
     }
    }
@@ -7345,6 +8881,22 @@
     }
    }
   },
+  "Completed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूरा हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूर्ण झाले"
+     }
+    }
+   }
+  },
   "Completed today": {
    "localizations": {
     "hi": {
@@ -7409,6 +8961,22 @@
     }
    }
   },
+  "Condition": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्थिति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्थिती"
+     }
+    }
+   }
+  },
   "Conditions (e.g. Diabetes, BP)": {
    "localizations": {
     "hi": {
@@ -7437,6 +9005,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मी मालक असल्याची खात्री करा"
+     }
+    }
+   }
+  },
+  "Confirmation / PNR no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कन्फ़र्मेशन / PNR नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कन्फर्मेशन / PNR क्र."
      }
     }
    }
@@ -7585,6 +9169,22 @@
     }
    }
   },
+  "Consultant": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सलाहकार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सल्लागार"
+     }
+    }
+   }
+  },
   "Contact": {
    "localizations": {
     "hi": {
@@ -7633,6 +9233,38 @@
     }
    }
   },
+  "Contact person": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क व्यक्ति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क व्यक्ती"
+     }
+    }
+   }
+  },
+  "Contact phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क फोन"
+     }
+    }
+   }
+  },
   "Contacts": {
    "localizations": {
     "hi": {
@@ -7661,6 +9293,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुढे चला"
+     }
+    }
+   }
+  },
+  "Contract / AMC": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुबंध / AMC"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "करार / AMC"
+     }
+    }
+   }
+  },
+  "Contractor": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठेकेदार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंत्राटदार"
+     }
+    }
+   }
+  },
+  "Contracts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुबंध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "करार"
+     }
+    }
+   }
+  },
+  "Contracts & AMCs": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुबंध और AMC"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "करार आणि AMC"
      }
     }
    }
@@ -7761,6 +9457,22 @@
     }
    }
   },
+  "Cost": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लागत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खर्च"
+     }
+    }
+   }
+  },
   "Cost ₹ (optional)": {
    "localizations": {
     "hi": {
@@ -7821,6 +9533,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "देश / प्रदेश"
+     }
+    }
+   }
+  },
+  "Court & case no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोर्ट और केस नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोर्ट आणि केस क्र."
+     }
+    }
+   }
+  },
+  "Court & matter": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोर्ट और मामला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोर्ट आणि प्रकरण"
+     }
+    }
+   }
+  },
+  "Cow": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गाय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गाय"
+     }
+    }
+   }
+  },
+  "Cow milk": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गाय का दूध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गाईचे दूध"
      }
     }
    }
@@ -8097,6 +9873,86 @@
     }
    }
   },
+  "Credit": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उधार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उधारी"
+     }
+    }
+   }
+  },
+  "Crop": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़सल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पीक"
+     }
+    }
+   }
+  },
+  "Crop & variety": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़सल और किस्म"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पीक आणि वाण"
+     }
+    }
+   }
+  },
+  "Crops": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़सलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिके"
+     }
+    }
+   }
+  },
+  "Curtains / bedsheets": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पर्दे / चादरें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पडदे / चादरी"
+     }
+    }
+   }
+  },
   "Custom": {
    "localizations": {
     "hi": {
@@ -8157,6 +10013,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "कस्टम वेळ"
+     }
+    }
+   }
+  },
+  "Customer": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्राहक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्राहक"
+     }
+    }
+   }
+  },
+  "Customers": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्राहक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्राहक"
+     }
+    }
+   }
+  },
+  "DD": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "DD"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "DD"
+     }
+    }
+   }
+  },
+  "DTH / OTT": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "DTH / OTT"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "DTH / OTT"
      }
     }
    }
@@ -8257,6 +10177,86 @@
     }
    }
   },
+  "Daily time": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोज़ का समय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दैनंदिन वेळ"
+     }
+    }
+   }
+  },
+  "Daily work": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोज़ का काम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दैनंदिन काम"
+     }
+    }
+   }
+  },
+  "Dairy": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेयरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुग्धव्यवसाय"
+     }
+    }
+   }
+  },
+  "Damage": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नुकसान"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नुकसान"
+     }
+    }
+   }
+  },
+  "Damaged": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्षतिग्रस्त"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खराब झालेले"
+     }
+    }
+   }
+  },
   "Dark": {
    "localizations": {
     "hi": {
@@ -8273,6 +10273,22 @@
     }
    }
   },
+  "Data": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेटा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेटा"
+     }
+    }
+   }
+  },
   "Date": {
    "localizations": {
     "hi": {
@@ -8285,6 +10301,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तारीख"
+     }
+    }
+   }
+  },
+  "Date & time": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तारीख और समय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तारीख आणि वेळ"
      }
     }
    }
@@ -8369,6 +10401,22 @@
     }
    }
   },
+  "Day plan": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिन की योजना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिवसाचे नियोजन"
+     }
+    }
+   }
+  },
   "Days": {
    "localizations": {
     "hi": {
@@ -8397,6 +10445,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दिवस — एडिट करण्यासाठी टॅप करा"
+     }
+    }
+   }
+  },
+  "Deadline": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंतिम तिथि"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंतिम मुदत"
      }
     }
    }
@@ -8573,6 +10637,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हा टास्क नाकारायचा?"
+     }
+    }
+   }
+  },
+  "Declined": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अस्वीकार किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नाकारले"
      }
     }
    }
@@ -9201,6 +11281,22 @@
     }
    }
   },
+  "Deliver / finish by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलीवर / पूरा करना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलिव्हरी / पूर्ण करायची तारीख"
+     }
+    }
+   }
+  },
   "Delivered": {
    "localizations": {
     "hi": {
@@ -9229,6 +11325,102 @@
      "stringUnit": {
       "state": "translated",
       "value": "आता पोहोचते पण तोपर्यंत त्यांच्या फोनवर लपलेले राहते — तुमचा फोन बंद असला तरी चालते."
+     }
+    }
+   }
+  },
+  "Deliveries": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलीवरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलिव्हरी"
+     }
+    }
+   }
+  },
+  "Delivery / GRN": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलीवरी / GRN"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलिव्हरी / GRN"
+     }
+    }
+   }
+  },
+  "Delivery by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलीवरी तक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलिव्हरीपर्यंत"
+     }
+    }
+   }
+  },
+  "Delivery challan": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलीवरी चालान"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलिव्हरी चलन"
+     }
+    }
+   }
+  },
+  "Delivery challans": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलीवरी चालान"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलिव्हरी चलने"
+     }
+    }
+   }
+  },
+  "Delivery days, warranty, terms": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलीवरी के दिन, वारंटी, शर्तें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलिव्हरीचे दिवस, वॉरंटी, अटी"
      }
     }
    }
@@ -9277,6 +11469,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "विभाग"
+     }
+    }
+   }
+  },
+  "Department / site": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विभाग / साइट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विभाग / साइट"
+     }
+    }
+   }
+  },
+  "Deposit, agreement…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जमा राशि, अनुबंध…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनामत, करार…"
      }
     }
    }
@@ -9345,6 +11569,22 @@
     }
    }
   },
+  "Destination / trip name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गंतव्य / यात्रा का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठिकाण / सहलीचे नाव"
+     }
+    }
+   }
+  },
   "Details": {
    "localizations": {
     "hi": {
@@ -9357,6 +11597,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तपशील"
+     }
+    }
+   }
+  },
+  "Details (PNR, hotel name…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विवरण (PNR, होटल का नाम…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तपशील (PNR, हॉटेलचे नाव…)"
      }
     }
    }
@@ -9393,6 +11649,38 @@
     }
    }
   },
+  "Details, quotes, how sure": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विवरण, कोटेशन, कितना पक्का"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तपशील, कोटेशन, किती खात्री"
+     }
+    }
+   }
+  },
+  "Details, timings": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विवरण, समय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तपशील, वेळा"
+     }
+    }
+   }
+  },
   "Development authorities (MMRDA, PMRDA, NMRDA…): confirm which column your authority follows. Greater Mumbai uses DCPR-2034, not UDCPR — use “Any country” with your architect's figure.": {
    "localizations": {
     "hi": {
@@ -9405,6 +11693,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "विकास प्राधिकरण (MMRDA, PMRDA, NMRDA…): तुमचे प्राधिकरण कोणता कॉलम मानते ते खात्री करा. बृहन्मुंबई DCPR-2034 मानते, UDCPR नाही — तुमच्या आर्किटेक्टच्या आकड्यासह “Any country” निवडा."
+     }
+    }
+   }
+  },
+  "Deworming": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कृमिनाशन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जंतनाशक"
+     }
+    }
+   }
+  },
+  "Deworming / tick & flea": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कृमिनाशन / टिक और पिस्सू"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जंतनाशक / गोचीड आणि पिसू"
      }
     }
    }
@@ -9425,6 +11745,22 @@
     }
    }
   },
+  "Diagnosis / advice": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निदान / सलाह"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निदान / सल्ला"
+     }
+    }
+   }
+  },
   "Diagnosis / reason": {
    "localizations": {
     "hi": {
@@ -9437,6 +11773,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "निदान / कारण"
+     }
+    }
+   }
+  },
+  "Died": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मर गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मृत"
      }
     }
    }
@@ -9569,6 +11921,22 @@
     }
    }
   },
+  "Disposed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निपटाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निकाली"
+     }
+    }
+   }
+  },
   "Doctor": {
    "localizations": {
     "hi": {
@@ -9597,6 +11965,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "डॉक्टर आणि रुग्ण"
+     }
+    }
+   }
+  },
+  "Doctor / notes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डॉक्टर / नोट्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डॉक्टर / नोंदी"
      }
     }
    }
@@ -9665,6 +12049,22 @@
     }
    }
   },
+  "Document (LC, marksheet, Aadhaar…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दस्तावेज़ (LC, मार्कशीट, आधार…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कागदपत्र (LC, गुणपत्रिका, आधार…)"
+     }
+    }
+   }
+  },
   "Document date": {
    "localizations": {
     "hi": {
@@ -9729,6 +12129,38 @@
     }
    }
   },
+  "Documents checklist": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दस्तावेज़ चेकलिस्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कागदपत्रांची चेकलिस्ट"
+     }
+    }
+   }
+  },
+  "Documents pending": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दस्तावेज़ बाकी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कागदपत्रे बाकी"
+     }
+    }
+   }
+  },
   "Doesn't repeat": {
    "localizations": {
     "hi": {
@@ -9741,6 +12173,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुनरावृत्ती नाही"
+     }
+    }
+   }
+  },
+  "Dog": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुत्ता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुत्रा"
      }
     }
    }
@@ -9773,6 +12221,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "झाले"
+     }
+    }
+   }
+  },
+  "Done by, notes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसने किया, नोट्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणी केले, नोंदी"
+     }
+    }
+   }
+  },
+  "Dose": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुराक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डोस"
      }
     }
    }
@@ -9873,6 +12353,22 @@
     }
    }
   },
+  "Draft": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ड्राफ्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मसुदा"
+     }
+    }
+   }
+  },
   "Draws": {
    "localizations": {
     "hi": {
@@ -9885,6 +12381,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "बरोबरी"
+     }
+    }
+   }
+  },
+  "Dry clean": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ड्राई क्लीन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ड्राय क्लीन"
+     }
+    }
+   }
+  },
+  "Duck": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बत्तख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बदक"
      }
     }
    }
@@ -10305,6 +12833,70 @@
     }
    }
   },
+  "Eggs": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंडे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंडी"
+     }
+    }
+   }
+  },
+  "Electrical": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिजली का काम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विद्युत काम"
+     }
+    }
+   }
+  },
+  "Electricity": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिजली"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वीज"
+     }
+    }
+   }
+  },
+  "Electricity, water, gas & internet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिजली, पानी, गैस और इंटरनेट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वीज, पाणी, गॅस आणि इंटरनेट"
+     }
+    }
+   }
+  },
   "Email": {
    "localizations": {
     "hi": {
@@ -10625,6 +13217,38 @@
     }
    }
   },
+  "Enquiry": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूछताछ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चौकशी"
+     }
+    }
+   }
+  },
+  "Enquiry date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूछताछ की तारीख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चौकशीची तारीख"
+     }
+    }
+   }
+  },
   "Enquiry → CRM": {
    "localizations": {
     "hi": {
@@ -10653,6 +13277,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रिंगणात उतरा"
+     }
+    }
+   }
+  },
+  "Entrance test / interview": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवेश परीक्षा / इंटरव्यू"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवेश परीक्षा / मुलाखत"
      }
     }
    }
@@ -10845,6 +13485,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "इव्हेंट"
+     }
+    }
+   }
+  },
+  "Every 3 months": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर 3 महीने"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दर 3 महिन्यांनी"
+     }
+    }
+   }
+  },
+  "Every 6 months": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर 6 महीने"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दर 6 महिन्यांनी"
      }
     }
    }
@@ -11153,6 +13825,38 @@
     }
    }
   },
+  "Expected harvest": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपेक्षित फ़सल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपेक्षित कापणी"
+     }
+    }
+   }
+  },
+  "Expected price (per kg / quintal / ton)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपेक्षित कीमत (प्रति kg / क्विंटल / टन)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपेक्षित किंमत (प्रति kg / क्विंटल / टन)"
+     }
+    }
+   }
+  },
   "Expense": {
    "localizations": {
     "hi": {
@@ -11185,6 +13889,22 @@
     }
    }
   },
+  "Expired": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समाप्त"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुदत संपली"
+     }
+    }
+   }
+  },
   "Expires": {
    "localizations": {
     "hi": {
@@ -11213,6 +13933,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "लवकरच मुदत संपणारे"
+     }
+    }
+   }
+  },
+  "Expiry / renewal": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समाप्ति / नवीनीकरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुदत / नूतनीकरण"
      }
     }
    }
@@ -11521,6 +14257,38 @@
     }
    }
   },
+  "Facts / notes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तथ्य / नोट्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तथ्ये / नोंदी"
+     }
+    }
+   }
+  },
+  "Failed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "असफल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुत्तीर्ण"
+     }
+    }
+   }
+  },
   "Family": {
    "localizations": {
     "hi": {
@@ -11569,6 +14337,54 @@
     }
    }
   },
+  "Farm": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खेत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेत"
+     }
+    }
+   }
+  },
+  "Farm name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खेत का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेताचे नाव"
+     }
+    }
+   }
+  },
+  "Farms": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खेत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेते"
+     }
+    }
+   }
+  },
   "Features you need": {
    "localizations": {
     "hi": {
@@ -11613,6 +14429,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रति सेशन फी"
+     }
+    }
+   }
+  },
+  "Feed, fertiliser, seed, labour, vet…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चारा, खाद, बीज, मज़दूरी, पशु चिकित्सक…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चारा, खत, बियाणे, मजुरी, पशुवैद्य…"
+     }
+    }
+   }
+  },
+  "Feeding": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खिलाना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाद्य"
+     }
+    }
+   }
+  },
+  "Fees": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुल्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुल्क"
+     }
+    }
+   }
+  },
+  "Fees due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बकाया शुल्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थकीत शुल्क"
      }
     }
    }
@@ -11761,6 +14641,22 @@
     }
    }
   },
+  "Filing": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ाइलिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दाखल करणे"
+     }
+    }
+   }
+  },
   "Filter": {
    "localizations": {
     "hi": {
@@ -11857,6 +14753,70 @@
     }
    }
   },
+  "Finding": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निष्कर्ष"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निष्कर्ष"
+     }
+    }
+   }
+  },
+  "Finding / note": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निष्कर्ष / नोट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निष्कर्ष / टीप"
+     }
+    }
+   }
+  },
+  "Findings & advice": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निष्कर्ष और सलाह"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निष्कर्ष आणि सल्ला"
+     }
+    }
+   }
+  },
+  "Findings & notes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निष्कर्ष और नोट्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निष्कर्ष आणि नोंदी"
+     }
+    }
+   }
+  },
   "Finish one → the next appears automatically": {
    "localizations": {
     "hi": {
@@ -11885,6 +14845,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "पहिले नाव"
+     }
+    }
+   }
+  },
+  "Fish": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मछली"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मासे"
+     }
+    }
+   }
+  },
+  "Fishery": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मत्स्य पालन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मत्स्यपालन"
      }
     }
    }
@@ -11933,6 +14925,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फिटनेस रिपोर्ट — इमेज"
+     }
+    }
+   }
+  },
+  "Fixed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठीक किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुरुस्त केले"
      }
     }
    }
@@ -12013,6 +15021,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फ्लॅट आणि मालक"
+     }
+    }
+   }
+  },
+  "Flight": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़्लाइट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विमान"
      }
     }
    }
@@ -12321,6 +15345,22 @@
     }
    }
   },
+  "Food & quantity": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भोजन और मात्रा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अन्न आणि प्रमाण"
+     }
+    }
+   }
+  },
   "Footprint": {
    "localizations": {
     "hi": {
@@ -12349,6 +15389,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "साठी"
+     }
+    }
+   }
+  },
+  "For (e.g. November)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसलिए (जैसे नवंबर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कशासाठी (उदा. नोव्हेंबर)"
+     }
+    }
+   }
+  },
+  "For (e.g. Rent Dec)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसलिए (जैसे दिसंबर का किराया)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कशासाठी (उदा. डिसेंबर भाडे)"
+     }
+    }
+   }
+  },
+  "For (form, admission, term 1…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसलिए (फ़ॉर्म, प्रवेश, टर्म 1…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कशासाठी (अर्ज, प्रवेश, सत्र 1…)"
      }
     }
    }
@@ -12417,6 +15505,38 @@
     }
    }
   },
+  "Found": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सापडले"
+     }
+    }
+   }
+  },
+  "Found / returned": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिला / लौटाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सापडले / परत केले"
+     }
+    }
+   }
+  },
   "Free on every phone: chat, Tasks, mini, Events, Family Safety, Care, Rooms and Fluffy Fight practice (Modules tab).": {
    "localizations": {
     "hi": {
@@ -12461,6 +15581,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सकाळी ताजेपणा, दुपारी समुद्र, संध्याकाळी सूर्यास्त, रात्री ऑरोरा."
+     }
+    }
+   }
+  },
+  "Friday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुक्रवार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुक्रवार"
      }
     }
    }
@@ -12641,6 +15777,22 @@
     }
    }
   },
+  "GSTIN": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "GSTIN"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "GSTIN"
+     }
+    }
+   }
+  },
   "Game Center leaderboard": {
    "localizations": {
     "hi": {
@@ -12669,6 +15821,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "खेळ"
+     }
+    }
+   }
+  },
+  "Gas": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गैस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गॅस"
      }
     }
    }
@@ -12833,6 +16001,38 @@
     }
    }
   },
+  "Given": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिले"
+     }
+    }
+   }
+  },
+  "Given on": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देने की तारीख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिल्याची तारीख"
+     }
+    }
+   }
+  },
   "Glass": {
    "localizations": {
     "hi": {
@@ -12877,6 +16077,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "ध्येय (उदा. ऑफिस लॅपटॉप)"
+     }
+    }
+   }
+  },
+  "Goat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बकरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेळी"
+     }
+    }
+   }
+  },
+  "Goat / sheep": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बकरी / भेड़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेळी / मेंढी"
+     }
+    }
+   }
+  },
+  "Goat milk": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बकरी का दूध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेळीचे दूध"
      }
     }
    }
@@ -13073,6 +16321,22 @@
     }
    }
   },
+  "Grade, moisture, weights": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रेड, नमी, वज़न"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रेड, ओलावा, वजन"
+     }
+    }
+   }
+  },
   "Gradients": {
    "localizations": {
     "hi": {
@@ -13137,6 +16401,22 @@
     }
    }
   },
+  "Grievance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शिकायत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तक्रार"
+     }
+    }
+   }
+  },
   "Grievance Officer": {
    "localizations": {
     "hi": {
@@ -13185,6 +16465,54 @@
     }
    }
   },
+  "Grievances": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शिकायतें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तक्रारी"
+     }
+    }
+   }
+  },
+  "Grooming & training": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रूमिंग और ट्रेनिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रूमिंग आणि प्रशिक्षण"
+     }
+    }
+   }
+  },
+  "Grooming / training": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रूमिंग / ट्रेनिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रूमिंग / प्रशिक्षण"
+     }
+    }
+   }
+  },
   "Gross floor area": {
    "localizations": {
     "hi": {
@@ -13213,6 +16541,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "परवानगी असलेले एकूण मजला क्षेत्र"
+     }
+    }
+   }
+  },
+  "Group": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गट"
      }
     }
    }
@@ -13441,6 +16785,22 @@
     }
    }
   },
+  "Growing": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उग रही है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वाढत आहे"
+     }
+    }
+   }
+  },
   "Guards, housekeeping and reception punch in and out with their PIN.": {
    "localizations": {
     "hi": {
@@ -13585,6 +16945,22 @@
     }
    }
   },
+  "Handled by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसने संभाला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणी हाताळले"
+     }
+    }
+   }
+  },
   "Haptic on every tap": {
    "localizations": {
     "hi": {
@@ -13597,6 +16973,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रत्येक टॅपवर हलके कंपन"
+     }
+    }
+   }
+  },
+  "Harvest / output": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़सल / उपज"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कापणी / उत्पादन"
+     }
+    }
+   }
+  },
+  "Harvested": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कटाई हुई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कापणी झाली"
+     }
+    }
+   }
+  },
+  "Harvesting": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कटाई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कापणी"
+     }
+    }
+   }
+  },
+  "Harvests": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़सलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कापण्या"
      }
     }
    }
@@ -13629,6 +17069,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "आरोग्य नोंद"
+     }
+    }
+   }
+  },
+  "Healthy": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वस्थ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निरोगी"
+     }
+    }
+   }
+  },
+  "Hearing": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुनवाई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुनावणी"
+     }
+    }
+   }
+  },
+  "Hearings": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुनवाइयाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुनावण्या"
      }
     }
    }
@@ -13809,6 +17297,22 @@
     }
    }
   },
+  "History, allergies": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इतिहास, एलर्जी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इतिहास, ॲलर्जी"
+     }
+    }
+   }
+  },
   "Hold for 2 seconds": {
    "localizations": {
     "hi": {
@@ -13857,6 +17361,118 @@
     }
    }
   },
+  "Home": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घर"
+     }
+    }
+   }
+  },
+  "Home (e.g. Dadar flat)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घर (जैसे दादर फ़्लैट)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घर (उदा. दादर फ्लॅट)"
+     }
+    }
+   }
+  },
+  "Home insurance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घर का बीमा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घराचा विमा"
+     }
+    }
+   }
+  },
+  "Homes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घरे"
+     }
+    }
+   }
+  },
+  "Homework": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "होमवर्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गृहपाठ"
+     }
+    }
+   }
+  },
+  "Honey": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शहद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मध"
+     }
+    }
+   }
+  },
+  "Horse": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घोड़ा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घोडा"
+     }
+    }
+   }
+  },
   "Hospital": {
    "localizations": {
     "hi": {
@@ -13901,6 +17517,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रुग्णालयात दाखल"
+     }
+    }
+   }
+  },
+  "Hotel": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "होटल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हॉटेल"
      }
     }
    }
@@ -14029,6 +17661,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "किती वेळ"
+     }
+    }
+   }
+  },
+  "How many (e.g. 100 chickens, 12 buffaloes)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कितने (जैसे 100 मुर्गियाँ, 12 भैंसें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किती (उदा. 100 कोंबड्या, 12 म्हशी)"
      }
     }
    }
@@ -14305,6 +17953,22 @@
     }
    }
   },
+  "Ideas, who to ask": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विचार, किससे पूछें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कल्पना, कोणाला विचारायचे"
+     }
+    }
+   }
+  },
   "If you delete iTeam now, everything on this device is lost.": {
    "localizations": {
     "hi": {
@@ -14497,6 +18161,22 @@
     }
    }
   },
+  "In progress": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रगति में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुरू आहे"
+     }
+    }
+   }
+  },
   "In rooms you appear only by your room name, gender and picture. Your iTeam name, number and profile stay hidden until you and the other person both tap Reveal in a private chat.": {
    "localizations": {
     "hi": {
@@ -14625,6 +18305,22 @@
     }
    }
   },
+  "Instructions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निर्देश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचना"
+     }
+    }
+   }
+  },
   "Instructions (e.g. after food, with water)": {
    "localizations": {
     "hi": {
@@ -14637,6 +18333,86 @@
      "stringUnit": {
       "state": "translated",
       "value": "सूचना (उदा. जेवणानंतर, पाण्यासोबत)"
+     }
+    }
+   }
+  },
+  "Insurance & property papers": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बीमा और संपत्ति के कागज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विमा आणि मालमत्तेची कागदपत्रे"
+     }
+    }
+   }
+  },
+  "Insurance / property paper": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बीमा / संपत्ति का कागज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विमा / मालमत्तेचे कागदपत्र"
+     }
+    }
+   }
+  },
+  "Internet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इंटरनेट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इंटरनेट"
+     }
+    }
+   }
+  },
+  "Interview": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इंटरव्यू"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुलाखत"
+     }
+    }
+   }
+  },
+  "Investment": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निवेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गुंतवणूक"
      }
     }
    }
@@ -14733,6 +18509,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोणत्या चॅटमध्ये आमंत्रित करायचे?"
+     }
+    }
+   }
+  },
+  "Iron only": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ प्रेस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त इस्त्री"
      }
     }
    }
@@ -14897,6 +18689,70 @@
     }
    }
   },
+  "Item / service": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आइटम / सेवा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू / सेवा"
+     }
+    }
+   }
+  },
+  "Items (e.g. 5 shirts, 2 sarees)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आइटम (जैसे 5 शर्ट, 2 साड़ियाँ)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू (उदा. 5 शर्ट, 2 साड्या)"
+     }
+    }
+   }
+  },
+  "Items / note": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आइटम / नोट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू / टीप"
+     }
+    }
+   }
+  },
+  "Itinerary": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यात्रा कार्यक्रम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवास कार्यक्रम"
+     }
+    }
+   }
+  },
   "Its hearings, fees and updates are deleted too.": {
    "localizations": {
     "hi": {
@@ -15053,6 +18909,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रवास"
+     }
+    }
+   }
+  },
+  "Judgment / case law": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निर्णय / केस लॉ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निकाल / केस लॉ"
      }
     }
    }
@@ -15245,6 +19117,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "iCloud ने की पडताळली"
+     }
+    }
+   }
+  },
+  "Kharif": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीफ़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीप"
+     }
+    }
+   }
+  },
+  "Kids": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बच्चे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुले"
      }
     }
    }
@@ -15473,6 +19377,70 @@
     }
    }
   },
+  "Late": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देर से"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उशिरा"
+     }
+    }
+   }
+  },
+  "Laundry": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉन्ड्री"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉन्ड्री"
+     }
+    }
+   }
+  },
+  "Laundry & dry cleaning": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉन्ड्री और ड्राई क्लीनिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉन्ड्री आणि ड्राय क्लीनिंग"
+     }
+    }
+   }
+  },
+  "Laundry / dhobi name, phone, receipt no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉन्ड्री / धोबी का नाम, फ़ोन, रसीद नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉन्ड्री / धोब्याचे नाव, फोन, पावती क्र."
+     }
+    }
+   }
+  },
   "Lead / client name": {
    "localizations": {
     "hi": {
@@ -15665,6 +19633,38 @@
     }
    }
   },
+  "Legal Matters": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कानूनी मामले"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कायदेशीर प्रकरणे"
+     }
+    }
+   }
+  },
+  "Legal research": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कानूनी शोध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कायदेशीर संशोधन"
+     }
+    }
+   }
+  },
   "Length": {
    "localizations": {
     "hi": {
@@ -15853,6 +19853,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपर्काशी लिंक करा"
+     }
+    }
+   }
+  },
+  "Link, author, citation, page no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लिंक, लेखक, उद्धरण, पेज नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लिंक, लेखक, संदर्भ, पान क्र."
      }
     }
    }
@@ -16161,6 +20177,70 @@
     }
    }
   },
+  "Lost & Found": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खोया-पाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हरवले-सापडले"
+     }
+    }
+   }
+  },
+  "Lost & found": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खोया-पाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हरवले-सापडले"
+     }
+    }
+   }
+  },
+  "Lost or found item": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खोई या मिली चीज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हरवलेली किंवा सापडलेली वस्तू"
+     }
+    }
+   }
+  },
+  "Lost or found?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खोया या मिला?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हरवले की सापडले?"
+     }
+    }
+   }
+  },
   "Machine log": {
    "localizations": {
     "hi": {
@@ -16241,6 +20321,22 @@
     }
    }
   },
+  "Maintenance / damage / complaint": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेंटेनेंस / नुकसान / शिकायत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेंटेनन्स / नुकसान / तक्रार"
+     }
+    }
+   }
+  },
   "Maintenance bills": {
    "localizations": {
     "hi": {
@@ -16253,6 +20349,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मेंटेनन्स बिले"
+     }
+    }
+   }
+  },
+  "Maintenance, damage & complaints": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेंटेनेंस, नुकसान और शिकायतें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेंटेनन्स, नुकसान आणि तक्रारी"
      }
     }
    }
@@ -16413,6 +20525,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्टोरेज व्यवस्थापित करा (iCloud मध्ये जागा मोकळी करा)"
+     }
+    }
+   }
+  },
+  "Manager phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मैनेजर का फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यवस्थापकाचा फोन"
+     }
+    }
+   }
+  },
+  "Manure": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खत"
      }
     }
    }
@@ -16625,6 +20769,54 @@
     }
    }
   },
+  "Market research": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बाज़ार शोध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बाजार संशोधन"
+     }
+    }
+   }
+  },
+  "Marks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गुण"
+     }
+    }
+   }
+  },
+  "Marks / %": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंक / %"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गुण / %"
+     }
+    }
+   }
+  },
   "Marks the current time. To set another time or status, open the member and tap the day.": {
    "localizations": {
     "hi": {
@@ -16637,6 +20829,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "सध्याची वेळ नोंदवते. दुसरी वेळ किंवा स्थितीसाठी सदस्य उघडून दिवसावर टॅप करा."
+     }
+    }
+   }
+  },
+  "Marks, remarks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंक, टिप्पणी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गुण, शेरा"
+     }
+    }
+   }
+  },
+  "Matter": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मामला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रकरण"
+     }
+    }
+   }
+  },
+  "Matter / parties": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मामला / पक्षकार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रकरण / पक्षकार"
+     }
+    }
+   }
+  },
+  "Matters": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मामले"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रकरणे"
      }
     }
    }
@@ -16685,6 +20941,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "जेवण"
+     }
+    }
+   }
+  },
+  "Meal (e.g. Breakfast)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भोजन (जैसे नाश्ता)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जेवण (उदा. नाश्ता)"
      }
     }
    }
@@ -17281,6 +21553,54 @@
     }
    }
   },
+  "Microchip / tag ID": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माइक्रोचिप / टैग ID"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मायक्रोचिप / टॅग ID"
+     }
+    }
+   }
+  },
+  "Milestone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पड़ाव"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टप्पा"
+     }
+    }
+   }
+  },
+  "Milestones": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पड़ाव"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टप्पे"
+     }
+    }
+   }
+  },
   "Milestones, streaks, monthly recaps and team anniversaries show up here.": {
    "localizations": {
     "hi": {
@@ -17293,6 +21613,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "टप्पे, सलग दिवस, मासिक आढावा आणि टीमचे वर्धापनदिन इथे दिसतात."
+     }
+    }
+   }
+  },
+  "Milk / eggs / wool": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूध / अंडे / ऊन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूध / अंडी / लोकर"
+     }
+    }
+   }
+  },
+  "Milk, eggs & produce": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूध, अंडे और उपज"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूध, अंडी आणि उत्पादन"
+     }
+    }
+   }
+  },
+  "Milking": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुहना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोहन"
      }
     }
    }
@@ -17389,6 +21757,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "इतिवृत्त: निर्णय, कृती, जबाबदार, तारखा"
+     }
+    }
+   }
+  },
+  "Missed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छूट गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चुकले"
+     }
+    }
+   }
+  },
+  "Mixed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिश्रित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिश्र"
      }
     }
    }
@@ -17585,6 +21985,22 @@
     }
    }
   },
+  "Monday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोमवार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोमवार"
+     }
+    }
+   }
+  },
   "Month": {
    "localizations": {
     "hi": {
@@ -17597,6 +22013,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "महिना"
+     }
+    }
+   }
+  },
+  "Month / account": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "महीना / खाता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "महिना / खाते"
+     }
+    }
+   }
+  },
+  "Month / period": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "महीना / अवधि"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "महिना / कालावधी"
      }
     }
    }
@@ -17629,6 +22077,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मासिक मेंटेनन्स"
+     }
+    }
+   }
+  },
+  "Monthly rent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मासिक किराया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मासिक भाडे"
      }
     }
    }
@@ -17885,6 +22349,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "माझा दिवस"
+     }
+    }
+   }
+  },
+  "My Home": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा घर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे घर"
      }
     }
    }
@@ -18609,6 +23089,22 @@
     }
    }
   },
+  "Needed by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कब तक चाहिए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कधीपर्यंत हवे"
+     }
+    }
+   }
+  },
   "Needs attention": {
    "localizations": {
     "hi": {
@@ -19265,6 +23761,38 @@
     }
    }
   },
+  "Next booster": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगला बूस्टर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील बूस्टर"
+     }
+    }
+   }
+  },
+  "Next due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली देय तिथि"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील देय तारीख"
+     }
+    }
+   }
+  },
   "Next exercise": {
    "localizations": {
     "hi": {
@@ -19293,6 +23821,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुढचा टप्पा"
+     }
+    }
+   }
+  },
+  "Next rent due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगला किराया देय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील भाडे देय"
+     }
+    }
+   }
+  },
+  "Next service": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली सर्विस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील सर्व्हिस"
      }
     }
    }
@@ -19373,6 +23933,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "शिवीगाळ, छळ, द्वेष, नग्नता, फसवणूक किंवा स्पॅम नाही — अजिबात सहन केले जाणार नाही."
+     }
+    }
+   }
+  },
+  "No answer": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जवाब नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्तर नाही"
      }
     }
    }
@@ -20609,6 +25185,22 @@
     }
    }
   },
+  "Not upheld": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मान्य नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मान्य नाही"
+     }
+    }
+   }
+  },
   "Not verified in person": {
    "localizations": {
     "hi": {
@@ -20877,6 +25469,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्वतःसाठी नोट्स ही तुमच्यासोबतची खरी एन्क्रिप्टेड चॅट आहे — ती तुमच्या iPad शी सिंक होते. डेमो टीममध्ये उत्तर देणारे दोन काल्पनिक सहकारी आहेत; ती या फोनबाहेर जात नाही."
+     }
+    }
+   }
+  },
+  "Notes, allergies, diet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोट्स, एलर्जी, आहार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंदी, ॲलर्जी, आहार"
      }
     }
    }
@@ -21425,6 +26033,22 @@
     }
    }
   },
+  "On time? Quality? Price?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समय पर? गुणवत्ता? कीमत?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेळेवर? गुणवत्ता? किंमत?"
+     }
+    }
+   }
+  },
   "On — Android users can reach you": {
    "localizations": {
     "hi": {
@@ -21437,6 +26061,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सुरू — Android युजर्स तुमच्यापर्यंत पोहोचू शकतात"
+     }
+    }
+   }
+  },
+  "Once": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक बार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एकदा"
      }
     }
    }
@@ -22065,6 +26705,38 @@
     }
    }
   },
+  "Open question": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुला सवाल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुला प्रश्न"
+     }
+    }
+   }
+  },
+  "Open questions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुले सवाल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुले प्रश्न"
+     }
+    }
+   }
+  },
   "Open sign-in again": {
    "localizations": {
     "hi": {
@@ -22225,6 +26897,22 @@
     }
    }
   },
+  "Ordered": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑर्डर किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑर्डर केले"
+     }
+    }
+   }
+  },
   "Original quality": {
    "localizations": {
     "hi": {
@@ -22337,6 +27025,38 @@
     }
    }
   },
+  "Outcome": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नतीजा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परिणाम"
+     }
+    }
+   }
+  },
+  "Output (e.g. 12 quintal wheat)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपज (जैसे 12 क्विंटल गेहूँ)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्पादन (उदा. 12 क्विंटल गहू)"
+     }
+    }
+   }
+  },
   "Overdue": {
    "localizations": {
     "hi": {
@@ -22433,6 +27153,22 @@
     }
    }
   },
+  "PAN": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PAN"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PAN"
+     }
+    }
+   }
+  },
   "PIN": {
    "localizations": {
     "hi": {
@@ -22445,6 +27181,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "PIN"
+     }
+    }
+   }
+  },
+  "PO no. & supplier": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PO नं. और सप्लायर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PO क्र. आणि पुरवठादार"
      }
     }
    }
@@ -22477,6 +27229,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "PT"
+     }
+    }
+   }
+  },
+  "Packed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैक हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पॅक झाले"
+     }
+    }
+   }
+  },
+  "Packing item": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैक करने की चीज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पॅक करायची वस्तू"
+     }
+    }
+   }
+  },
+  "Packing list": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैकिंग सूची"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पॅकिंग यादी"
      }
     }
    }
@@ -22529,6 +27329,22 @@
     }
    }
   },
+  "Paid to, bill no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसे भुगतान, बिल नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणाला दिले, बिल क्र."
+     }
+    }
+   }
+  },
   "Paid — waiting for a group admin to approve": {
    "localizations": {
     "hi": {
@@ -22545,6 +27361,86 @@
     }
    }
   },
+  "Painting": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेंटिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रंगकाम"
+     }
+    }
+   }
+  },
+  "Paper": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेपर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लेख"
+     }
+    }
+   }
+  },
+  "Parent / guardian": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माता-पिता / अभिभावक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालक"
+     }
+    }
+   }
+  },
+  "Parent / student phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माता-पिता / छात्र का फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालक / विद्यार्थ्याचा फोन"
+     }
+    }
+   }
+  },
+  "Parent phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माता-पिता का फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालकांचा फोन"
+     }
+    }
+   }
+  },
   "Parking slot": {
    "localizations": {
     "hi": {
@@ -22557,6 +27453,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "पार्किंग स्लॉट"
+     }
+    }
+   }
+  },
+  "Partly delivered": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आंशिक डिलीवरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंशतः डिलिव्हरी"
+     }
+    }
+   }
+  },
+  "Passed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्तीर्ण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्तीर्ण"
      }
     }
    }
@@ -22689,6 +27617,22 @@
     }
    }
   },
+  "Patient name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मरीज़ का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रुग्णाचे नाव"
+     }
+    }
+   }
+  },
   "Patient's note": {
    "localizations": {
     "hi": {
@@ -22701,6 +27645,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रुग्णाची टीप"
+     }
+    }
+   }
+  },
+  "Patients": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मरीज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रुग्ण"
      }
     }
    }
@@ -22721,6 +27681,22 @@
     }
    }
   },
+  "Payable": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय"
+     }
+    }
+   }
+  },
   "Payment": {
    "localizations": {
     "hi": {
@@ -22733,6 +27709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पेमेंट"
+     }
+    }
+   }
+  },
+  "Payment / salary": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान / वेतन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंट / पगार"
      }
     }
    }
@@ -22765,6 +27757,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "पेमेंट मंजुऱ्या"
+     }
+    }
+   }
+  },
+  "Payment due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान देय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंट देय"
+     }
+    }
+   }
+  },
+  "Payment made": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंट केले"
+     }
+    }
+   }
+  },
+  "Payment received": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान मिला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंट मिळाले"
      }
     }
    }
@@ -22829,6 +27869,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पेमेंट कंपनीच्या Finance बुकमध्ये आपोआप जोडले जातात."
+     }
+    }
+   }
+  },
+  "Payments due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय भुगतान"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देय पेमेंट"
      }
     }
    }
@@ -22973,6 +28029,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रति सर्व्हिंग"
+     }
+    }
+   }
+  },
+  "Perennial": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बारहमासी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बारमाही"
      }
     }
    }
@@ -23181,6 +28253,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "वैयक्तिक: तुमच्या फ्लॅटचा मेंटेनन्स, पेमेंट, तक्रारी आणि सूचना स्वतः ट्रॅक करा — तुमची सोसायटी iTeam वर नसली तरी."
+     }
+    }
+   }
+  },
+  "Pest control": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कीट नियंत्रण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कीड नियंत्रण"
+     }
+    }
+   }
+  },
+  "Pet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालतू"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाळीव प्राणी"
+     }
+    }
+   }
+  },
+  "Pet Care": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेट केयर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेट केअर"
+     }
+    }
+   }
+  },
+  "Pet name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालतू का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाळीव प्राण्याचे नाव"
      }
     }
    }
@@ -23473,6 +28609,22 @@
     }
    }
   },
+  "Pig": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूअर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डुक्कर"
+     }
+    }
+   }
+  },
   "Pin": {
    "localizations": {
     "hi": {
@@ -23553,6 +28705,22 @@
     }
    }
   },
+  "Plan (places, activities)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "योजना (जगहें, गतिविधियाँ)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नियोजन (ठिकाणे, उपक्रम)"
+     }
+    }
+   }
+  },
   "Plan for tomorrow": {
    "localizations": {
     "hi": {
@@ -23581,6 +28749,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "माझा दिवस नियोजित करा"
+     }
+    }
+   }
+  },
+  "Planned": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठरले"
+     }
+    }
+   }
+  },
+  "Planning": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "योजना बन रही"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नियोजन सुरू"
      }
     }
    }
@@ -23729,6 +28929,22 @@
     }
    }
   },
+  "Plumbing": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्लंबिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्लंबिंग"
+     }
+    }
+   }
+  },
   "Point the camera at their iTeam QR code.": {
    "localizations": {
     "hi": {
@@ -23757,6 +28973,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "गुण: वेळेवर पूर्ण ×3, उशिरा पूर्ण ×1, थकलेले −2. महिना 1 तारखेला ठरतो, वर्ष 1 जानेवारीला. फक्त iTeam मधील कामांवर आधारित."
+     }
+    }
+   }
+  },
+  "Policy / document": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पॉलिसी / दस्तावेज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पॉलिसी / कागदपत्र"
+     }
+    }
+   }
+  },
+  "Policy no., insurer": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पॉलिसी नं., बीमाकर्ता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पॉलिसी क्र., विमा कंपनी"
      }
     }
    }
@@ -23873,6 +29121,22 @@
     }
    }
   },
+  "Poultry": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुर्गी पालन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुक्कुटपालन"
+     }
+    }
+   }
+  },
   "Practice against the computer": {
    "localizations": {
     "hi": {
@@ -23917,6 +29181,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रीमियम"
+     }
+    }
+   }
+  },
+  "Premium / value": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रीमियम / मूल्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रीमियम / मूल्य"
      }
     }
    }
@@ -24097,6 +29377,22 @@
     }
    }
   },
+  "Present": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपस्थित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हजर"
+     }
+    }
+   }
+  },
   "Presentation & files": {
    "localizations": {
     "hi": {
@@ -24109,6 +29405,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रेझेंटेशन आणि फाइल्स"
+     }
+    }
+   }
+  },
+  "Previous school / college": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछला स्कूल / कॉलेज"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागील शाळा / महाविद्यालय"
      }
     }
    }
@@ -24141,6 +29453,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "किंमत (पर्यायी)"
+     }
+    }
+   }
+  },
+  "Price received": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिली कीमत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिळालेली किंमत"
      }
     }
    }
@@ -24385,6 +29713,22 @@
     }
    }
   },
+  "Problem": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समस्या"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समस्या"
+     }
+    }
+   }
+  },
   "Procedure (e.g. laparoscopic appendectomy)": {
    "localizations": {
     "hi": {
@@ -24397,6 +29741,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रक्रिया (उदा. लॅप्रोस्कोपिक अपेंडेक्टॉमी)"
+     }
+    }
+   }
+  },
+  "Process": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रक्रिया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रक्रिया"
+     }
+    }
+   }
+  },
+  "Procurement": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी"
+     }
+    }
+   }
+  },
+  "Product": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्पाद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्पादन"
      }
     }
    }
@@ -24481,6 +29873,22 @@
     }
    }
   },
+  "Progress": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रगति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रगती"
+     }
+    }
+   }
+  },
   "Progress Photo": {
    "localizations": {
     "hi": {
@@ -24557,6 +29965,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रोजेक्ट"
+     }
+    }
+   }
+  },
+  "Project / cost centre": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट / लागत केंद्र"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट / खर्च केंद्र"
      }
     }
    }
@@ -24641,6 +30065,54 @@
     }
    }
   },
+  "Property & Rent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपत्ति और किराया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मालमत्ता आणि भाडे"
+     }
+    }
+   }
+  },
+  "Property / flat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपत्ति / फ़्लैट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मालमत्ता / फ्लॅट"
+     }
+    }
+   }
+  },
+  "Property tax": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपत्ति कर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मालमत्ता कर"
+     }
+    }
+   }
+  },
   "Provider": {
    "localizations": {
     "hi": {
@@ -24653,6 +30125,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रोव्हायडर"
+     }
+    }
+   }
+  },
+  "Published / read on": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रकाशित / पढ़ा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रकाशित / वाचले"
      }
     }
    }
@@ -24749,6 +30237,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "यापेक्षा दूरचे पंच चालतात पण ⚠️ चिन्हांकित होतात."
+     }
+    }
+   }
+  },
+  "Purchase order": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परचेज़ ऑर्डर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी आदेश"
+     }
+    }
+   }
+  },
+  "Purchase orders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परचेज़ ऑर्डर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी आदेश"
+     }
+    }
+   }
+  },
+  "Purchase requisition": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीद अनुरोध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी मागणी"
      }
     }
    }
@@ -24881,6 +30417,38 @@
     }
    }
   },
+  "Quantity (e.g. 24 L, 180 eggs, 5 kg wool)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मात्रा (जैसे 24 L, 180 अंडे, 5 kg ऊन)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रमाण (उदा. 24 L, 180 अंडी, 5 kg लोकर)"
+     }
+    }
+   }
+  },
+  "Quantity, quality terms, delivery": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मात्रा, गुणवत्ता शर्तें, डिलीवरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रमाण, गुणवत्ता अटी, डिलिव्हरी"
+     }
+    }
+   }
+  },
   "Quarterly": {
    "localizations": {
     "hi": {
@@ -24945,6 +30513,38 @@
     }
    }
   },
+  "Quotations": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोटेशन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोटेशन"
+     }
+    }
+   }
+  },
+  "Quoted amount": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोटेड राशि"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोट केलेली रक्कम"
+     }
+    }
+   }
+  },
   "Quotes and updates other businesses shared with you.": {
    "localizations": {
     "hi": {
@@ -24957,6 +30557,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "इतर व्यवसायांनी तुमच्याशी शेअर केलेली कोटेशन आणि अपडेट."
+     }
+    }
+   }
+  },
+  "Rabbit": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरगोश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ससा"
+     }
+    }
+   }
+  },
+  "Rabi": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रबी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रब्बी"
      }
     }
    }
@@ -25025,6 +30657,70 @@
     }
    }
   },
+  "Raised": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उठाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंदवले"
+     }
+    }
+   }
+  },
+  "Rate": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दर"
+     }
+    }
+   }
+  },
+  "Rate card / quotation": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रेट कार्ड / कोटेशन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दर पत्रक / कोटेशन"
+     }
+    }
+   }
+  },
+  "Rate cards & quotations": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रेट कार्ड और कोटेशन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दर पत्रके आणि कोटेशन"
+     }
+    }
+   }
+  },
   "Rate on App Store": {
    "localizations": {
     "hi": {
@@ -25069,6 +30765,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रेटिंग"
+     }
+    }
+   }
+  },
+  "Rating (1–5)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रेटिंग (1–5)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रेटिंग (1–5)"
      }
     }
    }
@@ -25133,6 +30845,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचा InBody रिपोर्ट वाचत आहे…"
+     }
+    }
+   }
+  },
+  "Ready": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तैयार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तयार"
+     }
+    }
+   }
+  },
+  "Ready by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कब तक तैयार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कधीपर्यंत तयार"
      }
     }
    }
@@ -25249,6 +30993,22 @@
     }
    }
   },
+  "Receipt no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रसीद नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पावती क्र."
+     }
+    }
+   }
+  },
   "Receipt, bill, invoice": {
    "localizations": {
     "hi": {
@@ -25277,6 +31037,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्वीकारा"
+     }
+    }
+   }
+  },
+  "Received": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्राप्त"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिळाले"
+     }
+    }
+   }
+  },
+  "Received OK": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठीक प्राप्त"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यवस्थित मिळाले"
+     }
+    }
+   }
+  },
+  "Received on": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्राप्ति तिथि"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिळाल्याची तारीख"
      }
     }
    }
@@ -25709,6 +31517,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नाकारले"
+     }
+    }
+   }
+  },
+  "Remarks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टिप्पणी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेरा"
      }
     }
    }
@@ -26241,6 +32065,102 @@
     }
    }
   },
+  "Renew by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कब तक नवीनीकरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नूतनीकरणाची मुदत"
+     }
+    }
+   }
+  },
+  "Renewal due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीनीकरण देय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नूतनीकरण देय"
+     }
+    }
+   }
+  },
+  "Renewed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीनीकृत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नूतनीकरण झाले"
+     }
+    }
+   }
+  },
+  "Renews": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीनीकरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नूतनीकरण"
+     }
+    }
+   }
+  },
+  "Rent / charge": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किराया / शुल्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाडे / शुल्क"
+     }
+    }
+   }
+  },
+  "Rent due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किराया देय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाडे देय"
+     }
+    }
+   }
+  },
   "Reopen": {
    "localizations": {
     "hi": {
@@ -26301,6 +32221,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुन्हा ऑर्डर"
+     }
+    }
+   }
+  },
+  "Repair / service": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मरम्मत / सर्विस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुरुस्ती / सर्व्हिस"
+     }
+    }
+   }
+  },
+  "Repairs & services": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मरम्मत और सर्विस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुरुस्ती आणि सर्व्हिस"
      }
     }
    }
@@ -26477,6 +32429,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्पॅम रिपोर्ट करा आणि ब्लॉक करा"
+     }
+    }
+   }
+  },
+  "Reported": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कळवले"
+     }
+    }
+   }
+  },
+  "Reported / done": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचित / हो गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कळवले / झाले"
      }
     }
    }
@@ -26737,6 +32721,102 @@
     }
    }
   },
+  "Requisitions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीद अनुरोध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी मागण्या"
+     }
+    }
+   }
+  },
+  "Research": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शोध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संशोधन"
+     }
+    }
+   }
+  },
+  "Research project": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शोध प्रोजेक्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संशोधन प्रकल्प"
+     }
+    }
+   }
+  },
+  "Research projects": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शोध प्रोजेक्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संशोधन प्रकल्प"
+     }
+    }
+   }
+  },
+  "Researching": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शोध जारी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संशोधन सुरू"
+     }
+    }
+   }
+  },
+  "Reserved": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आरक्षित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "राखीव"
+     }
+    }
+   }
+  },
   "Reset to default": {
    "localizations": {
     "hi": {
@@ -26797,6 +32877,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "कंपनीचा राजीनामा द्या"
+     }
+    }
+   }
+  },
+  "Resolution": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समाधान"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निवारण"
+     }
+    }
+   }
+  },
+  "Resolved": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हल हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुटले"
      }
     }
    }
@@ -27089,6 +33201,22 @@
     }
    }
   },
+  "Reward (optional)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इनाम (वैकल्पिक)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बक्षीस (पर्यायी)"
+     }
+    }
+   }
+  },
   "Rewards": {
    "localizations": {
     "hi": {
@@ -27377,6 +33505,22 @@
     }
    }
   },
+  "Sale deed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिक्री विलेख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदीखत"
+     }
+    }
+   }
+  },
   "Sales": {
    "localizations": {
     "hi": {
@@ -27389,6 +33533,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विक्री"
+     }
+    }
+   }
+  },
+  "Saturday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शनिवार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शनिवार"
      }
     }
    }
@@ -27953,6 +34113,118 @@
     }
    }
   },
+  "Scheduled": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निर्धारित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नियोजित"
+     }
+    }
+   }
+  },
+  "School & class": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्कूल और कक्षा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शाळा आणि वर्ग"
+     }
+    }
+   }
+  },
+  "School / teacher phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्कूल / शिक्षक का फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शाळा / शिक्षकांचा फोन"
+     }
+    }
+   }
+  },
+  "School event": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्कूल इवेंट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शाळेचा कार्यक्रम"
+     }
+    }
+   }
+  },
+  "School events": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्कूल इवेंट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शाळेचे कार्यक्रम"
+     }
+    }
+   }
+  },
+  "School fee": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्कूल फ़ीस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शाळेची फी"
+     }
+    }
+   }
+  },
+  "Scope, rate revision clause": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दायरा, दर संशोधन शर्त"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्याप्ती, दर सुधारणा अट"
+     }
+    }
+   }
+  },
   "Score": {
    "localizations": {
     "hi": {
@@ -28049,6 +34321,38 @@
     }
    }
   },
+  "Searching": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खोज जारी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शोध सुरू"
+     }
+    }
+   }
+  },
+  "Season": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मौसम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हंगाम"
+     }
+    }
+   }
+  },
   "Section": {
    "localizations": {
     "hi": {
@@ -28141,6 +34445,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "शून्य दिसत आहेत? Health मध्ये iTeam ला परवानगी द्या: Health ॲप → तुमचा फोटो → Apps → iTeam Chat → Turn On All."
+     }
+    }
+   }
+  },
+  "Selected": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चयनित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निवडले"
      }
     }
    }
@@ -28381,6 +34701,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पाठवले — धन्यवाद!"
+     }
+    }
+   }
+  },
+  "Service centre, invoice no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्विस सेंटर, इनवॉइस नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हिस सेंटर, इनव्हॉइस क्र."
      }
     }
    }
@@ -28733,6 +35069,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "गणना शेअर करा"
+     }
+    }
+   }
+  },
+  "Share certificate": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेयर सर्टिफ़िकेट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेअर प्रमाणपत्र"
      }
     }
    }
@@ -29153,6 +35505,86 @@
     }
    }
   },
+  "Sheep": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेड़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेंढी"
+     }
+    }
+   }
+  },
+  "Shoes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जूते"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बूट"
+     }
+    }
+   }
+  },
+  "Shop & Khata": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुकान और खाता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुकान आणि खाते"
+     }
+    }
+   }
+  },
+  "Short": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कमी"
+     }
+    }
+   }
+  },
+  "Short / damaged items": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कम / क्षतिग्रस्त आइटम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कमी / खराब वस्तू"
+     }
+    }
+   }
+  },
   "Show": {
    "localizations": {
     "hi": {
@@ -29313,6 +35745,22 @@
     }
    }
   },
+  "Sick": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बीमार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजारी"
+     }
+    }
+   }
+  },
   "Side by side": {
    "localizations": {
     "hi": {
@@ -29373,6 +35821,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आताच उघडलेल्या ब्राउझरमध्ये तुमच्या Apple ID ने साइन इन करा. तुम्ही आपोआप इथे परत याल."
+     }
+    }
+   }
+  },
+  "Signed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हस्ताक्षरित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वाक्षरी झाली"
      }
     }
    }
@@ -29521,6 +35985,22 @@
     }
    }
   },
+  "Society maintenance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोसाइटी मेंटेनेंस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोसायटी मेंटेनन्स"
+     }
+    }
+   }
+  },
   "Society name": {
    "localizations": {
     "hi": {
@@ -29533,6 +36013,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "सोसायटीचे नाव"
+     }
+    }
+   }
+  },
+  "Sold": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिका"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विकले"
+     }
+    }
+   }
+  },
+  "Sold on": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिक्री तिथि"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विक्री तारीख"
      }
     }
    }
@@ -29585,6 +36097,70 @@
     }
    }
   },
+  "Source (walk-in, website, referral)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्रोत (वॉक-इन, वेबसाइट, रेफ़रल)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्रोत (वॉक-इन, वेबसाइट, रेफरल)"
+     }
+    }
+   }
+  },
+  "Sources & references": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्रोत और संदर्भ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्रोत आणि संदर्भ"
+     }
+    }
+   }
+  },
+  "Sown": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बोया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेरले"
+     }
+    }
+   }
+  },
+  "Sown on": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बोने की तारीख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेरणीची तारीख"
+     }
+    }
+   }
+  },
   "Speaking speed": {
    "localizations": {
     "hi": {
@@ -29617,6 +36193,38 @@
     }
    }
   },
+  "Species": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रजाति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रजाती"
+     }
+    }
+   }
+  },
+  "Specs, quantity, reason": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विवरण, मात्रा, कारण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तपशील, प्रमाण, कारण"
+     }
+    }
+   }
+  },
   "Speed changes apply from the next sentence.": {
    "localizations": {
     "hi": {
@@ -29645,6 +36253,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "खर्च झाला"
+     }
+    }
+   }
+  },
+  "Spraying": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छिड़काव"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फवारणी"
      }
     }
    }
@@ -30273,6 +36897,54 @@
     }
    }
   },
+  "Student": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छात्र"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विद्यार्थी"
+     }
+    }
+   }
+  },
+  "Student name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छात्र का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विद्यार्थ्याचे नाव"
+     }
+    }
+   }
+  },
+  "Students": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छात्र"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विद्यार्थी"
+     }
+    }
+   }
+  },
   "Style": {
    "localizations": {
     "hi": {
@@ -30337,6 +37009,22 @@
     }
    }
   },
+  "Sunday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रविवार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रविवार"
+     }
+    }
+   }
+  },
   "Supplement": {
    "localizations": {
     "hi": {
@@ -30381,6 +37069,86 @@
      "stringUnit": {
       "state": "translated",
       "value": "सप्लिमेंट आणि औषधे"
+     }
+    }
+   }
+  },
+  "Supplier": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सप्लायर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुरवठादार"
+     }
+    }
+   }
+  },
+  "Supplier bill": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सप्लायर बिल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुरवठादार बिल"
+     }
+    }
+   }
+  },
+  "Supplier performance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सप्लायर प्रदर्शन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुरवठादार कामगिरी"
+     }
+    }
+   }
+  },
+  "Supplier quotation": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सप्लायर कोटेशन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुरवठादार कोटेशन"
+     }
+    }
+   }
+  },
+  "Supplier rating": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सप्लायर रेटिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुरवठादार रेटिंग"
      }
     }
    }
@@ -31041,6 +37809,22 @@
     }
    }
   },
+  "Tax receipt": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कर रसीद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कर पावती"
+     }
+    }
+   }
+  },
   "Team": {
    "localizations": {
     "hi": {
@@ -31169,6 +37953,38 @@
     }
    }
   },
+  "Tenant": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किरायेदार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाडेकरू"
+     }
+    }
+   }
+  },
+  "Tenant name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किरायेदार का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाडेकरूचे नाव"
+     }
+    }
+   }
+  },
   "Tenant name (optional)": {
    "localizations": {
     "hi": {
@@ -31181,6 +37997,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "भाडेकरूचे नाव (पर्यायी)"
+     }
+    }
+   }
+  },
+  "Tenants": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किरायेदार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाडेकरू"
      }
     }
    }
@@ -31217,6 +38049,54 @@
     }
    }
   },
+  "Test / interview": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परीक्षा / इंटरव्यू"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परीक्षा / मुलाखत"
+     }
+    }
+   }
+  },
+  "Test / progress": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परीक्षा / प्रगति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परीक्षा / प्रगती"
+     }
+    }
+   }
+  },
+  "Test / topic": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परीक्षा / विषय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परीक्षा / विषय"
+     }
+    }
+   }
+  },
   "Test date": {
    "localizations": {
     "hi": {
@@ -31229,6 +38109,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "चाचणीची तारीख"
+     }
+    }
+   }
+  },
+  "Tests & interviews": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परीक्षाएँ और इंटरव्यू"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परीक्षा आणि मुलाखती"
      }
     }
    }
@@ -31857,6 +38753,22 @@
     }
    }
   },
+  "Thursday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गुरुवार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गुरुवार"
+     }
+    }
+   }
+  },
   "Time": {
    "localizations": {
     "hi": {
@@ -31885,6 +38797,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वेळ गेली — अपडेट करा"
+     }
+    }
+   }
+  },
+  "Time, teacher, place": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समय, शिक्षक, जगह"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेळ, शिक्षक, ठिकाण"
      }
     }
    }
@@ -31949,6 +38877,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "दररोजच्या वेळा"
+     }
+    }
+   }
+  },
+  "Timetable": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समय सारणी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेळापत्रक"
+     }
+    }
+   }
+  },
+  "Timetable / class": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समय सारणी / कक्षा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेळापत्रक / वर्ग"
      }
     }
    }
@@ -32129,6 +39089,38 @@
     }
    }
   },
+  "To collect": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसूलना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसूल करायचे"
+     }
+    }
+   }
+  },
+  "To do": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "करना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "करायचे"
+     }
+    }
+   }
+  },
   "To floor": {
    "localizations": {
     "hi": {
@@ -32141,6 +39133,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "मजल्यापर्यंत"
+     }
+    }
+   }
+  },
+  "To pack": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैक करना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पॅक करायचे"
+     }
+    }
+   }
+  },
+  "To pay": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान करना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "द्यायचे"
+     }
+    }
+   }
+  },
+  "To read": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पढ़ना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वाचायचे"
      }
     }
    }
@@ -32273,6 +39313,22 @@
     }
    }
   },
+  "Topic / question": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विषय / सवाल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विषय / प्रश्न"
+     }
+    }
+   }
+  },
   "Total": {
    "localizations": {
     "hi": {
@@ -32365,6 +39421,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचे ट्रेनिंग, कुटुंबातील सदस्याचे, किंवा तुमच्या क्लायंटचे ट्रॅक करा — सेशन, प्लॅन आणि पेमेंट, त्यांच्यासोबतच्या तुमच्या चॅटमध्ये शेअर."
+     }
+    }
+   }
+  },
+  "Train": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ट्रेन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रेल्वे"
      }
     }
    }
@@ -32529,6 +39601,38 @@
     }
    }
   },
+  "Transporter": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ट्रांसपोर्टर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वाहतूकदार"
+     }
+    }
+   }
+  },
+  "Travel Planner": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यात्रा योजना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवास नियोजन"
+     }
+    }
+   }
+  },
   "Treatment": {
    "localizations": {
     "hi": {
@@ -32557,6 +39661,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "कल"
+     }
+    }
+   }
+  },
+  "Trip": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यात्रा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सहल"
+     }
+    }
+   }
+  },
+  "Trips": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यात्राएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सहली"
      }
     }
    }
@@ -32669,6 +39805,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "वापरून पाहा"
+     }
+    }
+   }
+  },
+  "Tuesday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंगलवार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंगळवार"
+     }
+    }
+   }
+  },
+  "Tuition & Classes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ट्यूशन और कक्षाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ट्युशन आणि वर्ग"
      }
     }
    }
@@ -32913,6 +40081,38 @@
     }
    }
   },
+  "UPI": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "UPI"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "UPI"
+     }
+    }
+   }
+  },
+  "UTR / cheque no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "UTR / चेक नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "UTR / चेक क्र."
+     }
+    }
+   }
+  },
   "UTR / reference": {
    "localizations": {
     "hi": {
@@ -32973,6 +40173,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "अनब्लॉक करा"
+     }
+    }
+   }
+  },
+  "Under review": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समीक्षा में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पडताळणीत"
+     }
+    }
+   }
+  },
+  "Unit": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यूनिट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एकक"
+     }
+    }
+   }
+  },
+  "Unit, terms": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यूनिट, शर्तें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एकक, अटी"
      }
     }
    }
@@ -33245,6 +40493,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आगामी कामे"
+     }
+    }
+   }
+  },
+  "Update": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपडेट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपडेट"
      }
     }
    }
@@ -33537,6 +40801,22 @@
     }
    }
   },
+  "Utility bill": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यूटिलिटी बिल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "युटिलिटी बिल"
+     }
+    }
+   }
+  },
   "VS": {
    "localizations": {
     "hi": {
@@ -33549,6 +40829,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "VS"
+     }
+    }
+   }
+  },
+  "Vaccination": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीकाकरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लसीकरण"
+     }
+    }
+   }
+  },
+  "Vaccinations": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीकाकरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लसीकरण"
      }
     }
    }
@@ -33569,6 +40881,22 @@
     }
    }
   },
+  "Vaccine": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीका"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लस"
+     }
+    }
+   }
+  },
   "Valid all day today. A new code is made every day.": {
    "localizations": {
     "hi": {
@@ -33581,6 +40909,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "आज दिवसभर वैध. दररोज नवीन कोड तयार होतो."
+     }
+    }
+   }
+  },
+  "Valid from": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "से मान्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पासून वैध"
+     }
+    }
+   }
+  },
+  "Valid till": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तक मान्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पर्यंत वैध"
      }
     }
    }
@@ -33649,6 +41009,102 @@
     }
    }
   },
+  "Vendor": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विक्रेता"
+     }
+    }
+   }
+  },
+  "Vendor / supplier name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेंडर / सप्लायर का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विक्रेता / पुरवठादाराचे नाव"
+     }
+    }
+   }
+  },
+  "Vendor bill": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेंडर बिल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विक्रेता बिल"
+     }
+    }
+   }
+  },
+  "Vendors": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विक्रेते"
+     }
+    }
+   }
+  },
+  "Vendors & Contracts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेंडर और अनुबंध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विक्रेते आणि करार"
+     }
+    }
+   }
+  },
+  "Verified": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सत्यापित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पडताळले"
+     }
+    }
+   }
+  },
   "Verified by QR": {
    "localizations": {
     "hi": {
@@ -33709,6 +41165,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "आवृत्ती"
+     }
+    }
+   }
+  },
+  "Vet phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशु चिकित्सक का फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशुवैद्यांचा फोन"
+     }
+    }
+   }
+  },
+  "Vet visit": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशु चिकित्सक विज़िट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशुवैद्य भेट"
+     }
+    }
+   }
+  },
+  "Vet visits": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशु चिकित्सक विज़िट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशुवैद्य भेटी"
      }
     }
    }
@@ -33837,6 +41341,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "Views पोस्ट"
+     }
+    }
+   }
+  },
+  "Village, area (acres), notes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गाँव, क्षेत्र (एकड़), नोट्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गाव, क्षेत्र (एकर), नोंदी"
+     }
+    }
+   }
+  },
+  "Visit note": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज़िट नोट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेट टीप"
+     }
+    }
+   }
+  },
+  "Visit notes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज़िट नोट्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेट नोंदी"
      }
     }
    }
@@ -33985,6 +41537,22 @@
     }
    }
   },
+  "WO / PO no. & what": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "WO / PO नं. और क्या"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "WO / PO क्र. आणि काय"
+     }
+    }
+   }
+  },
   "Waiting": {
    "localizations": {
     "hi": {
@@ -34017,6 +41585,22 @@
     }
    }
   },
+  "Waiting for approval": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूरी का इंतज़ार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुरीची प्रतीक्षा"
+     }
+    }
+   }
+  },
   "Waiting for approval to move back to Due": {
    "localizations": {
     "hi": {
@@ -34029,6 +41613,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "देयमध्ये परत नेण्याच्या मंजुरीची वाट"
+     }
+    }
+   }
+  },
+  "Waiting for client": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट का इंतज़ार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटची प्रतीक्षा"
+     }
+    }
+   }
+  },
+  "Waiting for tenant": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किरायेदार का इंतज़ार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाडेकरूची प्रतीक्षा"
      }
     }
    }
@@ -34113,6 +41729,22 @@
     }
    }
   },
+  "Waitlisted": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रतीक्षा सूची में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रतीक्षा यादीत"
+     }
+    }
+   }
+  },
   "Wallet": {
    "localizations": {
     "hi": {
@@ -34141,6 +41773,86 @@
      "stringUnit": {
       "state": "translated",
       "value": "वॉलेट लॉक आहे"
+     }
+    }
+   }
+  },
+  "Warranty / AMC till": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वारंटी / AMC कब तक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वॉरंटी / AMC पर्यंत"
+     }
+    }
+   }
+  },
+  "Wash & fold": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "धोना और तह करना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "धुणे आणि घडी"
+     }
+    }
+   }
+  },
+  "Wash & iron": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "धोना और प्रेस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "धुणे आणि इस्त्री"
+     }
+    }
+   }
+  },
+  "Water": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पानी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाणी"
+     }
+    }
+   }
+  },
+  "Watering": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिंचाई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाणी देणे"
      }
     }
    }
@@ -34193,6 +41905,22 @@
     }
    }
   },
+  "Wednesday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुधवार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुधवार"
+     }
+    }
+   }
+  },
   "Weekly": {
    "localizations": {
     "hi": {
@@ -34241,6 +41969,22 @@
     }
    }
   },
+  "Weight (kg)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वज़न (kg)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वजन (kg)"
+     }
+    }
+   }
+  },
   "Weight in kg (optional)": {
    "localizations": {
     "hi": {
@@ -34253,6 +41997,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वजन kg मध्ये (पर्यायी)"
+     }
+    }
+   }
+  },
+  "Weight log": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वज़न लॉग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वजन नोंद"
      }
     }
    }
@@ -34305,6 +42065,22 @@
     }
    }
   },
+  "What & how much (e.g. 50 kg tomatoes, 2 goats)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या और कितना (जैसे 50 kg टमाटर, 2 बकरियाँ)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय आणि किती (उदा. 50 kg टोमॅटो, 2 शेळ्या)"
+     }
+    }
+   }
+  },
   "What (Birthday, Meeting, Trip…)": {
    "localizations": {
     "hi": {
@@ -34321,6 +42097,22 @@
     }
    }
   },
+  "What (PTM, exam, trip…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या (PTM, परीक्षा, यात्रा…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय (PTM, परीक्षा, सहल…)"
+     }
+    }
+   }
+  },
   "What (e.g. breathing, walking, prayer)": {
    "localizations": {
     "hi": {
@@ -34333,6 +42125,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "काय (उदा. श्वसन, चालणे, प्रार्थना)"
+     }
+    }
+   }
+  },
+  "What (electricity, insurance, PUC…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या (बिजली, बीमा, PUC…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय (वीज, विमा, PUC…)"
+     }
+    }
+   }
+  },
+  "What (phone, wallet, pet, document…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या (फ़ोन, बटुआ, पालतू, दस्तावेज़…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय (फोन, पाकीट, पाळीव प्राणी, कागदपत्र…)"
      }
     }
    }
@@ -34385,6 +42209,38 @@
     }
    }
   },
+  "What happened / next step": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या हुआ / अगला कदम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय झाले / पुढची पायरी"
+     }
+    }
+   }
+  },
+  "What happened, and what would fix it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या हुआ, और इसे क्या ठीक करेगा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय झाले, आणि ते कशाने दुरुस्त होईल"
+     }
+    }
+   }
+  },
   "What happened, and what would fix it?": {
    "localizations": {
     "hi": {
@@ -34417,6 +42273,22 @@
     }
    }
   },
+  "What is needed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या चाहिए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय हवे"
+     }
+    }
+   }
+  },
   "What it's for (e.g. joints, energy, recovery)": {
    "localizations": {
     "hi": {
@@ -34433,6 +42305,22 @@
     }
    }
   },
+  "What needs approval": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या मंज़ूर करना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय मंजूर करायचे"
+     }
+    }
+   }
+  },
   "What needs approval? (e.g. Travel to Pune)": {
    "localizations": {
     "hi": {
@@ -34445,6 +42333,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "कशासाठी मंजुरी हवी? (उदा. पुणे प्रवास)"
+     }
+    }
+   }
+  },
+  "What needs fixing": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या ठीक करना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय दुरुस्त करायचे"
+     }
+    }
+   }
+  },
+  "What needs the client's OK": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट की हाँ किस पर चाहिए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटची मंजुरी कशावर हवी"
      }
     }
    }
@@ -34689,6 +42609,22 @@
     }
    }
   },
+  "Where & how it looks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कहाँ और कैसा दिखता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुठे आणि कसे दिसते"
+     }
+    }
+   }
+  },
   "Where (client, site, office…)": {
    "localizations": {
     "hi": {
@@ -34913,6 +42849,22 @@
     }
    }
   },
+  "Who fixed it, phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसने ठीक किया, फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणी दुरुस्त केले, फोन"
+     }
+    }
+   }
+  },
   "Who manages it": {
    "localizations": {
     "hi": {
@@ -34925,6 +42877,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोण सांभाळतो"
+     }
+    }
+   }
+  },
+  "Who packs it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कौन पैक करेगा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोण पॅक करेल"
      }
     }
    }
@@ -34993,6 +42961,22 @@
     }
    }
   },
+  "Who's going": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कौन जा रहा है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोण जात आहे"
+     }
+    }
+   }
+  },
   "Wind down for sleep": {
    "localizations": {
     "hi": {
@@ -35041,6 +43025,22 @@
     }
    }
   },
+  "Withdrawn": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस लिया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागे घेतले"
+     }
+    }
+   }
+  },
   "Without any requirement, a tap is enough (direct input). The owner and admins can always mark anyone. Kiosk asks for the person's PIN and takes a selfie when “Require selfie” is on.": {
    "localizations": {
     "hi": {
@@ -35069,6 +43069,86 @@
      "stringUnit": {
       "state": "translated",
       "value": "जिंकले"
+     }
+    }
+   }
+  },
+  "Wool / fur": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऊन / फ़र"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लोकर / फर"
+     }
+    }
+   }
+  },
+  "Work / purchase order": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्क / परचेज़ ऑर्डर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम / खरेदी आदेश"
+     }
+    }
+   }
+  },
+  "Work / tasks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम / कार्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम / कामे"
+     }
+    }
+   }
+  },
+  "Work done": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किया गया काम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केलेले काम"
+     }
+    }
+   }
+  },
+  "Work orders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्क ऑर्डर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम आदेश"
      }
     }
    }
@@ -35233,6 +43313,22 @@
     }
    }
   },
+  "Writing": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लेखन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लेखन"
+     }
+    }
+   }
+  },
   "Writing your summary…": {
    "localizations": {
     "hi": {
@@ -35293,6 +43389,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वार्षिक"
+     }
+    }
+   }
+  },
+  "Yearly raise %": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सालाना बढ़ोतरी %"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वार्षिक वाढ %"
      }
     }
    }
@@ -35405,6 +43517,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्ही 3 चॅटपर्यंत पिन करू शकता"
+     }
+    }
+   }
+  },
+  "You gave (credit)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपने दिया (उधार)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही दिले (उधारी)"
+     }
+    }
+   }
+  },
+  "You got (payment)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपको मिला (भुगतान)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्हाला मिळाले (पेमेंट)"
      }
     }
    }
@@ -35969,6 +44113,22 @@
     }
    }
   },
+  "Zaid": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज़ायद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उन्हाळी"
+     }
+    }
+   }
+  },
   "Zen skins": {
    "localizations": {
     "hi": {
@@ -36001,6 +44161,22 @@
     }
    }
   },
+  "co-researcher": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सह-शोधकर्ता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सह-संशोधक"
+     }
+    }
+   }
+  },
   "days left": {
    "localizations": {
     "hi": {
@@ -36029,6 +44205,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पूर्ण"
+     }
+    }
+   }
+  },
+  "e-Vakalatnama": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ई-वकालतनामा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ई-वकालतनामा"
      }
     }
    }
@@ -36157,6 +44349,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपादित · "
+     }
+    }
+   }
+  },
+  "family member": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परिवार का सदस्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुटुंबातील सदस्य"
+     }
+    }
+   }
+  },
+  "farm team member": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ार्म टीम सदस्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेत टीम सदस्य"
      }
     }
    }
@@ -36625,6 +44849,22 @@
     }
    }
   },
+  "pet parent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालतू के माता-पिता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाळीव प्राण्याचे पालक"
+     }
+    }
+   }
+  },
   "today": {
    "localizations": {
     "hi": {
@@ -36637,6 +44877,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आज"
+     }
+    }
+   }
+  },
+  "travel group": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यात्रा समूह"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सहल गट"
      }
     }
    }
@@ -36813,6 +45069,86 @@
      "stringUnit": {
       "state": "translated",
       "value": "⏳ बराच काळ प्रलंबित (14+ दिवस अपडेट नाही)"
+     }
+    }
+   }
+  },
+  "★ Bad": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "★ खराब"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "★ वाईट"
+     }
+    }
+   }
+  },
+  "★★ Poor": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "★★ कमज़ोर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "★★ कमकुवत"
+     }
+    }
+   }
+  },
+  "★★★ OK": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "★★★ ठीक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "★★★ ठीक"
+     }
+    }
+   }
+  },
+  "★★★★ Good": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "★★★★ अच्छा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "★★★★ चांगले"
+     }
+    }
+   }
+  },
+  "★★★★★ Excellent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "★★★★★ बेहतरीन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "★★★★★ उत्कृष्ट"
      }
     }
    }

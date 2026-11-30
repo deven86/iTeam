@@ -38,6 +38,14 @@ fun moduleIcon(module: String) = when (module) {
     "travel" -> Icons.Default.Flight
     "petcare" -> Icons.Default.Pets
     "build" -> Icons.Default.Apartment
+    "admissions" -> Icons.Default.HowToReg
+    "vendors" -> Icons.Default.LocalShipping
+    "procurement" -> Icons.Default.ShoppingCart
+    "home" -> Icons.Default.Home
+    "research" -> Icons.Default.Science
+    "farm" -> Icons.Default.Agriculture
+    "lostfound" -> Icons.Default.TravelExplore
+    "grievance" -> Icons.Default.ReportProblem
     else -> Icons.Default.Apps
 }
 
@@ -199,7 +207,7 @@ private fun BizRow(spec: BizSpec, r: Rec, parentTitle: String?, onClick: () -> U
     ListItem(modifier = Modifier.clickable(onClick = onClick),
         overlineContent = { Text(listOfNotNull(k?.label, parentTitle).joinToString(" · ")) },
         headlineContent = { Text(r.title.ifEmpty { r.s("notes").ifEmpty { k?.label ?: "" } }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { Text(listOf(whenMs?.let { dateText(it) } ?: "", r.status).filter { it.isNotEmpty() }.joinToString(" · ")) },
+        supportingContent = { Text(listOf(whenMs?.let { dateText(it) } ?: "", tr(r.status)).filter { it.isNotEmpty() }.joinToString(" · ")) },
         trailingContent = { if (r.amount != 0.0) Text(money(r.amount), fontWeight = FontWeight.SemiBold) })
 }
 
@@ -233,7 +241,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                 Card(Modifier.fillMaxWidth().padding(12.dp)) {
                     Column(Modifier.padding(14.dp)) {
                         Text(parent.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        listOf(parent.s("subtitle"), parent.s("phone"), parent.status).filter { it.isNotEmpty() }.forEach { Text(it) }
+                        listOf(parent.s("subtitle"), parent.s("phone"), tr(parent.status)).filter { it.isNotEmpty() }.forEach { Text(it) }
                         parent.whenMs()?.let { Text(dateText(it)) }
                         if (parent.s("notes").isNotEmpty()) Text(parent.s("notes"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
                         spec.parent?.extras?.forEach { x -> parent.extra(x).takeIf { it.isNotEmpty() }?.let { Text("$x: $it", style = MaterialTheme.typography.bodySmall) } }
@@ -280,14 +288,14 @@ private fun ClientAnswer(app: AppState, k: BizKind, r: Rec, onDone: () -> Unit) 
                 Text(k.label, style = MaterialTheme.typography.labelMedium)
                 if (r.amount != 0.0) Text(money(r.amount), fontWeight = FontWeight.Bold)
                 r.whenMs()?.let { Text(dateText(it)) }
-                if (r.status.isNotEmpty()) Text("Status: ${r.status}")
+                if (r.status.isNotEmpty()) Text(tr("Status") + ": " + tr(r.status))
                 if (r.s("notes").isNotEmpty()) Text(r.s("notes"), Modifier.padding(top = 6.dp))
                 Text("Managed by ${app.store.name(r.owner)}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp))
                 if (k.clientAnswers) {
                     OutlinedTextField(note, { note = it }, label = { Text(tr("Note (optional)")) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                     k.statuses.drop(1).forEach { s ->
                         Button({ app.run(scope) { app.sync.saveBiz(JSONObject(r.p.toString()).put("status", s).put("notes", note.ifBlank { r.s("notes") }), r.conv) }; onDone() },
-                            Modifier.fillMaxWidth().padding(top = 6.dp), enabled = r.status != s) { Text(s) }
+                            Modifier.fillMaxWidth().padding(top = 6.dp), enabled = r.status != s) { Text(tr(s)) }
                     }
                 }
             }
@@ -322,11 +330,11 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                         }
                         BK.status -> if (kind.statuses.isNotEmpty()) {
                             Text(f.label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
-                            FlowRow { kind.statuses.forEach { s -> FilterChip(values[BK.status] == s, { values[BK.status] = s }, label = { Text(s) }, modifier = Modifier.padding(end = 4.dp)) } }
+                            FlowRow { kind.statuses.forEach { s -> FilterChip(values[BK.status] == s, { values[BK.status] = s }, label = { Text(tr(s)) }, modifier = Modifier.padding(end = 4.dp)) } }
                         } else OutlinedTextField(values[f.key] ?: "", { values[f.key] = it }, label = { Text(f.label) }, modifier = Modifier.fillMaxWidth())
                         else -> if (f.options.isNotEmpty()) {
                             Text(f.label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
-                            FlowRow { f.options.forEach { o -> FilterChip(values[f.key] == o, { values[f.key] = o }, label = { Text(o) }, modifier = Modifier.padding(end = 4.dp)) } }
+                            FlowRow { f.options.forEach { o -> FilterChip(values[f.key] == o, { values[f.key] = o }, label = { Text(tr(o)) }, modifier = Modifier.padding(end = 4.dp)) } }
                         } else OutlinedTextField(values[f.key] ?: "", { values[f.key] = it }, label = { Text(f.label) },
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = f.key != BK.notes, maxLines = if (f.key == BK.notes) 5 else 1,
                             keyboardOptions = if (f.key == BK.amount) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)

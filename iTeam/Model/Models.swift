@@ -447,6 +447,8 @@ enum WorkPriority: Int, Codable, CaseIterable {
     var position: Double
     var updatedAt: Date
     var updatedBy: String
+    /// Whose step this is ("" = anyone). Each person's part is done when all their steps are ticked.
+    var assignee: String = ""
     var deleted: Bool
 
     init(id: String = UUID().uuidString, taskID: String, title: String, position: Double, by: String) {

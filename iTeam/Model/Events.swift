@@ -177,6 +177,8 @@ struct ChecklistPayload: Codable {
     var position: Double
     var deleted: Bool
     var at: Date
+    /// Whose step this is (nil / "" = anyone).
+    var assignee: String? = nil
 }
 
 struct CommentPayload: Codable {

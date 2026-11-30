@@ -105,6 +105,7 @@ struct RootView: View {
     }
 
     var body: some View {
+        let _ = RenderCount.tick("Root")
         if !engine.isSetUp {
             OnboardingView()
         } else {

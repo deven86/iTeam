@@ -17,6 +17,7 @@ struct TaskEditorView: View {
     @State private var hasDue = false
     @State private var due = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: .now.addingTimeInterval(86400)) ?? .now
     @State private var newItem = ""
+    @State private var groupMode = 0
     @State private var everyone = true
     @ObservedObject private var store = Store.shared
     @ObservedObject private var templates = TemplateStore.shared
@@ -83,15 +84,27 @@ struct TaskEditorView: View {
                 }
             } else if let chat {
                 Section {
-                    Toggle("Whole group / everyone in the chat", isOn: $everyone)
+                    Picker("How", selection: Binding(get: { everyone ? 0 : groupMode }, set: { v in
+                        groupMode = v; everyone = (v == 0)
+                        if v == 0 { draft.assignees = [] }
+                        if v == 1 { draft.assignees = Array(draft.assignees.prefix(1)); draft.policy = .any }
+                        if v == 2 { draft.policy = .all }
+                    })) {
+                        Text("Everyone").tag(0)
+                        Text("One person").tag(1)
+                        Text("Each a checklist").tag(2)
+                    }
+                    .pickerStyle(.segmented)
                     if !everyone {
                         ForEach(chat.members) { m in
                             Button {
-                                if draft.assignees.contains(m.id) { draft.assignees.removeAll { $0 == m.id } } else { draft.assignees.append(m.id) }
+                                if groupMode == 1 { draft.assignees = [m.id] }
+                                else if draft.assignees.contains(m.id) { draft.assignees.removeAll { $0 == m.id } } else { draft.assignees.append(m.id) }
                             } label: {
                                 HStack {
                                     AvatarView(name: memberName(m), imageData: m.id == engine.me ? engine.myAvatar : engine.contact(m.id)?.avatar, size: 30)
                                     Text(memberName(m)).foregroundStyle(Color.primary)
+                                    MemberBadge(userID: m.id)
                                     Spacer()
                                     Image(systemName: draft.assignees.contains(m.id) ? "checkmark.circle.fill" : "circle")
                                         .foregroundStyle(draft.assignees.contains(m.id) ? look.accent : look.textSecondary)
@@ -99,13 +112,27 @@ struct TaskEditorView: View {
                             }
                         }
                     }
-                    Picker("Completion", selection: $draft.policy) {
-                        ForEach(CompletionPolicy.allCases, id: \.self) { Text($0.title).tag($0) }
+                    if !everyone && groupMode == 2 {
+                        ForEach(chat.members.filter { draft.assignees.contains($0.id) }) { m in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Steps for \(memberName(m))").font(.caption.bold())
+                                TextField("One step per line", text: Binding(
+                                    get: { (draft.personChecklist[m.id] ?? []).joined(separator: "\n") },
+                                    set: { draft.personChecklist[m.id] = $0.components(separatedBy: "\n") }), axis: .vertical)
+                                    .lineLimit(2...6)
+                            }
+                        }
+                    }
+                    if !everyone && groupMode != 2 {
+                        Picker("Completion", selection: $draft.policy) {
+                            ForEach(CompletionPolicy.allCases, id: \.self) { Text($0.title).tag($0) }
+                        }
                     }
                 } header: {
                     Text("Assign to")
                 } footer: {
-                    Text((everyone ? "" : "People you pick must accept the task before it starts. ") + (draft.policy == .all
+                    Text(groupMode == 2 && !everyone ? "Each person gets their own steps. When they tick all of theirs, their part is done; the task completes when everyone's is." :
+                         (everyone ? "" : "People you pick must accept the task before it starts. ") + (draft.policy == .all
                          ? "Each person ticks off their own part. The task completes when everyone has."
                          : "One shared task: anyone in it can mark the whole task done."))
                 }

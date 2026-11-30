@@ -230,6 +230,16 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         send(convID, evNamed("react", v))
     }
     fun unsend(convID: String, msgID: String) = send(convID, evNamed("unsend", JSONObject().put("id", msgID)))
+
+    /** "Delete for everyone": 15 minutes after sending — the sender, or a group owner/admin. */
+    fun canUnsend(m: Msg): Boolean {
+        if (m.deleted || System.currentTimeMillis() - m.at > 15 * 60_000L) return false
+        if (m.from == me) return true
+        return store.conv(m.conv)?.let { it.isGroup && it.canManage(me) } ?: false
+    }
+
+    /** "Delete for me": removes it from this phone only (sent or received, any time). */
+    fun deleteForMe(m: Msg) { synchronized(store) { store.msgs.removeAll { it.id == m.id }; store.save() } }
     fun edit(convID: String, msgID: String, text: String) = send(convID, evNamed("edit", JSONObject().put("id", msgID).put("text", text)))
 
     /** Read receipt up to the newest message from others (iPhone shows blue ticks). */
@@ -418,7 +428,11 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 if (i >= 0) store.msgs[i] = store.msgs[i].copy(once = p.optBoolean("once"), expires = if (ttl > 0) at + ttl * 1000L else null, showAt = showAt)
             }
             "edit" -> store.msgs.firstOrNull { it.id == v.optString("id") && it.from == from }?.let { it.text = v.optString("text"); it.edited = true }
-            "unsend" -> store.msgs.firstOrNull { it.id == v.optString("id") && it.from == from }?.let { it.text = "This message was deleted"; it.deleted = true }
+            "unsend" -> {
+                // The sender, or a group owner/admin removing it for everyone.
+                val byAdmin = conv.isGroup && conv.canManage(from)
+                store.msgs.firstOrNull { it.id == v.optString("id") && (it.from == from || byAdmin) }?.let { it.text = "This message was deleted"; it.deleted = true }
+            }
             "react" -> store.msgs.firstOrNull { it.id == v.optString("id") }?.let { m ->
                 val emoji = v.optStringOrNull("emoji")
                 if (emoji == null) m.reactions.remove(from) else m.reactions[from] = emoji

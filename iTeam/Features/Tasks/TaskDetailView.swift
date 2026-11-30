@@ -261,9 +261,13 @@ struct TaskDetailView: View {
                                 .foregroundStyle(item.done ? look.success : look.textSecondary)
                         }
                         .buttonStyle(.plain)
-                        .disabled(!canEdit(t))
+                        // A person's own step: only they (or the task's creator) tick it.
+                        .disabled(!canEdit(t) || (!item.assignee.isEmpty && item.assignee != engine.me && t.createdBy != engine.me))
                         VStack(alignment: .leading, spacing: 1) {
                             Text(item.title).strikethrough(item.done)
+                            if !item.assignee.isEmpty {
+                                Label(engine.name(of: item.assignee), systemImage: "person.fill").font(.caption2).foregroundStyle(look.accent)
+                            }
                             if item.done {
                                 Text(engine.name(of: item.updatedBy)).font(.caption2).foregroundStyle(look.textSecondary)
                             }

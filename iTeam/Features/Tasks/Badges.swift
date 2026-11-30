@@ -242,3 +242,34 @@ struct AttendanceBadgeRow: View {
         }
     }
 }
+
+/// Small badge next to a person's name (tasks completed → level). Counts are cached for a minute,
+/// so long lists stay fast (one fetch for everyone, not one per row).
+@MainActor
+enum BadgeCache {
+    private static var counts: [String: Int] = [:]
+    private static var at = Date.distantPast
+    static func done(_ user: String, _ ctx: ModelContext) -> Int {
+        if Date.now.timeIntervalSince(at) > 60 {
+            counts = [:]
+            for t in (try? ctx.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.completedAt != nil && !$0.deleted }))) ?? [] {
+                var who = Set(t.doneBy.keys)
+                if let c = t.completedBy { who.insert(c) }
+                for u in who { counts[u, default: 0] += 1 }
+            }
+            at = .now
+        }
+        return counts[user] ?? 0
+    }
+}
+
+struct MemberBadge: View {
+    let userID: String
+    @Environment(\.modelContext) private var ctx
+    var body: some View {
+        if let l = TaskBadges.level(for: BadgeCache.done(userID, ctx)) {
+            BadgeView(level: l, size: 12).frame(width: 20, height: 20)
+                .accessibilityLabel(TaskBadges.tier(l.tier).name)
+        }
+    }
+}

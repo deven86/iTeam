@@ -92,7 +92,9 @@ struct EventApplier {
             m.editedAt = e.at
 
         case .unsend(let id):
-            guard let m = engine.message(id), m.senderID == e.from else { return .ignored }
+            // The sender, or a group owner/admin (removing a message for everyone in the group).
+            let byAdmin = conv.map { $0.isGroup && $0.role(of: e.from)?.canManage == true } ?? false
+            guard let m = engine.message(id), m.senderID == e.from || byAdmin else { return .ignored }
             if m.magicPending { MagicMoments.cancel(m.id); m.magicPending = false }
             m.deleted = true
             m.text = ""
@@ -138,11 +140,13 @@ struct EventApplier {
                 item.deleted = c.deleted
                 item.updatedAt = c.at
                 item.updatedBy = e.from
+                if let a = c.assignee { item.assignee = a }
             } else {
                 let item = ChecklistItem(id: c.id, taskID: c.taskID, title: c.title, position: c.position, by: e.from)
                 item.done = c.done
                 item.deleted = c.deleted
                 item.updatedAt = c.at
+                item.assignee = c.assignee ?? ""
                 ctx.insert(item)
             }
             engine.task(c.taskID)?.updatedAt = .now

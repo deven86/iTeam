@@ -367,9 +367,25 @@ extension SyncEngine {
         send(.edit(id: m.id, text: text), in: conv, loud: false)
     }
 
+    /// "Delete for everyone" is allowed for 15 minutes after sending (the sender, or a group owner/admin).
+    static let unsendWindow: TimeInterval = 15 * 60
+
+    func canUnsend(_ m: Message) -> Bool {
+        guard !m.deleted, Date.now.timeIntervalSince(m.createdAt) < Self.unsendWindow, let conv = conversation(m.convID) else { return false }
+        if m.senderID == me { return true }
+        return conv.isGroup && conv.role(of: me)?.canManage == true
+    }
+
     func unsend(_ m: Message) {
-        guard let conv = conversation(m.convID), m.senderID == me else { return }
+        guard let conv = conversation(m.convID), canUnsend(m) else { return }
         send(.unsend(id: m.id), in: conv, loud: false)
+    }
+
+    /// "Delete for me": removes the message (and its photo/file) from this phone only, any time, sent or received.
+    func deleteForMe(_ m: Message) {
+        if m.magicPending { MagicMoments.cancel(m.id) }
+        context.delete(m)
+        save()
     }
 
     func react(_ m: Message, _ emoji: String?) {
@@ -389,6 +405,8 @@ extension SyncEngine {
         var policy: CompletionPolicy = .any
         var assignees: [String] = []
         var checklist: [String] = []
+        /// Each person's own steps (group task "each person's checklist").
+        var personChecklist: [String: [String]] = [:]
         var sourceMessageID: String?
         var reminderOffset = 60
         var repeatRule = "none"
@@ -419,6 +437,13 @@ extension SyncEngine {
         task(id)?.reminderOffset = d.reminderOffset
         for (i, title) in d.checklist.enumerated() where !title.trimmingCharacters(in: .whitespaces).isEmpty {
             addChecklistItem(title, to: id, position: Double(i))
+        }
+        var pos = Double(d.checklist.count)
+        for (person, steps) in d.personChecklist.sorted(by: { $0.key < $1.key }) where d.assignees.contains(person) {
+            for step in steps where !step.trimmingCharacters(in: .whitespaces).isEmpty {
+                addChecklistItem(step.trimmingCharacters(in: .whitespaces), to: id, position: pos, assignee: person)
+                pos += 1
+            }
         }
         save()
         return id
@@ -507,17 +532,24 @@ extension SyncEngine {
         send(.taskDelete(id: t.id), taskConv: t, loud: false)
     }
 
-    func addChecklistItem(_ title: String, to taskID: String, position: Double) {
+    func addChecklistItem(_ title: String, to taskID: String, position: Double, assignee: String = "") {
         guard let t = task(taskID) else { return }
-        let c = ChecklistPayload(id: UUID().uuidString, taskID: taskID, title: title, done: false, position: position, deleted: false, at: .now)
+        let c = ChecklistPayload(id: UUID().uuidString, taskID: taskID, title: title, done: false, position: position, deleted: false, at: .now,
+                                 assignee: assignee.isEmpty ? nil : assignee)
         send(.checklist(c), taskConv: t, loud: false)
     }
 
     func updateChecklistItem(_ item: ChecklistItem, title: String? = nil, done: Bool? = nil, deleted: Bool = false) {
         guard let t = task(item.taskID) else { return }
         let c = ChecklistPayload(id: item.id, taskID: item.taskID, title: title ?? item.title, done: done ?? item.done,
-                                 position: item.position, deleted: deleted, at: .now)
+                                 position: item.position, deleted: deleted, at: .now, assignee: item.assignee.isEmpty ? nil : item.assignee)
         send(.checklist(c), taskConv: t, loud: false)
+        // My own checklist finished (or reopened) → my part of the task follows.
+        if !item.assignee.isEmpty, item.assignee == me, let done {
+            let mine = ((try? context.fetch(FetchDescriptor<ChecklistItem>())) ?? []).filter { $0.taskID == item.taskID && !$0.deleted && $0.assignee == me }
+            let allDone = mine.allSatisfy { $0.id == item.id ? done : $0.done }
+            if t.assignees.contains(me) { setMyPart(t, done: allDone) }
+        }
     }
 
     func addComment(_ body: String, to t: TaskItem) {

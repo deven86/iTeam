@@ -239,9 +239,10 @@ struct MessageBubble: View {
             if message.status == .failed {
                 Button("Retry sending", systemImage: "arrow.clockwise") { engine.retryFailed() }
             }
-            if mine {
-                Button("Delete for everyone", systemImage: "trash", role: .destructive) { engine.unsend(message) }
+            if engine.canUnsend(message) {
+                Button(mine ? "Delete for everyone" : "Delete for everyone (admin)", systemImage: "trash", role: .destructive) { engine.unsend(message) }
             }
+            Button("Delete for me", systemImage: "trash.slash", role: .destructive) { engine.deleteForMe(message) }
         }
     }
 

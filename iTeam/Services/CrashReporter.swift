@@ -174,6 +174,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
             "Sync: \(engine.status.label) · last \(engine.lastSync?.formatted(date: .omitted, time: .standard) ?? "never")",
             "Today: \(d.integer(forKey: "crash.launches")) launches · \(d.integer(forKey: "crash.kills")) unexpected closes",
             "Load address: \(Self.loadAddress)",
+            "Last redraw storm: \(d.string(forKey: "crash.storm") ?? "none")",
         ]
         Self.contextText = lines.joined(separator: "\n")
         d.set(Self.contextText, forKey: "crash.context")
@@ -217,6 +218,13 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         Thread.detachNewThread {
             while true {
                 Thread.sleep(forTimeInterval: 1)
+                // Redraw loop? (a screen redrawing dozens of times a second)
+                let counts = RenderCount.drain().filter { $0.value >= 40 }.sorted { $0.value > $1.value }
+                if !counts.isEmpty {
+                    let text = counts.prefix(4).map { "\($0.key) \($0.value)/s" }.joined(separator: ", ")
+                    UserDefaults.standard.set("🔁 redraw storm: " + text, forKey: "crash.storm")
+                    DispatchQueue.main.async { CrashReporter.shared.crumb("🔁 redraw storm: " + text) }
+                }
                 if Int(Date().timeIntervalSince1970) % 60 == 0 {
                     let free = (try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity
                     Self.diskFree = free.map { "\($0 / 1_073_741_824) GB" } ?? "?"
@@ -387,6 +395,7 @@ struct CrashReportsView: View {
     }
 
     var body: some View {
+        let _ = RenderCount.tick("CrashReports")
         List {
             if denied {
                 Section {

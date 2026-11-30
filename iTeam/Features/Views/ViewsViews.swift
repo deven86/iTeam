@@ -75,6 +75,7 @@ struct MiniRow: View {
     }
 
     var body: some View {
+        let _ = RenderCount.tick("MiniRow")
         statusRow
             .sheet(isPresented: $compose) { NavigationStack { NewPostView(status: true) } }
             .fullScreenCover(item: $viewing) { g in StatusViewer(items: g.items) }

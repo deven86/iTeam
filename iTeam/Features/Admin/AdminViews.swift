@@ -208,6 +208,7 @@ struct AdminPanelView: View {
     @State private var showCopied = false
 
     var body: some View {
+        let _ = RenderCount.tick("OwnerPanel")
         adminList
             .alert("Copied \(copiedCrashes) crash reports — paste them to Claude.", isPresented: $showCopied) { Button("OK") {} }
     }

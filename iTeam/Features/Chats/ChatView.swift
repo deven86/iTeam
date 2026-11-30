@@ -67,6 +67,7 @@ struct ChatView: View {
     }
 
     var body: some View {
+        let _ = RenderCount.tick("ChatView")
         Group {
             if let conv {
                 content(conv)

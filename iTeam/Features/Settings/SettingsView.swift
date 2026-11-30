@@ -29,6 +29,7 @@ struct SettingsView: View {
     @ObservedObject private var store = Store.shared
 
     var body: some View {
+        let _ = RenderCount.tick("Settings")
         NavigationStack {
             List {
                 Section {

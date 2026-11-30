@@ -54,6 +54,7 @@ struct ChatListView: View {
     }
 
     var body: some View {
+        let _ = RenderCount.tick("ChatList")
         Group {
             if sizeClass == .regular {
                 NavigationSplitView {
@@ -346,6 +347,7 @@ struct ConversationRow: View {
     }
 
     var body: some View {
+        let _ = RenderCount.tick("ChatRow")
         HStack(spacing: 12) {
             AvatarView(name: conv.title, imageData: avatar, size: ring == nil ? 50 : 44, isGroup: conv.isGroup)
                 .padding(ring == nil ? 0 : 3)
@@ -440,6 +442,7 @@ struct AppUpdateBanner: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        let _ = RenderCount.tick("UpdateBanner")
         Group {
             if let v = newer {
                 Button { openURL(URL(string: "https://apps.apple.com/app/id\(AppUpdateBanner.appID)")!) } label: {
@@ -476,6 +479,7 @@ struct AndroidBridgePrompt: View {
     @State private var busy = false
     @State private var on = RelayClient.shared.isOn
     var body: some View {
+        let _ = RenderCount.tick("AndroidPrompt")
         if !on && !dismissed && !engine.me.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Label("Chat with Android users too", systemImage: "candybarphone").font(.subheadline.bold())

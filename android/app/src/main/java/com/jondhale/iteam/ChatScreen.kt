@@ -289,8 +289,11 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                 }) { Text(tr("Copy")) }
                 if (m.from == me && !m.deleted && m.atts.isEmpty()) TextButton({ actionsFor = null; editing = m; text = m.text }) { Text(tr("Edit")) }
                 if (!m.deleted && m.text.isNotBlank()) TextButton({ actionsFor = null; app.run(scope) { app.sync.createTask(convID, m.text.take(120), "", emptyList(), null, 1, true) } }) { Text(tr("Make a task")) }
-                if (m.from == me && !m.deleted) TextButton({ actionsFor = null; app.run(scope) { app.sync.unsend(convID, m.id) } }) {
-                    Text(tr("Delete for everyone"), color = MaterialTheme.colorScheme.error)
+                if (app.sync.canUnsend(m)) TextButton({ actionsFor = null; app.run(scope) { app.sync.unsend(convID, m.id) } }) {
+                    Text(tr(if (m.from == me) "Delete for everyone" else "Delete for everyone (admin)"), color = MaterialTheme.colorScheme.error)
+                }
+                TextButton({ actionsFor = null; app.sync.deleteForMe(m); app.changed() }) {
+                    Text(tr("Delete for me"), color = MaterialTheme.colorScheme.error)
                 }
             }
         })

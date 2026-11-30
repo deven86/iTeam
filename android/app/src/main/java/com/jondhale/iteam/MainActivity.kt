@@ -74,7 +74,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         LookState.load(Store.get(this))
         setContent {
             val dark = when (LookState.mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
-            MaterialTheme(colorScheme = LookState.scheme(dark), shapes = LookState.shapes) {
+            MaterialTheme(colorScheme = LookState.scheme(dark), shapes = LookState.shapes, typography = LookState.typography) {
                 Surface(Modifier.fillMaxSize()) {
                     if (locked.value) Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Logo(); Spacer(Modifier.height(16.dp)); Button({ unlock() }) { Text(tr("Unlock")) }

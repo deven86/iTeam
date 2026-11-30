@@ -238,6 +238,20 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         return store.conv(m.conv)?.let { it.isGroup && it.canManage(me) } ?: false
     }
 
+    /** Deletes a chat and everything in it from this phone (direct chat: the contact too). Groups are left first. */
+    fun deleteChatAndData(convID: String) {
+        val c = store.conv(convID)
+        if (c != null && c.isGroup && !c.left) runCatching { leave(convID) }
+        val peer = if (c != null && !c.isGroup) peer(convID) else null
+        synchronized(store) {
+            store.msgs.removeAll { it.conv == convID }
+            store.tasks.entries.removeAll { it.value.conv == convID }
+            store.convs.remove(convID)
+            if (peer != null && store.convs.values.none { it.isGroup && peer in it.members }) store.contacts.remove(peer)
+            store.save()
+        }
+    }
+
     /** "Delete for me": removes it from this phone only (sent or received, any time). */
     fun deleteForMe(m: Msg) { synchronized(store) { store.msgs.removeAll { it.id == m.id }; store.save() } }
     fun edit(convID: String, msgID: String, text: String) = send(convID, evNamed("edit", JSONObject().put("id", msgID).put("text", text)))

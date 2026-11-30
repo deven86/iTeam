@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -49,12 +50,13 @@ fun Avatar(name: String, size: Int = 46, group: Boolean = false, photo: String =
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<String?>, open: (Page) -> Unit) {
     var adding by remember { mutableStateOf(false) }
     var showInvite by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<Conv?>(null) }
     LaunchedEffect(pastedInvite.value) { if (pastedInvite.value != null) adding = true }
     val convs = remember(app.tick) { app.store.convList() }
     val lastMsgs = remember(app.tick) { app.store.lastMessages() }
@@ -67,7 +69,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     Scaffold(containerColor = Color.Transparent, floatingActionButton = {
         FloatingActionButton({ adding = true }, containerColor = Brand, contentColor = Color.White, shape = CircleShape) { Icon(Icons.Default.Add, "Add contact") }
     }) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 96.dp)) {
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 76.dp)) {
             // Header card: greeting, unread count, quick actions, recent people.
             item {
                 Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 6.dp)) {
@@ -135,7 +137,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     }
                 }
             }
-            item { StatusBar(status) }
+            if (status.reconnect != null || status.error != null) item { StatusBar(status) }
             // "Update available" — compares with the newest APK on the install page.
             item {
                 var newer by remember { mutableStateOf<String?>(null) }
@@ -205,7 +207,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                 val last = lastMsgs[c.id]
                 val top = if (i == 0) 20.dp else 0.dp; val bot = if (i == shownQ.lastIndex) 20.dp else 0.dp
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).frostedCard(0, RoundedCornerShape(top, top, bot, bot), border = false)) {
-                Row(Modifier.fillMaxWidth().clickable { open(Page.Chat(c.id)) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                Row(Modifier.fillMaxWidth().combinedClickable(onClick = { open(Page.Chat(c.id)) }, onLongClick = { deleting = c }).padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Avatar(c.title, size = 50, group = c.isGroup, photo = app.sync.peerOf(c.id)?.let { app.store.photoOf(it) } ?: "")
                     Spacer(Modifier.width(12.dp))
@@ -231,6 +233,16 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
             }
         }
     }
+    }
+    deleting?.let { c ->
+        val scope = rememberCoroutineScope()
+        AlertDialog(onDismissRequest = { deleting = null },
+            title = { Text(if (c.isGroup) "Delete “${c.title}”?" else "Delete ${c.title}?") },
+            text = { Text(tr(if (c.isGroup) "Removes the chat, its messages, photos, files and tasks from this phone and leaves the group. This can't be undone."
+                else "Removes the contact, the chat, every message, photo, file and task with them from this phone. They are not told. This can't be undone.")) },
+            confirmButton = { TextButton({ val id = c.id; deleting = null; app.run(scope) { app.sync.deleteChatAndData(id) }; app.changed() }) {
+                Text(tr(if (c.isGroup) "Delete chat" else "Delete contact and data"), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton({ deleting = null }) { Text(tr("Cancel")) } })
     }
     if (adding) AddContactDialog(app, pastedInvite.value ?: "") { id -> adding = false; pastedInvite.value = null; app.changed(); if (id != null) open(Page.Chat(id)) }
     if (showInvite) InviteDialog(app.sync) { showInvite = false }

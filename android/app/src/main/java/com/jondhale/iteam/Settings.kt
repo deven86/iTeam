@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.launch
 
@@ -54,11 +55,33 @@ object LookState {
         look = looks.firstOrNull { it.id == store.pref("look", "violet") } ?: looks[0]
         mode = store.pref("mode", "light")
     }
-    fun scheme(dark: Boolean) = if (dark) darkColorScheme(primary = look.primary, secondary = look.secondary, background = look.darkBg, surface = look.darkBg,
-            surfaceVariant = Color(0xFF221E36), primaryContainer = look.primary.copy(alpha = 0.25f), surfaceContainer = Color(0xFF1B1830))
-        else lightColorScheme(primary = look.primary, secondary = look.secondary, background = look.lightBg, surface = look.lightBg,
-            surfaceVariant = Color(0xFFECE9F8), primaryContainer = look.primary.copy(alpha = 0.14f), surfaceContainer = Color.White,
-            onSurfaceVariant = Color(0xFF6B6880))
+    /** Premium, Apple-like palette: grouped grey background, white cards, quiet greys; true black + graphite in dark. */
+    fun scheme(dark: Boolean) = if (dark) darkColorScheme(primary = look.primary, secondary = look.secondary,
+            background = Color(0xFF000000), surface = Color(0xFF000000), onBackground = Color(0xFFF5F5F7), onSurface = Color(0xFFF5F5F7),
+            surfaceVariant = Color(0xFF2C2C2E), onSurfaceVariant = Color(0xFF98989F), primaryContainer = look.primary.copy(alpha = 0.28f),
+            surfaceContainerLowest = Color(0xFF0A0A0B), surfaceContainerLow = Color(0xFF141416), surfaceContainer = Color(0xFF1C1C1E),
+            surfaceContainerHigh = Color(0xFF1C1C1E), surfaceContainerHighest = Color(0xFF2C2C2E),
+            outline = Color(0xFF48484A), outlineVariant = Color(0xFF2C2C2E))
+        else lightColorScheme(primary = look.primary, secondary = look.secondary,
+            background = Color(0xFFF2F2F7), surface = Color(0xFFF2F2F7), onBackground = Color(0xFF111114), onSurface = Color(0xFF111114),
+            surfaceVariant = Color(0xFFE9E9EE), onSurfaceVariant = Color(0xFF6E6E73), primaryContainer = look.primary.copy(alpha = 0.12f),
+            surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF7F7FA), surfaceContainer = Color.White,
+            surfaceContainerHigh = Color.White, surfaceContainerHighest = Color.White,
+            outline = Color(0xFFC7C7CC), outlineVariant = Color(0xFFE5E5EA))
+
+    /** Crisper type: bolder titles with tight spacing, comfortable body text. */
+    val typography: androidx.compose.material3.Typography = androidx.compose.material3.Typography().let { t ->
+        fun androidx.compose.ui.text.TextStyle.w(size: Int, weight: androidx.compose.ui.text.font.FontWeight, ls: Double = 0.0, lh: Int? = null) =
+            copy(fontSize = size.sp, fontWeight = weight, letterSpacing = ls.sp, lineHeight = (lh ?: (size + 6)).sp)
+        val B = androidx.compose.ui.text.font.FontWeight.Bold; val SB = androidx.compose.ui.text.font.FontWeight.SemiBold
+        val M = androidx.compose.ui.text.font.FontWeight.Medium; val N = androidx.compose.ui.text.font.FontWeight.Normal
+        t.copy(
+            displaySmall = t.displaySmall.w(32, B, -0.6), headlineLarge = t.headlineLarge.w(30, B, -0.5), headlineMedium = t.headlineMedium.w(26, B, -0.4),
+            headlineSmall = t.headlineSmall.w(22, SB, -0.3), titleLarge = t.titleLarge.w(20, SB, -0.3), titleMedium = t.titleMedium.w(16, SB, -0.1),
+            titleSmall = t.titleSmall.w(14, SB), bodyLarge = t.bodyLarge.w(16, N, -0.1, 22), bodyMedium = t.bodyMedium.w(15, N, -0.1, 20),
+            bodySmall = t.bodySmall.w(13, N, 0.0, 18), labelLarge = t.labelLarge.w(15, SB), labelMedium = t.labelMedium.w(13, M), labelSmall = t.labelSmall.w(11, M, 0.1),
+        )
+    }
     /** Soft, rounded shapes used across the app (cards 24dp, buttons/pills 18dp). */
     val shapes = androidx.compose.material3.Shapes(
         extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),

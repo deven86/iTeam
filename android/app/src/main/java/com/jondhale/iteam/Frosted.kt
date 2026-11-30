@@ -21,7 +21,7 @@ private val darkNow: Boolean @Composable get() = MaterialTheme.colorScheme.backg
 fun Modifier.frostedBackdrop(): Modifier = composed {
     val dark = darkNow
     val base = MaterialTheme.colorScheme.background
-    val a = if (dark) 0.28f else 0.20f
+    val a = if (dark) 0.16f else 0.10f
     this.background(base)
         .background(Brush.radialGradient(listOf(LookState.primary.copy(alpha = a), Color.Transparent), center = Offset(0f, 0f), radius = 1100f))
         .background(Brush.radialGradient(listOf(LookState.secondary.copy(alpha = a), Color.Transparent), center = Offset(1400f, 900f), radius = 1200f))
@@ -29,8 +29,8 @@ fun Modifier.frostedBackdrop(): Modifier = composed {
 
 fun Modifier.frostedCard(corner: Int, shape: Shape = RoundedCornerShape(corner.dp), border: Boolean = true): Modifier = composed {
     val dark = darkNow
-    val fill = if (dark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.62f)
-    val edge = if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.9f)
+    val fill = if (dark) Color(0xFF1C1C1E).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.94f)
+    val edge = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
     var m = this.clip(shape).background(fill, shape)
     if (border) m = m.border(0.75.dp, edge, shape)
     m

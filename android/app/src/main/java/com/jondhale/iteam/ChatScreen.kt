@@ -14,10 +14,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.ui.text.withLink
@@ -159,13 +161,31 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                 }
             }
         }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
-            IconButton({ extra = "timer" }) { Icon(if (conv.timer > 0) Icons.Default.TimerOff else Icons.Default.Timer, "Disappearing messages") }
             IconButton({ newTask = true }) { Icon(Icons.Default.AddTask, "New task") }
-            IconButton({ recommend = true }) { Icon(Icons.Default.PersonAddAlt, "Recommend a contact") }
-            IconButton({ if (conv.isGroup) pickOpponent = true else app.sync.peerOf(convID)?.let { o -> app.run(scope) { app.sync.gameInvite(convID, o) } } }) {
-                Icon(Icons.Default.Grid3x3, "X and O")
+            var more by remember { mutableStateOf(false) }
+            var confirmDelete by remember { mutableStateOf(false) }
+            Box {
+                IconButton({ more = true }) { Icon(Icons.Default.MoreVert, "More") }
+                DropdownMenu(more, { more = false }) {
+                    DropdownMenuItem({ Text(tr(if (conv.timer > 0) "Disappearing messages: on" else "Disappearing messages")) }, { more = false; extra = "timer" },
+                        leadingIcon = { Icon(if (conv.timer > 0) Icons.Default.TimerOff else Icons.Default.Timer, null) })
+                    DropdownMenuItem({ Text(tr("Recommend a contact")) }, { more = false; recommend = true }, leadingIcon = { Icon(Icons.Default.PersonAddAlt, null) })
+                    DropdownMenuItem({ Text(tr("Play X and O")) }, { more = false
+                        if (conv.isGroup) pickOpponent = true else app.sync.peerOf(convID)?.let { o -> app.run(scope) { app.sync.gameInvite(convID, o) } }
+                    }, leadingIcon = { Icon(Icons.Default.Grid3x3, null) })
+                    DropdownMenuItem({ Text(tr("Chat wallpaper")) }, { more = false; wallOpen = true }, leadingIcon = { Icon(Icons.Default.Wallpaper, null) })
+                    HorizontalDivider()
+                    DropdownMenuItem({ Text(tr(if (conv.isGroup) "Delete chat and its data" else "Delete contact and all data"), color = MaterialTheme.colorScheme.error) },
+                        { more = false; confirmDelete = true }, leadingIcon = { Icon(Icons.Default.DeleteForever, null, tint = MaterialTheme.colorScheme.error) })
+                }
             }
-            IconButton({ wallOpen = true }) { Icon(Icons.Default.Wallpaper, "Chat wallpaper") }
+            if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false },
+                title = { Text(tr(if (conv.isGroup) "Delete this chat?" else "Delete ${conv.title}?")) },
+                text = { Text(tr(if (conv.isGroup) "Removes the chat, its messages, photos, files and tasks from this phone and leaves the group. This can't be undone."
+                    else "Removes the contact, the chat, every message, photo, file and task with them from this phone. They are not told. This can't be undone.")) },
+                confirmButton = { TextButton({ confirmDelete = false; app.run(scope) { app.sync.deleteChatAndData(convID) }; app.changed(); onBack() }) {
+                    Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
+                dismissButton = { TextButton({ confirmDelete = false }) { Text(tr("Cancel")) } })
         })
     }, bottomBar = {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
@@ -259,44 +279,25 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                     m.card?.startsWith("game:") == true -> SystemLine(m.text) { openGame = m.card.removePrefix("game:") }
                     m.card != null && m.card.substringBefore(":") in listOf("poll", "approval", "meeting", "rx") -> ChatCard(app, m, open)
                     m.system -> SystemLine(m.text, null)
-                    else -> Bubble(app, m, conv, msgs, onLong = { actionsFor = m }, onView = { viewer = it })
+                    else -> SwipeBubble(onReply = { if (!m.deleted) replyTo = m }, onMore = { actionsFor = m }) {
+                        Bubble(app, m, conv, msgs, onLong = { actionsFor = m }, onView = { viewer = it })
+                    }
                 }
             }
         }
     }
 
     actionsFor?.let { m ->
-        AlertDialog(onDismissRequest = { actionsFor = null }, confirmButton = {}, text = {
-            Column {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    reactionsRow.forEach { e ->
-                        Text(e, fontSize = 28.sp, modifier = Modifier.clickable {
-                            actionsFor = null
-                            val mine = m.reactions[me] == e
-                            app.run(scope) { app.sync.react(convID, m.id, if (mine) null else e) }
-                        }.padding(4.dp))
-                    }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                if (!m.deleted) TextButton({ actionsFor = null; replyTo = m }) { Text(tr("Reply")) }
-                if (!m.deleted && m.from != me && isInviteLink(m.text)) TextButton({
-                    actionsFor = null
-                    app.run(scope) { val id = app.sync.addContact(m.text); app.changed(); open(Page.Chat(id)) }
-                }) { Text(tr("➕ Add this contact")) }
-                if (m.text.isNotBlank() && !m.deleted) TextButton({
-                    actionsFor = null
-                    ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(tr("iTeam"), m.text))
-                }) { Text(tr("Copy")) }
-                if (m.from == me && !m.deleted && m.atts.isEmpty()) TextButton({ actionsFor = null; editing = m; text = m.text }) { Text(tr("Edit")) }
-                if (!m.deleted && m.text.isNotBlank()) TextButton({ actionsFor = null; app.run(scope) { app.sync.createTask(convID, m.text.take(120), "", emptyList(), null, 1, true) } }) { Text(tr("Make a task")) }
-                if (app.sync.canUnsend(m)) TextButton({ actionsFor = null; app.run(scope) { app.sync.unsend(convID, m.id) } }) {
-                    Text(tr(if (m.from == me) "Delete for everyone" else "Delete for everyone (admin)"), color = MaterialTheme.colorScheme.error)
-                }
-                TextButton({ actionsFor = null; app.sync.deleteForMe(m); app.changed() }) {
-                    Text(tr("Delete for me"), color = MaterialTheme.colorScheme.error)
-                }
-            }
-        })
+        MessageSheet(app, m, conv, onDismiss = { actionsFor = null }, react = { e ->
+            val mineR = m.reactions[me] == e
+            app.run(scope) { app.sync.react(convID, m.id, if (mineR) null else e) }
+        }, reply = { replyTo = m }, addContact = {
+            app.run(scope) { val id = app.sync.addContact(m.text); app.changed(); open(Page.Chat(id)) }
+        }, copy = { ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(tr("iTeam"), m.text)) },
+            edit = { editing = m; text = m.text },
+            makeTask = { app.run(scope) { app.sync.createTask(convID, m.text.take(120), "", emptyList(), null, 1, true) } },
+            unsend = { app.run(scope) { app.sync.unsend(convID, m.id) } },
+            deleteForMe = { app.sync.deleteForMe(m); app.changed() })
     }
     if (newTask) TaskEditorDialog(app, conv) { newTask = false }
     if (extra.isNotEmpty()) ChatExtrasMenu(app, convID, extra) { extra = ""; app.changed() }
@@ -620,4 +621,90 @@ fun WallpaperDialog(app: AppState, conv: String, onDone: () -> Unit) {
             TextButton({ set("") }) { Text(tr("Reset to default")) }
         }
     })
+}
+
+
+/** Swipe a message: right → reply, left → its details and actions (like long-press). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeBubble(onReply: () -> Unit, onMore: () -> Unit, content: @Composable () -> Unit) {
+    val state = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
+        when (v) {
+            SwipeToDismissBoxValue.StartToEnd -> onReply()
+            SwipeToDismissBoxValue.EndToStart -> onMore()
+            else -> {}
+        }
+        false   // never actually dismiss — it springs back
+    }, positionalThreshold = { it * 0.28f })
+    SwipeToDismissBox(state, backgroundContent = {
+        val dir = state.dismissDirection
+        Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (dir == SwipeToDismissBoxValue.StartToEnd) Arrangement.Start else Arrangement.End) {
+            if (dir == SwipeToDismissBoxValue.StartToEnd) Icon(Icons.AutoMirrored.Filled.Reply, "Reply", tint = MaterialTheme.colorScheme.primary)
+            else if (dir == SwipeToDismissBoxValue.EndToStart) Icon(Icons.Default.MoreHoriz, "More", tint = MaterialTheme.colorScheme.primary)
+        }
+    }) { content() }
+}
+
+/** Long-press / swipe sheet: what it is (photo, video, document, message), details, and clear actions. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MessageSheet(app: AppState, m: Msg, conv: Conv, onDismiss: () -> Unit, react: (String) -> Unit, reply: () -> Unit, addContact: () -> Unit,
+                 copy: () -> Unit, edit: () -> Unit, makeTask: () -> Unit, unsend: () -> Unit, deleteForMe: () -> Unit) {
+    val me = app.store.me
+    val first = m.atts.firstOrNull()
+    val kind = when {
+        m.deleted -> "Deleted message"
+        first == null -> "Message"
+        m.atts.size > 1 -> "${m.atts.size} items"
+        first.kind == "image" -> "Photo"
+        first.kind == "video" -> "Video"
+        first.kind == "audio" -> "Voice note"
+        else -> "Document"
+    }
+    val icon = when (kind) { "Photo" -> Icons.Default.Image; "Video" -> Icons.Default.Movie; "Voice note" -> Icons.Default.Mic; "Document" -> Icons.Default.Description; else -> Icons.Default.ChatBubble }
+    fun act(f: () -> Unit) { onDismiss(); f() }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            // Details
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(tr(kind), style = MaterialTheme.typography.titleMedium)
+                    val size = m.atts.sumOf { it.size }
+                    Text(listOfNotNull(if (m.from == me) "You" else app.store.name(m.from), "${dateText(m.at)} ${time(m.at)}",
+                        if (size > 0) Media.size(size) else null, first?.name?.takeIf { kind == "Document" }).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (!m.deleted) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { e ->
+                    Box(Modifier.size(46.dp).clip(CircleShape).background(if (m.reactions[me] == e) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { act { react(e) } }, contentAlignment = Alignment.Center) { Text(e, fontSize = 22.sp) }
+                }
+            }
+            HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            @Composable fun Item(label: String, ic: androidx.compose.ui.graphics.vector.ImageVector, danger: Boolean = false, f: () -> Unit) {
+                val c = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                Row(Modifier.fillMaxWidth().clickable { act(f) }.padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(ic, null, tint = c); Spacer(Modifier.width(16.dp)); Text(tr(label), color = c, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            if (!m.deleted) Item("Reply", Icons.AutoMirrored.Filled.Reply, f = reply)
+            if (!m.deleted && m.from != me && isInviteLink(m.text)) Item("Add this contact", Icons.Default.PersonAdd, f = addContact)
+            if (m.text.isNotBlank() && !m.deleted) Item("Copy text", Icons.Default.ContentCopy, f = copy)
+            if (m.from == me && !m.deleted && m.atts.isEmpty()) Item("Edit", Icons.Default.Edit, f = edit)
+            if (!m.deleted && m.text.isNotBlank()) Item("Make a task", Icons.Default.AddTask, f = makeTask)
+            HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            val what = when (kind) { "Photo" -> "photo"; "Video" -> "video"; "Document" -> "document"; "Voice note" -> "voice note"; else -> if (m.atts.size > 1) "items" else "message" }
+            if (app.sync.canUnsend(m)) Item(if (m.from == me) "Delete $what for everyone" else "Delete $what for everyone (admin)", Icons.Default.DeleteForever, danger = true, f = unsend)
+            Item("Delete $what for me", Icons.Default.Delete, danger = true, f = deleteForMe)
+            if (!app.sync.canUnsend(m) && m.from == me && !m.deleted)
+                Text(tr("“Delete for everyone” is available for 15 minutes after sending."), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp))
+        }
+    }
 }

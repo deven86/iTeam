@@ -225,7 +225,6 @@ struct AdminPanelView: View {
             }
             .listRowBackground(Color.clear)
             Section {
-                NavigationLink { CrashReportsView() } label: { Label("Crash reports", systemImage: "ant.fill") }
                 Button {
                     Task { copiedCrashes = await CrashCopy.copyNew(); showCopied = true }
                 } label: { Label("Copy crash reports (to send to Claude)", systemImage: "doc.on.doc") }

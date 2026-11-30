@@ -12,6 +12,7 @@ struct ChatListView: View {
     @Query(filter: #Predicate<Contact> { $0.isRequest && !$0.blocked }) private var requests: [Contact]
     /// All contacts once per redraw — rows must never fetch from the database while drawing (that caused a redraw loop).
     @Query private var allContacts: [Contact]
+    @ObservedObject private var rewards = Rewards.shared
 
     enum Filter: String, CaseIterable, Identifiable {
         case all = "All", unread = "Unread", personal = "Personal", groups = "Groups", archived = "Archived"
@@ -24,6 +25,7 @@ struct ChatListView: View {
     @State private var showAddContact = false
     @State private var editProfile = false
     @State private var askPresence = false
+    @State private var pinLimit = false
     @ObservedObject private var backup = Backup.shared
     @Query(filter: #Predicate<Post> { !$0.deleted && $0.isStatus }) private var minis: [Post]
     /// People with a live mini: true = something unseen (coloured ring), false = all seen (grey ring).
@@ -90,6 +92,12 @@ struct ChatListView: View {
 
     private func open(_ id: String) {
         if sizeClass == .regular { selection = id } else { path = [id] }
+    }
+
+    /// Up to 3 pinned chats at the top.
+    private func togglePin(_ c: Conversation) {
+        if !c.pinned && conversations.filter({ $0.pinned }).count >= 3 { pinLimit = true; Haptics.warning(); return }
+        c.pinned.toggle(); engine.save()
     }
 
     private var contactsByID: [String: Contact] { Dictionary(allContacts.map { ($0.userID, $0) }, uniquingKeysWith: { a, _ in a }) }
@@ -183,14 +191,14 @@ struct ChatListView: View {
                     emptyState.listRowBackground(Color.clear)
                 }
                 ForEach(Array(visible.enumerated()), id: \.element.id) { i, c in
-                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { miniRing[$0] }, peer: c.peerID.flatMap { contactsByID[$0] }, me: engine.me) }
+                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { miniRing[$0] }, peer: c.peerID.flatMap { contactsByID[$0] }, me: engine.me, theme: c.isGroup ? 0 : (c.peerID.flatMap { rewards.others[$0] } ?? 0)) }
                         .tag(c.id)
                         .appear(i)
                         .swipeActions(edge: .leading) {
                             Button { c.unread = c.unread > 0 ? 0 : 1; engine.save() } label: {
                                 Label(c.unread > 0 ? "Read" : "Unread", systemImage: c.unread > 0 ? "envelope.open" : "envelope.badge")
                             }.tint(.blue)
-                            Button { c.pinned.toggle(); engine.save() } label: {
+                            Button { togglePin(c) } label: {
                                 Label(c.pinned ? "Unpin" : "Pin", systemImage: c.pinned ? "pin.slash" : "pin")
                             }.tint(.orange)
                         }
@@ -203,7 +211,7 @@ struct ChatListView: View {
                             }.tint(.gray)
                         }
                         .contextMenu {
-                            Button(c.pinned ? "Unpin" : "Pin", systemImage: "pin") { c.pinned.toggle(); engine.save() }
+                            Button(c.pinned ? "Unpin" : "Pin", systemImage: "pin") { togglePin(c) }
                             Button(c.muted ? "Unmute" : "Mute", systemImage: "bell.slash") { engine.setMuted(c, !c.muted) }
                             Button(c.archived ? "Unarchive" : "Archive", systemImage: "archivebox") { c.archived.toggle(); engine.save() }
                             Button("Delete from this device", systemImage: "trash", role: .destructive) { engine.deleteLocally(c) }
@@ -225,6 +233,7 @@ struct ChatListView: View {
         .task {
             // Online dots: refresh who's active while the chat list is on screen.
             while !Task.isCancelled {
+                await Rewards.shared.refresh(me: engine.me)
                 await engine.refreshPresence()
                 try? await Task.sleep(for: .seconds(50))
             }
@@ -232,6 +241,7 @@ struct ChatListView: View {
         .onAppear {
             if !MyDetails.lastSeenEveryone && !UserDefaults.standard.bool(forKey: "presence.asked") { askPresence = true }
         }
+        .alert("You can pin up to 3 chats", isPresented: $pinLimit) { Button("OK") {} } message: { Text("Unpin one to pin this chat.") }
         .alert("Show when you're online?", isPresented: $askPresence) {
             Button("Turn on") {
                 UserDefaults.standard.set(true, forKey: "presence.asked")
@@ -346,6 +356,8 @@ struct ConversationRow: View {
     var peer: Contact? = nil
     /// My ID, handed in — rows must not observe the whole SyncEngine (every sync change redrew every row).
     var me: String = ""
+    /// Their reward theme (0 = none): a small scene behind the right side of the card.
+    var theme: Int = 0
     @Environment(\.look) private var look
 
     private var avatar: Data? { conv.isGroup ? conv.avatar : peer?.avatar }
@@ -386,6 +398,9 @@ struct ConversationRow: View {
             }
         }
         .padding(.vertical, 4)
+        .background(alignment: .trailing) {
+            if theme > 0 { ThemeCardBackdrop(themeID: theme).padding(.vertical, -10).padding(.trailing, -20).opacity(0.9) }
+        }
     }
 }
 

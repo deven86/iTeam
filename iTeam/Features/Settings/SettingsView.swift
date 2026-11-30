@@ -48,6 +48,7 @@ struct SettingsView: View {
                             AvatarView(name: engine.myName, imageData: engine.myAvatar, size: 64)
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 5) { Text(engine.myName).font(.title3.bold()); NameBadge(userID: engine.me, plus: store.hasPlus, size: 15) }
+                                NavigationLink { RewardsView() } label: { RewardPill() }.buttonStyle(.plain)
                                 Text("Edit name and photo").font(.caption).foregroundStyle(look.textSecondary)
                             }
                         }
@@ -70,6 +71,9 @@ struct SettingsView: View {
                     }
                     NavigationLink { BusinessCardView() } label: { Label("My business card", systemImage: "person.text.rectangle") }
                     NavigationLink { BadgesView() } label: { Label("My badges", systemImage: "medal.fill") }
+                    NavigationLink { RewardsView() } label: {
+                        Label { HStack { Text("Rewards and themes"); Spacer(); RewardPill() } } icon: { Image(systemName: "gift.fill") }
+                    }
                     NavigationLink { MomentsView() } label: { Label("iTeam Moments", systemImage: "sparkles") }
                     NavigationLink { FAQView() } label: { Label("Questions & answers", systemImage: "questionmark.bubble.fill") }
                     NavigationLink { ComplaintsView(all: false) } label: { Label("Help & grievances", systemImage: "exclamationmark.bubble.fill") }

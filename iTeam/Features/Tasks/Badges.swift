@@ -189,7 +189,8 @@ struct BadgesView: View {
             }
         }
         .navigationTitle("My badges")
-        .onAppear { done = TaskBadges.completed(by: engine.me, in: ctx) }
+        // People who joined with my reference code count like completed tasks.
+        .onAppear { done = TaskBadges.completed(by: engine.me, in: ctx) + Rewards.shared.referrals }
     }
 }
 
@@ -259,7 +260,7 @@ enum BadgeCache {
             }
             at = .now
         }
-        return counts[user] ?? 0
+        return (counts[user] ?? 0) + (user == SyncEngine.shared.me ? Rewards.shared.referrals : 0)
     }
 }
 

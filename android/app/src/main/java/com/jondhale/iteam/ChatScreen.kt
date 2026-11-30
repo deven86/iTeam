@@ -144,9 +144,12 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
     Scaffold(topBar = {
         TopAppBar(title = {
             Column(Modifier.clickable(enabled = conv.isGroup) { open(Page.GroupInfo(convID)) }) {
-                Text(conv.title, fontWeight = FontWeight.Bold, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (online) { Box(Modifier.size(8.dp).clip(CircleShape).background(Color.Red)); Spacer(Modifier.width(5.dp)) }
+                    Text(conv.title, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                    NameBadge(if (conv.isGroup) null else app.sync.peerOf(convID))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (online) { Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF34C759))); Spacer(Modifier.width(5.dp)) }
                     Text(when {
                         conv.isGroup -> "${conv.members.size} members · tap for info"
                         online -> "online"

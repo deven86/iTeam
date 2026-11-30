@@ -48,6 +48,7 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
             val c = JSONObject(String(E2E.unb64(data)))
             banned = c.optJSONArray("banned")?.strings()?.toSet() ?: emptySet()
             banReasons = c.optJSONObject("banReasons")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } } ?: emptyMap()
+            Chairman.id = c.optString("chairman"); Chairman.title = c.optString("chairmanTitle").ifEmpty { "Chairman" }
         }
     }
 
@@ -214,4 +215,12 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
         synchronized(store) { obj("meta").put("lastDM", newest); store.save() }
         return n
     }
+}
+
+
+/** The owner (from the app config): shown with a blue tick and his title next to his name. */
+object Chairman {
+    @Volatile var id: String = ""
+    @Volatile var title: String = "Chairman"
+    fun of(user: String?): String? = if (!user.isNullOrEmpty() && user == id) title else null
 }

@@ -384,19 +384,24 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
     if (tab >= tabs.size) tab = 0
     Scaffold(bottomBar = {
         // Floating rounded bar, like the reference designs.
-        Surface(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f), shadowElevation = 6.dp,
-            border = androidx.compose.foundation.BorderStroke(0.75.dp, Color.White.copy(alpha = 0.5f))) {
-            NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp, windowInsets = WindowInsets(0, 0, 0, 0)) {
+        // Apple-style tab bar: plain white (black in dark mode), hairline on top, no extra space above or below.
+        val darkBar = MaterialTheme.colorScheme.background.let { (it.red + it.green + it.blue) / 3f < 0.5f }
+        Surface(Modifier.fillMaxWidth(), color = if (darkBar) Color(0xFF0B0B0D) else Color.White, shadowElevation = 0.dp) {
+          Column {
+            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+            NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp, modifier = Modifier.navigationBarsPadding().height(58.dp),
+                windowInsets = WindowInsets(0, 0, 0, 0)) {
                 val unread = remember(app.tick) { app.store.unreadTotal() }
                 tabs.forEachIndexed { i, t ->
                     NavigationBarItem(tab == i, { tab = i }, {
                         if (t.id == "chats") BadgedBox({ if (unread > 0) Badge(containerColor = Brand) { Text("$unread", color = Color.White) } }) { Icon(t.icon, null) } else Icon(t.icon, null)
                     }, label = { Text(t.title, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
-                    colors = NavigationBarItemDefaults.colors(selectedIconColor = Color.White, indicatorColor = Brand,
-                        selectedTextColor = Brand, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant))
+                    colors = NavigationBarItemDefaults.colors(selectedIconColor = Brand, indicatorColor = Color.Transparent,
+                        selectedTextColor = Brand, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant))
                 }
             }
+          }
         }
     }) { pad ->
         Box(Modifier.padding(pad)) {

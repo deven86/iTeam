@@ -46,13 +46,13 @@ object LookState {
         Look("pastel", "Pastel Breeze", Color(0xFF9C7CF4), Color(0xFFF28DB2), Color(0xFFFBF6FF), Color(0xFF1A1520)),
     )
     var look by mutableStateOf(looks[0])
-    var mode by mutableStateOf("system")
+    var mode by mutableStateOf("light")
     val primary get() = look.primary
     val secondary get() = look.secondary
 
     fun load(store: Store) {
         look = looks.firstOrNull { it.id == store.pref("look", "violet") } ?: looks[0]
-        mode = store.pref("mode", "system")
+        mode = store.pref("mode", "light")
     }
     fun scheme(dark: Boolean) = if (dark) darkColorScheme(primary = look.primary, secondary = look.secondary, background = look.darkBg, surface = look.darkBg,
             surfaceVariant = Color(0xFF221E36), primaryContainer = look.primary.copy(alpha = 0.25f), surfaceContainer = Color(0xFF1B1830))

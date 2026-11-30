@@ -210,7 +210,10 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     Avatar(c.title, size = 50, group = c.isGroup, photo = app.sync.peerOf(c.id)?.let { app.store.photoOf(it) } ?: "")
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(c.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(c.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            NameBadge(if (c.isGroup) null else app.sync.peerOf(c.id))
+                        }
                         Text(last?.let { (if (c.isGroup && !it.system) app.store.name(it.from) + ": " else "") + preview(it) } ?: "Say hello 👋",
                             maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     }
@@ -231,6 +234,17 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     }
     if (adding) AddContactDialog(app, pastedInvite.value ?: "") { id -> adding = false; pastedInvite.value = null; app.changed(); if (id != null) open(Page.Chat(id)) }
     if (showInvite) InviteDialog(app.sync) { showInvite = false }
+}
+
+/** Blue tick + title ("Chairman") for the owner. */
+@Composable
+fun NameBadge(user: String?) {
+    val t = Chairman.of(user) ?: return
+    Spacer(Modifier.width(4.dp))
+    Icon(Icons.Default.Verified, "Verified", tint = Color(0xFF1D9BF0), modifier = Modifier.size(16.dp))
+    Spacer(Modifier.width(4.dp))
+    Text(t, color = Color(0xFF1D9BF0), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x1F1D9BF0)).padding(horizontal = 6.dp, vertical = 1.dp))
 }
 
 fun preview(m: Msg): String = when {

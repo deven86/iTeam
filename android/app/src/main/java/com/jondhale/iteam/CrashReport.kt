@@ -41,7 +41,7 @@ object CrashReport {
         val crumbs = prefs.getString("crumbs", "") ?: ""
         if (file.exists()) {
             val text = runCatching { file.readText() }.getOrDefault("")
-            if (send(store, cloud, "Crash", text.lineSequence().drop(1).firstOrNull()?.take(300) ?: "Crash", text, crumbs)) file.delete()
+            if (send(store, cloud, "Crash", text.lineSequence().drop(1).firstOrNull()?.take(300) ?: "Crash", text, crumbs, "Critical")) file.delete()
         }
         if (Build.VERSION.SDK_INT >= 30) runCatching {
             val am = ctx.getSystemService(ActivityManager::class.java)
@@ -49,22 +49,51 @@ object CrashReport {
             var newest = last
             am.getHistoricalProcessExitReasons(null, 0, 10).filter { it.timestamp > last }.forEach { x ->
                 newest = maxOf(newest, x.timestamp)
-                val kind = when (x.reason) {
-                    ApplicationExitInfo.REASON_LOW_MEMORY -> "Closed: low memory"
-                    ApplicationExitInfo.REASON_ANR -> "Frozen screen (ANR)"
-                    ApplicationExitInfo.REASON_CRASH_NATIVE -> "Crash (native)"
-                    ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "Closed: too much resource use"
+                val (kind, grade) = when (x.reason) {
+                    ApplicationExitInfo.REASON_LOW_MEMORY -> "Closed: low memory" to "High"
+                    ApplicationExitInfo.REASON_ANR -> "Frozen screen (ANR), closed" to "High"
+                    ApplicationExitInfo.REASON_CRASH_NATIVE -> "Crash (native)" to "Critical"
+                    ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "Closed: too much resource use" to "High"
                     else -> null
                 } ?: return@forEach
                 val trace = runCatching { x.traceInputStream?.bufferedReader()?.readText()?.take(40_000) }.getOrNull() ?: ""
-                send(store, cloud, kind, x.description ?: kind, trace, crumbs)
+                send(store, cloud, kind, x.description ?: kind, trace, crumbs, grade, "Memory at exit: ${x.pss / 1024} MB (PSS)")
             }
             prefs.edit().putLong("exitSeen", newest).apply()
         }
     }
 
-    private fun send(store: Store, cloud: CloudKit, kind: String, summary: String, detail: String, crumbs: String): Boolean = runCatching {
-        val f = JSONObject().put("platform", cloud.v("Android")).put("kind", cloud.v(kind)).put("summary", cloud.v(summary.take(500)))
+    /** Phone and app state: memory, battery, heat, storage, network. */
+    private fun state(store: Store, extra: String): String = runCatching {
+        val am = ctx.getSystemService(ActivityManager::class.java)
+        val mi = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        val rt = Runtime.getRuntime()
+        val bm = ctx.getSystemService(android.os.BatteryManager::class.java)
+        val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        val net = when {
+            caps == null -> "offline"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile data"
+            else -> "online"
+        }
+        val heat = if (Build.VERSION.SDK_INT >= 29) listOf("normal", "light", "moderate", "severe", "critical", "emergency", "shutdown").getOrElse(pm.currentThermalStatus) { "?" } else "?"
+        val freeGB = ctx.filesDir.usableSpace / 1_073_741_824
+        listOf(
+            "App: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            "Phone: ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            "Memory: app heap ${(rt.totalMemory() - rt.freeMemory()) / 1_048_576}/${rt.maxMemory() / 1_048_576} MB · phone free ${mi.availMem / 1_048_576} MB${if (mi.lowMemory) " (LOW)" else ""}",
+            "Battery: ${bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)}%${if (bm.isCharging) " charging" else ""}${if (pm.isPowerSaveMode) " · battery saver" else ""} · heat $heat",
+            "Storage free: $freeGB GB · Network: $net",
+            "Data: chats ${store.convList().size}",
+            extra,
+        ).filter { it.isNotBlank() }.joinToString("\n")
+    }.getOrDefault(extra)
+
+    private fun send(store: Store, cloud: CloudKit, kind: String, summary: String, detail: String, crumbs: String, grade: String = "High", extra: String = ""): Boolean = runCatching {
+        val f = JSONObject().put("platform", cloud.v("Android")).put("grade", cloud.v(grade)).put("state", cloud.v(state(store, extra)))
+            .put("kind", cloud.v(kind)).put("summary", cloud.v(summary.take(500)))
             .put("detail", cloud.v(detail.take(60_000))).put("crumbs", cloud.v(crumbs))
             .put("app", cloud.v("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"))
             .put("device", cloud.v("${Build.MANUFACTURER} ${Build.MODEL}")).put("os", cloud.v("Android ${Build.VERSION.RELEASE}"))

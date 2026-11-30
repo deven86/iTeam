@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 60
     environment: release        # add required reviewers to this environment in GitHub for a second approval
     permissions:
-      contents: read
+      contents: write   # only to keep crash symbols (dSYMs) as a release file
     env:
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -121,6 +121,15 @@ jobs:
             fi
             exit $status
           fi
+
+      - name: Keep crash symbols (dSYMs) for reading crash reports
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/iTeam.xcarchive" && zip -qr "$RUNNER_TEMP/dSYMs-${{ github.run_number }}.zip" dSYMs
+          gh release view dsyms >/dev/null 2>&1 || gh release create dsyms --title "Crash symbols (dSYMs)" --notes "Per build, to decode crash reports." --prerelease
+          gh release upload dsyms "$RUNNER_TEMP/dSYMs-${{ github.run_number }}.zip" --clobber || true
 
       - name: Development iCloud build — re-sign and upload
         if: ${{ github.event.inputs.cloud_env == 'Development' }}

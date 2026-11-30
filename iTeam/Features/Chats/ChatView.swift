@@ -376,13 +376,14 @@ struct ChatView: View {
     // MARK: Header
 
     private func header(_ conv: Conversation) -> some View {
-        HStack(spacing: 8) {
-            AvatarView(name: conv.title, imageData: conv.isGroup ? conv.avatar : conv.peerID.flatMap { engine.contact($0)?.avatar },
+        let pc = conv.isGroup ? nil : conv.peerID.flatMap { engine.contact($0) }   // one lookup, not one per detail
+        return HStack(spacing: 8) {
+            AvatarView(name: conv.title, imageData: conv.isGroup ? conv.avatar : pc?.avatar,
                        size: 32, isGroup: conv.isGroup)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 3) {
                     Text(conv.title).font(.headline).lineLimit(1)
-                    if !conv.isGroup, let p = conv.peerID { NameBadge(userID: p, plus: engine.contact(p)?.plus == true, size: 11) }
+                    if !conv.isGroup, let p = conv.peerID { NameBadge(userID: p, plus: pc?.plus == true, size: 11) }
                 }
                 Text(subtitle(conv)).font(.caption2).foregroundStyle(look.textSecondary).lineLimit(1)
             }

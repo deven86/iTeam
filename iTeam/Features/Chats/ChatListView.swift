@@ -10,6 +10,8 @@ struct ChatListView: View {
     @State private var showPending = false
     @Query(filter: #Predicate<ActivityItem> { !$0.read }, sort: \ActivityItem.date, order: .reverse) private var newActivity: [ActivityItem]
     @Query(filter: #Predicate<Contact> { $0.isRequest && !$0.blocked }) private var requests: [Contact]
+    /// All contacts once per redraw — rows must never fetch from the database while drawing (that caused a redraw loop).
+    @Query private var allContacts: [Contact]
 
     enum Filter: String, CaseIterable, Identifiable {
         case all = "All", unread = "Unread", personal = "Personal", groups = "Groups", archived = "Archived"
@@ -89,6 +91,8 @@ struct ChatListView: View {
     private func open(_ id: String) {
         if sizeClass == .regular { selection = id } else { path = [id] }
     }
+
+    private var contactsByID: [String: Contact] { Dictionary(allContacts.map { ($0.userID, $0) }, uniquingKeysWith: { a, _ in a }) }
 
     @ViewBuilder
     private var listContent: some View {
@@ -179,7 +183,7 @@ struct ChatListView: View {
                     emptyState.listRowBackground(Color.clear)
                 }
                 ForEach(Array(visible.enumerated()), id: \.element.id) { i, c in
-                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { miniRing[$0] }) }
+                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { miniRing[$0] }, peer: c.peerID.flatMap { contactsByID[$0] }) }
                         .tag(c.id)
                         .appear(i)
                         .swipeActions(edge: .leading) {
@@ -338,13 +342,12 @@ struct ConversationRow: View {
     let conv: Conversation
     /// nil = no mini; true = unseen mini; false = seen.
     var ring: Bool? = nil
+    /// The other person (direct chats), handed in by the list — never fetched here.
+    var peer: Contact? = nil
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.look) private var look
 
-    private var avatar: Data? {
-        if conv.isGroup { return conv.avatar }
-        return conv.peerID.flatMap { engine.contact($0)?.avatar }
-    }
+    private var avatar: Data? { conv.isGroup ? conv.avatar : peer?.avatar }
 
     var body: some View {
         let _ = RenderCount.tick("ChatRow")
@@ -357,7 +360,7 @@ struct ConversationRow: View {
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    if !conv.isGroup, let p = conv.peerID, p != engine.me, engine.contact(p)?.isOnline == true {
+                    if !conv.isGroup, let p = conv.peerID, p != engine.me, peer?.isOnline == true {
                         Circle().fill(Color.red).frame(width: 14, height: 14)
                             .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 2.5))
                             .accessibilityLabel("Online")
@@ -366,7 +369,7 @@ struct ConversationRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(conv.title).font(.headline).lineLimit(1)
-                    if !conv.isGroup, let p = conv.peerID { NameBadge(userID: p, plus: engine.contact(p)?.plus == true) }
+                    if !conv.isGroup, let p = conv.peerID { NameBadge(userID: p, plus: peer?.plus == true) }
                     if conv.pinned { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(look.textSecondary) }
                     if conv.muted { Image(systemName: "bell.slash.fill").font(.caption2).foregroundStyle(look.textSecondary) }
                     Spacer()

@@ -26,18 +26,49 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
 
     func start() {
         MXMetricManager.shared.add(self)
+        startWatchdog()
         // The previous run was open (foreground) and never reached the background: iOS killed it.
         if d.bool(forKey: "crash.prevOpen"), let crumbs = d.stringArray(forKey: "crash.crumbs") {
             let mem = d.integer(forKey: "crash.memMB")
-            send(kind: "Closed unexpectedly",
-                 summary: "The app was open and was closed by iOS (crash, too much memory, or frozen screen).",
+            let frozen = d.integer(forKey: "crash.frozenFor")
+            send(kind: frozen > 0 ? "Frozen, then closed by iOS" : "Closed unexpectedly",
+                 summary: frozen > 0 ? "The screen was frozen for \(frozen)s when iOS closed the app." : "The app was open and was closed by iOS (crash or too much memory) — the screen was not frozen.",
                  detail: "Memory free at last step: \(mem) MB", crumbs: crumbs, at: d.object(forKey: "crash.lastAt") as? Date)
+            d.set(0, forKey: "crash.frozenFor")
         }
         d.set(false, forKey: "crash.prevOpen")
     }
 
     /// Foreground/background marks for the unclean-exit check.
-    func setOpen(_ open: Bool) { d.set(open, forKey: "crash.open") }
+    func setOpen(_ open: Bool) { d.set(open, forKey: "crash.open"); Self.foreground = open }
+
+    // MARK: Freeze detector — tells "frozen screen killed by iOS" apart from a real crash.
+    nonisolated(unsafe) private static var beat = Date()
+    nonisolated(unsafe) private static var foreground = true
+    nonisolated(unsafe) private static var frozenSince: Date?
+    private var watching = false
+
+    func startWatchdog() {
+        guard !watching else { return }
+        watching = true
+        Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in Self.beat = Date() }
+        Thread.detachNewThread {
+            while true {
+                Thread.sleep(forTimeInterval: 1)
+                let gap = Date().timeIntervalSince(Self.beat)
+                let d = UserDefaults.standard
+                if Self.foreground && gap > 3 {
+                    if Self.frozenSince == nil { Self.frozenSince = Self.beat }
+                    d.set(Int(gap), forKey: "crash.frozenFor")   // still frozen if the app dies now
+                } else if let f = Self.frozenSince {
+                    Self.frozenSince = nil
+                    d.set(0, forKey: "crash.frozenFor")
+                    let secs = Int(Date().timeIntervalSince(f))
+                    DispatchQueue.main.async { CrashReporter.shared.crumb("⚠️ screen froze for \(secs)s") }
+                }
+            }
+        }
+    }
 
     /// A short trail of what the person did (screens, chats), kept on the phone.
     func crumb(_ s: String) {

@@ -122,7 +122,8 @@ final class SyncEngine: ObservableObject {
         // Temporary store this launch: don't download (messages would be acknowledged and lost).
         guard !Self.storeUnavailable else { return }
         running = true
-        defer { running = false }
+        CrashReporter.shared.crumb("sync start")
+        defer { running = false; CrashReporter.shared.crumb("sync end") }
         prunePunchPhotos()
         repeat {
             again = false

@@ -161,6 +161,7 @@ struct ChatView: View {
                 ChatTasksStrip(convID: conv.id)
             }
         }
+        .onAppear { CrashReporter.shared.crumb("chat opened") }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {

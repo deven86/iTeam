@@ -216,6 +216,7 @@ struct ChatListView: View {
         .lookScreen()
         .searchable(text: $search, prompt: "Search chats")
         .refreshable { await engine.sync(); await engine.refreshPresence(force: true) }
+        .onAppear { CrashReporter.shared.crumb("chat list shown (\(conversations.count) chats)") }
         .task {
             // Online dots: refresh who's active while the chat list is on screen.
             while !Task.isCancelled {

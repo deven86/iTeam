@@ -117,6 +117,8 @@ func (s *Server) pubQuery(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		Eq         map[string]any `json:"eq"`
 		Since      int64          `json:"since"`
 		Limit      int            `json:"limit"`
+		Keys       []string       `json:"keys"` // only these fields (lists skip big ones)
+		IDs        []string       `json:"ids"`  // only these records
 	}
 	if err := readJSON(r, 1<<16, &in); err != nil {
 		fail(w, 400, "bad request")
@@ -139,6 +141,9 @@ func (s *Server) pubQuery(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	var list []*PubRec
 	for _, p := range st.pubs {
 		if p.Type != in.RecordType || (in.Since > 0 && p.Created.UnixMilli() <= in.Since) {
+			continue
+		}
+		if len(in.IDs) > 0 && !contains(in.IDs, p.ID) {
 			continue
 		}
 		if p.Type == "Nearby" {
@@ -172,7 +177,17 @@ func (s *Server) pubQuery(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	}
 	out := make([]map[string]any, 0, len(list))
 	for _, p := range list {
-		out = append(out, p.ck())
+		rec := p.ck()
+		if len(in.Keys) > 0 {
+			f := map[string]json.RawMessage{}
+			for _, k := range in.Keys {
+				if v, ok := p.Fields[k]; ok {
+					f[k] = v
+				}
+			}
+			rec["fields"] = f
+		}
+		out = append(out, rec)
 	}
 	writeJSON(w, 200, map[string]any{"records": out, "owner": a.user != "" && st.idents["owner:"+a.user] != ""})
 }
@@ -211,3 +226,4 @@ func (s *Server) meOwner(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	}
 	writeJSON(w, 200, map[string]any{"owner": true})
 }
+

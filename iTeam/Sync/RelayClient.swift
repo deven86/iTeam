@@ -74,11 +74,22 @@ final class RelayClient {
 
     // MARK: Public records (Android's Nearby, rooms; everyone's crash reports)
 
-    func pubQuery(_ type: String, eq: [String: Any] = [:], since: Date? = nil, limit: Int = 200) async -> [PubRecord] {
+    func pubQuery(_ type: String, eq: [String: Any] = [:], since: Date? = nil, limit: Int = 200, keys: [String]? = nil, ids: [String]? = nil) async -> [PubRecord] {
         var q: [String: Any] = ["recordType": type, "eq": eq, "limit": limit]
         if let since { q["since"] = Int64(since.timeIntervalSince1970 * 1000) }
-        guard let o = try? await call("POST", "v1/pub/query", json: q), let list = o["records"] as? [[String: Any]] else { return [] }
-        return list.compactMap(PubRecord.init)
+        if let keys { q["keys"] = keys }
+        if let ids { q["ids"] = ids }
+        guard let body = try? JSONSerialization.data(withJSONObject: q) else { return [] }
+        var req = URLRequest(url: Self.base.appendingPathComponent("v1/pub/query"))
+        req.httpMethod = "POST"; req.timeoutInterval = 60; req.httpBody = body
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !token.isEmpty { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
+        // Download and decode off the main thread, so a big answer never freezes the screen.
+        return await Task.detached(priority: .userInitiated) {
+            guard let (data, resp) = try? await URLSession.shared.data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200,
+                  let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let list = o["records"] as? [[String: Any]] else { return [] }
+            return list.compactMap(PubRecord.init)
+        }.value
     }
 
     func isOwnerOnRelay() async -> Bool {
@@ -299,7 +310,7 @@ extension CKRecord: AnyRecord {
     func value(_ key: String) -> Any? { self[key] }
 }
 
-struct PubRecord: AnyRecord {
+struct PubRecord: AnyRecord, @unchecked Sendable {
     let name: String
     let created: Date?
     let creator: String?

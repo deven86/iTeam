@@ -338,9 +338,15 @@ struct CrashReportsView: View {
     @State private var denied = false
     @State private var filter = "All"
     @State private var copied = false
+    @State private var copiedCount = 0
+    @State private var sharing: CrashShare?
+    @State private var seenSet: Set<String> = []
     @AppStorage("crash.seen") private var seenRaw = ""
-    private var seen: Set<String> { Set(seenRaw.split(separator: ",").map(String.init)) }
-    private func markSeen(_ id: String) { if !seen.contains(id) { seenRaw = (Array(seen) + [id]).suffix(800).joined(separator: ",") } }
+    private var seen: Set<String> { seenSet }
+    private func markSeen(_ id: String) {
+        guard !seenSet.contains(id) else { return }
+        seenSet.insert(id); seenRaw = Array(seenSet).suffix(800).joined(separator: ",")
+    }
     private var newOnes: [PubRecord] { list.filter { !seen.contains($0.name) } }
     private var shown: [PubRecord] {
         list.filter { r in
@@ -380,16 +386,25 @@ struct CrashReportsView: View {
         .toolbar {
             Menu {
                 Button("Copy new reports (\(newOnes.count))", systemImage: "doc.on.doc") {
-                    UIPasteboard.general.string = newOnes.map(reportText).joined(separator: "\n\n==========\n\n")
-                    copied = true
+                    Task {
+                        let full = await fullRecords(newOnes.isEmpty ? Array(list.prefix(30)) : Array(newOnes.prefix(60)))
+                        UIPasteboard.general.string = full.map(reportText).joined(separator: "\n\n==========\n\n")
+                        copiedCount = full.count
+                        copied = true
+                    }
                 }
-                ShareLink(item: (newOnes.isEmpty ? list : newOnes).map(reportText).joined(separator: "\n\n==========\n\n")) {
-                    Label("Share new reports", systemImage: "square.and.arrow.up")
+                Button("Share new reports", systemImage: "square.and.arrow.up") {
+                    // Built only when tapped (reports can be large).
+                    Task {
+                        let full = await fullRecords(newOnes.isEmpty ? Array(list.prefix(30)) : Array(newOnes.prefix(60)))
+                        sharing = CrashShare(text: full.map(reportText).joined(separator: "\n\n==========\n\n"))
+                    }
                 }
-                Button("Mark all as seen", systemImage: "checkmark.circle") { seenRaw = list.map(\.name).suffix(800).joined(separator: ",") }
+                Button("Mark all as seen", systemImage: "checkmark.circle") { seenSet = Set(list.map(\.name)); seenRaw = list.map(\.name).suffix(800).joined(separator: ",") }
             } label: { Image(systemName: "ellipsis.circle") }
         }
-        .alert("Copied \(newOnes.count) reports — paste them to Claude.", isPresented: $copied) { Button("OK") {} }
+        .alert("Copied \(copiedCount) reports — paste them to Claude.", isPresented: $copied) { Button("OK") {} }
+        .sheet(item: $sharing) { t in CrashActivitySheet(items: [t.text]) }
         .overlay { if loading { ProgressView() } }
         .refreshable { await load() }
         .task { await load() }
@@ -444,10 +459,18 @@ struct CrashReportsView: View {
         }
     }
 
+    private func fullRecords(_ rs: [PubRecord]) async -> [PubRecord] {
+        let full = await RelayClient.shared.pubQuery("Crash", limit: 500, ids: rs.map(\.name))
+        let byID = Dictionary(full.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+        return rs.map { byID[$0.name] ?? $0 }
+    }
+
     private func load() async {
         loading = true
         defer { loading = false }
-        list = await RelayClient.shared.pubQuery("Crash", limit: 500)
+        seenSet = Set(seenRaw.split(separator: ",").map(String.init))
+        list = await RelayClient.shared.pubQuery("Crash", limit: 300,
+                                                 keys: ["grade", "kind", "platform", "summary", "name", "user", "app", "os", "device", "at", "crumbs"])
         let owner = await RelayClient.shared.isOwnerOnRelay()
         denied = list.isEmpty && !owner
     }
@@ -475,13 +498,31 @@ private struct CrashRow: View {
 
 struct CrashDetail: View {
     let r: PubRecord
+    @State private var text = ""
+    @State private var share: CrashShare?
     var body: some View {
-        let text = reportText(r)
-        ScrollView { Text(text).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding() }
-            .navigationTitle(r.value("kind") as? String ?? "Report")
-            .toolbar {
-                Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = text }
-                ShareLink(item: text)
-            }
+        ScrollView {
+            // Long code trails are cut on screen; Copy / Share give the full report.
+            Text(text.count > 8000 ? String(text.prefix(8000)) + "\n\n… (tap Copy for the full report)" : text)
+                .font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding()
+        }
+        .navigationTitle(r.value("kind") as? String ?? "Report")
+        .toolbar {
+            Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = text }
+            Button("Share", systemImage: "square.and.arrow.up") { share = CrashShare(text: text) }
+        }
+        .sheet(item: $share) { CrashActivitySheet(items: [$0.text]) }
+        .task {
+            text = reportText(r)
+            if let full = await RelayClient.shared.pubQuery("Crash", limit: 1, ids: [r.name]).first { text = reportText(full) }
+        }
     }
+}
+
+struct CrashShare: Identifiable { let id = UUID(); let text: String }
+
+struct CrashActivitySheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: items, applicationActivities: nil) }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }

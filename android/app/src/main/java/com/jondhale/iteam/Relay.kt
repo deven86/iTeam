@@ -135,7 +135,9 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
     /** Only envelopes travel through the relay; other CloudKit record types are not available here. */
     override fun modify(ops: List<JSONObject>) {
         val envs = ops.mapNotNull { it.optJSONObject("relayEnvelope") }
-        if (envs.size != ops.size) throw CloudError("Not available in iTeam Next yet")
+        // Nearby, rooms, crash reports…: public records kept by the relay (iPhones read them there too).
+        val pubs = ops.filter { !it.has("relayEnvelope") }
+        pubs.chunked(200).forEach { call("POST", "/v1/pub/save", JSONObject().put("operations", JSONArray(it))) }
         envs.chunked(300).forEach { chunk ->
             val o = call("POST", "/v1/send", JSONObject().put("envelopes", JSONArray(chunk)))
             val failed = o.optJSONObject("failed")
@@ -143,8 +145,22 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         }
     }
 
-    override fun query(type: String, filters: JSONArray, keys: List<String>?, sortByCreated: Boolean, limit: Int): List<JSONObject> =
-        throw CloudError("Not available in iTeam Next yet")
+    /** iPhone records from iCloud (read-only token) + Android records from the relay, newest first. */
+    override fun query(type: String, filters: JSONArray, keys: List<String>?, sortByCreated: Boolean, limit: Int): List<JSONObject> {
+        val eq = JSONObject(); var since = 0L
+        for (i in 0 until filters.length()) {
+            val f = filters.getJSONObject(i)
+            if (f.optString("comparator") == "EQUALS" && f.has("fieldName")) eq.put(f.getString("fieldName"), f.getJSONObject("fieldValue").get("value"))
+            if (f.optString("systemFieldName") == "createdTimestamp") since = f.getJSONObject("fieldValue").optLong("value")
+        }
+        val relay = call("POST", "/v1/pub/query", JSONObject().put("recordType", type).put("eq", eq).put("since", since).put("limit", limit))
+            .optJSONArray("records")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
+        val icloud = if (type == "Crash") emptyList() else runCatching { super.query(type, filters, keys, sortByCreated, limit) }.getOrDefault(emptyList())
+        val seen = HashSet<String>()
+        val all = (relay + icloud).filter { seen.add(it.optString("recordName")) }
+        val ts = { r: JSONObject -> r.optJSONObject("created")?.optLong("timestamp") ?: 0L }
+        return (if (sortByCreated) all.sortedBy(ts) else all.sortedByDescending(ts)).take(limit)
+    }
 
     override fun uploadBlob(name: String, sealed: ByteArray) { call("PUT", "/v1/blobs/$name", sealed) }
 

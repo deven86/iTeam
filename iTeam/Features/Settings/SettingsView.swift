@@ -4,6 +4,7 @@ import PhotosUI
 import UserNotifications
 
 struct SettingsView: View {
+    @AppStorage("crash.send") private var sendCrashes = true
     @AppStorage("haptics.everyTap") private var tapHaptics = true
     @AppStorage("attribution.on") private var attribution = true
     @EnvironmentObject var router: Router
@@ -84,6 +85,9 @@ struct SettingsView: View {
                     NavigationLink { BubbleColorView() } label: { Label("Chat bubble colour", systemImage: "bubble.left.and.text.bubble.right.fill") }
                     Toggle(isOn: $tapHaptics) {
                         Label("Haptic on every tap", systemImage: "hand.tap.fill")
+                    }
+                    Toggle(isOn: $sendCrashes) {
+                        Label { VStack(alignment: .leading) { Text("Send crash reports"); Text("Helps us fix the app. No messages are included.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "ant.fill") }
                     }
                 }
                 .lookRows()

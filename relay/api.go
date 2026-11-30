@@ -97,6 +97,9 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("DELETE /v1/me", s.auth(s.deleteMe))
 	m.HandleFunc("POST /v1/profiles", s.auth(s.profiles))
 	m.HandleFunc("POST /v1/send", s.auth(s.send))
+	m.HandleFunc("POST /v1/pub/save", s.optAuth(s.pubSave))
+	m.HandleFunc("POST /v1/me/owner", s.auth(s.meOwner))
+	m.HandleFunc("POST /v1/pub/query", s.optAuth(s.pubQuery))
 	m.HandleFunc("GET /v1/inbox", s.auth(s.inboxH))
 	m.HandleFunc("POST /v1/ack", s.auth(s.ack))
 	m.HandleFunc("PUT /v1/blobs/{id}", s.auth(s.putBlob))
@@ -153,6 +156,22 @@ func (s *Server) auth(f authedFunc) http.HandlerFunc {
 	}
 }
 
+// optAuth: like auth, but a missing or stale token just means "not signed in" (a.user == "").
+func (s *Server) optAuth(f authedFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var a ctxAuth
+		if tok := strings.TrimPrefix(r.Header.Get("authorization"), "Bearer "); tok != "" && tok != r.Header.Get("authorization") {
+			h := hashToken(tok)
+			s.st.mu.Lock()
+			if ses := s.st.sessions[h]; ses != nil {
+				a = ctxAuth{user: ses.UserID, device: ses.DeviceID, hash: h}
+			}
+			s.st.mu.Unlock()
+		}
+		f(w, r, a)
+	}
+}
+
 // ---------- login ----------
 
 type deviceIn struct {
@@ -175,6 +194,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var key string
+	var ownerLogin bool
 	switch in.Provider {
 	case "apple", "google":
 		p := s.apple
@@ -191,6 +211,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		key = in.Provider + ":" + id.Sub
+		ownerLogin = in.Provider == "apple" && ownerEmails[strings.ToLower(id.Email)]
 	case "dev":
 		if !s.dev || in.IDToken == "" {
 			fail(w, 400, "unknown provider")
@@ -289,6 +310,9 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	st.write("device", dev)
 	tok := randID(32)
+	if ownerLogin && st.idents["owner:"+userID] == "" {
+		st.write("ident", identOp{Key: "owner:" + userID, User: userID})
+	}
 	st.write("session", Session{Hash: hashToken(tok), UserID: userID, DeviceID: dev.ID, Created: time.Now().UTC()})
 	writeJSON(w, 200, map[string]any{"token": tok, "userID": userID, "deviceID": dev.ID, "isNew": isNew})
 }

@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import CryptoKit
 import AuthenticationServices
@@ -55,7 +56,7 @@ final class RelayClient {
         var req = URLRequest(url: Self.base.appendingPathComponent(path))
         req.httpMethod = method
         req.timeoutInterval = 60
-        if auth { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
+        if auth && !token.isEmpty { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
         if let json {
             req.httpBody = try JSONSerialization.data(withJSONObject: json)
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -69,6 +70,45 @@ final class RelayClient {
         if code == 401 && auth { token = "" }
         guard (200..<300).contains(code) else { throw RelayError.server(obj["error"] as? String ?? "Server error \(code)") }
         return obj
+    }
+
+    // MARK: Public records (Android's Nearby, rooms; everyone's crash reports)
+
+    func pubQuery(_ type: String, eq: [String: Any] = [:], since: Date? = nil, limit: Int = 200) async -> [PubRecord] {
+        var q: [String: Any] = ["recordType": type, "eq": eq, "limit": limit]
+        if let since { q["since"] = Int64(since.timeIntervalSince1970 * 1000) }
+        guard let o = try? await call("POST", "v1/pub/query", json: q), let list = o["records"] as? [[String: Any]] else { return [] }
+        return list.compactMap(PubRecord.init)
+    }
+
+    func isOwnerOnRelay() async -> Bool {
+        guard isOn, let o = try? await call("POST", "v1/pub/query", json: ["recordType": "Nearby", "limit": 1]) else { return false }
+        return o["owner"] as? Bool ?? false
+    }
+
+    /// Marks this relay account as the owner's (Sign in with Apple proves the email).
+    func claimOwner() async -> Bool {
+        do {
+            if !isOn { try await join(me: SyncEngine.shared.me); return await isOwnerOnRelay() }
+            let t = try await AppleSignIn.identityToken(email: true)
+            _ = try await call("POST", "v1/me/owner", json: ["idToken": t])
+            return true
+        } catch { return false }
+    }
+
+    /// Saves one record; values may be String, numbers, Data (bytes) or Date.
+    func pubSave(_ type: String, id: String? = nil, fields: [String: Any]) async throws {
+        var f: [String: Any] = [:]
+        for (k, v) in fields {
+            switch v {
+            case let d as Data: f[k] = ["value": d.base64EncodedString(), "type": "BYTES"]
+            case let d as Date: f[k] = ["value": Int64(d.timeIntervalSince1970 * 1000), "type": "TIMESTAMP"]
+            default: f[k] = ["value": v]
+            }
+        }
+        var rec: [String: Any] = ["recordType": type, "fields": f]
+        if let id { rec["recordName"] = id }
+        _ = try await call("POST", "v1/pub/save", json: ["operations": [["operationType": "forceReplace", "record": rec]]])
     }
 
     // MARK: Join
@@ -228,17 +268,59 @@ enum AppleSignIn {
     }
     private static var current: Delegate?
 
-    static func identityToken() async throws -> String {
+    static func identityToken(email: Bool = false) async throws -> String {
         try await withCheckedThrowingContinuation { cont in
             let d = Delegate()
             d.done = { cont.resume(with: $0); current = nil }
             current = d
             let req = ASAuthorizationAppleIDProvider().createRequest()
-            req.requestedScopes = []
+            req.requestedScopes = email ? [.email] : []
             let c = ASAuthorizationController(authorizationRequests: [req])
             c.delegate = d
             c.presentationContextProvider = d
             c.performRequests()
         }
+    }
+}
+
+
+/// A record that can come from iCloud (CKRecord) or from the relay (PubRecord).
+protocol AnyRecord {
+    var name: String { get }
+    var created: Date? { get }
+    var creator: String? { get }
+    func value(_ key: String) -> Any?
+}
+
+extension CKRecord: AnyRecord {
+    var name: String { recordID.recordName }
+    var created: Date? { creationDate }
+    var creator: String? { creatorUserRecordID?.recordName }
+    func value(_ key: String) -> Any? { self[key] }
+}
+
+struct PubRecord: AnyRecord {
+    let name: String
+    let created: Date?
+    let creator: String?
+    let fields: [String: Any]
+    func value(_ key: String) -> Any? { fields[key] }
+
+    init?(_ o: [String: Any]) {
+        guard let n = o["recordName"] as? String else { return nil }
+        name = n
+        let c = o["created"] as? [String: Any]
+        created = (c?["timestamp"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+        creator = c?["userRecordName"] as? String
+        var f: [String: Any] = [:]
+        for (k, v) in (o["fields"] as? [String: [String: Any]]) ?? [:] {
+            switch v["type"] as? String {
+            case "BYTES": f[k] = (v["value"] as? String).flatMap { Data(base64Encoded: $0) }
+            case "TIMESTAMP": f[k] = (v["value"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+            default:
+                f[k] = v["value"]
+            }
+        }
+        fields = f
     }
 }

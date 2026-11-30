@@ -149,6 +149,7 @@ func (s *Server) housekeeping(ctx context.Context, backupKey []byte) {
 	lastBackup := time.Time{}
 	for {
 		s.sweep(time.Now())
+		s.prunePubs()
 		s.st.mu.Lock()
 		big := s.st.jsize > 32<<20
 		s.st.mu.Unlock()

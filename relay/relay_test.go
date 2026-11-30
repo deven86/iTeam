@@ -438,3 +438,42 @@ func TestAPNsAndFCM(t *testing.T) {
 		t.Fatalf("fcm body %v", fcmData)
 	}
 }
+
+func TestPubRecords(t *testing.T) {
+	_, srv, _ := newTestServer(t, t.TempDir())
+	tok := login(t, srv.URL, "alice", "d1", "android", "").token
+	post := func(path, tok string, body any) (int, map[string]any) {
+		b, _ := json.Marshal(body)
+		req, _ := http.NewRequest("POST", srv.URL+path, bytes.NewReader(b))
+		if tok != "" {
+			req.Header.Set("authorization", "Bearer "+tok)
+		}
+		r, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		var o map[string]any
+		json.NewDecoder(r.Body).Decode(&o)
+		return r.StatusCode, o
+	}
+	rec := map[string]any{"operationType": "forceReplace", "record": map[string]any{"recordType": "RoomMsg", "recordName": "m1",
+		"fields": map[string]any{"room": map[string]any{"value": "in"}, "rcpt": map[string]any{"value": "all"}}}}
+	if c, _ := post("/v1/pub/save", tok, map[string]any{"operations": []any{rec}}); c != 200 {
+		t.Fatalf("save %d", c)
+	}
+	if c, _ := post("/v1/pub/save", "", map[string]any{"operations": []any{rec}}); c != 401 {
+		t.Fatalf("anon room save should fail, got %d", c)
+	}
+	c, o := post("/v1/pub/query", "", map[string]any{"recordType": "RoomMsg", "eq": map[string]any{"room": "in"}})
+	if c != 200 || len(o["records"].([]any)) != 1 {
+		t.Fatalf("query %d %v", c, o)
+	}
+	crash := map[string]any{"operationType": "create", "record": map[string]any{"recordType": "Crash", "fields": map[string]any{"text": map[string]any{"value": "boom"}}}}
+	if c, _ := post("/v1/pub/save", "", map[string]any{"operations": []any{crash}}); c != 200 {
+		t.Fatalf("anon crash save %d", c)
+	}
+	if c, _ := post("/v1/pub/query", tok, map[string]any{"recordType": "Crash"}); c != 403 {
+		t.Fatalf("crash read must be owner only, got %d", c)
+	}
+}

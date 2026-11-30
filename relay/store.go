@@ -76,6 +76,7 @@ type snapshot struct {
 	Sessions map[string]*Session  `json:"sessions"`
 	Envs     []*Envelope          `json:"envs"`
 	Blobs    map[string]*BlobMeta `json:"blobs"`
+	Pubs     map[string]*PubRec   `json:"pubs,omitempty"`
 }
 
 type op struct {
@@ -94,6 +95,7 @@ type Store struct {
 	inbox    map[string][]*Envelope // rcpt -> envelopes ordered by seq
 	envIDs   map[string]bool
 	blobs    map[string]*BlobMeta
+	pubs     map[string]*PubRec // public records (Nearby, rooms, crash reports) keyed by type|id
 	journal  *os.File
 	jsize    int64
 	waiters  map[string][]chan struct{} // userID -> long-poll waiters
@@ -138,6 +140,7 @@ func (s *Store) reset() {
 	s.inbox = map[string][]*Envelope{}
 	s.envIDs = map[string]bool{}
 	s.blobs = map[string]*BlobMeta{}
+	s.pubs = map[string]*PubRec{}
 	s.waiters = map[string][]chan struct{}{}
 }
 
@@ -157,6 +160,9 @@ func (s *Store) load(snap *snapshot) {
 	}
 	if snap.Blobs != nil {
 		s.blobs = snap.Blobs
+	}
+	if snap.Pubs != nil {
+		s.pubs = snap.Pubs
 	}
 	for _, e := range snap.Envs {
 		s.inbox[e.Rcpt] = append(s.inbox[e.Rcpt], e)
@@ -302,6 +308,16 @@ func (s *Store) apply(o op) {
 		if json.Unmarshal(o.D, &id) == nil {
 			delete(s.blobs, id)
 		}
+	case "pub":
+		var x PubRec
+		if json.Unmarshal(o.D, &x) == nil {
+			s.pubs[x.Type+"|"+x.ID] = &x
+		}
+	case "unpub":
+		var k string
+		if json.Unmarshal(o.D, &k) == nil {
+			delete(s.pubs, k)
+		}
 	case "deluser":
 		var id string
 		if json.Unmarshal(o.D, &id) == nil {
@@ -367,7 +383,7 @@ func (s *Store) blobPath(id string) string { return filepath.Join(s.dir, "blobs"
 // snapshotLocked writes a full snapshot and empties the journal. Caller holds s.mu.
 func (s *Store) snapshotLocked() error {
 	snap := snapshot{Seq: s.seq, Users: s.users, Idents: s.idents, Devices: s.devices,
-		Sessions: s.sessions, Blobs: s.blobs}
+		Sessions: s.sessions, Blobs: s.blobs, Pubs: s.pubs}
 	for _, l := range s.inbox {
 		snap.Envs = append(snap.Envs, l...)
 	}

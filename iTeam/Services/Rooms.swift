@@ -141,6 +141,12 @@ final class Rooms: ObservableObject {
         do {
             let page = try await db.records(matching: q, desiredKeys: ["name", "about", "owner", "photo"], resultsLimit: 150)
             discover = page.matchResults.compactMap { _, r in (try? r.get()).map(Self.room) }
+            // Rooms made on Android live on the relay.
+            let ckIDs = Set(discover.map(\.id))
+            for r in await RelayClient.shared.pubQuery("Room", limit: 150) where !ckIDs.contains(r.name) {
+                discover.append(Room(id: r.name, name: r.value("name") as? String ?? "Room", about: r.value("about") as? String ?? "",
+                                     owner: r.value("owner") as? String ?? "", photo: nil, updated: r.created ?? .now))
+            }
             // iTeam's country rooms are always listed, even before anyone has joined them.
             let have = Set(discover.map(\.id))
             discover += Self.countryRooms.filter { !have.contains($0.id) }
@@ -285,10 +291,10 @@ final class Rooms: ObservableObject {
         persist()
     }
 
-    private static func member(_ r: CKRecord) -> Member {
-        Member(id: String(r.recordID.recordName.dropFirst(3)), room: r["room"] as? String ?? "",
-               alias: r["alias"] as? String ?? "Guest", gender: r["gender"] as? String ?? "",
-               photo: r["photo"] as? Data, key: r["key"] as? String ?? "")
+    private static func member(_ r: any AnyRecord) -> Member {
+        Member(id: String(r.name.dropFirst(3)), room: r.value("room") as? String ?? "",
+               alias: r.value("alias") as? String ?? "Guest", gender: r.value("gender") as? String ?? "",
+               photo: r.value("photo") as? Data, key: r.value("key") as? String ?? "")
     }
 
     private func loadMembers(_ ids: Set<String>) async {
@@ -296,6 +302,13 @@ final class Rooms: ObservableObject {
         guard !missing.isEmpty else { return }
         let res = (try? await db.records(for: missing.map { CKRecord.ID(recordName: "rm-" + $0) })) ?? [:]
         for (_, r) in res { if let rec = try? r.get() { let m = Self.member(rec); saved.members[m.id] = m } }
+        // People who joined from Android are on the relay.
+        let still = missing.filter { saved.members[$0] == nil }
+        if !still.isEmpty {
+            for r in await RelayClient.shared.pubQuery("RoomMember", limit: 500) where still.contains(String(r.name.dropFirst(3))) {
+                let m = Self.member(r); saved.members[m.id] = m
+            }
+        }
         persist()
     }
 
@@ -306,17 +319,20 @@ final class Rooms: ObservableObject {
         let q = CKQuery(recordType: "RoomMsg", predicate: NSPredicate(format: "room == %@ AND rcpt == %@ AND creationDate > %@",
                                                                       room.id, "all", since.addingTimeInterval(-2) as NSDate))
         q.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
-        guard let page = try? await db.records(matching: q, desiredKeys: ["sndr", "kind", "body"], resultsLimit: 200) else { return }
+        let page = try? await db.records(matching: q, desiredKeys: ["sndr", "kind", "body"], resultsLimit: 200)
+        var recs: [any AnyRecord] = page?.matchResults.compactMap { try? $0.1.get() } ?? []
+        recs += await RelayClient.shared.pubQuery("RoomMsg", eq: ["room": room.id, "rcpt": "all"], since: since.addingTimeInterval(-2))   // Android users
+        recs.sort { ($0.created ?? .now) < ($1.created ?? .now) }
         var list = roomMessages[room.id] ?? []
-        let known = Set(list.map(\.id))
-        for (_, r) in page.matchResults {
-            guard let rec = try? r.get(), !known.contains(rec.recordID.recordName) else { continue }
-            let text = (rec["body"] as? Data).flatMap { String(data: $0, encoding: .utf8) } ?? ""
-            let creator = rec.creatorUserRecordID?.recordName
+        var known = Set(list.map(\.id))
+        for rec in recs {
+            guard known.insert(rec.name).inserted else { continue }
+            let text = (rec.value("body") as? Data).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let creator = rec.creator
             // Globally banned people disappear from every room.
             if let creator, Admin.shared.isBanned(creator) { continue }
-            list.append(Message(id: rec.recordID.recordName, room: room.id, sndr: rec["sndr"] as? String ?? "", rcpt: "all",
-                                kind: Kind(rawValue: rec["kind"] as? Int ?? 0) ?? .text, text: text, date: rec.creationDate ?? .now, creator: creator))
+            list.append(Message(id: rec.name, room: room.id, sndr: rec.value("sndr") as? String ?? "", rcpt: "all",
+                                kind: Kind(rawValue: (rec.value("kind") as? NSNumber)?.intValue ?? 0) ?? .text, text: text, date: rec.created ?? .now, creator: creator))
         }
         // Only the room owner can remove messages.
         let hidden = Set(list.filter { $0.kind == .hide && $0.sndr == room.owner }.map(\.text))
@@ -367,22 +383,24 @@ final class Rooms: ObservableObject {
         let q = CKQuery(recordType: "RoomMsg", predicate: NSPredicate(format: "rcpt IN %@ AND creationDate > %@", mine,
                                                                       saved.lastDM.addingTimeInterval(-2) as NSDate))
         q.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
-        guard let page = try? await db.records(matching: q, desiredKeys: ["room", "sndr", "rcpt", "kind", "body"], resultsLimit: 200) else { return }
-        let recs = page.matchResults.compactMap { try? $0.1.get() }
-        await loadMembers(Set(recs.compactMap { $0["sndr"] as? String }))
+        let page = try? await db.records(matching: q, desiredKeys: ["room", "sndr", "rcpt", "kind", "body"], resultsLimit: 200)
+        var recs: [any AnyRecord] = page?.matchResults.compactMap { try? $0.1.get() } ?? []
+        for p in mine { recs += await RelayClient.shared.pubQuery("RoomMsg", eq: ["rcpt": p], since: saved.lastDM.addingTimeInterval(-2)) }   // from Android
+        recs.sort { ($0.created ?? .now) < ($1.created ?? .now) }
+        await loadMembers(Set(recs.compactMap { $0.value("sndr") as? String }))
         for rec in recs {
-            guard let room = rec["room"] as? String, let from = rec["sndr"] as? String, let to = rec["rcpt"] as? String,
-                  let body = rec["body"] as? Data, !saved.blocked.contains(from) else { continue }
+            guard let room = rec.value("room") as? String, let from = rec.value("sndr") as? String, let to = rec.value("rcpt") as? String,
+                  let body = rec.value("body") as? Data, !saved.blocked.contains(from) else { continue }
             let t = Thread(room: room, other: from)
-            if saved.dms[t.id]?.contains(where: { $0.id == rec.recordID.recordName }) == true { continue }
+            if saved.dms[t.id]?.contains(where: { $0.id == rec.name }) == true { continue }
             guard let key = try? threadKey(room: room, mine: to, theirs: from),
                   let plain = try? E2E.open(body, key: key), let text = String(data: plain, encoding: .utf8) else { continue }
-            let kind = Kind(rawValue: rec["kind"] as? Int ?? 0) ?? .text
+            let kind = Kind(rawValue: (rec.value("kind") as? NSNumber)?.intValue ?? 0) ?? .text
             if kind == .reveal { saved.theirReveal[t.id] = text }
-            saved.dms[t.id, default: []].append(Message(id: rec.recordID.recordName, room: room, sndr: from, rcpt: to, kind: kind,
-                                                        text: kind == .reveal ? "" : text, date: rec.creationDate ?? .now))
+            saved.dms[t.id, default: []].append(Message(id: rec.name, room: room, sndr: from, rcpt: to, kind: kind,
+                                                        text: kind == .reveal ? "" : text, date: rec.created ?? .now))
             saved.unread[t.id, default: 0] += 1
-            if let d = rec.creationDate, d > saved.lastDM { saved.lastDM = d }
+            if let d = rec.created, d > saved.lastDM { saved.lastDM = d }
         }
         persist()
     }

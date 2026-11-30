@@ -204,6 +204,7 @@ struct AdminPanelView: View {
             }
             .listRowBackground(Color.clear)
             Section {
+                NavigationLink { CrashReportsView() } label: { Label("Crash reports", systemImage: "ant.fill") }
                 NavigationLink { ComplaintsView(all: true) } label: { Label("Grievances (\(admin.complaints.count))", systemImage: "exclamationmark.bubble.fill") }
                 NavigationLink { GrievanceOfficerEditor() } label: { Label("Grievance Officer details", systemImage: "person.text.rectangle") }
                 LabeledContent("Banned from Rooms", value: "\((admin.config.banned ?? []).count)")

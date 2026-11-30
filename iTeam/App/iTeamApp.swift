@@ -58,6 +58,11 @@ struct iTeamApp: App {
             .environmentObject(LookManager.shared)
             .environmentObject(ModuleRegistry.shared)
             .onOpenURL { url in router.handle(url) }
+            .onReceive(router.$tab) { CrashReporter.shared.crumb("tab \($0)") }
+            .onReceive(router.$hubOpen) { if let m = $0 { CrashReporter.shared.crumb("module \(m)") } }
+            .onReceive(router.$moduleSheet) { if let m = $0 { CrashReporter.shared.crumb("module sheet \(m)") } }
+            .onReceive(router.$openConversation) { if $0 != nil { CrashReporter.shared.crumb("open chat") } }
+            .task { CrashReporter.shared.start() }
             .modifier(AppLanguage())
         }
         .modelContainer(container)
@@ -65,6 +70,7 @@ struct iTeamApp: App {
             let engine = SyncEngine.shared
             switch phase {
             case .active:
+                CrashReporter.shared.setOpen(true)
                 engine.setForeground(true)
                 Autopilot.shared.applyStation()
                 NowPlaying.shared.start()
@@ -74,6 +80,7 @@ struct iTeamApp: App {
                     await engine.sync()
                 }
             case .background:
+                CrashReporter.shared.setOpen(false)
                 engine.setForeground(false)
                 lock.lock()
                 AppDelegate.scheduleRefresh()

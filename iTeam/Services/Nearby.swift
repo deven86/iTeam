@@ -126,12 +126,15 @@ final class Nearby: NSObject, ObservableObject, CLLocationManagerDelegate {
         do {
             let page = try await db.records(matching: q, desiredKeys: ["uid", "name", "kind", "cat", "about", "pubkey", "lat", "lon", "until"], resultsLimit: 200)
             var out: [Listing] = []
-            for (_, res) in page.matchResults {
-                guard let r = try? res.get(), let uid = r["uid"] as? String, uid != me, !blocked.contains(uid),
-                      let lat = r["lat"] as? Double, let lon = r["lon"] as? Double else { continue }
-                var l = Listing(id: uid, name: r["name"] as? String ?? "", kind: r["kind"] as? String ?? "person", category: r["cat"] as? String ?? "",
-                                about: r["about"] as? String ?? "", publicKey: r["pubkey"] as? String ?? "", lat: lat, lon: lon,
-                                until: r["until"] as? Date ?? .now)
+            var recs: [any AnyRecord] = page.matchResults.compactMap { try? $0.1.get() }
+            recs += await RelayClient.shared.pubQuery("Nearby")   // Android users
+            var seen = Set<String>()
+            for r in recs {
+                guard let uid = r.value("uid") as? String, uid != me, !blocked.contains(uid), seen.insert(uid).inserted,
+                      let lat = (r.value("lat") as? NSNumber)?.doubleValue, let lon = (r.value("lon") as? NSNumber)?.doubleValue else { continue }
+                var l = Listing(id: uid, name: r.value("name") as? String ?? "", kind: r.value("kind") as? String ?? "person", category: r.value("cat") as? String ?? "",
+                                about: r.value("about") as? String ?? "", publicKey: r.value("pubkey") as? String ?? "", lat: lat, lon: lon,
+                                until: r.value("until") as? Date ?? .now)
                 l.km = loc.distance(from: CLLocation(latitude: lat, longitude: lon)) / 1000
                 if l.km <= radiusKm { out.append(l) }
             }

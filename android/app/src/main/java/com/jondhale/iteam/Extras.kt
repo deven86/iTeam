@@ -57,7 +57,7 @@ val bubblePalette = listOf(0x52A866, 0xDCF8C6, 0x5B4BD5, 0xE6DEFC, 0xB264D6, 0xE
 fun BubbleColorScreen(app: AppState, onBack: () -> Unit) {
     var which by remember { mutableStateOf("bubbleOut") }
     var tick by remember { mutableIntStateOf(0) }
-    XScreen("Chat bubble colour", onBack) {
+    XScreen(tr("Chat bubble colour"), onBack) {
         Row { listOf("bubbleOut" to "My messages", "bubbleIn" to "Their messages").forEach { (k, t) -> FilterChip(which == k, { which = k }, { Text(t) }, Modifier.padding(end = 6.dp)) } }
         if (tick >= 0) Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             Box(Modifier.align(Alignment.Start).background(bubbleBrush(app, false), RoundedCornerShape(16.dp)).padding(12.dp)) { Text(tr("Hi! How's the site visit?"), color = bubbleText(app, false)) }
@@ -95,7 +95,7 @@ fun HelpScreen(app: AppState, onBack: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) { load() }
-    XScreen("Help & grievances", onBack) {
+    XScreen(tr("Help & grievances"), onBack) {
         Button({ raising = true }, Modifier.fillMaxWidth()) { Icon(Icons.Default.Feedback, null); Spacer(Modifier.width(8.dp)); Text(tr("Raise a grievance or problem")) }
         Text(tr("Goes to the iTeam team. Grievances are stored in iCloud's public database (not end-to-end encrypted) so the team can read them. We acknowledge within 24 hours and aim to resolve within 15 days."),
             Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodySmall)
@@ -135,7 +135,7 @@ fun ModuleRequestScreen(app: AppState, onBack: () -> Unit) {
     var title by remember { mutableStateOf("") }; var problem by remember { mutableStateOf("") }; var details by remember { mutableStateOf("") }
     var users by remember { mutableStateOf("") }; var pay by remember { mutableIntStateOf(1) }; var contact by remember { mutableStateOf(app.store.pref("email")) }
     val scope = rememberCoroutineScope()
-    XScreen("Request a module", onBack) {
+    XScreen(tr("Request a module"), onBack) {
         Text(tr("Tell us what to build next. Requests go to the iTeam team (not end-to-end encrypted)."), style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(title, { title = it }, label = { Text(tr("Module name (e.g. School management)")) }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(problem, { problem = it }, label = { Text(tr("What problem does it solve?")) }, minLines = 2, modifier = Modifier.fillMaxWidth())

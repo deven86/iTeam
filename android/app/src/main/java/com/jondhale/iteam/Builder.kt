@@ -81,8 +81,8 @@ fun BuilderHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { newProject = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New project")) }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item { StatTiles("${projects.size}" to "Projects", "$sold / ${units.size}" to "Units sold", money(dues) to "Instalments due") }
-            item { SectionHeader("Projects") }
-            if (projects.isEmpty()) item { Empty("No projects yet. Tap New project — add your team and a project chat is created for them.") }
+            item { SectionHeader(tr("Projects")) }
+            if (projects.isEmpty()) item { Empty(tr("No projects yet. Tap New project — add your team and a project chat is created for them.")) }
             items(projects.sortedByDescending { it.updated }, key = { it.id }) { p ->
                 ListItem(modifier = Modifier.clickable { open(Page.BuildProject(p.id)) },
                     leadingContent = { Icon(Icons.Default.Apartment, null) },
@@ -91,7 +91,7 @@ fun BuilderHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                     trailingContent = { if (p.ownerID != me) Text(tr("Team"), style = MaterialTheme.typography.labelSmall) })
             }
             if (myHomes.isNotEmpty()) {
-                item { SectionHeader("My properties") }
+                item { SectionHeader(tr("My properties")) }
                 items(myHomes, key = { "h" + it.id }) { s ->
                     val unit = app.store.buildRec(s.s("parentID"))
                     val proj = app.store.buildRec(s.projectID)
@@ -154,7 +154,7 @@ private fun ProjectEditor(app: AppState, existing: Rec?, onDone: (String?) -> Un
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BuildProjectScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Unit) {
-    val p = remember(app.tick) { app.store.buildRec(id) } ?: run { Centered("Project not found"); return }
+    val p = remember(app.tick) { app.store.buildRec(id) } ?: run { Centered(tr("Project not found")); return }
     val all = remember(app.tick) { app.store.buildList().filter { it.projectID == id && !it.deleted && it.id != id } }
     val admin = app.sync.bIsAdmin(p)
     val team = admin || app.store.me in p.team
@@ -179,7 +179,7 @@ fun BuildProjectScreen(app: AppState, id: String, onBack: () -> Unit, open: (Pag
             }
             items(ModuleCharts.build(app, p.id), key = { "ch" + it.title }) { ChartCard(it) }
             if (sales.isNotEmpty()) {
-                item { SectionHeader("Sales") }
+                item { SectionHeader(tr("Sales")) }
                 items(sales.sortedByDescending { it.updated }, key = { it.id }) { s -> RecRow(app, s) { open(Page.BuildRec(s.id)) } }
             }
             projectSections.forEach { k ->
@@ -219,7 +219,7 @@ fun fmtQty(v: Double) = if (v % 1.0 == 0.0) "%.0f".format(v) else "%.2f".format(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BuildRecScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Unit) {
-    val r = remember(app.tick) { app.store.buildRec(id) } ?: run { Centered("Not found"); return }
+    val r = remember(app.tick) { app.store.buildRec(id) } ?: run { Centered(tr("Not found")); return }
     val project = remember(app.tick) { app.store.buildRec(r.projectID) }
     val kind = BuildKinds.of(r.bkind)
     val admin = app.sync.bIsAdmin(project) || r.ownerID == app.store.me
@@ -312,7 +312,7 @@ private fun showValue(f: F, v: String) = when (f.type) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UnitsGrid(units: List<Rec>, onClick: (Rec) -> Unit) {
-    if (units.isEmpty()) { Empty("No units yet — tap Generate to create them for every wing and floor."); return }
+    if (units.isEmpty()) { Empty(tr("No units yet — tap Generate to create them for every wing and floor.")); return }
     val sorted = units.sortedWith(compareBy({ it.f("wing") }, { -(it.f("floor").toIntOrNull() ?: 0) }, { it.f("number") }))
     FlowRow(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         sorted.forEach { u ->

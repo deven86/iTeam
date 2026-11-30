@@ -17,13 +17,13 @@ fun newCloud(store: Store): CloudKit = if (BuildConfig.RELAY) RelayCloud(store) 
 
 /** Asks Google for an ID token (Sign in with Google). Must be called from an Activity. */
 suspend fun googleIdToken(activity: Activity): String {
-    if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty()) throw CloudError("Google sign-in isn't set up in this build yet")
+    if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty()) throw CloudError(tr("Google sign-in isn't set up in this build yet"))
     val option = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID).build()
     val res = CredentialManager.create(activity).getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(option).build())
     val c = res.credential
     if (c is CustomCredential && c.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
         return GoogleIdTokenCredential.createFrom(c.data).idToken
-    throw CloudError("Google sign-in didn't return an account")
+    throw CloudError(tr("Google sign-in didn't return an account"))
 }
 
 /**
@@ -149,7 +149,7 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         envs.chunked(300).forEach { chunk ->
             val o = call("POST", "/v1/send", JSONObject().put("envelopes", JSONArray(chunk)))
             val failed = o.optJSONObject("failed")
-            if (failed != null && failed.length() > 0) throw CloudError("Not delivered: " + failed.getString(failed.keys().next()))
+            if (failed != null && failed.length() > 0) throw CloudError(tr("Not delivered: ") + failed.getString(failed.keys().next()))
         }
     }
 
@@ -176,7 +176,7 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         if (store.webToken.isEmpty()) throw AuthNeeded("")
         val req = Request.Builder().url("$base/v1/blobs/$name").header("Authorization", "Bearer " + store.webToken).build()
         return CloudKit.http.newCall(req).execute().use { r ->
-            if (r.code == 404) throw CloudError("File not found (files are kept 45 days)")
+            if (r.code == 404) throw CloudError(tr("File not found (files are kept 45 days)"))
             if (!r.isSuccessful) throw CloudError("download ${r.code}")
             r.body?.bytes() ?: ByteArray(0)
         }

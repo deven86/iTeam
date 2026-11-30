@@ -57,7 +57,7 @@ struct LanguagePickerView: View {
                     }
                 }
             } footer: {
-                Text("Hindi and Marathi: partial support now — full support in the next update. Untranslated text shows in English.")
+                Text("Hindi and Marathi are fully translated. Names and technical terms stay in English.")
             }
             if let onDone {
                 Button { onDone() } label: { Text("Continue").frame(maxWidth: .infinity) }

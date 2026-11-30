@@ -49,11 +49,11 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val archivedMine = companies.filter { it.d.optString("ownerID") == me && it.d.optBoolean("archived") }
     var showArchived by remember { mutableStateOf(false) }
     val scopeA = rememberCoroutineScope()
-    if (showArchived) AlertDialog({ showArchived = false }, confirmButton = { TextButton({ showArchived = false }) { Text("Done") } }, title = { Text("Archived companies") }, text = {
-        Column { if (archivedMine.isEmpty()) Text("No archived companies.")
+    if (showArchived) AlertDialog({ showArchived = false }, confirmButton = { TextButton({ showArchived = false }) { Text(tr("Done")) } }, title = { Text(tr("Archived companies")) }, text = {
+        Column { if (archivedMine.isEmpty()) Text(tr("No archived companies."))
             archivedMine.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(c.d.optString("name"), Modifier.weight(1f))
-                TextButton({ val sc = c; app.run(scopeA) { app.sync.attArchive(sc, false) } }) { Text("Restore") }
+                TextButton({ val sc = c; app.run(scopeA) { app.sync.attArchive(sc, false) } }) { Text(tr("Restore")) }
             } } }
     })
     val memberships = all.filter { it.ak == "member" && !it.deleted && it.d.optString("userID") == me }
@@ -103,7 +103,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             if (archivedMine.isNotEmpty()) SmallFloatingActionButton({ showArchived = true }) { Icon(Icons.Default.Archive, "Archived companies") }
             ExtendedFloatingActionButton(onClick = { newCompany = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New company")) }) } }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
-            if (memberships.isNotEmpty()) item { SectionHeader("My attendance") }
+            if (memberships.isNotEmpty()) item { SectionHeader(tr("My attendance")) }
             items(memberships, key = { it.id }) { m ->
                 val comp = companies.first { it.id == m.s("companyID") }
                 val c = comp.d
@@ -144,8 +144,8 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                     }
                 }
             }
-            item { SectionTitle("Companies I manage", staffOf.size.takeIf { it > 0 }) }
-            if (staffOf.isEmpty()) item { Empty("Set up a company to mark attendance for your team — staff on iTeam punch in from their phones, others you mark yourself.") }
+            item { SectionTitle(tr("Companies I manage"), staffOf.size.takeIf { it > 0 }) }
+            if (staffOf.isEmpty()) item { Empty(tr("Set up a company to mark attendance for your team — staff on iTeam punch in from their phones, others you mark yourself.")) }
             items(staffOf, key = { it.id }) { comp ->
                 // Dashboard per company: today's numbers, 7-day trend, QR for the door.
                 val members = all.filter { it.ak == "member" && it.s("companyID") == comp.id && !it.deleted && it.d.optBoolean("active", true) }
@@ -256,7 +256,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     var detailFor by remember { mutableStateOf<Rec?>(null) }
     val me = app.store.me
     val all = remember(app.tick) { app.store.attList().filter { it.s("companyID") == id } }
-    val comp = all.firstOrNull { it.id == id } ?: run { Centered("Not found"); return }
+    val comp = all.firstOrNull { it.id == id } ?: run { Centered(tr("Not found")); return }
     val c = comp.d
     val owner = c.optString("ownerID") == me
     val members = all.filter { it.ak == "member" && !it.deleted }.sortedBy { it.memberName.lowercase() }
@@ -332,7 +332,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 }
             }
             if (pending.isNotEmpty()) {
-                item { SectionHeader("Needs your approval") }
+                item { SectionHeader(tr("Needs your approval")) }
                 items(pending, key = { "p" + it.id }) { r ->
                     val who = members.firstOrNull { it.id == r.s("memberID") }?.memberName ?: ""
                     val text = when (r.ak) {
@@ -348,7 +348,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 }
             }
             item { SectionHeader("People (${members.size})") }
-            if (members.isEmpty()) item { Empty("Add your team — people on iTeam get an invitation; others you mark yourself.") }
+            if (members.isEmpty()) item { Empty(tr("Add your team — people on iTeam get an invitation; others you mark yourself.")) }
             items(members, key = { it.id }) { m ->
                 val st = statusOf[m.id] ?: "none"
                 val e = entries[m.id]?.d
@@ -458,7 +458,7 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
             }
             items(ModuleCharts.finance(app, book), key = { "ch" + it.title }) { ChartCard(it) }
             if (attention.isNotEmpty()) {
-                item { SectionHeader("Due & waiting approval") }
+                item { SectionHeader(tr("Due & waiting approval")) }
                 items(attention, key = { "a" + it.id }) { r ->
                     FinRow(r) { editing = r }
                     Row(Modifier.padding(start = 16.dp)) {
@@ -470,14 +470,14 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
                     }
                 }
             }
-            item { SectionHeader("Entries") }
+            item { SectionHeader(tr("Entries")) }
             val list = all.filter { it.status == "paid" || it.status == "rejected" }.sortedByDescending { it.finDate }
-            if (list.isEmpty()) item { Empty("No entries yet. Add income or an expense.") }
+            if (list.isEmpty()) item { Empty(tr("No entries yet. Add income or an expense.")) }
             items(list.take(200), key = { it.id }) { r -> FinRow(r) { editing = r } }
             if (book == "personal") {
                 val lines = moduleLines
                 if (lines.isNotEmpty()) {
-                    item { SectionHeader("From your modules") }
+                    item { SectionHeader(tr("From your modules")) }
                     items(lines.take(60), key = { "m" + it.first.id }) { (r, isIn) ->
                         ListItem(headlineContent = { Text(r.title.ifEmpty { BizSpecs.spec(r.module)?.kind(r.kind)?.label ?: "" }) },
                             supportingContent = { Text("${BizSpecs.spec(r.module)?.title ?: ""} · ${r.status}") },
@@ -623,7 +623,7 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                     val late = entries.count { it.d.optString("status") == "late" }
                     StatRow(Triple("Days punched", "${withIn.size}", null), Triple("Late", "$late", null), Triple("Leaves", "${leaves.size}", null))
                 }
-                item { SectionTitle("Day by day") }
+                item { SectionTitle(tr("Day by day")) }
                 if (entries.isEmpty()) item { Text(tr("No attendance yet."), modifier = Modifier.padding(8.dp)) }
                 items(entries, key = { it.id }) { e ->
                     val d = e.d
@@ -652,7 +652,7 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                     }
                 }
                 if (leaves.isNotEmpty()) {
-                    item { SectionTitle("Leaves") }
+                    item { SectionTitle(tr("Leaves")) }
                     items(leaves, key = { it.id }) { l -> Text("${l.d.optString("type")} · ${l.d.optDoubleOrNull("from")?.let { dateText(SwiftDate.toMillis(it)) } ?: ""} → ${l.d.optDoubleOrNull("to")?.let { dateText(SwiftDate.toMillis(it)) } ?: ""} · ${l.status}", modifier = Modifier.padding(vertical = 4.dp)) }
                 }
                 item { Spacer(Modifier.height(40.dp)) }

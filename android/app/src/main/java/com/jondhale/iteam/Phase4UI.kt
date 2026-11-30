@@ -83,7 +83,7 @@ fun ViewsScreen(app: AppState, onBack: (() -> Unit)?) {
             }
             HorizontalDivider()
         }
-        if (posts.isEmpty()) item { Empty("Nothing yet. Share a moment or a 24-hour mini with the people you chat with.") }
+        if (posts.isEmpty()) item { Empty(tr("Nothing yet. Share a moment or a 24-hour mini with the people you chat with.")) }
         items(posts, key = { it.id }) { r ->
             Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                 Column(Modifier.padding(12.dp)) {
@@ -152,7 +152,7 @@ fun EventsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit = {}
     val scope = rememberCoroutineScope()
     P4Screen("Events", onBack, { ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New event")) }) }) {
         item { StatTiles("${upcoming.size}" to "Upcoming", "${upcoming.count { it.p.optJSONObject("rsvps")?.optString(app.store.me) == "going" || it.owner == app.store.me }}" to "Going", "${all.size - upcoming.size}" to "Past") }
-        if (upcoming.isEmpty()) item { Empty("Invite a chat or group to a birthday, puja, meeting or trip — everyone answers Going / Maybe / Can't.") }
+        if (upcoming.isEmpty()) item { Empty(tr("Invite a chat or group to a birthday, puja, meeting or trip — everyone answers Going / Maybe / Can't.")) }
         items(upcoming, key = { it.id }) { e ->
             val start = SwiftDate.toMillis(e.p.optDouble("start"))
             val rs = e.p.optJSONObject("rsvps"); val mine = rs?.optString(app.store.me).orEmpty()
@@ -245,7 +245,7 @@ fun SafetyScreen(app: AppState, onBack: (() -> Unit)?) {
                 OutlinedButton({ checkIn = true }) { Icon(Icons.Default.LocationOn, null); Text(tr(" Start a Check In")) }
             }
         }
-        if (checkins.isNotEmpty()) { item { SectionHeader("Active Check Ins") }
+        if (checkins.isNotEmpty()) { item { SectionHeader(tr("Active Check Ins")) }
             items(checkins, key = { it.id }) { c ->
                 val mine = c.owner == app.store.me
                 ListItem(headlineContent = { Text("${if (mine) "You" else app.store.name(c.owner)} → ${c.s("place")}") },
@@ -294,7 +294,7 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
         .filter { (m, _) -> m.p.optDoubleOrNull("endDate")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() } ?: true }.sortedBy { it.second }
     P4Screen("Care", onBack, { ExtendedFloatingActionButton(onClick = { addProfile = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("Person")) }) }) {
         item { StatTiles("${profiles.size}" to "People", "${today.size}" to "Doses today", "${today.count { (m, t) -> doses["${m.id}@${t / 60000}"]?.status == "taken" }}" to "Taken") }
-        if (today.isNotEmpty()) { item { SectionHeader("Today") }
+        if (today.isNotEmpty()) { item { SectionHeader(tr("Today")) }
             items(today, key = { "${it.first.id}@${it.second}" }) { (m, t) ->
                 val prof = profiles.firstOrNull { it.id == m.s("profileID") }
                 val d = doses["${m.id}@${t / 60000}"]
@@ -304,8 +304,8 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
                         TextButton({ app.run(scope) { app.sync.logDose(m, prof, t, false) } }) { Text(tr("Skip")) }
                     } })
             } }
-        item { SectionHeader("People") }
-        if (profiles.isEmpty()) item { Empty("Add a parent, child or yourself — medicines with Taken / Skip for the whole family, shared in your chat.") }
+        item { SectionHeader(tr("People")) }
+        if (profiles.isEmpty()) item { Empty(tr("Add a parent, child or yourself — medicines with Taken / Skip for the whole family, shared in your chat.")) }
         items(profiles, key = { it.id }) { p ->
             Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) { Column(Modifier.padding(12.dp)) {
                 Text("${p.s("name")}${if (p.s("relation").isEmpty()) "" else " · " + p.s("relation")}", fontWeight = FontWeight.Bold)

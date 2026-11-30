@@ -65,7 +65,7 @@ struct SettingsView: View {
                         LabeledContent { Text(AppLanguage.options.first { $0.0 == (UserDefaults.standard.string(forKey: "app.lang") ?? "system") }?.1 ?? "") } label: {
                             Label { VStack(alignment: .leading, spacing: 2) {
                                 Text("Language")
-                                Text("हिन्दी, मराठी: partial support now — full support in the next update").font(.caption2).foregroundStyle(.secondary)
+                                Text("हिन्दी, मराठी: fully translated").font(.caption2).foregroundStyle(.secondary)
                             } } icon: { Image(systemName: "globe") }
                         }
                     }

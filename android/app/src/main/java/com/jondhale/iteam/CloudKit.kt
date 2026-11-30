@@ -143,7 +143,7 @@ open class CloudKit(private val store: Store) {
 
     /** Downloads the encrypted bytes of Blob [name]. */
     open fun downloadBlob(name: String): ByteArray {
-        val rec = lookup(listOf(name))[name] ?: throw CloudError("File not found (files are kept 45 days)")
+        val rec = lookup(listOf(name))[name] ?: throw CloudError(tr("File not found (files are kept 45 days)"))
         val url = rec.getJSONObject("fields").getJSONObject("data").getJSONObject("value").getString("downloadURL").replace("\${f}", "file")
         return http.newCall(Request.Builder().url(url).build()).execute().use { r ->
             if (!r.isSuccessful) throw CloudError("download ${r.code}")

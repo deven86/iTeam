@@ -403,7 +403,7 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                         if (th.premium) Row(Modifier.align(Alignment.TopStart).padding(5.dp).clip(RoundedCornerShape(50)).background(Color(0xFFEF9F27)).padding(horizontal = 6.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Star, null, tint = Color.White, modifier = Modifier.size(11.dp))
-                            Text(" Premium", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text(tr(" Premium"), color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         }
                     }
                     Text(th.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))

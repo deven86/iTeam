@@ -121,7 +121,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
 
     private fun contact(id: String): Contact {
         store.contacts[id]?.let { return it }
-        val p = cloud.profile(id) ?: throw CloudError("unknown user")
+        val p = cloud.profile(id) ?: throw CloudError(tr("unknown user"))
         return Contact(id, p.name, p.pubkey).also { store.contacts[id] = it }
     }
 
@@ -140,9 +140,9 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     fun send(convID: String, body: JSONObject, loud: Boolean = false, hintText: String? = null, files: Map<String, ByteArray> = emptyMap()) {
         val event = JSONObject().put("id", newID()).put("conv", convID).put("from", me).put("at", SwiftDate.now()).put("body", body)
         val (sealed, hint, to) = synchronized(store) {
-            val conv = store.convs[convID] ?: throw CloudError("Unknown chat")
+            val conv = store.convs[convID] ?: throw CloudError(tr("Unknown chat"))
             val version = if (conv.isGroup) conv.keyVersion else 0
-            val k = key(convID, version) ?: throw CloudError("No key for this chat yet — wait a moment and try again")
+            val k = key(convID, version) ?: throw CloudError(tr("No key for this chat yet — wait a moment and try again"))
             val sealedBody = E2E.sealVersioned(event.toString().toByteArray(), k, version)
             val h = if (loud && hintText != null) {
                 val j = JSONObject().put("n", store.myName).put("b", hintText.take(140)).put("k", body.keys().next())
@@ -196,7 +196,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         val c = store.conv(convID) ?: return
         val new = people.filter { !c.members.contains(it) }.take((256 - c.members.size).coerceAtLeast(0))
         if (new.isEmpty()) return
-        val key = store.convKey(convID, c.keyVersion) ?: throw CloudError("No group key yet")
+        val key = store.convKey(convID, c.keyVersion) ?: throw CloudError(tr("No group key yet"))
         shareKey(convID, c.keyVersion, key, new)
         val all = c.members + new
         synchronized(store) { store.convs[convID]?.members = all }

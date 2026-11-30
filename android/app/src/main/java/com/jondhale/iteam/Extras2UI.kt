@@ -109,12 +109,12 @@ fun TaskExtras(app: AppState, t: TaskRec) {
     }
     when (dialog) {
         "exp" -> { var title by remember { mutableStateOf("") }; var amt by remember { mutableStateOf("") }; var cat by remember { mutableStateOf("Travel") }
-            Dlg("Expense", enabled = num(amt) > 0 && title.isNotBlank(), onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.expenseSave(t.id, conv, title.trim(), num(amt), cat) } }) {
+            Dlg(tr("Expense"), enabled = num(amt) > 0 && title.isNotBlank(), onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.expenseSave(t.id, conv, title.trim(), num(amt), cat) } }) {
                 Fld(title, "What for") { title = it }; Fld(amt, "Amount (₹)", true) { amt = it }
                 Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("Travel", "Food", "Materials", "Fuel", "Printing", "Other").forEach { c -> FilterChip(cat == c, { cat = c }, { Text(c) }, Modifier.padding(end = 4.dp)) } }
             } }
         "link" -> { var url by remember { mutableStateOf("") }; var title by remember { mutableStateOf("") }
-            Dlg("Link", enabled = url.isNotBlank(), onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.taskLinkAdd(t.id, conv, url.trim(), title.trim().ifEmpty { url.trim() }) } }) { Fld(url, "URL") { url = it }; Fld(title, "Title") { title = it } } }
+            Dlg(tr("Link"), enabled = url.isNotBlank(), onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.taskLinkAdd(t.id, conv, url.trim(), title.trim().ifEmpty { url.trim() }) } }) { Fld(url, "URL") { url = it }; Fld(title, "Title") { title = it } } }
         "appr" -> ApprovalDialog(app, conv, t.id) { dialog = "" }
         "meet" -> MeetingDialog(app, conv, t.id) { dialog = "" }
     }
@@ -190,7 +190,7 @@ fun ApprovalDialog(app: AppState, conv: String, taskID: String? = null, onDone: 
     val people = c?.members?.filter { it != app.store.me } ?: emptyList()
     val picked = remember { mutableStateListOf<String>().apply { if (people.size == 1) addAll(people) } }
     val scope = rememberCoroutineScope()
-    Dlg("Ask for approval", "Send", title.isNotBlank() && picked.isNotEmpty(), onDone, { app.run(scope) { app.sync.askApproval(conv, title.trim(), details.trim(), num(amt).takeIf { it > 0 }, picked.toList(), taskID) } }) {
+    Dlg(tr("Ask for approval"), "Send", title.isNotBlank() && picked.isNotEmpty(), onDone, { app.run(scope) { app.sync.askApproval(conv, title.trim(), details.trim(), num(amt).takeIf { it > 0 }, picked.toList(), taskID) } }) {
         Fld(title, "What needs approval") { title = it }; Fld(details, "Details", lines = 2) { details = it }; Fld(amt, "Amount (optional)", true) { amt = it }
         Text(tr("Approvers"), style = MaterialTheme.typography.labelMedium)
         people.forEach { u -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(u in picked, { if (it) picked.add(u) else picked.remove(u) }); Text(app.store.name(u)) } }
@@ -201,7 +201,7 @@ fun ApprovalDialog(app: AppState, conv: String, taskID: String? = null, onDone: 
 fun PollDialog(app: AppState, conv: String, onDone: () -> Unit) {
     var q by remember { mutableStateOf("") }; val opts = remember { mutableStateListOf("", "") }; var multi by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Dlg("New poll", "Send", q.isNotBlank() && opts.count { it.isNotBlank() } >= 2, onDone, { app.run(scope) { app.sync.createPoll(conv, q.trim(), opts.filter { it.isNotBlank() }.map { it.trim() }, multi) } }) {
+    Dlg(tr("New poll"), "Send", q.isNotBlank() && opts.count { it.isNotBlank() } >= 2, onDone, { app.run(scope) { app.sync.createPoll(conv, q.trim(), opts.filter { it.isNotBlank() }.map { it.trim() }, multi) } }) {
         Fld(q, "Question") { q = it }
         opts.forEachIndexed { i, o -> Fld(o, "Option ${i + 1}") { opts[i] = it } }
         if (opts.size < 10) TextButton({ opts.add("") }) { Text(tr("Add option")) }
@@ -216,7 +216,7 @@ fun MeetingDialog(app: AppState, conv: String, taskID: String = "", onDone: () -
     var agenda by remember { mutableStateOf("") }; var day by remember { mutableLongStateOf(System.currentTimeMillis() + 86_400_000L) }; var hour by remember { mutableIntStateOf(11) }; var mins by remember { mutableIntStateOf(60) }
     var pick by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Dlg("Schedule a meeting", "Schedule", title.isNotBlank(), onDone, {
+    Dlg(tr("Schedule a meeting"), "Schedule", title.isNotBlank(), onDone, {
         val s = java.util.Calendar.getInstance().apply { timeInMillis = day; set(java.util.Calendar.HOUR_OF_DAY, hour); set(java.util.Calendar.MINUTE, 0) }.timeInMillis
         val expected = app.store.conv(conv)?.members ?: emptyList()
         app.run(scope) { app.sync.saveMeeting(conv, newMeeting(title.trim(), s, s + mins * 60_000L, online, link.trim(), place.trim(), agenda.lines().map { it.trim() }.filter { it.isNotEmpty() }, expected, taskID)) }
@@ -235,7 +235,7 @@ fun MeetingDialog(app: AppState, conv: String, taskID: String = "", onDone: () -
 
 @Composable
 fun MeetingScreen(app: AppState, id: String, onBack: () -> Unit) {
-    val m = remember(app.tick) { app.sync.x("meet", id) } ?: run { Centered("Not found"); return }
+    val m = remember(app.tick) { app.sync.x("meet", id) } ?: run { Centered(tr("Not found")); return }
     val me = app.store.me
     val admin = m.owner == me || (m.p.optJSONArray("admins")?.strings()?.contains(me) ?: false)
     val ctx = LocalContext.current
@@ -278,7 +278,7 @@ fun MeetingScreen(app: AppState, id: String, onBack: () -> Unit) {
         } }
     }
     if (poll) { var q by remember { mutableStateOf("") }; var o by remember { mutableStateOf("Yes, No") }
-        Dlg("Meeting poll", enabled = q.isNotBlank(), onDone = { poll = false }, onOk = {
+        Dlg(tr("Meeting poll"), enabled = q.isNotBlank(), onDone = { poll = false }, onOk = {
             val polls = m.p.optJSONArray("polls") ?: JSONArray()
             polls.put(JSONObject().put("id", newID()).put("question", q.trim()).put("options", JSONArray(o.split(",").map { it.trim() }.filter { it.isNotEmpty() })))
             app.run(scope) { app.sync.saveMeeting(m.conv, JSONObject(m.p.toString()).put("polls", polls)) }
@@ -289,8 +289,8 @@ fun MeetingScreen(app: AppState, id: String, onBack: () -> Unit) {
 fun MeetingsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val list = remember(app.tick) { app.sync.xs("meet").filter { !it.deleted }.sortedByDescending { it.p.optDouble("start") } }
     var create by remember { mutableStateOf(false) }; var conv by remember { mutableStateOf("") }
-    Scr("Meetings", onBack, { AddFab("Schedule") { create = true } }) {
-        if (list.isEmpty()) item { Empty("Schedule a meeting in any chat — agenda, attendance, polls and minutes.") }
+    Scr(tr("Meetings"), onBack, { AddFab(tr("Schedule")) { create = true } }) {
+        if (list.isEmpty()) item { Empty(tr("Schedule a meeting in any chat — agenda, attendance, polls and minutes.")) }
         items(list, key = { it.id }) { m -> val s = SwiftDate.toMillis(m.p.optDouble("start"))
             ListItem(modifier = Modifier.clickable { open(Page.MeetingPage(m.id)) }, headlineContent = { Text(m.s("title")) },
                 supportingContent = { Text("${dateText(s)} ${time(s)} · ${app.store.conv(m.conv)?.title ?: ""} · ${m.s("status")}") }) }
@@ -314,9 +314,9 @@ fun DoctorScreen(app: AppState, onBack: (() -> Unit)?) {
     val me = app.store.me
     val all = remember(app.tick) { app.sync.xs("rx").filter { !it.deleted }.sortedByDescending { it.created } }
     var create by remember { mutableStateOf(false) }
-    Scr("Doctor & Patient", onBack, { AddFab("Prescribe") { create = true } }) {
+    Scr(tr("Doctor & Patient"), onBack, { AddFab(tr("Prescribe")) { create = true } }) {
         item { StatTiles("${all.count { it.owner == me }}" to "Prescribed", "${all.count { it.s("patientID") == me }}" to "For me", "${all.count { it.s("status").isEmpty() }}" to "Waiting") }
-        if (all.isEmpty()) item { Empty("Doctors send prescriptions to patients on iTeam; the patient accepts and the medicines go into Care with reminders. Free for everyone.") }
+        if (all.isEmpty()) item { Empty(tr("Doctors send prescriptions to patients on iTeam; the patient accepts and the medicines go into Care with reminders. Free for everyone.")) }
         items(all, key = { it.id }) { r -> ChatCard(app, Msg(r.id, r.conv, r.owner, "", r.created, card = "rx:" + r.id)) {} }
         item { Spacer(Modifier.height(90.dp)) }
     }
@@ -355,7 +355,7 @@ fun CareExtras(app: AppState, prof: Rec) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) app.run(scope) { val f = Media.file(ctx, uri); app.sync.vaultAdd(prof, f.att.name, "Report", f.att, mapOf(f.blob)) }
     }
-    if (docs.isNotEmpty()) Text("📁 Vault: " + docs.joinToString { it.s("title") }, style = MaterialTheme.typography.bodySmall)
+    if (docs.isNotEmpty()) Text(tr("📁 Vault: ") + docs.joinToString { it.s("title") }, style = MaterialTheme.typography.bodySmall)
     hist.take(3).forEach { h -> Text("🩺 ${dateText(SwiftDate.toMillis(h.p.optDouble("date")))} ${h.s("title")} — ${h.s("details")}", style = MaterialTheme.typography.bodySmall) }
     Row { TextButton({ pick.launch(arrayOf("*/*")) }) { Text(tr("Add report")) }; TextButton({ add = true }) { Text(tr("Health note")) } }
     if (add) { var title by remember { mutableStateOf("") }; var det by remember { mutableStateOf("") }; var kind by remember { mutableStateOf("illness") }
@@ -386,8 +386,8 @@ fun SurveyScreen(app: AppState, onBack: (() -> Unit)?) {
     var create by remember { mutableStateOf(false) }
     var answer by remember { mutableStateOf<Rec?>(null) }
     var results by remember { mutableStateOf<Rec?>(null) }
-    Scr("Survey", onBack, { AddFab("New survey") { create = true } }) {
-        if (surveys.isEmpty()) item { Empty("Land, building, online or poll surveys — send to a chat or group, or use it just for yourself in the field.") }
+    Scr(tr("Survey"), onBack, { AddFab(tr("New survey")) { create = true } }) {
+        if (surveys.isEmpty()) item { Empty(tr("Land, building, online or poll surveys — send to a chat or group, or use it just for yourself in the field.")) }
         items(surveys, key = { it.id }) { s -> val n = all.count { it.s("kind") == "response" && it.s("surveyID") == s.id }
             val answered = all.any { it.s("kind") == "response" && it.s("surveyID") == s.id && it.by == me }
             ListItem(headlineContent = { Text(s.d.optString("title")) }, supportingContent = { Text("${s.d.optString("type")} · $n responses · by ${app.store.name(s.owner)}${if (!s.d.optBoolean("open", true)) " · closed" else ""}") },
@@ -401,7 +401,7 @@ fun SurveyScreen(app: AppState, onBack: (() -> Unit)?) {
     if (create) { var title by remember { mutableStateOf("") }; var type by remember { mutableStateOf("online") }; var conv by remember { mutableStateOf("") }
         val chats = remember { app.store.convList().filter { !it.left && !it.id.startsWith("s_") } }
         val scope = rememberCoroutineScope()
-        Dlg("New survey", "Create", title.isNotBlank(), { create = false }, {
+        Dlg(tr("New survey"), "Create", title.isNotBlank(), { create = false }, {
             val d = JSONObject().put("title", title.trim()).put("type", type).put("about", "").put("questions", JSONArray(template(type))).put("open", true)
             app.run(scope) { app.sync.surveySave(null, "survey", "", d, conv) } }) {
             Fld(title, "Title") { title = it }
@@ -470,7 +470,7 @@ fun AlbumScreen(app: AppState, owner: String, conv: String, title: String, onBac
         uris.forEach { u -> app.run(scope) { val f = Media.image(ctx, u); app.sync.albumAdd(owner, conv, f.att, mapOf(f.blob)) } }
     }
     Scaffold(topBar = { TopAppBar(title = { Text("Album · $title") }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) },
-        floatingActionButton = { AddFab("Add photos") { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }) { pad ->
+        floatingActionButton = { AddFab(tr("Add photos")) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }) { pad ->
         if (items.isEmpty()) Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { Text(tr("Everyone in the chat can add photos here.")) }
         LazyVerticalGrid(GridCells.Adaptive(110.dp), Modifier.padding(pad)) {
             items(items.size) { i -> val a = Att.from(items[i].p.optJSONObject("ref") ?: JSONObject())
@@ -493,12 +493,12 @@ fun WalletScreen(app: AppState, onBack: (() -> Unit)?) {
     var showing by remember { mutableStateOf<JSONObject?>(null) }
     fun key(): ByteArray = store.secret("wallet.key")?.let { E2E.unb64(it) } ?: E2E.newKey().also { store.setSecret("wallet.key", E2E.b64(it)) }
     fun saveDocs(list: List<JSONObject>) { store.setPref("wallet", JSONArray(list)); app.changed() }
-    Scr("Wallet", onBack, { AddFab("Add document") { add = true } }) {
+    Scr(tr("Wallet"), onBack, { AddFab(tr("Add document")) { add = true } }) {
         item { Text(tr("Aadhaar, PAN, passport, licence… kept only on this phone, encrypted. Turn on Settings → Privacy & lock to protect the app with your fingerprint."), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
         val soon = docs.filter { it.optLong("expires") in 1..(System.currentTimeMillis() + 60 * 86_400_000L) }
-        if (soon.isNotEmpty()) item { SectionHeader("Expiring soon") }
+        if (soon.isNotEmpty()) item { SectionHeader(tr("Expiring soon")) }
         items(soon, key = { "s" + it.optString("id") }) { d -> ListItem(headlineContent = { Text(d.optString("title")) }, supportingContent = { Text("Expires ${dateText(d.optLong("expires"))}") }) }
-        item { SectionHeader("Documents") }
+        item { SectionHeader(tr("Documents")) }
         items(docs, key = { it.optString("id") }) { d -> ListItem(modifier = Modifier.clickable { showing = d }, leadingContent = { Icon(Icons.Default.Badge, null) },
             headlineContent = { Text(d.optString("title")) }, supportingContent = { Text(listOf(d.optString("kind"), d.optString("number").takeLast(4).let { if (it.isEmpty()) "" else "••$it" }).filter { it.isNotEmpty() }.joinToString(" · ")) }) }
     }
@@ -506,7 +506,7 @@ fun WalletScreen(app: AppState, onBack: (() -> Unit)?) {
         var expires by remember { mutableStateOf("") }; var photo by remember { mutableStateOf<ByteArray?>(null) }
         val scope = rememberCoroutineScope()
         val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) scope.launch { photo = withContext(Dispatchers.IO) { runCatching { val f = Media.image(ctx, u); E2E.open(f.blob.second, E2E.unb64(f.att.key)) }.getOrNull() } } }
-        Dlg("Add document", enabled = title.isNotBlank(), onDone = { add = false }, onOk = {
+        Dlg(tr("Add document"), enabled = title.isNotBlank(), onDone = { add = false }, onOk = {
             val id = newID()
             photo?.let { p -> File(ctx.filesDir, "wallet").mkdirs(); File(File(ctx.filesDir, "wallet"), id).writeBytes(E2E.seal(p, key())) }
             val exp = expires.split("/").takeIf { it.size == 3 }?.let { (d, m, y) -> runCatching { java.util.Calendar.getInstance().apply { set(y.toInt(), m.toInt() - 1, d.toInt(), 12, 0) }.timeInMillis }.getOrNull() } ?: 0L
@@ -543,7 +543,7 @@ fun MindScreen(app: AppState, onBack: (() -> Unit)?) {
             if (running) { running = false
                 app.store.setPref("mind", JSONArray(log + JSONObject().put("t", kind).put("m", minutes).put("at", System.currentTimeMillis()))); app.changed(); app.toast = "Well done — $minutes mindful minutes" } }
     }
-    Scr("Mindfulness", onBack) {
+    Scr(tr("Mindfulness"), onBack) {
         item { Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             StatTiles("${log.sumOf { it.optInt("m") }}" to "Total minutes", "${log.size}" to "Sessions", "${log.count { System.currentTimeMillis() - it.optLong("at") < 7 * 86_400_000L }}" to "This week")
             Box(Modifier.size(200.dp).scale(if (running) pulse else 1f).background(Brush.radialGradient(listOf(Color(0xFF9C7CF4), Color(0xFF4F7A68))), CircleShape), contentAlignment = Alignment.Center) {
@@ -579,10 +579,10 @@ fun MyDayScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         out.sortedBy { it.first }
     }
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-    Scr("My Day", onBack) {
+    Scr(tr("My Day"), onBack) {
         item { Text("${if (hour < 12) "Good morning" else if (hour < 17) "Good afternoon" else "Good evening"}, ${app.store.myName.substringBefore(" ")}", Modifier.padding(16.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             StatTiles("${rows.count { it.second.startsWith("☑") }}" to "Tasks", "${rows.count { it.second.startsWith("📅") || it.second.startsWith("🎉") }}" to "Meetings & events", "${rows.count { it.second.startsWith("💊") }}" to "Medicines") }
-        if (rows.isEmpty()) item { Empty("Nothing due today. 🎉") }
+        if (rows.isEmpty()) item { Empty(tr("Nothing due today. 🎉")) }
         items(rows) { (t, text, page) -> ListItem(modifier = Modifier.clickable(enabled = page != null) { page?.let(open) }, leadingContent = { Text(time(t), style = MaterialTheme.typography.labelMedium) }, headlineContent = { Text(text) }) }
     }
 }
@@ -618,7 +618,7 @@ fun ChatExtrasMenu(app: AppState, convID: String, show: String, onDone: () -> Un
         "magic" -> { var text by remember { mutableStateOf("") }; var day by remember { mutableLongStateOf(System.currentTimeMillis()) }; var hour by remember { mutableIntStateOf((java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) + 1) % 24) }
             var pick by remember { mutableStateOf(false) }
             val at = java.util.Calendar.getInstance().apply { timeInMillis = day; set(java.util.Calendar.HOUR_OF_DAY, hour); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0) }.timeInMillis
-            Dlg("✨ Magic moment", "Schedule", text.isNotBlank() && at > System.currentTimeMillis(), onDone, { app.run(scope) { app.sync.sendText(convID, text.trim(), showAt = at) }; app.toast = "Arrives ${dateText(at)} ${time(at)}" }) {
+            Dlg(tr("✨ Magic moment"), "Schedule", text.isNotBlank() && at > System.currentTimeMillis(), onDone, { app.run(scope) { app.sync.sendText(convID, text.trim(), showAt = at) }; app.toast = "Arrives ${dateText(at)} ${time(at)}" }) {
                 Fld(text, "Message (birthday wish, reminder…)", lines = 3) { text = it }
                 TextButton({ pick = true }) { Text("Day: ${dateText(day)}") }
                 Text("Time: ${AttData.clock(hour * 60)}"); Slider(hour.toFloat(), { hour = it.toInt() }, valueRange = 0f..23f)

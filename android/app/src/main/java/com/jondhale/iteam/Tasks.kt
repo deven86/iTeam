@@ -71,7 +71,7 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
                 }
             }
             if (upcoming.isNotEmpty()) {
-                item { SectionTitle("Upcoming tasks", upcoming.size) }
+                item { SectionTitle(tr("Upcoming tasks"), upcoming.size) }
                 item {
                     HorizontalCards {
                         upcoming.forEachIndexed { i, t ->
@@ -90,7 +90,7 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
                     listOf("For me", "I assigned", "To accept", "Groups", "Done").forEachIndexed { i, s -> Tab(filter == i, { filter = i }, text = { Text(tr(s)) }) }
                 }
             }
-            if (shown.isEmpty()) item { Centered("No tasks here.\n\nCreate a task from any chat with the ✓+ button, or long-press a message → Make a task.") }
+            if (shown.isEmpty()) item { Centered(tr("No tasks here.\n\nCreate a task from any chat with the ✓+ button, or long-press a message → Make a task.")) }
             if (filter == 3) {
                 // Group tasks, grouped by group, with each person's progress and badge.
                 val byGroup = shown.groupBy { t -> t.conv?.let { app.store.conv(it)?.title } ?: "Group" }.toSortedMap()

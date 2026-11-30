@@ -137,7 +137,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
 
     if (!cloud.configured) {
-        Centered("This build has no CloudKit token yet.\n\nAdd the CK_API_TOKEN secret on GitHub and run the Android APK workflow again."); return
+        Centered(tr("This build has no CloudKit token yet.\n\nAdd the CK_API_TOKEN secret on GitHub and run the Android APK workflow again.")); return
     }
     // Sign-in opens in the real browser (Apple blocks it inside web views); the app reopens with the token.
     LaunchedEffect(authURL) {
@@ -195,11 +195,11 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
         val ctxU = androidx.compose.ui.platform.LocalContext.current
         Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("⬆️", style = MaterialTheme.typography.displayMedium)
-            Text("Please update iTeam", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(tr("Please update iTeam"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text("This version is too old to keep chatting safely. Your chats stay after updating.")
+            Text(tr("This version is too old to keep chatting safely. Your chats stay after updating."))
             Spacer(Modifier.height(16.dp))
-            Button({ ctxU.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://iteamchat.in/get.html"))) }) { Text("Download the update") }
+            Button({ ctxU.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://iteamchat.in/get.html"))) }) { Text(tr("Download the update")) }
         }
         return
     }
@@ -513,7 +513,7 @@ fun SignInScreen(store: Store, sync: Sync, onAuth: (String) -> Unit, onDone: () 
     val langChosen = remember { actLang?.getSharedPreferences("iteam.ui", android.content.Context.MODE_PRIVATE)?.contains("lang") == true }
     if (!langChosen) {
         Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Choose your language", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Choose your language"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text("भाषा चुनें · भाषा निवडा", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(24.dp))
             L10n.languages.forEach { (code, name) ->
@@ -523,7 +523,7 @@ fun SignInScreen(store: Store, sync: Sync, onAuth: (String) -> Unit, onDone: () 
                 }, Modifier.fillMaxWidth().padding(vertical = 6.dp).height(54.dp), shape = RoundedCornerShape(16.dp)) { Text(name, style = MaterialTheme.typography.titleMedium) }
             }
             Spacer(Modifier.height(12.dp))
-            Text("Hindi & Marathi: partial support now — full in the next update.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Hindi & Marathi: fully translated."), style = MaterialTheme.typography.bodySmall)
         }
         return
     }

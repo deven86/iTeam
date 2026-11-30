@@ -140,8 +140,8 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
     fun threadID(room: String, other: String) = "$room|$other"
 
     private fun threadKey(room: String, mine: String, theirs: String): ByteArray {
-        val priv = store.secret("room.persona.$mine")?.let { E2E.unb64(it) } ?: throw CloudError("Room key missing")
-        val m = member(theirs) ?: throw CloudError("Unknown member")
+        val priv = store.secret("room.persona.$mine")?.let { E2E.unb64(it) } ?: throw CloudError(tr("Room key missing"))
+        val m = member(theirs) ?: throw CloudError(tr("Unknown member"))
         return E2E.pairwiseKey(priv, m.key, room, "iteam-room-v1")
     }
 

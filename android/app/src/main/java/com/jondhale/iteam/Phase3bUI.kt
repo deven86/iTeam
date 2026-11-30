@@ -68,7 +68,7 @@ fun CRMHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     var adding by remember { mutableStateOf(false) }
     var newGroup by remember { mutableStateOf(false) }
     val open0 = mine.filter { it.s("stage") !in listOf("won", "lost") }
-    Screen("CRM", onBack, { Fab("New lead") { adding = true } }, charts = { ModuleCharts.crm(app) }, pdf = { crmStages.flatMap { st -> listOf("## ${st.replaceFirstChar { it.uppercase() }}") + mine.filter { it.s("stage") == st }.map { "• ${it.s("name")} ${it.s("company")} · ${money(it.p.optDouble("dealValue"))} · ${it.s("phone")}" } } }) {
+    Screen("CRM", onBack, { Fab(tr("New lead")) { adding = true } }, charts = { ModuleCharts.crm(app) }, pdf = { crmStages.flatMap { st -> listOf("## ${st.replaceFirstChar { it.uppercase() }}") + mine.filter { it.s("stage") == st }.map { "• ${it.s("name")} ${it.s("company")} · ${money(it.p.optDouble("dealValue"))} · ${it.s("phone")}" } } }) {
         item {
             StatTiles("${open0.size}" to "Open leads", money(open0.sumOf { it.p.optDouble("dealValue") }) to "Pipeline value",
                 money(mine.filter { it.s("stage") == "won" }.sumOf { it.p.optDouble("dealValue") }) to "Won")
@@ -78,13 +78,13 @@ fun CRMHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 crmStages.forEach { s -> FilterChip(stage == s, { stage = s }, { Text("${s.replaceFirstChar { it.uppercase() }} ${mine.count { it.s("stage") == s }}") }, Modifier.padding(end = 4.dp)) }
             }
             val due = mine.filter { l -> l.p.optDoubleOrNull("nextFollowUp")?.let { SwiftDate.toMillis(it) < System.currentTimeMillis() + 86_400_000L } == true && l.s("stage") !in listOf("won", "lost") }
-            if (due.isNotEmpty()) { SectionHeader("Follow up today"); due.forEach { l -> LeadRow(l) { open(Page.Lead(l.id)) } } }
-            SectionHeader("Leads", "Team group") { newGroup = true }
+            if (due.isNotEmpty()) { SectionHeader(tr("Follow up today")); due.forEach { l -> LeadRow(l) { open(Page.Lead(l.id)) } } }
+            SectionHeader(tr("Leads"), "Team group") { newGroup = true }
         }
         val list = mine.filter { stage.isEmpty() || it.s("stage") == stage }.sortedByDescending { it.updated }
-        if (list.isEmpty()) item { Empty("No leads yet. Add one — keep it to yourself, or make a CRM team group so your sales team shares the pipeline.") }
+        if (list.isEmpty()) item { Empty(tr("No leads yet. Add one — keep it to yourself, or make a CRM team group so your sales team shares the pipeline.")) }
         items(list, key = { it.id }) { l -> LeadRow(l) { open(Page.Lead(l.id)) } }
-        if (shared.isNotEmpty()) { item { SectionHeader("Shared with me") }; items(shared, key = { "s" + it.id }) { l -> LeadRow(l) { open(Page.Lead(l.id)) } } }
+        if (shared.isNotEmpty()) { item { SectionHeader(tr("Shared with me")) }; items(shared, key = { "s" + it.id }) { l -> LeadRow(l) { open(Page.Lead(l.id)) } } }
         item { Spacer(Modifier.height(90.dp)) }
     }
     if (adding) LeadEditor(app, null, groups) { adding = false }
@@ -93,7 +93,7 @@ fun CRMHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         val picked = remember { mutableStateListOf<String>() }
         val companies = remember { app.sync.crmCompanies() }
         var company by remember { mutableStateOf(companies.firstOrNull()?.first ?: "") }
-        Form("CRM team group", "Create", name.isNotBlank() && picked.isNotEmpty(), { newGroup = false }, { app.run(kotlinx.coroutines.MainScope()) { app.sync.crmCreateGroup(name.trim(), company, picked.toList()) } }) {
+        Form(tr("CRM team group"), "Create", name.isNotBlank() && picked.isNotEmpty(), { newGroup = false }, { app.run(kotlinx.coroutines.MainScope()) { app.sync.crmCreateGroup(name.trim(), company, picked.toList()) } }) {
             Field(name, "Group name (e.g. Sales team)") { name = it }
             if (companies.isNotEmpty()) Chips(companies.map { it.first }, company, { id -> companies.first { it.first == id }.second }) { company = it }
             app.store.contactList().filter { it.userID != me }.forEach { c ->
@@ -146,7 +146,7 @@ private fun LeadEditor(app: AppState, ex: Rec?, groups: List<Rec>, onDone: () ->
 
 @Composable
 fun LeadScreen(app: AppState, id: String, onBack: () -> Unit) {
-    val l = remember(app.tick) { app.sync.misc("crml", id) } ?: run { Centered("Not found"); return }
+    val l = remember(app.tick) { app.sync.misc("crml", id) } ?: run { Centered(tr("Not found")); return }
     val acts = remember(app.tick) { miscList(app, "crma").filter { it.s("leadID") == id && !it.deleted }.sortedByDescending { it.updated } }
     val client = l.p.optBoolean("clientCopy")
     var edit by remember { mutableStateOf(false) }
@@ -171,7 +171,7 @@ fun LeadScreen(app: AppState, id: String, onBack: () -> Unit) {
                     if (l.s("ownerID") == app.store.me) TextButton({ app.run(scope) { app.sync.crmSaveLead(app.sync.crmLeadPayload(l).put("deleted", true)) }; onBack() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
                 }
             }
-            SectionHeader("Activity")
+            SectionHeader(tr("Activity"))
         }
         items(acts, key = { it.id }) { a ->
             ListItem(headlineContent = { Text(a.s("title").ifEmpty { a.s("kind").replaceFirstChar { it.uppercase() } } + if (a.amount > 0) " · ${money(a.amount)}" else "") },
@@ -201,8 +201,8 @@ fun SocietyHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val socs = all.filter { it.s("kind") == "society" }
     var adding by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Screen("Society", onBack, { Fab("New society") { adding = true } }) {
-        if (socs.isEmpty()) item { Empty("Run your housing society — flats, maintenance bills, complaints, visitors and notices. Or track just your own flat.") }
+    Screen("Society", onBack, { Fab(tr("New society")) { adding = true } }) {
+        if (socs.isEmpty()) item { Empty(tr("Run your housing society — flats, maintenance bills, complaints, visitors and notices. Or track just your own flat.")) }
         items(socs, key = { it.id }) { s ->
             val myFlats = all.filter { it.s("kind") == "unit" && it.s("societyID") == s.id && it.d.optString("ownerUserID") == me }
             ListItem(modifier = Modifier.clickable { open(Page.Society(s.id)) }, leadingContent = { Icon(Icons.Default.Apartment, null) },
@@ -215,7 +215,7 @@ fun SocietyHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         var name by remember { mutableStateOf("") }; var address by remember { mutableStateOf("") }; var maint by remember { mutableStateOf("") }
         var personal by remember { mutableStateOf(false) }
         val picked = remember { mutableStateListOf<String>() }
-        Form("New society", "Create", name.isNotBlank(), { adding = false }, { app.run(scope) {
+        Form(tr("New society"), "Create", name.isNotBlank(), { adding = false }, { app.run(scope) {
             val id = app.sync.socCreate(name.trim(), address.trim(), picked.toList(), num(maint), personal)
             if (personal) app.sync.misc("soc", id)?.let { app.sync.socSaveUnit(it, null, unitData("", "My flat", me, app.store.myName, "", num(maint))) }
         } }) {
@@ -231,7 +231,7 @@ fun SocietyHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
 fun SocietyScreen(app: AppState, id: String, onBack: () -> Unit) {
     val me = app.store.me
     val all = remember(app.tick) { miscList(app, "soc").filter { it.s("societyID") == id && !it.deleted } }
-    val soc = all.firstOrNull { it.id == id } ?: run { Centered("Not found"); return }
+    val soc = all.firstOrNull { it.id == id } ?: run { Centered(tr("Not found")); return }
     val committee = isCommittee(soc.d, me)
     val units = all.filter { it.s("kind") == "unit" }.sortedBy { it.unitLabel }
     val myUnits = units.filter { it.d.optString("ownerUserID") == me }.map { it.id }
@@ -260,10 +260,10 @@ fun SocietyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 if (myUnits.isNotEmpty() || committee) OutlinedButton({ dialog = "complaint" }) { Text(tr("Complaint")) }
             }
         }
-        if (visitors.isNotEmpty()) { item { SectionHeader("At the gate") }
+        if (visitors.isNotEmpty()) { item { SectionHeader(tr("At the gate")) }
             items(visitors, key = { it.id }) { v -> ListItem(headlineContent = { Text("${v.d.optString("purpose")}: ${v.d.optString("name")}") }, supportingContent = { Text("Flat ${flat(v.s("unitID"))} ${v.d.optString("vehicle")}") },
                 trailingContent = { Row { TextButton({ app.run(scope) { app.sync.socAnswerVisitor(v, "approved") } }) { Text(tr("Allow")) }; TextButton({ app.run(scope) { app.sync.socAnswerVisitor(v, "denied") } }) { Text(tr("Deny")) } } }) } }
-        item { SectionHeader("Bills") }
+        item { SectionHeader(tr("Bills")) }
         items(bills.sortedByDescending { it.updated }.take(60), key = { it.id }) { b ->
             ListItem(headlineContent = { Text("${b.d.optString("title")} · flat ${flat(b.s("unitID"))}") }, supportingContent = { Text("${money(b.d.optDouble("amount"))} · ${b.status}") },
                 trailingContent = { when {
@@ -272,12 +272,12 @@ fun SocietyScreen(app: AppState, id: String, onBack: () -> Unit) {
                     else -> {}
                 } })
         }
-        item { SectionHeader("Complaints") }
+        item { SectionHeader(tr("Complaints")) }
         items(complaints.sortedByDescending { it.updated }, key = { it.id }) { c ->
             ListItem(headlineContent = { Text(c.d.optString("title")) }, supportingContent = { Text("Flat ${flat(c.s("unitID"))} · ${c.d.optString("category")} · ${c.status}${if (c.d.optString("reply").isEmpty()) "" else " — " + c.d.optString("reply")}") },
                 trailingContent = { if (committee && c.status != "resolved") TextButton({ app.run(scope) { app.sync.socUpdateComplaint(c, if (c.status == "open") "in progress" else "resolved", "") } }) { Text(if (c.status == "open") "Start" else "Resolve") } })
         }
-        if (notices.isNotEmpty()) { item { SectionHeader("Notices") }; items(notices, key = { it.id }) { n -> ListItem(headlineContent = { Text("📢 " + n.d.optString("title")) }, supportingContent = { Text(n.d.optString("body")) }) } }
+        if (notices.isNotEmpty()) { item { SectionHeader(tr("Notices")) }; items(notices, key = { it.id }) { n -> ListItem(headlineContent = { Text("📢 " + n.d.optString("title")) }, supportingContent = { Text(n.d.optString("body")) }) } }
         if (committee) { item { SectionHeader("Flats (${units.size})") }
             items(units, key = { it.id }) { u -> ListItem(headlineContent = { Text("Flat ${u.unitLabel}") }, supportingContent = { Text(listOf(u.d.optString("ownerName"), u.d.optString("phone")).filter { it.isNotEmpty() }.joinToString(" · ")) },
                 trailingContent = { if (u.d.optString("ownerUserID").isNotEmpty()) Icon(Icons.Default.Link, "On iTeam") }) } }
@@ -285,13 +285,13 @@ fun SocietyScreen(app: AppState, id: String, onBack: () -> Unit) {
     }
     when (dialog) {
         "unit" -> { var wing by remember { mutableStateOf("") }; var flatNo by remember { mutableStateOf("") }; var owner by remember { mutableStateOf("") }; var ownerName by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("") }; var maint by remember { mutableStateOf("") }; var pick by remember { mutableStateOf(false) }
-            Form("Add flat", enabled = flatNo.isNotBlank(), onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.socSaveUnit(soc, null, unitData(wing.trim(), flatNo.trim(), owner, ownerName.trim().ifEmpty { app.store.name(owner) }, phone.trim(), num(maint))) } }) {
+            Form(tr("Add flat"), enabled = flatNo.isNotBlank(), onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.socSaveUnit(soc, null, unitData(wing.trim(), flatNo.trim(), owner, ownerName.trim().ifEmpty { app.store.name(owner) }, phone.trim(), num(maint))) } }) {
                 Field(wing, "Wing") { wing = it }; Field(flatNo, "Flat no.") { flatNo = it }; Field(ownerName, "Owner name") { ownerName = it }; Field(phone, "Phone") { phone = it }; Field(maint, "Maintenance (blank = society default)", true) { maint = it }
                 TextButton({ pick = true }) { Text(if (owner.isEmpty()) "Link owner on iTeam (they see their bills)" else "Owner on iTeam: ${app.store.name(owner)}") }
             }
             if (pick) PersonPicker(app) { owner = it ?: ""; pick = false } }
         "notice" -> { var t by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }
-            Form("Notice", "Post", t.isNotBlank(), { dialog = "" }, { app.run(scope) { app.sync.socNotice(soc, t.trim(), b.trim()) } }) { Field(t, "Title") { t = it }; Field(b, "Message") { b = it } } }
+            Form(tr("Notice"), "Post", t.isNotBlank(), { dialog = "" }, { app.run(scope) { app.sync.socNotice(soc, t.trim(), b.trim()) } }) { Field(t, "Title") { t = it }; Field(b, "Message") { b = it } } }
         "visitor", "complaint" -> { var unit by remember { mutableStateOf((if (committee) units.firstOrNull()?.id else myUnits.firstOrNull()) ?: "") }; var a by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }; var cat by remember { mutableStateOf(if (dialog == "visitor") "Guest" else "Maintenance") }
             val isV = dialog == "visitor"
             Form(if (isV) "Visitor at the gate" else "Raise a complaint", "Send", a.isNotBlank() && unit.isNotEmpty(), { dialog = "" }, { app.run(scope) { if (isV) app.sync.socVisitor(soc, unit, a.trim(), cat, b.trim()) else app.sync.socComplaint(soc, unit, a.trim(), cat, b.trim()) } }) {
@@ -311,7 +311,7 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val waiting = members.filter { it.s("trainerID") == me && it.s("trainerStatus") == "waiting" }
     var adding by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Screen("Gym & Training", onBack, { Fab("Add person") { adding = true } }, pdf = { GymReport.all(app) }, charts = { ModuleCharts.gymAll(app) }) {
+    Screen("Gym & Training", onBack, { Fab(tr("Add person")) { adding = true } }, pdf = { GymReport.all(app) }, charts = { ModuleCharts.gymAll(app) }) {
         item {
             val sessions = miscList(app, "gymsess").filter { !it.deleted }
             val month = java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, 1) }.timeInMillis
@@ -319,11 +319,11 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 money(miscList(app, "gympay").filter { !it.deleted && SwiftDate.toMillis(it.p.optDouble("date")) >= month }.sumOf { it.amount }) to "Paid this month")
         }
         items(ModuleCharts.gymAll(app), key = { "ch" + it.title }) { ChartCard(it) }
-        if (waiting.isNotEmpty()) { item { SectionHeader("Asked to be trainer") }
+        if (waiting.isNotEmpty()) { item { SectionHeader(tr("Asked to be trainer")) }
             items(waiting, key = { "w" + it.id }) { m -> ListItem(headlineContent = { Text(m.s("name")) }, supportingContent = { Text("from ${app.store.name(m.owner)}") },
                 trailingContent = { Row { TextButton({ app.run(scope) { app.sync.gymAnswerTrainer(m, true, "") } }) { Text(tr("Accept")) }; TextButton({ app.run(scope) { app.sync.gymAnswerTrainer(m, false, "") } }) { Text(tr("Decline")) } } }) } }
-        item { SectionHeader("People") }
-        if (members.isEmpty()) item { Empty("Track your own training, a family member's, or your clients' — sessions, plans and payments, shared in your chat with them.") }
+        item { SectionHeader(tr("People")) }
+        if (members.isEmpty()) item { Empty(tr("Track your own training, a family member's, or your clients' — sessions, plans and payments, shared in your chat with them.")) }
         items(members, key = { it.id }) { m -> ListItem(modifier = Modifier.clickable { open(Page.GymMember(m.id)) }, leadingContent = { Avatar(m.s("name").ifEmpty { "?" }, 40) },
             headlineContent = { Text(m.s("name")) }, supportingContent = { Text(listOf(m.s("relation"), m.s("goal"), m.s("trainer").let { if (it.isEmpty()) "" else "Trainer $it" }).filter { it.isNotEmpty() }.joinToString(" · ")) }) }
         item { Spacer(Modifier.height(90.dp)) }
@@ -331,7 +331,7 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     if (adding) {
         var name by remember { mutableStateOf("") }; var relation by remember { mutableStateOf("Self") }; var goal by remember { mutableStateOf("") }; var fee by remember { mutableStateOf("") }
         var chat by remember { mutableStateOf("") }; var trainer by remember { mutableStateOf("") }; var pickChat by remember { mutableStateOf(false) }; var pickTrainer by remember { mutableStateOf(false) }
-        Form("Add person", "Add", name.isNotBlank() && chat.isNotEmpty(), { adding = false }, { app.run(scope) { app.sync.gymSaveMember(chat, null, name.trim(), relation, "", goal.trim(), if (trainer.isEmpty()) "" else app.store.name(trainer), num(fee), trainer.ifEmpty { null }) } }) {
+        Form(tr("Add person"), "Add", name.isNotBlank() && chat.isNotEmpty(), { adding = false }, { app.run(scope) { app.sync.gymSaveMember(chat, null, name.trim(), relation, "", goal.trim(), if (trainer.isEmpty()) "" else app.store.name(trainer), num(fee), trainer.ifEmpty { null }) } }) {
             Field(name, "Name") { name = it }
             Chips(listOf("Self", "Client", "Family", "Friend"), relation) { relation = it }
             Field(goal, "Goal (e.g. lose 5 kg)") { goal = it }; Field(fee, "Fee per session (₹)", true) { fee = it }
@@ -345,7 +345,7 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
 
 @Composable
 fun GymMemberScreen(app: AppState, id: String, onBack: () -> Unit) {
-    val m = remember(app.tick) { app.sync.misc("gymm", id) } ?: run { Centered("Not found"); return }
+    val m = remember(app.tick) { app.sync.misc("gymm", id) } ?: run { Centered(tr("Not found")); return }
     val sessions = remember(app.tick) { miscList(app, "gymsess").filter { it.s("memberID") == id && !it.deleted }.sortedByDescending { it.p.optDouble("date") } }
     val pays = remember(app.tick) { miscList(app, "gympay").filter { it.s("memberID") == id && !it.deleted }.sortedByDescending { it.p.optDouble("date") } }
     val plans = remember(app.tick) { miscList(app, "gymplan").filter { it.s("memberID") == id && !it.deleted } }
@@ -369,21 +369,21 @@ fun GymMemberScreen(app: AppState, id: String, onBack: () -> Unit) {
             }
             charts.forEach { ChartCard(it) }
         }
-        if (plans.isNotEmpty()) { item { SectionHeader("Memberships") }; items(plans, key = { it.id }) { p -> ListItem(headlineContent = { Text("${p.s("gymName")} · ${p.s("planName")}") }, supportingContent = { Text("${dateText(SwiftDate.toMillis(p.p.optDouble("start")))} – ${dateText(SwiftDate.toMillis(p.p.optDouble("end")))} · ${money(p.p.optDouble("fee"))}") }) } }
-        item { SectionHeader("Sessions") }
+        if (plans.isNotEmpty()) { item { SectionHeader(tr("Memberships")) }; items(plans, key = { it.id }) { p -> ListItem(headlineContent = { Text("${p.s("gymName")} · ${p.s("planName")}") }, supportingContent = { Text("${dateText(SwiftDate.toMillis(p.p.optDouble("start")))} – ${dateText(SwiftDate.toMillis(p.p.optDouble("end")))} · ${money(p.p.optDouble("fee"))}") }) } }
+        item { SectionHeader(tr("Sessions")) }
         items(sessions.take(60), key = { it.id }) { s -> ListItem(headlineContent = { Text(s.s("workout").ifEmpty { "Training session" }) }, supportingContent = { Text("${dateText(SwiftDate.toMillis(s.p.optDouble("date")))} ${s.s("notes")}") }) }
-        item { SectionHeader("Payments") }
+        item { SectionHeader(tr("Payments")) }
         items(pays.take(60), key = { it.id }) { p -> ListItem(headlineContent = { Text(gymPayKinds.firstOrNull { it.first == p.s("kind") }?.second ?: p.s("kind")) }, supportingContent = { Text("${dateText(SwiftDate.toMillis(p.p.optDouble("date")))} · ${p.s("method")}") }, trailingContent = { Text(money(p.amount)) }) }
     }
     when (dialog) {
         "session" -> { var w by remember { mutableStateOf("") }; var n by remember { mutableStateOf("") }
-            Form("Training session (today)", onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.gymSession(m, System.currentTimeMillis(), w.trim(), n.trim()) } }) { Field(w, "Workout (e.g. Legs, cardio)") { w = it }; Field(n, "Notes") { n = it } } }
+            Form(tr("Training session (today)"), onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.gymSession(m, System.currentTimeMillis(), w.trim(), n.trim()) } }) { Field(w, "Workout (e.g. Legs, cardio)") { w = it }; Field(n, "Notes") { n = it } } }
         "pay" -> { var kind by remember { mutableStateOf("training") }; var amt by remember { mutableStateOf("") }; var method by remember { mutableStateOf("UPI") }
-            Form("Payment", enabled = num(amt) > 0, onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.gymPayment(m, kind, num(amt), method, 0, "") } }) {
+            Form(tr("Payment"), enabled = num(amt) > 0, onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.gymPayment(m, kind, num(amt), method, 0, "") } }) {
                 Chips(gymPayKinds.map { it.first }, kind, { k -> gymPayKinds.first { it.first == k }.second }) { kind = it }; Field(amt, "Amount (₹)", true) { amt = it }; Chips(Fin.modes, method) { method = it } } }
         "plan" -> { var gym by remember { mutableStateOf("") }; var plan by remember { mutableStateOf("Monthly") }; var fee by remember { mutableStateOf("") }
             val months = mapOf("Monthly" to 1, "Quarterly" to 3, "Half-yearly" to 6, "Yearly" to 12)
-            Form("Gym membership", enabled = gym.isNotBlank(), onDone = { dialog = "" }, onOk = {
+            Form(tr("Gym membership"), enabled = gym.isNotBlank(), onDone = { dialog = "" }, onOk = {
                 val end = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MONTH, months[plan] ?: 1) }.timeInMillis
                 app.run(scope) { app.sync.gymPlan(m, gym.trim(), plan, System.currentTimeMillis(), end, num(fee)) } }) {
                 Field(gym, "Gym name") { gym = it }; Chips(months.keys.toList(), plan) { plan = it }; Field(fee, "Fee (₹)", true) { fee = it } } }

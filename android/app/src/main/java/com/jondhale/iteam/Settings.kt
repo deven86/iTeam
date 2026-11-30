@@ -192,7 +192,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 val actL = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
                 Row1(Icons.Default.Language, tr("Language"), L10n.languages.first { it.first == L10n.lang }.second + " · Hindi/Marathi partial — full in next update") { langOpen = true }
                 if (langOpen) AlertDialog({ langOpen = false }, confirmButton = { TextButton({ langOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Language")) }, text = {
-                    Column { Text("Partial language support now — full support in the next update.", style = MaterialTheme.typography.bodySmall)
+                    Column { Text(tr("Hindi and Marathi are fully translated."), style = MaterialTheme.typography.bodySmall)
                         L10n.languages.forEach { (code, name) ->
                         Row(Modifier.fillMaxWidth().clickable {
                             actL?.getSharedPreferences("iteam.ui", android.content.Context.MODE_PRIVATE)?.edit()?.putString("lang", code)?.apply()
@@ -281,7 +281,7 @@ fun MyDetailsScreen(app: AppState, onBack: () -> Unit) {
             photo = E2E.b64(shrinkPhoto(bmp))
         }.onFailure { app.toast = "Couldn't read that photo" }
     }
-    Back("My details", onBack) {
+    Back(tr("My details"), onBack) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(Modifier.clickable { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                 Avatar(listOf(first, last).joinToString(" ").ifBlank { "?" }, 110, photo = photo)
@@ -324,20 +324,20 @@ fun PrivacyScreen(app: AppState, onBack: () -> Unit) {
     var aboutContacts by remember { mutableStateOf(s.prefBool("aboutContacts", true)) }
     var receipts by remember { mutableStateOf(s.prefBool("readReceipts", true)) }
     val scope = rememberCoroutineScope()
-    Back("Privacy", onBack) {
-        Toggle("Profile photo: only people I chat with", "Off = anyone with your iTeam ID sees it", contactsOnly) {
+    Back(tr("Privacy"), onBack) {
+        Toggle(tr("Profile photo: only people I chat with"), "Off = anyone with your iTeam ID sees it", contactsOnly) {
             contactsOnly = it; s.setPref("photoContactsOnly", it)
             app.run(scope) { app.sync.saveMyDetails(s.pref("first"), s.pref("last"), s.pref("photo").takeIf { p -> p.isNotEmpty() }?.let { p -> E2E.unb64(p) }, true) }
         }
-        Toggle("Show my About to contacts", null, aboutContacts) { aboutContacts = it; s.setPref("aboutContacts", it); app.run(scope) { app.sync.sendAbout() } }
-        Toggle("Read receipts", "Off = others don't see blue ticks from you", receipts) { receipts = it; s.setPref("readReceipts", it) }
+        Toggle(tr("Show my About to contacts"), null, aboutContacts) { aboutContacts = it; s.setPref("aboutContacts", it); app.run(scope) { app.sync.sendAbout() } }
+        Toggle(tr("Read receipts"), "Off = others don't see blue ticks from you", receipts) { receipts = it; s.setPref("readReceipts", it) }
         var crashes by remember { mutableStateOf(CrashReport.enabled) }
-        Toggle("Send crash reports", "Helps us fix the app. No messages are included.", crashes) { crashes = it; CrashReport.enabled = it }
+        Toggle(tr("Send crash reports"), "Helps us fix the app. No messages are included.", crashes) { crashes = it; CrashReport.enabled = it }
         var rem by remember { mutableStateOf(s.prefBool("reminders", true)) }
         val ctx = androidx.compose.ui.platform.LocalContext.current
-        Toggle("Reminders on this phone", "Medicines, punch-in, bills, events, meetings, tasks", rem) { rem = it; s.setPref("reminders", it); Reminders.reschedule(ctx) }
+        Toggle(tr("Reminders on this phone"), "Medicines, punch-in, bills, events, meetings, tasks", rem) { rem = it; s.setPref("reminders", it); Reminders.reschedule(ctx) }
         var lock by remember { mutableStateOf(s.prefBool("appLock", false)) }
-        Toggle("Lock with fingerprint / face / PIN", "Asks when you open iTeam after 30 seconds away", lock) { lock = it; s.setPref("appLock", it) }
+        Toggle(tr("Lock with fingerprint / face / PIN"), "Asks when you open iTeam after 30 seconds away", lock) { lock = it; s.setPref("appLock", it) }
     }
 }
 
@@ -349,7 +349,7 @@ private fun Toggle(title: String, sub: String?, value: Boolean, onChange: (Boole
 
 @Composable
 fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
-    Back("Appearance", onBack) {
+    Back(tr("Appearance"), onBack) {
         Text(tr("Look"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         LookState.looks.forEach { l ->
             val sel = LookState.look.id == l.id
@@ -371,7 +371,7 @@ fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
 @Composable
 fun BottomBarScreen(app: AppState, onBack: () -> Unit) {
     var pinned by remember { mutableStateOf(app.store.prefList("pinned", listOf("tasks", "views"))) }
-    Back("Bottom bar", onBack) {
+    Back(tr("Bottom bar"), onBack) {
         Text(tr("Chats · two of your choice · Modules · Settings. Pick two:"), style = MaterialTheme.typography.bodyMedium)
         tabOptions.forEach { t ->
             val on = t.id in pinned
@@ -394,15 +394,15 @@ fun ModuleStoreScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
         added = if (id in added) added - id else added + id
         app.store.setPref("modules", added); app.changed()
     }
-    Back("Module Store", onBack) {
+    Back(tr("Module Store"), onBack) {
         Text(tr("Everything is free on Android. Remove only hides a module — your records stay. A module also appears when someone shares something with you in it."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        StoreRow("Attendance", "Punch in/out, leave, holidays, monthly register for your team", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Fingerprint, "attendance" in shown, "attendance" in added, { toggle("attendance") }) { open(Page.Attendance) }
-        StoreRow("Finance", "Income, expenses, dues, approvals — personal and company books", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.AccountBalanceWallet, "finance" in shown, "finance" in added, { toggle("finance") }) { open(Page.Finance) }
-        StoreRow("CRM", "Leads, pipeline, follow-ups, quotes your client accepts", listOf(Color(0xFFFF512F), Color(0xFFDD2476)), Icons.Default.Handshake, "crm" in shown, "crm" in added, { toggle("crm") }) { open(Page.CRM) }
-        StoreRow("Society", "Flats, maintenance bills, complaints, visitors, notices", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Apartment, "society" in shown, "society" in added, { toggle("society") }) { open(Page.Societies) }
-        StoreRow("Gym & Training", "Sessions, memberships, payments, trainer requests", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.FitnessCenter, "gym" in shown, "gym" in added, { toggle("gym") }) { open(Page.Gym) }
-        StoreRow("Builder & Infra", "Projects, units, sales, stock, machines, approvals, FSI", listOf(Color(0xFFF7971E), Color(0xFF8E2DE2)), moduleIcon("build"), "build" in shown, "build" in added, { toggle("build") }) { open(Page.Builder) }
+        StoreRow(tr("Attendance"), "Punch in/out, leave, holidays, monthly register for your team", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Fingerprint, "attendance" in shown, "attendance" in added, { toggle("attendance") }) { open(Page.Attendance) }
+        StoreRow(tr("Finance"), "Income, expenses, dues, approvals — personal and company books", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.AccountBalanceWallet, "finance" in shown, "finance" in added, { toggle("finance") }) { open(Page.Finance) }
+        StoreRow(tr("CRM"), "Leads, pipeline, follow-ups, quotes your client accepts", listOf(Color(0xFFFF512F), Color(0xFFDD2476)), Icons.Default.Handshake, "crm" in shown, "crm" in added, { toggle("crm") }) { open(Page.CRM) }
+        StoreRow(tr("Society"), "Flats, maintenance bills, complaints, visitors, notices", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Apartment, "society" in shown, "society" in added, { toggle("society") }) { open(Page.Societies) }
+        StoreRow(tr("Gym & Training"), "Sessions, memberships, payments, trainer requests", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.FitnessCenter, "gym" in shown, "gym" in added, { toggle("gym") }) { open(Page.Gym) }
+        StoreRow(tr("Builder & Infra"), "Projects, units, sales, stock, machines, approvals, FSI", listOf(Color(0xFFF7971E), Color(0xFF8E2DE2)), moduleIcon("build"), "build" in shown, "build" in added, { toggle("build") }) { open(Page.Builder) }
         BizSpecs.all.forEach { s ->
             StoreRow(s.title, (listOfNotNull(s.parent?.plural) + s.children.map { it.plural }).joinToString(", "), specColors(s), moduleIcon(s.module),
                 s.module in shown, s.module in added, { toggle(s.module) }) { open(Page.BizModule(s.module)) }

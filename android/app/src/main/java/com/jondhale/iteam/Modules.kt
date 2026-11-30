@@ -82,27 +82,27 @@ fun ModulesHub(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             item {
                 Text(tr("All modules are free on Android. They sync with iPhone and iPad through your chats."), Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                ModuleTile("Module Store", "Add Builder, Khata, Tuition, Rent, Legal, Clinic and more — free", listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)), Icons.Default.Storefront) { open(Page.ModuleStore) }
-                ModuleTile("My Day", "Everything due today in one list", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.WbSunny) { open(Page.MyDay) }
-                ModuleTile("Meetings", "Agenda, attendance, polls, minutes", listOf(Color(0xFF3D6AE0), Color(0xFF00B4D8)), Icons.Default.Groups) { open(Page.Meetings) }
-                ModuleTile("Doctor & Patient", "Prescriptions the patient accepts into Care", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.LocalHospital) { open(Page.Doctor) }
-                ModuleTile("Survey", "Land, building, online and poll surveys", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Assignment) { open(Page.Survey) }
-                ModuleTile("Wallet", "Your documents, only on this phone", listOf(Color(0xFF232526), Color(0xFF414345)), Icons.Default.Wallet) { open(Page.Wallet) }
-                ModuleTile("Mindfulness", "Breathing timer and mindful minutes", listOf(Color(0xFF9C7CF4), Color(0xFF4F7A68)), Icons.Default.SelfImprovement) { open(Page.Mind) }
-                ModuleTile("mini", "Posts and 24-hour updates from your people", listOf(Color(0xFFF7971E), Color(0xFFE0507F)), Icons.Default.PlayCircle) { open(Page.Views) }
-                ModuleTile("Events", "Invite, RSVP Going / Maybe / Can't", listOf(Color(0xFFFDC830), Color(0xFFF37335)), Icons.Default.Celebration) { open(Page.Events) }
-                ModuleTile("Family Safety", "SOS with location, I'm safe, Check In", listOf(Color(0xFFFF416C), Color(0xFFB31217)), Icons.Default.Sos) { open(Page.Safety) }
-                ModuleTile("Care", "Family medicines, Taken / Skip", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.MedicalServices) { open(Page.Care) }
-                ModuleTile("Fluffy Fight", "Practice against the computer", listOf(Color(0xFF8E2DE2), Color(0xFFE0507F)), Icons.Default.SportsMma) { open(Page.Fight) }
-                ModuleTile("Business Tasks", "Assign, accept, track", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Checklist) { open(Page.TasksPage) }
-                ModuleTile("Rooms", "Public rooms & private chats", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Forum) { open(Page.RoomsPage) }
-                ModuleTile("Nearby", "People & businesses near you", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.NearMe) { open(Page.Nearby) }
-                if ("attendance" in shown) ModuleTile("Attendance", "Punch in/out, leave, team register", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Fingerprint) { open(Page.Attendance) }
-                if ("finance" in shown) ModuleTile("Finance", "Income, expenses, dues, approvals", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.AccountBalanceWallet) { open(Page.Finance) }
-                if ("crm" in shown) ModuleTile("CRM", "Leads, pipeline, quotes", listOf(Color(0xFFFF512F), Color(0xFFDD2476)), Icons.Default.Handshake) { open(Page.CRM) }
-                if ("society" in shown) ModuleTile("Society", "Flats, bills, complaints, visitors", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Apartment) { open(Page.Societies) }
-                if ("gym" in shown) ModuleTile("Gym & Training", "Sessions, memberships, payments", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.FitnessCenter) { open(Page.Gym) }
-                if ("build" in shown) ModuleTile("Builder & Infra", if (projects > 0) "$projects projects" else "Projects, units, sales, stock, approvals, FSI",
+                ModuleTile(tr("Module Store"), "Add Builder, Khata, Tuition, Rent, Legal, Clinic and more — free", listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)), Icons.Default.Storefront) { open(Page.ModuleStore) }
+                ModuleTile(tr("My Day"), "Everything due today in one list", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.WbSunny) { open(Page.MyDay) }
+                ModuleTile(tr("Meetings"), "Agenda, attendance, polls, minutes", listOf(Color(0xFF3D6AE0), Color(0xFF00B4D8)), Icons.Default.Groups) { open(Page.Meetings) }
+                ModuleTile(tr("Doctor & Patient"), "Prescriptions the patient accepts into Care", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.LocalHospital) { open(Page.Doctor) }
+                ModuleTile(tr("Survey"), "Land, building, online and poll surveys", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Assignment) { open(Page.Survey) }
+                ModuleTile(tr("Wallet"), "Your documents, only on this phone", listOf(Color(0xFF232526), Color(0xFF414345)), Icons.Default.Wallet) { open(Page.Wallet) }
+                ModuleTile(tr("Mindfulness"), "Breathing timer and mindful minutes", listOf(Color(0xFF9C7CF4), Color(0xFF4F7A68)), Icons.Default.SelfImprovement) { open(Page.Mind) }
+                ModuleTile(tr("mini"), "Posts and 24-hour updates from your people", listOf(Color(0xFFF7971E), Color(0xFFE0507F)), Icons.Default.PlayCircle) { open(Page.Views) }
+                ModuleTile(tr("Events"), "Invite, RSVP Going / Maybe / Can't", listOf(Color(0xFFFDC830), Color(0xFFF37335)), Icons.Default.Celebration) { open(Page.Events) }
+                ModuleTile(tr("Family Safety"), "SOS with location, I'm safe, Check In", listOf(Color(0xFFFF416C), Color(0xFFB31217)), Icons.Default.Sos) { open(Page.Safety) }
+                ModuleTile(tr("Care"), "Family medicines, Taken / Skip", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.MedicalServices) { open(Page.Care) }
+                ModuleTile(tr("Fluffy Fight"), "Practice against the computer", listOf(Color(0xFF8E2DE2), Color(0xFFE0507F)), Icons.Default.SportsMma) { open(Page.Fight) }
+                ModuleTile(tr("Business Tasks"), "Assign, accept, track", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Checklist) { open(Page.TasksPage) }
+                ModuleTile(tr("Rooms"), "Public rooms & private chats", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Forum) { open(Page.RoomsPage) }
+                ModuleTile(tr("Nearby"), "People & businesses near you", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.NearMe) { open(Page.Nearby) }
+                if ("attendance" in shown) ModuleTile(tr("Attendance"), "Punch in/out, leave, team register", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Fingerprint) { open(Page.Attendance) }
+                if ("finance" in shown) ModuleTile(tr("Finance"), "Income, expenses, dues, approvals", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.AccountBalanceWallet) { open(Page.Finance) }
+                if ("crm" in shown) ModuleTile(tr("CRM"), "Leads, pipeline, quotes", listOf(Color(0xFFFF512F), Color(0xFFDD2476)), Icons.Default.Handshake) { open(Page.CRM) }
+                if ("society" in shown) ModuleTile(tr("Society"), "Flats, bills, complaints, visitors", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Apartment) { open(Page.Societies) }
+                if ("gym" in shown) ModuleTile(tr("Gym & Training"), "Sessions, memberships, payments", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.FitnessCenter) { open(Page.Gym) }
+                if ("build" in shown) ModuleTile(tr("Builder & Infra"), if (projects > 0) "$projects projects" else "Projects, units, sales, stock, approvals, FSI",
                     listOf(Color(0xFFF7971E), Color(0xFF8E2DE2)), moduleIcon("build")) { open(Page.Builder) }
             }
             items(BizSpecs.all.filter { it.module in shown }, key = { it.module }) { s ->
@@ -151,7 +151,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
             }
             items(ModuleCharts.biz(app, spec), key = { "ch" + it.title }) { ChartCard(it) }
             if (upcoming.isNotEmpty()) {
-                item { SectionHeader("Needs attention") }
+                item { SectionHeader(tr("Needs attention")) }
                 items(upcoming.take(8), key = { "u" + it.id }) { r ->
                     val parent = mine.firstOrNull { it.id == r.parentID }
                     BizRow(spec, r, parent?.title) { if (parent != null) open(Page.BizParent(module, parent.id)) else editing = r }
@@ -170,11 +170,11 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 }
             } else {
                 item { SectionHeader(spec.flat?.plural ?: "Entries") }
-                if (mine.isEmpty()) item { Empty("Nothing here yet. Tap New to add one.") }
+                if (mine.isEmpty()) item { Empty(tr("Nothing here yet. Tap New to add one.")) }
                 items(mine.sortedWith(compareBy({ isDone(spec, it) }, { it.whenMs() ?: Long.MAX_VALUE })), key = { it.id }) { r -> BizRow(spec, r, null) { editing = r } }
             }
             if (shared.isNotEmpty()) {
-                item { SectionHeader("Shared with me") }
+                item { SectionHeader(tr("Shared with me")) }
                 val tops = shared.filter { it.parentID.isEmpty() || shared.none { s -> s.id == it.parentID } }
                 items(tops, key = { "s" + it.id }) { r ->
                     ListItem(modifier = Modifier.clickable { open(Page.BizParent(module, if (r.kind == spec.parent?.id) r.id else r.parentID.ifEmpty { r.id })) },

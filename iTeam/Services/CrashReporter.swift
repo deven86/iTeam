@@ -62,8 +62,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
             guard let fg = p.applicationExitMetrics?.foregroundExitData else { continue }
             let parts: [(String, Int)] = [("too much memory", fg.cumulativeMemoryResourceLimitExitCount),
                                           ("frozen (watchdog)", fg.cumulativeAppWatchdogExitCount),
-                                          ("crash", fg.cumulativeAbnormalExitCount + fg.cumulativeBadAccessExitCount + fg.cumulativeIllegalInstructionExitCount),
-                                          ("memory pressure", fg.cumulativeMemoryPressureExitCount)]
+                                          ("crash", fg.cumulativeAbnormalExitCount + fg.cumulativeBadAccessExitCount + fg.cumulativeIllegalInstructionExitCount)]
             let bad = parts.filter { $0.1 > 0 }
             guard !bad.isEmpty else { continue }
             let text = bad.map { "\($0.1)× \($0.0)" }.joined(separator: ", ")
@@ -133,7 +132,8 @@ struct CrashReportsView: View {
     private func load() async {
         loading = true; defer { loading = false }
         list = await RelayClient.shared.pubQuery("Crash", limit: 500)
-        denied = list.isEmpty && !(await RelayClient.shared.isOwnerOnRelay())
+        let owner = await RelayClient.shared.isOwnerOnRelay()
+        denied = list.isEmpty && !owner
     }
 
     private func claim() async {

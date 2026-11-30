@@ -351,7 +351,7 @@ struct BanUserView: View {
                             proof = r.image { _ in img.draw(in: CGRect(origin: .zero, size: r.format.bounds.size)) }.jpegData(compressionQuality: 0.5)
                         }
                     }
-                    if let proof, let img = UIImage(data: proof) { Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 160) }
+                    if let proof, let img = ImageLoader.data(proof, maxPixels: 600) { Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 160) }
                     Button(role: .destructive) {
                         let r = reason.trimmingCharacters(in: .whitespacesAndNewlines)
                         Task { await admin.setBanned(uid, true, reason: r.isEmpty ? "Your account broke iTeam's rules." : r, proof: proof); dismiss() }
@@ -376,7 +376,7 @@ struct BannedView: View {
             Image(systemName: "hand.raised.slash.fill").font(.system(size: 60)).foregroundStyle(.red)
             Text("Your iTeam account is suspended").font(.title2.bold()).multilineTextAlignment(.center)
             Text(reason.isEmpty ? "It broke iTeam's rules." : reason).multilineTextAlignment(.center).foregroundStyle(.secondary)
-            if let p = proof, let d = Data(base64Encoded: p), let img = UIImage(data: d) {
+            if let p = proof, let d = Data(base64Encoded: p), let img = ImageLoader.data(d, maxPixels: 600) {
                 Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 220).clipShape(RoundedRectangle(cornerRadius: 12))
             }
             Text("If you think this is a mistake, write to deven86@me.com.").font(.footnote).foregroundStyle(.secondary)

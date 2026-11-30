@@ -104,7 +104,7 @@ struct AlbumView: View {
         } label: {
             ZStack(alignment: .bottomTrailing) {
                 Group {
-                    if let t = ref?.thumb, let img = UIImage(data: t) { Image(uiImage: img).resizable().scaledToFill() }
+                    if let t = ref?.thumb, let img = ImageLoader.data(t, maxPixels: 400) { Image(uiImage: img).resizable().scaledToFill() }
                     else { Color.secondary.opacity(0.2).overlay(Image(systemName: "photo")) }
                 }
                 .frame(minWidth: 0, maxWidth: .infinity).aspectRatio(1, contentMode: .fill).clipped()

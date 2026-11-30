@@ -34,6 +34,8 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
     private var memoryWarnings = 0
     private var network = "unknown"
     private let monitor = NWPathMonitor()
+    private var counts = ""
+    private var countsAt = Date.distantPast
 
     // MARK: Launch
 
@@ -153,13 +155,19 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         default: charging = "?"
         }
         let disk = Self.diskFree
-        var counts = ""
-        if let ctx = engine.context {
-            let chats = (try? ctx.fetchCount(FetchDescriptor<Conversation>())) ?? -1
-            let msgs = (try? ctx.fetchCount(FetchDescriptor<Message>())) ?? -1
-            let out = (try? ctx.fetchCount(FetchDescriptor<OutboxItem>())) ?? -1
-            let pend = (try? ctx.fetchCount(FetchDescriptor<PendingEnvelope>())) ?? -1
-            counts = "chats \(chats) · messages \(msgs) · waiting to send \(out) · waiting to open \(pend)"
+        // Counted at most once a minute on a separate database connection: queries on the screen's own
+        // connection can make lists redraw (that fed a redraw loop).
+        if Date.now.timeIntervalSince(countsAt) > 60, let container = engine.context?.container {
+            countsAt = .now
+            Task.detached(priority: .utility) {
+                let ctx = ModelContext(container)
+                let chats = (try? ctx.fetchCount(FetchDescriptor<Conversation>())) ?? -1
+                let msgs = (try? ctx.fetchCount(FetchDescriptor<Message>())) ?? -1
+                let out = (try? ctx.fetchCount(FetchDescriptor<OutboxItem>())) ?? -1
+                let pend = (try? ctx.fetchCount(FetchDescriptor<PendingEnvelope>())) ?? -1
+                let text = "chats \(chats) · messages \(msgs) · waiting to send \(out) · waiting to open \(pend)"
+                await MainActor.run { CrashReporter.shared.counts = text }
+            }
         }
         let up = Int(Date.now.timeIntervalSince(launchedAt))
         let fg = Int(Date.now.timeIntervalSince(foregroundSince))

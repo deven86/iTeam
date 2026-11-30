@@ -79,7 +79,13 @@ struct iTeamApp: App {
                 Task {
                     await lock.unlock()
                     await engine.sync()
-                    BizReminders.reschedule(engine)   // hearings/filings added by others, and times that moved
+                    // Hearings/filings added by others, and times that moved — at most every 15 minutes
+                    // (Face ID makes the app "active" twice per unlock; this was heavy work each time).
+                    let last = UserDefaults.standard.object(forKey: "biz.remindersAt") as? Date ?? .distantPast
+                    if Date.now.timeIntervalSince(last) > 900 {
+                        UserDefaults.standard.set(Date.now, forKey: "biz.remindersAt")
+                        BizReminders.reschedule(engine)
+                    }
                 }
             case .background:
                 CrashReporter.shared.setOpen(false)

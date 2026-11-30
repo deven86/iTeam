@@ -40,7 +40,7 @@ struct AttachmentView: View {
                                     .background(.black.opacity(0.55), in: Capsule()).foregroundStyle(.white).padding(6)
                             }
                         }
-                } else if let t = ref.thumb, let img = UIImage(data: t) {
+                } else if let t = ref.thumb, let img = ImageLoader.data(t, maxPixels: 400) {
                     Image(uiImage: img).resizable().scaledToFill().blur(radius: 6)
                 } else {
                     Rectangle().fill(.gray.opacity(0.3))
@@ -58,7 +58,7 @@ struct AttachmentView: View {
     private var video: some View {
         Button { Task { await open() } } label: {
             ZStack {
-                if let t = ref.thumb, let img = UIImage(data: t) {
+                if let t = ref.thumb, let img = ImageLoader.data(t, maxPixels: 400) {
                     Image(uiImage: img).resizable().scaledToFill()
                 } else {
                     Rectangle().fill(.black.opacity(0.4))
@@ -109,7 +109,8 @@ struct AttachmentView: View {
 
     private func prepare() async {
         guard ref.kind == "image" else { return }
-        if let img = Attachments.cachedImage(ref) { image = img; return }
+        let url = Attachments.cacheURL(ref)
+        if FileManager.default.fileExists(atPath: url.path) { image = await ImageLoader.fileAsync(url, maxPixels: 720); return }
         await download()
     }
 
@@ -120,17 +121,13 @@ struct AttachmentView: View {
         defer { loading = false }
         do {
             let url = try await Attachments.load(ref)
-            if ref.kind == "image" { image = UIImage(contentsOfFile: url.path) }
+            if ref.kind == "image" { image = await ImageLoader.fileAsync(url, maxPixels: 720) }
         } catch {
             failed = true
         }
     }
 
     private func open() async {
-        if let _ = Attachments.cachedImage(ref), ref.kind == "image" {
-            onOpen(Attachments.cacheURL(ref))
-            return
-        }
         if FileManager.default.fileExists(atPath: Attachments.cacheURL(ref).path) {
             onOpen(Attachments.cacheURL(ref))
             return
@@ -286,7 +283,7 @@ private struct StackCard: View {
         ZStack {
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
-            } else if let t = ref.thumb, let img = UIImage(data: t) {
+            } else if let t = ref.thumb, let img = ImageLoader.data(t, maxPixels: 400) {
                 Image(uiImage: img).resizable().scaledToFill().overlay(ProgressView())
             } else {
                 Rectangle().fill(.quaternary).overlay(ProgressView())
@@ -305,16 +302,16 @@ private struct StackCard: View {
 
     private func load() async {
         if ref.kind == "image" {
-            var full = Attachments.cachedImage(ref)
+            let url = Attachments.cacheURL(ref)
             // Not downloaded yet: show the small preview; the full photo downloads when tapped.
-            if full == nil, let t = ref.thumb, let small = UIImage(data: t) { image = small; return }
-            if full == nil, let url = try? await Attachments.load(ref) { full = UIImage(contentsOfFile: url.path) }
-            guard let full else { return }
-            // Decode at screen size (sharp but light on memory).
-            let small = await full.byPreparingThumbnail(ofSize: CGSize(width: 690, height: 870))
-            image = small ?? full
+            if !FileManager.default.fileExists(atPath: url.path) {
+                if let t = ref.thumb { image = ImageLoader.data(t, maxPixels: 400) }
+                return
+            }
+            // Decoded straight at card size (sharp, and never the full original in memory).
+            image = await ImageLoader.fileAsync(url, maxPixels: 870)
         } else if let t = ref.thumb {
-            image = UIImage(data: t)
+            image = ImageLoader.data(t, maxPixels: 870)
         }
     }
 }

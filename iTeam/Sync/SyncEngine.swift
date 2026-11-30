@@ -127,7 +127,7 @@ final class SyncEngine: ObservableObject {
         prunePunchPhotos()
         repeat {
             again = false
-            status = .syncing
+            if status != .syncing { status = .syncing }
             do {
                 if !profileChecked {
                     // Make sure my public profile exists in this iCloud environment (e.g. after switching environments).
@@ -172,8 +172,9 @@ final class SyncEngine: ObservableObject {
                     await cloud.setPlus(userID: me, plus)
                     UserDefaults.standard.set(plus, forKey: "plus.published")
                 }
-                status = .idle
-                lastSync = .now
+                if status != .idle { status = .idle }
+                // Minute precision is enough for "last synced"; changing it every 20 s redrew the whole app.
+                if lastSync.map({ Date.now.timeIntervalSince($0) > 60 }) ?? true { lastSync = .now }
                 UserDefaults.standard.set(lastSync, forKey: "sync.lastSuccess")
             } catch {
                 if let ck = error as? CKError, ck.code == .notAuthenticated {
@@ -214,8 +215,10 @@ final class SyncEngine: ObservableObject {
     func refreshCounts() {
         guard let context else { return }
         let items = (try? context.fetch(FetchDescriptor<OutboxItem>())) ?? []
-        pendingUploads = items.count
-        failedUploads = items.filter { $0.attempts >= 5 }.count
+        // Only announce real changes: every announcement redraws every screen watching the engine.
+        let n = items.count, f = items.filter { $0.attempts >= 5 }.count
+        if pendingUploads != n { pendingUploads = n }
+        if failedUploads != f { failedUploads = f }
     }
 
     func save() { try? context?.save() }

@@ -138,7 +138,8 @@ struct AvatarView: View {
 
     var body: some View {
         Group {
-            if let imageData, let img = UIImage(data: imageData) {
+            // Decoded once at the size shown (cached) — rows redraw often and photos can be large.
+            if let imageData, let img = ImageLoader.data(imageData, maxPixels: Int(size * 3)) {
                 Image(uiImage: img).resizable().scaledToFill()
             } else {
                 ZStack {

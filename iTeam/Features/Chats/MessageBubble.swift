@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 import UIKit
 import AVKit
@@ -123,17 +124,7 @@ struct MessageBubble: View {
                 }
             }
 
-            if let taskID = message.taskID, let t = engine.task(taskID) {
-                Button { router.show(task: taskID) } label: {
-                    Label(t.deleted ? "Task deleted: \(t.title)" : t.isDone ? "Task done: \(t.title)" : "Task: \(t.title)",
-                          systemImage: t.deleted ? "trash" : t.status.icon)
-                        .strikethrough(t.deleted)
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Color.black.opacity(0.10), in: Capsule())
-                }
-                .buttonStyle(.plain)
-            }
+            if let taskID = message.taskID { MessageTaskChip(taskID: taskID) }
 
             footer
         }
@@ -314,11 +305,36 @@ struct ViewOnceViewer: View {
             Color.black.ignoresSafeArea()
             if video {
                 VideoPlayer(player: AVPlayer(url: url)).ignoresSafeArea()
-            } else if let img = UIImage(contentsOfFile: url.path) {
+            } else if let img = ImageLoader.file(url, maxPixels: 2400) {
                 Image(uiImage: img).resizable().scaledToFit()
             }
             Button { done() } label: { Image(systemName: "xmark.circle.fill").font(.largeTitle).foregroundStyle(.white) }
                 .padding()
+        }
+    }
+}
+
+
+/// The task linked to a message — its own live query, so drawing a bubble never fetches from the database.
+private struct MessageTaskChip: View {
+    let taskID: String
+    @EnvironmentObject var router: Router
+    @Query private var found: [TaskItem]
+    init(taskID: String) {
+        self.taskID = taskID
+        _found = Query(filter: #Predicate<TaskItem> { $0.id == taskID })
+    }
+    var body: some View {
+        if let t = found.first {
+            Button { router.show(task: taskID) } label: {
+                Label(t.deleted ? "Task deleted: \(t.title)" : t.isDone ? "Task done: \(t.title)" : "Task: \(t.title)",
+                      systemImage: t.deleted ? "trash" : t.status.icon)
+                    .strikethrough(t.deleted)
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Color.black.opacity(0.10), in: Capsule())
+            }
+            .buttonStyle(.plain)
         }
     }
 }

@@ -566,7 +566,7 @@ struct StatusViewer: View {
         if m.kind == "video" {
             let pl = AVPlayer(url: url); player = pl; pl.play()
         } else {
-            image = UIImage(contentsOfFile: url.path)
+            image = await ImageLoader.fileAsync(url, maxPixels: 2400)
         }
     }
 

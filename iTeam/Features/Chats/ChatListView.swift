@@ -183,7 +183,7 @@ struct ChatListView: View {
                     emptyState.listRowBackground(Color.clear)
                 }
                 ForEach(Array(visible.enumerated()), id: \.element.id) { i, c in
-                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { miniRing[$0] }, peer: c.peerID.flatMap { contactsByID[$0] }) }
+                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { miniRing[$0] }, peer: c.peerID.flatMap { contactsByID[$0] }, me: engine.me) }
                         .tag(c.id)
                         .appear(i)
                         .swipeActions(edge: .leading) {
@@ -344,7 +344,8 @@ struct ConversationRow: View {
     var ring: Bool? = nil
     /// The other person (direct chats), handed in by the list — never fetched here.
     var peer: Contact? = nil
-    @EnvironmentObject var engine: SyncEngine
+    /// My ID, handed in — rows must not observe the whole SyncEngine (every sync change redrew every row).
+    var me: String = ""
     @Environment(\.look) private var look
 
     private var avatar: Data? { conv.isGroup ? conv.avatar : peer?.avatar }
@@ -360,7 +361,7 @@ struct ConversationRow: View {
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    if !conv.isGroup, let p = conv.peerID, p != engine.me, peer?.isOnline == true {
+                    if !conv.isGroup, let p = conv.peerID, p != me, peer?.isOnline == true {
                         Circle().fill(Color.red).frame(width: 14, height: 14)
                             .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 2.5))
                             .accessibilityLabel("Online")

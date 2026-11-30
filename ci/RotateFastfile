@@ -1,0 +1,32 @@
+# One-time: re-lock deven86/apple-signing with a new passphrase.
+# Reads the CURRENT passphrase from MATCH_PASSWORD and the new one from MATCH_NEW_PASSWORD.
+# Nothing in Apple's portal changes; certificates and profiles are only re-encrypted.
+lane :rotate do
+  require "match"
+  new_password = ENV.fetch("MATCH_NEW_PASSWORD").to_s
+  UI.user_error!("MATCH_NEW_PASSWORD is empty") if new_password.strip.empty?
+  params = FastlaneCore::Configuration.create(Match::Options.available_options, {
+    type: "appstore",
+    storage_mode: "git",
+    git_url: "https://github.com/deven86/apple-signing.git",
+    git_branch: "main",
+    git_basic_authorization: ENV.fetch("MATCH_GIT_AUTH"),
+    shallow_clone: false,
+    readonly: false,
+    skip_docs: true
+  })
+  storage = Match::Storage.from_params(params)
+  storage.download
+  encryption = Match::Encryption.for_storage_mode(params[:storage_mode], {
+    git_url: params[:git_url],
+    s3_bucket: params[:s3_bucket],
+    s3_skip_encryption: params[:s3_skip_encryption],
+    working_directory: storage.working_directory,
+    force_legacy_encryption: params[:force_legacy_encryption]
+  })
+  encryption.decrypt_files                       # proves the current passphrase works
+  files = encryption.encrypt_files(password: new_password)
+  UI.user_error!("Nothing to re-encrypt") if files.nil? || files.empty?
+  storage.save_changes!(files_to_commit: files, custom_message: "[fastlane] Changed passphrase")
+  UI.success("Re-encrypted #{files.count} files with the new passphrase")
+end

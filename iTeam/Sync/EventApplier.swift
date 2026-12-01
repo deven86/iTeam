@@ -857,6 +857,15 @@ struct EventApplier {
             let who = e.from == me ? "You" : engine.name(of: e.from)
             system(conv, seconds == 0 ? "⏱ \(who) turned off disappearing messages" : "⏱ \(who) turned on disappearing messages — new messages disappear after \(MyDetails.timerName(seconds))", at: e.at)
 
+        case .relax(let until):
+            guard let conv else { return .ignored }
+            let on = until > .now
+            conv.relaxUntil = on ? until : nil
+            conv.relaxBy = on ? e.from : ""
+            let who = e.from == me ? "You" : engine.name(of: e.from)
+            let verb = e.from == me ? "are" : "is"
+            system(conv, on ? "😌 \(who) \(verb) relaxing till \(until.formatted(date: .omitted, time: .shortened)) — messages paused" : "😊 \(who) ended relax", at: e.at)
+
         case .group, .receipt:
             break
         }

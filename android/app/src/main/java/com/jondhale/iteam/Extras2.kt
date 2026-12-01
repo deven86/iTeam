@@ -40,6 +40,15 @@ internal fun Sync.applyExtras(case: String, v: JSONObject, p: JSONObject?, from:
             save("chk", p.getString("id"), convID, from, at, JSONObject(p.toString()).put("by", from), ex).updated = p.optDouble("at")
             if (p.optBoolean("done") && !p.optBoolean("deleted") && ex?.p?.optBoolean("done") != true) task(p.optString("taskID"))?.let { line("☑︎ $who ticked “${p.optString("title")}” in “$it”", null, false) }
         }
+        "doc" -> { p ?: return
+            val ex = store.misc[key("doc", p.getString("id"))]
+            if (ex != null && p.optDouble("at") < ex.updated) return
+            // Only the person who filed it or the record's owner may change or delete it.
+            if (ex != null && ex.by != from && p.optString("recordOwner") != from) return
+            val r = save("doc", p.getString("id"), convID, from, at, JSONObject(p.toString()), ex); r.updated = p.optDouble("at")
+            val t = p.optString("title"); val f = p.optString("folder")
+            line(when { p.optBoolean("deleted") -> "📁 $who deleted “$t”"; ex == null -> "📁 $who filed “$t” in $f"; ex.s("folder") != f -> "📁 $who moved “$t” to $f"; else -> "📁 $who updated “$t”" }, null, false)
+        }
         "taskFile" -> { p ?: return
             val ex = store.misc[key("tfile", p.getString("id"))]
             if (ex != null) { ex.p.put("deleted", p.optBoolean("deleted")).put("title", p.optString("title")) }
@@ -272,7 +281,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("reminders", "Reminders", NotificationManager.IMPORTANCE_HIGH))
         val open = PendingIntent.getActivity(ctx, 7, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val n = NotificationCompat.Builder(ctx, "reminders").setSmallIcon(R.drawable.ic_launcher).setContentTitle(i.getStringExtra("title"))
+        val n = NotificationCompat.Builder(ctx, "reminders").setSmallIcon(R.drawable.ic_stat).setContentTitle(i.getStringExtra("title"))
             .setContentText(i.getStringExtra("body")).setAutoCancel(true).setContentIntent(open).build()
         runCatching { NotificationManagerCompat.from(ctx).notify(i.getIntExtra("id", 0), n) }
     }

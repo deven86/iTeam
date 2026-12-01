@@ -63,6 +63,8 @@ struct Event: Codable {
         case photo(Data?)
         /// Disappearing-messages timer for this chat (0 = off).
         case chatTimer(seconds: Int)
+        /// Relax: the sender takes 15 min off — the other person can't message them until `until` (direct chats).
+        case relax(until: Date)
         /// My "About" line ("" = hidden).
         case about(String)
         /// Doctor → patient prescription (create / update / delete).

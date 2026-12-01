@@ -186,6 +186,13 @@ extension SyncEngine {
              preview: accept ? "✅ Prescription accepted" : "✋ Prescription declined")
     }
 
+    /// Relax for `minutes` (0 = end now). In a direct chat the other person can't message me meanwhile.
+    func relax(_ conv: Conversation, minutes: Int) {
+        let until = Date.now.addingTimeInterval(Double(minutes) * 60)
+        guard !conv.isDemo else { conv.relaxUntil = minutes > 0 ? until : nil; conv.relaxBy = minutes > 0 ? me : ""; save(); return }
+        send(.relax(until: until), in: conv, loud: minutes > 0, preview: minutes > 0 ? "😌 Relaxing for \(minutes) min" : nil)
+    }
+
     /// Disappearing messages for a chat — applies to everyone in it.
     func setTimer(_ conv: Conversation, _ seconds: Int) {
         guard !conv.isDemo else { conv.timer = seconds; save(); return }

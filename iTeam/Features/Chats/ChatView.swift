@@ -99,6 +99,7 @@ struct ChatView: View {
         t += [.init("Recommend", "person.crop.circle.badge.plus", 0x56CCF2) { showRecommend = true },
               .init("X and O", "gamecontroller.fill", 0xBB6BD9) { showGames = true }]
         if conv.members.count > 1 { t.append(.init("Fluffy Fight", "figure.boxing", 0xFF6B6B) { showFight = true }) }
+        t.append(.init("Relax", "leaf.fill", 0x5DCAA5) { engine.relax(conv, minutes: 15) })
         t += [.init("Event", "party.popper.fill", 0xFD79A8) { showEvent = true },
               .init("Magic moment", "sparkles", 0xF2C94C) { magicOpen = true }]
         return t
@@ -141,10 +142,7 @@ struct ChatView: View {
                     .frame(maxWidth: .infinity).padding()
                     .lookFloating(in: Rectangle())
             } else {
-                VStack(spacing: 6) {
-                    CheckInBanner(conv: conv)
-                    composer(conv)
-                }
+                RelaxGate(conv: conv) { composer(conv) }
             }
         }
     }
@@ -852,6 +850,56 @@ struct AttachPanel: View {
             .padding(.horizontal, 16).padding(.top, 24)
             Toggle(isOn: $original) { Label("Send photos in original quality", systemImage: "photo.badge.checkmark") }
                 .padding(16)
+        }
+    }
+}
+
+
+// MARK: - Relax (15 min off)
+
+/// Shows the composer, unless the other person in a direct chat is relaxing: then a calm card with a countdown.
+/// When I'm relaxing, a small banner with "End now". Re-checks every 20 s so it unlocks by itself.
+struct RelaxGate<C: View>: View {
+    let conv: Conversation
+    @ViewBuilder var composer: () -> C
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.look) private var look
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 20)) { ctx in
+            let until = conv.relaxUntil.flatMap { $0 > ctx.date ? $0 : nil }
+            let mine = conv.relaxBy == engine.me
+            VStack(spacing: 6) {
+                if let until, mine {
+                    HStack(spacing: 10) {
+                        Image(systemName: "leaf.fill").foregroundStyle(.green)
+                        Text("You're relaxing till \(until.formatted(date: .omitted, time: .shortened))").font(.footnote.weight(.semibold))
+                        Spacer()
+                        Button("End now") { engine.relax(conv, minutes: 0) }.font(.footnote.weight(.semibold)).buttonStyle(.glass)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+                    .padding(.horizontal, 10)
+                }
+                if let until, !mine, !conv.isGroup {
+                    VStack(spacing: 4) {
+                        Text("😌").font(.largeTitle)
+                        Text("\(engine.name(of: conv.relaxBy)) is relaxing").font(.headline)
+                        Text("You can message again at \(until.formatted(date: .omitted, time: .shortened))").font(.footnote).foregroundStyle(look.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 14)
+                    .background(LinearGradient(colors: [Color(hex: 0x5DCAA5).opacity(0.25), Color(hex: 0x7F77DD).opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                in: RoundedRectangle(cornerRadius: 22))
+                    .padding(.horizontal, 10).padding(.bottom, 6)
+                } else {
+                    if let until, !mine, conv.isGroup {
+                        Text("😌 \(engine.name(of: conv.relaxBy)) is relaxing till \(until.formatted(date: .omitted, time: .shortened))")
+                            .font(.caption).foregroundStyle(look.textSecondary)
+                    }
+                    CheckInBanner(conv: conv)
+                    composer()
+                }
+            }
         }
     }
 }

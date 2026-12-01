@@ -122,6 +122,9 @@ struct ReceiptMark: Codable, Hashable {
     var locked: Bool = false
     /// Someone outside my contacts added me to this group; waits for Join / Leave.
     var pendingInvite: Bool = false
+    /// Relax: who is relaxing in this chat and until when.
+    var relaxUntil: Date? = nil
+    var relaxBy: String = ""
 
     init(id: String, kind: String, title: String, ownerID: String, peerID: String? = nil, members: [MemberInfo]) {
         self.id = id

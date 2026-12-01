@@ -212,7 +212,27 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                     IconButton({ replyTo = null; if (editing != null) { editing = null; text = "" } }) { Icon(Icons.Default.Close, "Cancel") }
                 }
             }
-            if (conv.left) Text(tr("You're no longer in this group."), Modifier.padding(16.dp).fillMaxWidth(), textAlign = TextAlign.Center)
+            // Relax: re-check every 20 s so the chat unlocks by itself.
+            var relaxNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(convID) { while (true) { kotlinx.coroutines.delay(20_000); relaxNow = System.currentTimeMillis() } }
+            val relax = remember(app.tick, relaxNow) { app.sync.relaxing(convID) }
+            val hm = { ms: Long -> java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(ms)) }
+            if (relax != null && relax.second == me) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFF22C55E).copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Spa, null, tint = Color(0xFF16A34A)); Spacer(Modifier.width(8.dp))
+                Text(tr("You're relaxing till") + " " + hm(relax.first), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                TextButton({ app.run(scope) { app.sync.relax(convID, 0) } }) { Text(tr("End now")) }
+            }
+            if (relax != null && relax.second != me && conv.isGroup) Text("😌 ${app.store.name(relax.second)} " + tr("is relaxing till") + " " + hm(relax.first),
+                Modifier.fillMaxWidth().padding(4.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
+            if (relax != null && relax.second != me && !conv.isGroup) Column(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(22.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF5DCAA5).copy(alpha = 0.3f), Color(0xFF7F77DD).copy(alpha = 0.25f)))).padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("😌", style = MaterialTheme.typography.headlineMedium)
+                Text("${app.store.name(relax.second)} " + tr("is relaxing"), fontWeight = FontWeight.Bold)
+                Text(tr("You can message again at") + " " + hm(relax.first), style = MaterialTheme.typography.bodySmall)
+            }
+            else if (conv.left) Text(tr("You're no longer in this group."), Modifier.padding(16.dp).fillMaxWidth(), textAlign = TextAlign.Center)
             else if (recording) Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.FiberManualRecord, null, tint = Color.Red); Spacer(Modifier.width(8.dp))
                 Text(tr("Recording voice note…"), Modifier.weight(1f))
@@ -232,6 +252,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                         DropdownMenuItem({ Text(tr("Task")) }, { attachMenu = false; newTask = true }, leadingIcon = { Icon(Icons.Default.AddTask, null) })
                         DropdownMenuItem({ Text(tr("Recommend a contact")) }, { attachMenu = false; recommend = true }, leadingIcon = { Icon(Icons.Default.PersonAddAlt, null) })
                         DropdownMenuItem({ Text(tr("View-once photo")) }, { attachMenu = false; extra = "once" }, leadingIcon = { Icon(Icons.Default.VisibilityOff, null) })
+                        DropdownMenuItem({ Text(tr("😌 Relax 15 min")) }, { attachMenu = false; app.run(scope) { app.sync.relax(convID, 15) } }, leadingIcon = { Icon(Icons.Default.Spa, null) })
                         DropdownMenuItem({ Text(tr("✨ Magic moment")) }, { attachMenu = false; extra = "magic" }, leadingIcon = { Icon(Icons.Default.AutoAwesome, null) })
                         DropdownMenuItem({ Text(tr("Poll")) }, { attachMenu = false; extra = "poll" }, leadingIcon = { Icon(Icons.Default.Poll, null) })
                         DropdownMenuItem({ Text(tr("Ask for approval")) }, { attachMenu = false; extra = "approval" }, leadingIcon = { Icon(Icons.Default.Approval, null) })

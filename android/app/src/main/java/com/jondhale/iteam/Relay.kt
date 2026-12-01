@@ -36,6 +36,7 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
     private val json = "application/json".toMediaType()
 
     override val configured get() = base.isNotEmpty()
+    override val icloudSignedIn get() = false
 
     private var deviceID: String
         get() = store.secret("relay.device") ?: newID().also { store.setSecret("relay.device", it) }

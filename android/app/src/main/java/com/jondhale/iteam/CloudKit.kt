@@ -24,10 +24,12 @@ open class CloudKit(private val store: Store) {
     private val json = "application/json".toMediaType()
 
     open val configured get() = BuildConfig.CK_TOKEN.isNotEmpty()
+    /** False on relay builds: there store.webToken is the relay's token, so iCloud reads go anonymous (API token only). */
+    protected open val icloudSignedIn get() = true
 
     private fun url(path: String): String {
         var u = "$base/$path?ckAPIToken=${URLEncoder.encode(BuildConfig.CK_TOKEN, "UTF-8")}"
-        val t = store.webToken
+        val t = if (icloudSignedIn) store.webToken else ""
         if (t.isNotEmpty()) u += "&ckWebAuthToken=" + URLEncoder.encode(t, "UTF-8")
         return u
     }
@@ -38,7 +40,8 @@ open class CloudKit(private val store: Store) {
         http.newCall(b.build()).execute().use { r ->
             val text = r.body?.string() ?: ""
             val o = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
-            if (o.has("ckWebAuthToken")) store.webToken = o.getString("ckWebAuthToken")
+            if (icloudSignedIn && o.has("ckWebAuthToken")) store.webToken = o.getString("ckWebAuthToken")
+            if (!icloudSignedIn && (r.code == 421 || r.code == 401)) throw CloudError("iCloud ${r.code}")
             if (r.code == 421 || o.optString("serverErrorCode") == "AUTHENTICATION_REQUIRED") {
                 store.webToken = ""
                 throw AuthNeeded(o.optString("redirectURL"))

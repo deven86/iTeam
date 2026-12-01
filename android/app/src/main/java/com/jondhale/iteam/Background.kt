@@ -52,7 +52,7 @@ object Notify {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH, "Messages", NotificationManager.IMPORTANCE_HIGH))
         val open = PendingIntent.getActivity(ctx, 77, Intent(ctx, MainActivity::class.java).putExtra("signin", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val note = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_launcher).setContentTitle("iTeam: sign in again")
+        val note = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle("iTeam: sign in again")
             .setContentText(tr("Your Apple ID sign-in expired, so messages are paused. Tap to sign in.")).setAutoCancel(true).setContentIntent(open).build()
         NotificationManagerCompat.from(ctx).notify(77, note)
     }
@@ -63,7 +63,7 @@ object Notify {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH, "Messages", NotificationManager.IMPORTANCE_HIGH))
         val open = PendingIntent.getActivity(ctx, 78, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val note = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_launcher).setContentTitle("iTeam")
+        val note = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle("iTeam")
             .setContentText(tr("You have new activity. Tap to open.")).setAutoCancel(true).setContentIntent(open).build()
         NotificationManagerCompat.from(ctx).notify(78, note)
     }
@@ -94,7 +94,7 @@ object Notify {
         for (n in notices.filter { !inFront || it.conv != foregroundConv }.takeLast(5)) {
             val open = PendingIntent.getActivity(ctx, n.conv.hashCode(), Intent(ctx, MainActivity::class.java).putExtra("conv", n.conv),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            val note = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_launcher).setContentTitle(n.title)
+            val note = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle(n.title)
                 .setContentText(n.text).setStyle(NotificationCompat.BigTextStyle().bigText(n.text)).setAutoCancel(true).setContentIntent(open).build()
             NotificationManagerCompat.from(ctx).notify(n.conv.hashCode(), note)
         }

@@ -74,7 +74,7 @@ fun StatTiles(vararg tiles: Pair<String, String>) {
 fun SectionHeader(text: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        if (action != null) TextButton(onAction) { Icon(Icons.Default.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(action) }
+        if (action != null) FilledTonalButton(onAction, shape = RoundedCornerShape(50), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Icon(Icons.Default.Add, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(tr(action)) }
     }
 }
 
@@ -152,11 +152,31 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
         }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
-                StatTiles(
-                    (if (spec.parent != null) "${parents.size}" else "${mine.size}") to (spec.parent?.plural ?: spec.flat?.plural ?: "Entries"),
-                    money(balance) to spec.balanceLabel,
-                    "${upcoming.size}" to "Next 7 days",
-                )
+                // Hero card in the module's colours (same feel as Tasks): big curves, white stats.
+                Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).clip(RoundedCornerShape(28.dp))
+                    .background(Brush.linearGradient(specColors(spec))).padding(18.dp)) {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+                                Icon(moduleIcon(spec.module), null, tint = Color.White, modifier = Modifier.size(24.dp))
+                            }
+                            Column(Modifier.padding(start = 12.dp)) {
+                                Text(spec.title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text(if (upcoming.isEmpty()) tr("All clear for the next 7 days") else "${upcoming.size} " + tr("need attention this week"),
+                                    color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf((if (spec.parent != null) "${parents.size}" else "${mine.size}") to (spec.parent?.plural ?: spec.flat?.plural ?: "Entries"),
+                                money(balance) to spec.balanceLabel, "${upcoming.size}" to tr("Next 7 days")).forEach { (v, l) ->
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.18f)).padding(10.dp)) {
+                                    Text(v, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                                    Text(l, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
             }
             items(ModuleCharts.biz(app, spec), key = { "ch" + it.title }) { ChartCard(it) }
             if (upcoming.isNotEmpty()) {
@@ -309,6 +329,8 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                 if (list.isEmpty()) item(key = "e" + k.id) { Text(tr("None"), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(list, key = { it.id }) { r -> BizRow(spec, r, null) { editing = r } }
             }
+            // Case file: documents in folders, visible to the owner, team and the linked client.
+            if (parent != null) item(key = "docs") { DocumentsSection(app, module, parent, canAdd = true) }
             item { Spacer(Modifier.height(40.dp)) }
         }
     }

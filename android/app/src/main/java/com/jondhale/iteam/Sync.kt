@@ -140,6 +140,14 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
 
     /** Encrypts and sends one event to everyone in the chat, uploading [files] (blob name → encrypted bytes) first,
      *  then applies it here too. */
+    /** Relax for [minutes] (0 = end). In a direct chat the other person can't message me meanwhile. */
+    fun relax(convID: String, minutes: Int) =
+        send(convID, evNamed("relax", JSONObject().put("until", SwiftDate.now() + minutes * 60)), loud = minutes > 0, hintText = if (minutes > 0) "😌 Relaxing for $minutes min" else null)
+
+    /** (until ms, who) when someone is relaxing in this chat right now. */
+    fun relaxing(convID: String): Pair<Long, String>? = store.prefs.optJSONObject("relax.$convID")?.let { o ->
+        o.optLong("u").takeIf { it > System.currentTimeMillis() }?.let { it to o.optString("by") } }
+
     fun send(convID: String, body: JSONObject, loud: Boolean = false, hintText: String? = null, files: Map<String, ByteArray> = emptyMap()) {
         val event = JSONObject().put("id", newID()).put("conv", convID).put("from", me).put("at", SwiftDate.now()).put("body", body)
         val (sealed, hint, to) = synchronized(store) {
@@ -518,9 +526,15 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             "post", "postReact", "postComment", "invite", "rsvp", "checkIn", "care", "medicine", "dose" -> applyMisc(case, v, p, from, convID, atSwift) { t, n -> line(t, true, notify = n && from != me) }
             "crmGroup", "crmLead", "crmActivity", "crmQuoteAnswer", "society", "gymMember", "gymTrainerAnswer", "gymPlan", "gymSession", "gymPayment" ->
                 applyPhase3b(case, v, p, from, convID, atSwift) { t -> line(t, true, notify = from != me) }
+            "relax" -> {
+                val until = v.optDouble("until", 0.0); val on = SwiftDate.toMillis(until) > System.currentTimeMillis()
+                synchronized(store) { store.prefs.put("relax.$convID", JSONObject().put("u", if (on) SwiftDate.toMillis(until) else 0L).put("by", from)) }
+                val verb = if (from == me) "are" else "is"
+                line(if (on) "😌 $who $verb relaxing till ${java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(SwiftDate.toMillis(until)))} — messages paused" else "😊 $who ended relax", true, notify = false)
+            }
             "chatTimer" -> { conv.timer = v.optInt("seconds"); val s = conv.timer
                 line(if (s == 0) "⏱ $who turned off disappearing messages" else "⏱ $who turned on disappearing messages — new messages disappear after ${timerName(s)}", true, notify = false) }
-            "checklist", "taskFile", "expense", "approval", "decision", "poll", "vote", "meeting", "meetingVote", "meetingAttend", "prescription", "rxAnswer", "vault", "healthEvent", "survey", "album" ->
+            "doc", "checklist", "taskFile", "expense", "approval", "decision", "poll", "vote", "meeting", "meetingVote", "meetingAttend", "prescription", "rxAnswer", "vault", "healthEvent", "survey", "album" ->
                 applyExtras(case, v, p, from, convID, atSwift) { t, card, n -> line(t, card == null, card = card, notify = n && from != me) }
             "postSeen", "facetime", "nowPlaying" -> {}
             else -> {}

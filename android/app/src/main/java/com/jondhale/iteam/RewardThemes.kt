@@ -70,6 +70,14 @@ object Rewards {
         RewardTheme(19, "Northern lights", 175, 0xFF04342C, listOf("stars", "aurora", "mountains:2C2C2A")),
         RewardTheme(20, "Golden palace", 200, 0xFFFAC775, listOf("sun:FAEEDA", "domes", "birds", "sand:EF9F27")),
         RewardTheme(21, "Flying hearts", 300, 0xFFFBEAF0, listOf("hearts")),
+        RewardTheme(22, "Rainbow", 350, 0xFFE6F4FF, listOf("rainbow")),
+        RewardTheme(23, "Unicorn", 400, 0xFFF6E2F6, listOf("unicorn")),
+        RewardTheme(24, "Dinosaurs", 450, 0xFFEDF7E0, listOf("dino")),
+        RewardTheme(25, "Tiger", 500, 0xFFFFEBC6, listOf("tiger")),
+        RewardTheme(26, "Elephant", 550, 0xFFEDEDEA, listOf("elephant")),
+        RewardTheme(27, "Tiranga", 600, 0xFFF2F8FF, listOf("tiranga")),
+        // Shown automatically on the person's birthday (free); can't be picked.
+        RewardTheme(28, "Happy birthday", Int.MAX_VALUE, 0xFFFFF4F0, listOf("birthday")),
     )
     fun byId(id: Int) = all.firstOrNull { it.id == id }
 
@@ -82,11 +90,20 @@ object Rewards {
 
     var referrals by mutableIntStateOf(0)
     var others by mutableStateOf<Map<String, Int>>(emptyMap())
+    var birthdays by mutableStateOf<Map<String, String>>(emptyMap())
+    const val birthdayID = 28
+    /** Theme on someone's card today (their birthday wins). */
+    fun themeFor(user: String): Int = if (birthdays[user]?.let { it.isNotEmpty() && it == Birthday.today() } == true) birthdayID else others[user] ?: 0
     private var loadedAt = 0L
 
     /** Owner, family and friends get every theme. */
     fun allUnlocked(store: Store) = Chairman.id == store.me || store.me in Chairman.people
-    fun unlocked(store: Store, t: RewardTheme) = allUnlocked(store) || t.unlockAt <= referrals
+    fun unlocked(store: Store, t: RewardTheme) = when {
+        t.id == birthdayID -> false                      // only on your birthday, automatically
+        allUnlocked(store) -> true
+        ThemesPlan.paid && t.premium -> false            // future paid add-on (off today)
+        else -> t.unlockAt <= referrals
+    }
 
     /** Network: call off the main thread. */
     fun refresh(store: Store, cloud: CloudKit) {
@@ -98,18 +115,19 @@ object Rewards {
             store.setPref("rewards.referrals", referrals)
         }
         runCatching {
-            val m = mutableMapOf<String, Int>()
+            val m = mutableMapOf<String, Int>(); val b = mutableMapOf<String, String>()
             cloud.query("Theme", org.json.JSONArray(), limit = 500).forEach { r ->
                 val u = r.optJSONObject("created")?.optString("userRecordName") ?: return@forEach
                 val v = (r.field("theme") as? Number)?.toInt() ?: 0
                 if (v > 0) m[u] = v
+                (r.field("bday") as? String)?.takeIf { it.isNotEmpty() }?.let { b[u] = it }
             }
-            others = m
+            others = m; birthdays = b
         }
     }
 
     fun publish(store: Store, cloud: CloudKit, theme: Int) {
-        cloud.modify(listOf(cloud.create("Theme", "th-" + store.me, JSONObject().put("theme", cloud.v(theme)), "forceReplace")))
+        cloud.modify(listOf(cloud.create("Theme", "th-" + store.me, JSONObject().put("theme", cloud.v(theme)).put("bday", cloud.v(Birthday.monthDay(store))), "forceReplace")))
     }
 
     fun useCode(store: Store, cloud: CloudKit, input: String): String? {
@@ -143,6 +161,7 @@ private fun DrawScope.paintTheme(th: RewardTheme, t: Double) {
     drawRect(Color(th.sky))
     for (part in th.parts) {
         val name = part.substringBefore(':'); val col = part.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let { hex(it) }
+        if (paintExtra(name, w, h, t, d)) continue
         when (name) {
             "sun" -> drawCircle(col!!, f(h * 0.13), Offset(f(w * 0.62 + h * 0.13), f(h * 0.25)))
             "moon" -> drawCircle(Color(0xFFF1EFE8), f(h * 0.12), Offset(f(w * 0.80 + h * 0.12), f(h * 0.24)))
@@ -346,7 +365,7 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
         withContext(Dispatchers.IO) { Rewards.refresh(store, app.sync.cloudKit) }
     }
     val all = Rewards.allUnlocked(store)
-    val next = if (all) null else Rewards.all.firstOrNull { it.unlockAt > Rewards.referrals }
+    val next = if (all) null else Rewards.all.firstOrNull { it.unlockAt > Rewards.referrals && it.id != Rewards.birthdayID }
     val code = Rewards.code(store.me)
     Scaffold(topBar = { TopAppBar(title = { Text(tr("Rewards")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
         LazyVerticalGrid(GridCells.Fixed(2), Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(14.dp),
@@ -387,7 +406,7 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                     }
                 }
             }
-            item(span = { GridItemSpan(2) }) { Text("Themes · ${if (all) Rewards.all.size else Rewards.all.count { it.unlockAt <= Rewards.referrals }} of ${Rewards.all.size} unlocked", style = MaterialTheme.typography.titleMedium) }
+            item(span = { GridItemSpan(2) }) { Text("Themes · ${if (all) Rewards.all.size else Rewards.all.count { Rewards.unlocked(store, it) }} of ${Rewards.all.size} unlocked", style = MaterialTheme.typography.titleMedium) }
             items(Rewards.all, key = { it.id }) { th ->
                 val open = Rewards.unlocked(store, th)
                 Column(Modifier.clickable(enabled = open) {
@@ -407,7 +426,7 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                         }
                     }
                     Text(th.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
-                    Text(if (open) (if (chosen == th.id) "On your card" else "Tap to use") else "${th.unlockAt} ${if (th.unlockAt == 1) "person" else "people"}",
+                    Text(if (th.id == Rewards.birthdayID) tr("On your birthday") else if (open) (if (chosen == th.id) "On your card" else "Tap to use") else "${th.unlockAt} ${if (th.unlockAt == 1) "person" else "people"}",
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

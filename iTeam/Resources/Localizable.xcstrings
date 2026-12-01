@@ -1841,6 +1841,22 @@
     }
    }
   },
+  "Add my birthday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा जन्मदिन जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा वाढदिवस जोडा"
+     }
+    }
+   }
+  },
   "Add my own session": {
    "localizations": {
     "hi": {
@@ -2493,6 +2509,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "तहकूब"
+     }
+    }
+   }
+  },
+  "Adjust photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो सेट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो जुळवा"
+     }
+    }
+   }
+  },
+  "Adjust photo (move and zoom)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो सेट करें (खिसकाएँ और ज़ूम करें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो जुळवा (हलवा आणि झूम करा)"
      }
     }
    }
@@ -5325,6 +5373,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "जन्मतारीख"
+     }
+    }
+   }
+  },
+  "Birthday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जन्मदिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वाढदिवस"
      }
     }
    }
@@ -12397,6 +12461,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मसुदा"
+     }
+    }
+   }
+  },
+  "Drag to move · pinch to zoom": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खिसकाने के लिए खींचें · ज़ूम के लिए पिंच करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हलवण्यासाठी ओढा · झूमसाठी पिंच करा"
      }
     }
    }
@@ -25148,7 +25228,7 @@
     "mr": {
      "stringUnit": {
       "state": "translated",
-      "value": "आत्ता नाही"
+      "value": "आता नाही"
      }
     }
    }
@@ -26157,6 +26237,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "वेळेवर? गुणवत्ता? किंमत?"
+     }
+    }
+   }
+  },
+  "On your birthday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके जन्मदिन पर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या वाढदिवशी"
+     }
+    }
+   }
+  },
+  "On your birthday your chat card shows a Happy birthday theme for everyone. Only the day and month are shared, never the year. Rooms are for people aged 18 and over.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके जन्मदिन पर सबको आपके चैट कार्ड पर Happy birthday थीम दिखती है। सिर्फ़ दिन और महीना साझा होते हैं, साल कभी नहीं। Rooms 18 वर्ष और उससे अधिक उम्र वालों के लिए हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या वाढदिवशी सर्वांना तुमच्या चॅट कार्डवर Happy birthday थीम दिसते. फक्त दिवस आणि महिना शेअर होतो, वर्ष कधीच नाही. Rooms 18 वर्षे आणि त्यावरील लोकांसाठी आहेत."
+     }
+    }
+   }
+  },
+  "On your birthday your chat card shows a Happy birthday theme. Only the day and month are shared, never the year.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके जन्मदिन पर आपके चैट कार्ड पर Happy birthday थीम दिखती है। सिर्फ़ दिन और महीना साझा होते हैं, साल कभी नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या वाढदिवशी तुमच्या चॅट कार्डवर Happy birthday थीम दिसते. फक्त दिवस आणि महिना शेअर होतो, वर्ष कधीच नाही."
      }
     }
    }
@@ -40817,6 +40945,22 @@
     }
    }
   },
+  "Use photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो इस्तेमाल करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो वापरा"
+     }
+    }
+   }
+  },
   "Use these": {
    "localizations": {
     "hi": {
@@ -42721,6 +42865,22 @@
     }
    }
   },
+  "When's your birthday?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका जन्मदिन कब है?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा वाढदिवस कधी आहे?"
+     }
+    }
+   }
+  },
   "Where": {
    "localizations": {
     "hi": {
@@ -43949,6 +44109,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमची हजेरी कियोस्क किंवा तुमच्या मॅनेजरद्वारे नोंदवली जाते."
+     }
+    }
+   }
+  },
+  "Your birthday says you're under 18, so Rooms aren't available.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके जन्मदिन के अनुसार आपकी उम्र 18 से कम है, इसलिए Rooms उपलब्ध नहीं हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या वाढदिवसानुसार तुमचे वय 18 पेक्षा कमी आहे, त्यामुळे Rooms उपलब्ध नाहीत."
      }
     }
    }

@@ -224,7 +224,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
             itemsIndexed(shownQ, key = { _, c -> c.id }) { i, c ->
                 val last = lastMsgs[c.id]
                 val top = if (i == 0) 20.dp else 0.dp; val bot = if (i == shownQ.lastIndex) 20.dp else 0.dp
-                val peerTheme = if (c.isGroup) 0 else app.sync.peerOf(c.id)?.let { Rewards.others[it] } ?: 0
+                val peerTheme = if (c.isGroup) 0 else app.sync.peerOf(c.id)?.let { Rewards.themeFor(it) } ?: 0
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).frostedCard(0, RoundedCornerShape(top, top, bot, bot), border = false)) {
                 Box {
                 if (peerTheme > 0) ThemeCardBackdrop(peerTheme, Modifier.matchParentSize())

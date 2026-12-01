@@ -297,6 +297,21 @@ fun MyDetailsScreen(app: AppState, onBack: () -> Unit) {
         OutlinedTextField(mobile, { mobile = it }, label = { Text(tr("Mobile")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         OutlinedTextField(email, { email = it }, label = { Text(tr("Email")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         OutlinedTextField(about, { about = it.take(140) }, label = { Text(tr("About (e.g. Available, At work)")) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        // Birthday: the day and month are shared so your chat card shows Happy birthday on the day.
+        var bday by remember { mutableStateOf(s.pref("birthday.md", "")) }
+        val ctxB = androidx.compose.ui.platform.LocalContext.current
+        OutlinedButton({
+            val now = java.util.Calendar.getInstance()
+            val parts = bday.split("-").mapNotNull { it.toIntOrNull() }
+            android.app.DatePickerDialog(ctxB, { _, y, m, d ->
+                bday = "%02d-%02d".format(m + 1, d); s.setPref("birthday.year", y)
+            }, s.pref("birthday.year", "").toIntOrNull() ?: (now.get(java.util.Calendar.YEAR) - 25),
+                (parts.getOrNull(0) ?: 1) - 1, parts.getOrNull(1) ?: 1).apply { datePicker.maxDate = System.currentTimeMillis() }.show()
+        }, Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Icon(Icons.Default.Cake, null); Spacer(Modifier.width(8.dp))
+            Text(if (bday.isEmpty()) tr("Add my birthday") else tr("Birthday") + ": " + runCatching {
+                java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.text.SimpleDateFormat("MM-dd", java.util.Locale.US).parse(bday)!!) }.getOrDefault(bday))
+        }
         Text(tr("Your name and photo are shared with people you chat with. Age, sex, mobile and email stay on this phone — they're used to fill forms in modules and are never uploaded."),
             Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button({
@@ -305,7 +320,10 @@ fun MyDetailsScreen(app: AppState, onBack: () -> Unit) {
             val aboutChanged = about != s.pref("about")
             listOf("first" to first.trim(), "last" to last.trim(), "age" to age, "sex" to sex, "mobile" to mobile.trim(), "email" to email.trim(), "about" to about.trim(), "photo" to photo)
                 .forEach { (k, v) -> s.setPref(k, v) }
+            val bdayChanged = bday != s.pref("birthday.md", "")
+            s.setPref("birthday.md", bday)
             app.run(scope) {
+                if (bdayChanged) runCatching { Rewards.publish(s, app.sync.cloudKit, s.pref("rewards.theme", "0").toIntOrNull() ?: 0) }
                 app.sync.saveMyDetails(first, last, if (photo.isEmpty()) null else E2E.unb64(photo), photoChanged)
                 if (aboutChanged) app.sync.sendAbout()
                 app.toast = "Saved"

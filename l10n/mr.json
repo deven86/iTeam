@@ -111,7 +111,7 @@
 "New task in this chat": "या चॅटमध्ये नवीन टास्क",
 "No contacts yet. Scan someone's iTeam QR code, or share yours from Settings → My QR code.": "अजून संपर्क नाहीत. कोणाचा तरी iTeam QR कोड स्कॅन करा, किंवा सेटिंग्ज → माझा QR कोड मधून तुमचा पाठवा.",
 "Not in your contacts": "तुमच्या संपर्कांत नाही",
-"Not now": "आत्ता नाही",
+"Not now": "आता नाही",
 "Not sent": "पाठवला नाही",
 "Notes to self": "स्वतःसाठी नोट्स",
 "Notes to self is a real encrypted chat with yourself — it syncs to your iPad. The demo team has two pretend colleagues who reply; it never leaves this phone.": "स्वतःसाठी नोट्स ही तुमच्यासोबतची खरी एन्क्रिप्टेड चॅट आहे — ती तुमच्या iPad शी सिंक होते. डेमो टीममध्ये उत्तर देणारे दोन काल्पनिक सहकारी आहेत; ती या फोनबाहेर जात नाही.",
@@ -2845,5 +2845,16 @@
 "Chat list background": "चॅट यादीची पार्श्वभूमी",
 "Sunrise, afternoon, sunset and night sky behind your chats.": "तुमच्या चॅटमागे सूर्योदय, दुपार, सूर्यास्त आणि रात्रीचे आकाश.",
 "Dark mode at night": "रात्री डार्क मोड",
-"From 8 pm to 5 am.": "रात्री 8 ते पहाटे 5 पर्यंत."
+"From 8 pm to 5 am.": "रात्री 8 ते पहाटे 5 पर्यंत.",
+"On your birthday": "तुमच्या वाढदिवशी",
+"Add my birthday": "माझा वाढदिवस जोडा",
+"Birthday": "वाढदिवस",
+"Adjust photo (move and zoom)": "फोटो जुळवा (हलवा आणि झूम करा)",
+"Adjust photo": "फोटो जुळवा",
+"Use photo": "फोटो वापरा",
+"Drag to move · pinch to zoom": "हलवण्यासाठी ओढा · झूमसाठी पिंच करा",
+"When's your birthday?": "तुमचा वाढदिवस कधी आहे?",
+"On your birthday your chat card shows a Happy birthday theme. Only the day and month are shared, never the year.": "तुमच्या वाढदिवशी तुमच्या चॅट कार्डवर Happy birthday थीम दिसते. फक्त दिवस आणि महिना शेअर होतो, वर्ष कधीच नाही.",
+"On your birthday your chat card shows a Happy birthday theme for everyone. Only the day and month are shared, never the year. Rooms are for people aged 18 and over.": "तुमच्या वाढदिवशी सर्वांना तुमच्या चॅट कार्डवर Happy birthday थीम दिसते. फक्त दिवस आणि महिना शेअर होतो, वर्ष कधीच नाही. Rooms 18 वर्षे आणि त्यावरील लोकांसाठी आहेत.",
+"Your birthday says you're under 18, so Rooms aren't available.": "तुमच्या वाढदिवसानुसार तुमचे वय 18 पेक्षा कमी आहे, त्यामुळे Rooms उपलब्ध नाहीत."
 }

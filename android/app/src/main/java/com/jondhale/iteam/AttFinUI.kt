@@ -266,7 +266,7 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
             OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }, modifier = Modifier.fillMaxWidth())
         }
     }, confirmButton = { TextButton({
-        app.run(scope) { app.sync.attSaveLeave(comp, m, null, AttData.leave(from, if (half) from else maxOf(from, to), half, type, true, reason.trim()), if (staff) "approved" else "pending") }
+        app.run(scope) { app.sync.attSaveLeave(comp, m, null, AttData.leave(from, if (half) from else maxOf(from, to), half, type, true, reason.trim()), if (staff && (comp.d.optString("ownerID") == app.store.me || m.d.optString("userID") != app.store.me)) "approved" else "pending") }
         onDone()
     }) { Text(if (staff) "Save" else "Send request") } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
     if (pick != 0) {

@@ -110,16 +110,28 @@ fun Sync.attSend(items: List<JSONObject>, c: JSONObject, about: String = "", lou
     val body = { list: List<JSONObject> -> ev("attendance", JSONObject().put("items", JSONArray(list))) }
     if (isStaff(c, me)) {
         val g = store.conv(c.optString("adminConvID"))
-        if (g != null && !g.left) send(g.id, body(items), loud, preview) else sendLocal(items)
+        var viaGroup = false
+        if (g != null && !g.left) viaGroup = runCatching { send(g.id, body(items), loud, preview) }.isSuccess
+        if (!viaGroup) {
+            // No admins' group on this phone (or it failed): send straight to the owner, so it isn't kept only here.
+            sendLocal(items)
+            val owner = c.optString("ownerID")
+            if (owner.isNotEmpty() && owner != me) send(ensureDirect(owner), body(items), loud, preview)
+        }
         if (about.isNotEmpty() && about != me && !isStaff(c, about) && store.contacts[about] != null)
-            send(ensureDirect(about), body(forEmployee(items)), loud, preview)
+            runCatching { send(ensureDirect(about), body(forEmployee(items)), loud, preview) }
     } else {
         var sent = false
+        var why: Throwable? = null
         for (staff in listOf(c.optString("ownerID")) + (c.optJSONArray("admins")?.strings() ?: emptyList())) {
             if (staff == me || staff.isEmpty()) continue
-            runCatching { send(ensureDirect(staff), body(items), loud, preview); sent = true }
+            runCatching { send(ensureDirect(staff), body(items), loud, preview); sent = true }.onFailure { why = it }
         }
-        if (!sent) sendLocal(items)
+        if (!sent) {
+            sendLocal(items)
+            // Used to fail silently (the leave stayed on this phone only). Say so.
+            throw CloudError("Saved on this phone, but it couldn't reach the owner: " + (why?.message ?: "they aren't in your contacts"))
+        }
     }
 }
 

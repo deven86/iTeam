@@ -63,6 +63,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     val pinned = remember(app.tick, pinTick) { app.store.pref("chats.pinned", "").split(',').filter { it.isNotBlank() } }
     var pinLimit by remember { mutableStateOf(false) }
     LaunchedEffect(pastedInvite.value) { if (pastedInvite.value != null) adding = true }
+    InvitePopupHost(app)
     val convs = remember(app.tick) { app.store.convList() }
     val lastMsgs = remember(app.tick) { app.store.lastMessages() }
     LaunchedEffect(Unit) {

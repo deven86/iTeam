@@ -6,6 +6,7 @@ import SwiftData
 /// a sidebar with room for everything, so all modules are listed there.
 struct RootView: View {
     @ObservedObject private var admin = Admin.shared
+    @ObservedObject private var invite = InvitePrompt.shared
     @EnvironmentObject var engine: SyncEngine
     @EnvironmentObject var router: Router
     @EnvironmentObject var modules: ModuleRegistry
@@ -269,6 +270,7 @@ struct RootView: View {
                 BirthdayAskView { birthdayAsked = true }.presentationDetents([.medium])
             }
             .sheet(isPresented: $router.openModuleStore) { NavigationStack { ModuleStoreView() } }
+            .sheet(isPresented: $invite.show) { InvitePopup().presentationDetents([.large]).presentationCornerRadius(32) }
             .fullScreenCover(isPresented: Binding(get: { !tourDone && engine.isSetUp }, set: { if !$0 { tourDone = true } })) { WelcomeTour() }
             .overlay { if admin.updateRequired { UpdateRequiredView() } }
             .alert("Please reopen iTeam", isPresented: Binding(get: { UserDefaults.standard.bool(forKey: "store.openFailed") }, set: { if !$0 { UserDefaults.standard.set(false, forKey: "store.openFailed") } })) {
@@ -287,7 +289,12 @@ struct RootView: View {
                 TapHaptics.shared.install()
                 if ScreenshotMode.on { ScreenshotMode.route(); return }
                 Store.scheduleFreeYearNotices()
-                Task { await Admin.shared.load(me: engine.me) }
+                Task {
+                    await Admin.shared.load(me: engine.me)
+                    // Daily "Recommend iTeam" popup — after setup, the tour and the birthday question.
+                    try? await Task.sleep(for: .seconds(4))
+                    if tourDone && engine.isSetUp && (birthdayAsked || Birthday.date != nil) { InvitePrompt.shared.checkDue(config: Admin.shared.config) }
+                }
                 engine.setForeground(true)
                 await offerRestoreIfFresh()
                 await engine.sync()

@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -104,6 +105,20 @@ fun DrawScope.paintExtra(name: String, w: Double, h: Double, t: Double, d: Float
             listOf(0xFF8FABL to 0.45, 0x74C0FCL to 0.92).forEachIndexed { i, (col, k) -> val bx = w * k; val by = h * 0.32 + s(sin(t * 1.5 + i) * 4)
                 oval(bx, by, s(8.0), s(10.0), 0.0, c(col))
                 drawPath(Path().apply { moveTo(f(bx), f(by + s(10.0))); quadraticTo(f(bx - s(4.0)), f(by + s(22.0)), f(bx), f(by + s(34.0))) }, c(0xAAAAAA), style = Stroke(0.8f * d)) }
+        }
+        "peacock" -> {
+            drawRect(Brush.linearGradient(listOf(c(0x0B4F4A), c(0x0E6B6B), c(0x1D3F8F)), Offset.Zero, Offset(f(w), f(h))), Offset.Zero, Size(f(w), f(h)))
+            val n = maxOf(7, (w / s(34.0)).toInt())
+            for (i in 0 until n) {
+                val bx = w * (0.04 + i.toDouble() / n * 0.96); val sw = s(sin(t * 1.3 + i) * 6)
+                drawPath(Path().apply { moveTo(f(bx), f(h + s(4.0))); quadraticTo(f(bx + sw), f(h * 0.6), f(bx + sw * 1.5), f(h * 0.3)) },
+                    c(0x97C459, 0.7), style = Stroke(s(1.2).toFloat()))
+                val ex = bx + sw * 1.5; val ey = h * 0.3; val p = 0.75 + 0.25 * sin(t * 2 + i)
+                oval(ex, ey, s(9.0), s(12.0), 0.0, c(0x1D9E75, 0.9))
+                oval(ex, ey + s(1.0), s(6.0), s(8.0), 0.0, c(0xEF9F27, p))
+                oval(ex, ey + s(2.0), s(3.2), s(4.2), 0.0, c(0x173D8F))
+                dot(ex - s(1.0), ey, s(1.1), Color.White.copy(alpha = (p * 0.8).toFloat()))
+            }
         }
         else -> return false
     }

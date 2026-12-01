@@ -40,6 +40,8 @@ final class Admin: ObservableObject {
         /// The owner's iTeam ID and title ("Chairman"), shown with a blue tick next to his name everywhere.
         var chairman: String? = nil
         var chairmanTitle: String? = nil
+        /// "Recommend iTeam" popup: show every N days (nil = every day, 0 = off).
+        var inviteDays: Int? = nil
     }
 
     struct UserRow: Identifiable { let id: String; let name: String; let joined: Date?; let seen: Date? }
@@ -246,6 +248,20 @@ struct AdminPanelView: View {
                 }
             } header: { Text("Updates") } footer: {
                 Text("Users on an older build see a full-screen “Please update” with buttons for the App Store and TestFlight. Builds from before the iCloud move (22 Nov) can't see this — they need a TestFlight update.")
+            }
+            Section {
+                let days = admin.config.inviteDays ?? 1
+                Toggle("Show “Recommend iTeam” popup", isOn: Binding(get: { days > 0 }, set: { on in
+                    admin.config.inviteDays = on ? 1 : 0; Task { await admin.saveConfig() } }))
+                    .disabled(!admin.isSuperOwner)
+                if days > 0 {
+                    Stepper(days == 1 ? "Once a day" : "Once every \(days) days", value: Binding(get: { days }, set: { v in
+                        admin.config.inviteDays = v; Task { await admin.saveConfig() } }), in: 1...30)
+                        .disabled(!admin.isSuperOwner)
+                }
+                Button("Preview the popup", systemImage: "eye") { InvitePrompt.shared.show = true }
+            } header: { Text("Invite popup") } footer: {
+                Text("Everyone (iPhone and Android) sees a popup to recommend iTeam with their reference code and the Peacock reward chat box. They can close it with ✕.")
             }
             Section {
                 ForEach(admin.config.people) { p in

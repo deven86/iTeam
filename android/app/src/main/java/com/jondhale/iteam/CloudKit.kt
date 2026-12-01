@@ -60,6 +60,12 @@ open class CloudKit(private val store: Store) {
     /** My iCloud user record name — the same ID the iPhone app uses for this Apple ID. */
     open fun me(): String = call("users/caller", null).getString("userRecordName")
 
+    /** One record from the iCloud public database (anonymous on relay builds), e.g. the owner's "iteam-config". */
+    fun icloudRecord(name: String): JSONObject? = runCatching {
+        call("records/lookup", JSONObject().put("records", JSONArray().put(JSONObject().put("recordName", name))))
+            .optJSONArray("records")?.optJSONObject(0)?.takeIf { !it.has("serverErrorCode") }
+    }.getOrNull()
+
     open fun lookup(names: List<String>, keys: List<String>? = null): Map<String, JSONObject> {
         val recs = JSONArray(); names.forEach { recs.put(JSONObject().put("recordName", it)) }
         val req = JSONObject().put("records", recs)

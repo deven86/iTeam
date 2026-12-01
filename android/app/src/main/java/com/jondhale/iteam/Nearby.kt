@@ -21,17 +21,23 @@ class Nearby(private val store: Store, private val cloud: CloudKit) {
             "Tutor / classes", "Plumber / electrician", "Salon / beauty", "Society / apartment", "Office / company", "Other")
 
         @SuppressLint("MissingPermission")
-        suspend fun locate(ctx: Context): Location? {
+        suspend fun locate(ctx: Context, precise: Boolean = false): Location? {
             val lm = ctx.getSystemService(LocationManager::class.java)
-            val provider = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+            val order = if (precise) listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER) else listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+            val provider = order.firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
                 ?: return null
-            lm.getLastKnownLocation(provider)?.takeIf { System.currentTimeMillis() - it.time < 10 * 60_000 }?.let { return it }
-            return withTimeoutOrNull(15_000) {
+            // Attendance: a fresh, accurate fix (≤ 2 min old and ≤ 100 m accuracy); Nearby: anything from the last 10 min.
+            lm.getLastKnownLocation(provider)?.takeIf { System.currentTimeMillis() - it.time < (if (precise) 2 else 10) * 60_000 && (!precise || it.accuracy <= 100f) }?.let { return it }
+            suspend fun fix(p: String, ms: Long): Location? = withTimeoutOrNull(ms) {
                 suspendCancellableCoroutine { c ->
-                    if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(provider, null, ctx.mainExecutor) { c.resume(it) }
-                    else @Suppress("DEPRECATION") lm.requestSingleUpdate(provider, { c.resume(it) }, ctx.mainLooper)
+                    if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(p, null, ctx.mainExecutor) { c.resume(it) }
+                    else @Suppress("DEPRECATION") lm.requestSingleUpdate(p, { c.resume(it) }, ctx.mainLooper)
                 }
             }
+            // Indoors GPS can be slow: fall back to the network fix.
+            return fix(provider, if (precise) 12_000 else 15_000)
+                ?: if (precise && provider == LocationManager.GPS_PROVIDER && runCatching { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false))
+                    fix(LocationManager.NETWORK_PROVIDER, 10_000) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) else null
         }
     }
 

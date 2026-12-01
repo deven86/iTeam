@@ -67,14 +67,17 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     var pending by remember { mutableStateOf<Pair<Rec, Rec>?>(null) }
     var scanned by remember { mutableStateOf("") }
     val ctxP = androidx.compose.ui.platform.LocalContext.current
-    val locPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    var afterPerm by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val locPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) {
+        val next = afterPerm; afterPerm = null; next?.invoke()
+    }
     fun finish(photo: String, known: android.location.Location? = null) {
         val (m, comp) = pending ?: return
         val qr = scanned
         app.run(scope) {
             // Location: always for a selfie geo-tag; required (and checked against the office radius) when the company asks.
             val c = comp.d
-            val loc = known ?: if (c.optBoolean("needGeo")) runCatching { Nearby.locate(ctxP) }.getOrNull() else null
+            val loc = known ?: if (c.optBoolean("needGeo")) runCatching { Nearby.locate(ctxP, precise = true) }.getOrNull() else null
             if (c.optBoolean("needGeo") && loc == null) { app.toast = "Couldn't get your location. Turn on Location for iTeam and try again."; return@run }
             val oLat = c.optDouble("lat", 0.0); val oLon = c.optDouble("lon", 0.0)
             val dist = if (loc != null && (oLat != 0.0 || oLon != 0.0)) FloatArray(1).also { android.location.Location.distanceBetween(loc.latitude, loc.longitude, oLat, oLon, it) }[0].toDouble() else null
@@ -116,8 +119,14 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     }
     fun startPunch(m: Rec, comp: Rec) {
         pending = m to comp; scanned = ""
-        if ((comp.d.optBoolean("needGeo") || comp.d.optBoolean("needPhoto")) && androidx.core.content.ContextCompat.checkSelfPermission(ctxP, android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED)
-            locPerm.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        // Geo-fence needs precise location (approximate is ~2 km off, so the office check always failed): ask first, then continue.
+        val needLoc = comp.d.optBoolean("needGeo") || comp.d.optBoolean("needPhoto")
+        val hasFine = androidx.core.content.ContextCompat.checkSelfPermission(ctxP, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (needLoc && !hasFine && afterPerm == null) {
+            afterPerm = { startPunch(m, comp) }
+            locPerm.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+            return
+        }
         when {
             comp.d.optBoolean("needQR") -> scanQR.launch(com.journeyapps.barcodescanner.ScanOptions().setPrompt("Scan the office attendance QR").setBeepEnabled(false).setOrientationLocked(false))
             comp.d.optBoolean("needPhoto") -> selfie.launch(androidx.core.content.FileProvider.getUriForFile(ctxS, ctxS.packageName + ".files", selfieFile))

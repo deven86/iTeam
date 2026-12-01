@@ -17,7 +17,7 @@ struct RewardTheme: Identifiable, Hashable {
         case sun(UInt32), moon, stars, waves(UInt32), sand(UInt32), grass(UInt32), hills(UInt32), dunes(UInt32), mountains(UInt32)
         case palm, tree(UInt32), pines, dog, cat, camel, sailboat, birds, snow, petals, leaves, fireflies, balloons
         case lighthouse, rain, fish, bubbles, rocket, aurora, domes, hearts
-        case rainbow, unicorn, dino, tiger, elephant, tiranga, birthday
+        case rainbow, unicorn, dino, tiger, elephant, tiranga, birthday, peacock
     }
 
     static let all: [RewardTheme] = [
@@ -51,7 +51,10 @@ struct RewardTheme: Identifiable, Hashable {
         .init(id: 27, name: "Tiranga", unlockAt: 600, sky: 0xF2F8FF, ground: 0xFFFFFF, parts: [.tiranga]),
         // Shown automatically on the person's birthday (free); can't be picked.
         .init(id: 28, name: "Happy birthday", unlockAt: Int.max, sky: 0xFFF4F0, ground: 0xFFF9E6, parts: [.birthday]),
+        // Invite reward (shown in the daily "Recommend iTeam" popup): 5 people join with your code.
+        .init(id: 29, name: "Peacock", unlockAt: 5, sky: 0x0E6B6B, ground: 0x0B4F4A, parts: [.peacock]),
     ]
+    static let peacockID = 29
     static let birthdayID = 28
     /// Themes past the first 20 are premium (marked with a crown in Rewards).
     var premium: Bool { id > 20 }
@@ -277,7 +280,7 @@ enum ThemePainter {
                     g.stroke(a, with: .color(c(cols[i], 0.55)), lineWidth: 6)
                     g.stroke(a, with: .color(c(0xE1F5EE, 0.5)), lineWidth: 1.2)
                 }
-            case .rainbow, .unicorn, .dino, .tiger, .elephant, .tiranga, .birthday:
+            case .rainbow, .unicorn, .dino, .tiger, .elephant, .tiranga, .birthday, .peacock:
                 ThemeExtras.paint(p, &g, w, h, t)
             case .hearts:
                 // Small hearts rising from the bottom with a gentle sway, fading near the top.

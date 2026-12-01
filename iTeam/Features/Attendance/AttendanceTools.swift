@@ -11,6 +11,7 @@ final class AttLocator: NSObject, CLLocationManagerDelegate {
     static let shared = AttLocator()
     private let manager = CLLocationManager()
     private var waiting: CheckedContinuation<CLLocation?, Never>?
+    private var ticket = 0
 
     func current() async -> CLLocation? {
         manager.delegate = self
@@ -18,11 +19,14 @@ final class AttLocator: NSObject, CLLocationManagerDelegate {
         return await withCheckedContinuation { c in
             waiting?.resume(returning: nil)
             waiting = c
+            ticket += 1
+            let mine = ticket
             if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
             else { manager.requestLocation() }
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(15))
-                self.finish(nil)
+                // Only time out this request — an older timer must not cancel a newer punch.
+                if self.ticket == mine { self.finish(self.manager.location) }
             }
         }
     }

@@ -2753,6 +2753,22 @@
     }
    }
   },
+  "Affidavits": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शपथपत्र"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रतिज्ञापत्रे"
+     }
+    }
+   }
+  },
   "Age": {
    "localizations": {
     "hi": {
@@ -2941,6 +2957,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सर्व चॅट"
+     }
+    }
+   }
+  },
+  "All clear for the next 7 days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगले 7 दिन सब ठीक है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील 7 दिवस सर्व ठीक"
      }
     }
    }
@@ -3677,6 +3709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अर्जदार"
+     }
+    }
+   }
+  },
+  "Applications": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवेदन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अर्ज"
      }
     }
    }
@@ -8369,6 +8417,22 @@
     }
    }
   },
+  "Code copied": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड कॉपी हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड कॉपी झाला"
+     }
+    }
+   }
+  },
   "Collect a response (offline / field)": {
    "localizations": {
     "hi": {
@@ -12449,6 +12513,22 @@
     }
    }
   },
+  "Download": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोड"
+     }
+    }
+   }
+  },
   "Download for offline": {
    "localizations": {
     "hi": {
@@ -12509,6 +12589,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मसुदा"
+     }
+    }
+   }
+  },
+  "Drafts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ड्राफ़्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मसुदे"
      }
     }
    }
@@ -13265,6 +13361,22 @@
     }
    }
   },
+  "End now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी खत्म करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता संपवा"
+     }
+    }
+   }
+  },
   "End this session?": {
    "localizations": {
     "hi": {
@@ -13905,6 +14017,22 @@
     }
    }
   },
+  "Evidence & exhibits": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "साक्ष्य और प्रदर्श"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुरावे व निशाण्या"
+     }
+    }
+   }
+  },
   "Exercise": {
    "localizations": {
     "hi": {
@@ -14353,6 +14481,22 @@
     }
    }
   },
+  "FIR & charge sheet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FIR और चार्जशीट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FIR व आरोपपत्र"
+     }
+    }
+   }
+  },
   "FSI calculator": {
    "localizations": {
     "hi": {
@@ -14637,6 +14781,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "शुल्क"
+     }
+    }
+   }
+  },
+  "Fees & receipts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ीस और रसीदें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फी व पावत्या"
      }
     }
    }
@@ -24497,6 +24657,22 @@
     }
    }
   },
+  "No documents yet. Tap Add to file papers in folders.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई दस्तावेज़ नहीं। फ़ोल्डर में कागज़ रखने के लिए जोड़ें दबाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून कागदपत्रे नाहीत. फोल्डरमध्ये ठेवण्यासाठी जोडा दाबा."
+     }
+    }
+   }
+  },
   "No due date": {
    "localizations": {
     "hi": {
@@ -25681,6 +25857,22 @@
     }
    }
   },
+  "Notes (page no., exhibit no.)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोट्स (पेज नं., एग्ज़िबिट नं.)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीप (पान क्र., निशाणी क्र.)"
+     }
+    }
+   }
+  },
   "Notes (page nos., exhibit no., remarks)": {
    "localizations": {
     "hi": {
@@ -25921,6 +26113,22 @@
     }
    }
   },
+  "Nothing in this folder.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस फ़ोल्डर में कुछ नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या फोल्डरमध्ये काही नाही."
+     }
+    }
+   }
+  },
   "Nothing is added to your medicines until you accept.": {
    "localizations": {
     "hi": {
@@ -26045,6 +26253,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सूचना"
+     }
+    }
+   }
+  },
+  "Notices & correspondence": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोटिस और पत्राचार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोटीस व पत्रव्यवहार"
      }
     }
    }
@@ -27329,6 +27553,22 @@
     }
    }
   },
+  "Orders & judgments": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश और निर्णय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश व निकाल"
+     }
+    }
+   }
+  },
   "Original quality": {
    "localizations": {
     "hi": {
@@ -28301,6 +28541,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "देय पेमेंट"
+     }
+    }
+   }
+  },
+  "Peacock chat box unlocked!": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोर चैट बॉक्स खुल गया!"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोर चॅट बॉक्स उघडला!"
      }
     }
    }
@@ -29293,6 +29549,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्लेलिस्ट"
+     }
+    }
+   }
+  },
+  "Pleadings & petitions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्लीडिंग्स और याचिकाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्लीडिंग्ज व याचिका"
      }
     }
    }
@@ -31533,6 +31805,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपर्क सुचवा"
+     }
+    }
+   }
+  },
+  "Recommend iTeam to family & friends": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परिवार और दोस्तों को iTeam सुझाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुटुंब आणि मित्रांना iTeam सुचवा"
      }
     }
    }
@@ -34225,6 +34513,22 @@
     }
    }
   },
+  "Saved to your phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके फ़ोन में सेव हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या फोनमध्ये सेव्ह झाले"
+     }
+    }
+   }
+  },
   "Savings goals": {
    "localizations": {
     "hi": {
@@ -34685,6 +34989,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ठिकाण शोधा (घर, ऑफिस, पत्ता…)"
+     }
+    }
+   }
+  },
+  "Search documents": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दस्तावेज़ खोजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कागदपत्रे शोधा"
      }
     }
    }
@@ -35553,6 +35873,22 @@
     }
    }
   },
+  "Share iTeam": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam शेयर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam शेअर करा"
+     }
+    }
+   }
+  },
   "Share iTeam and get rewards": {
    "localizations": {
     "hi": {
@@ -35821,6 +36157,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "एखाद्या चॅट किंवा ग्रुपशी शेअर करा"
+     }
+    }
+   }
+  },
+  "Share with family & friends": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परिवार और दोस्तों से शेयर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुटुंब आणि मित्रांसोबत शेअर करा"
      }
     }
    }
@@ -36477,6 +36829,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विक्री तारीख"
+     }
+    }
+   }
+  },
+  "Sort": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रम"
      }
     }
    }
@@ -41361,6 +41729,22 @@
     }
    }
   },
+  "Vakalatnama & authority": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वकालतनामा और प्राधिकार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वकीलपत्र व अधिकारपत्र"
+     }
+    }
+   }
+  },
   "Valid all day today. A new code is made every day.": {
    "localizations": {
     "hi": {
@@ -43025,6 +43409,22 @@
     }
    }
   },
+  "When 5 people join with your code, the Peacock chat box is yours — everyone sees it on your card.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जब 5 लोग आपके कोड से जुड़ेंगे, मोर चैट बॉक्स आपका होगा — सबको आपके कार्ड पर दिखेगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "5 लोक तुमच्या कोडने जोडले की मोर चॅट बॉक्स तुमचा — सर्वांना तुमच्या कार्डवर दिसेल."
+     }
+    }
+   }
+  },
   "When does it answer?": {
    "localizations": {
     "hi": {
@@ -44001,6 +44401,22 @@
     }
    }
   },
+  "You can message again at": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप फिर से मैसेज कर सकते हैं:"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही पुन्हा मेसेज करू शकता:"
+     }
+    }
+   }
+  },
   "You can pin up to 3 chats": {
    "localizations": {
     "hi": {
@@ -44221,6 +44637,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्ही आता या ग्रुपमध्ये नाही."
+     }
+    }
+   }
+  },
+  "You're relaxing till": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप आराम कर रहे हैं, तक:"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही आराम करत आहात, पर्यंत:"
      }
     }
    }
@@ -44733,6 +45165,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दिवस बाकी"
+     }
+    }
+   }
+  },
+  "documents": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दस्तावेज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कागदपत्रे"
      }
     }
    }
@@ -45313,6 +45761,54 @@
     }
    }
   },
+  "is relaxing": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आराम कर रहे हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आराम करत आहेत"
+     }
+    }
+   }
+  },
+  "is relaxing till": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आराम कर रहे हैं, तक:"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आराम करत आहेत, पर्यंत:"
+     }
+    }
+   }
+  },
+  "joined": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुड़े"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जोडले"
+     }
+    }
+   }
+  },
   "kcal": {
    "localizations": {
     "hi": {
@@ -45373,6 +45869,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "mini — डीफॉल्ट प्रेक्षक"
+     }
+    }
+   }
+  },
+  "need attention this week": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस हफ़्ते ध्यान दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या आठवड्यात लक्ष द्या"
      }
     }
    }
@@ -45661,6 +46173,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "“Theme” तुमच्या Appearance थीमचे रंग वापरते. तुम्ही निवडेपर्यंत, सहज वाचता यावे म्हणून मजकुराचा रंग आपोआप निवडला जातो."
+     }
+    }
+   }
+  },
+  "…and win rewards 🎁": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "…और इनाम जीतें 🎁"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "…आणि बक्षिसे जिंका 🎁"
      }
     }
    }
@@ -46093,6 +46621,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "🔒 खाजगी · एंड-टू-एंड एन्क्रिप्टेड"
+     }
+    }
+   }
+  },
+  "😌 Relax 15 min": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "😌 15 मिनट आराम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "😌 15 मिनिटे आराम"
      }
     }
    }

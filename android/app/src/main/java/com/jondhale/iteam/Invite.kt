@@ -1,0 +1,116 @@
+package com.jondhale.iteam
+
+import android.content.Intent
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import org.json.JSONObject
+
+/** "Recommend iTeam" popup — every N days as set in the owner panel (iteam-config → inviteDays; 0 = off). */
+object InvitePrompt {
+    /** Reads the owner's setting and returns true when the popup is due now (and marks it shown). */
+    fun due(store: Store, cloud: CloudKit): Boolean {
+        val days = runCatching {
+            val f = cloud.icloudRecord("iteam-config")?.optJSONObject("fields")?.optJSONObject("data")?.optString("value") ?: ""
+            if (f.isEmpty()) 1 else JSONObject(String(android.util.Base64.decode(f, android.util.Base64.DEFAULT))).let { if (it.has("inviteDays") && !it.isNull("inviteDays")) it.optInt("inviteDays", 1) else 1 }
+        }.getOrDefault(1)
+        if (days <= 0) return false
+        val last = store.pref("invite.lastShown", "0").toLongOrNull() ?: 0L
+        if (last != 0L && System.currentTimeMillis() - last < days * 86_400_000L - 3_600_000L) return false
+        store.setPref("invite.lastShown", System.currentTimeMillis().toString())
+        return true
+    }
+}
+
+@Composable
+fun InvitePopupHost(app: AppState) {
+    var show by remember { mutableStateOf(false) }
+    LaunchedEffect(app.store.me) {
+        if (app.store.me.isEmpty()) return@LaunchedEffect
+        kotlinx.coroutines.delay(4_000)
+        show = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { Rewards.refresh(app.store, app.sync.cloudKit) }
+            InvitePrompt.due(app.store, app.sync.cloudKit)
+        }
+    }
+    if (show) InvitePopup(app) { show = false }
+}
+
+@Composable
+fun InvitePopup(app: AppState, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val code = Rewards.code(app.store.me)
+    val joined = minOf(Rewards.referrals, 5)
+    var appear by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { appear = true }
+    val pop by animateFloatAsState(if (appear) 1f else 0.6f, spring(dampingRatio = 0.55f, stiffness = 180f), label = "pop")
+    val msg = "Join me on iTeam Chat 💬 — private chat, teams, tasks & business in one app (iPhone and Android).\n" +
+        "Download: https://iteamchat.in\nUse my reference code $code when you join 🎁"
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Card(Modifier.fillMaxWidth(0.92f), shape = RoundedCornerShape(32.dp)) {
+            Box {
+                Column(Modifier.padding(22.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    androidx.compose.foundation.Image(painterResource(R.mipmap.ic_app), null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+                    Spacer(Modifier.height(12.dp))
+                    Text(tr("Recommend iTeam to family & friends"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(tr("…and win rewards 🎁"), Modifier.padding(top = 4.dp), fontWeight = FontWeight.Black, fontSize = 19.sp,
+                        style = MaterialTheme.typography.titleMedium.copy(brush = Brush.linearGradient(listOf(Color(0xFFF0567A), Color(0xFF7B3FE4)))))
+                    // The reward: animated Peacock chat box popping in.
+                    Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(86.dp).scale(pop).clip(RoundedCornerShape(24.dp))) {
+                        Rewards.all.firstOrNull { it.id == 29 }?.let { ThemeScene(it, Modifier.fillMaxSize()) }
+                        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
+                                Text(app.store.myName.take(1).uppercase().ifEmpty { "Y" }, color = Color(0xFF7F77DD), fontWeight = FontWeight.Bold)
+                            }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(app.store.myName.ifEmpty { tr("You") }, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("🦚 " + tr("Peacock chat box unlocked!"), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
+                            }
+                            Icon(Icons.Default.WorkspacePremium, null, tint = Color(0xFFFAC775))
+                        }
+                    }
+                    Text(tr("When 5 people join with your code, the Peacock chat box is yours — everyone sees it on your card."),
+                        Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LinearProgressIndicator(progress = { joined / 5f }, Modifier.padding(top = 10.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Color(0xFF1D9E75))
+                    Text("$joined / 5 " + tr("joined"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+                    Text(tr("Your reference code"), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.padding(top = 4.dp).clip(RoundedCornerShape(50)).background(Color(0xFF7B3FE4).copy(alpha = 0.1f))
+                        .clickable {
+                            (ctx.getSystemService(android.content.ClipboardManager::class.java))?.setPrimaryClip(android.content.ClipData.newPlainText("code", code))
+                            app.toast = tr("Code copied")
+                        }.padding(horizontal = 22.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(code, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 24.sp, letterSpacing = 4.sp)
+                        Spacer(Modifier.width(8.dp)); Icon(Icons.Default.ContentCopy, tr("Copy"))
+                    }
+                    Button({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg), tr("Share iTeam"))) },
+                        Modifier.padding(top = 16.dp).fillMaxWidth().height(52.dp), shape = RoundedCornerShape(50)) {
+                        Icon(Icons.Default.Share, null); Spacer(Modifier.width(8.dp)); Text(tr("Share with family & friends"), fontWeight = FontWeight.Bold)
+                    }
+                }
+                IconButton(onClose, Modifier.align(Alignment.TopEnd).padding(8.dp)) { Icon(Icons.Default.Close, tr("Close")) }
+            }
+        }
+    }
+}

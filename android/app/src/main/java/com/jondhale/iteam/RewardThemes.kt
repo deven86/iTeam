@@ -78,6 +78,8 @@ object Rewards {
         RewardTheme(27, "Tiranga", 600, 0xFFF2F8FF, listOf("tiranga")),
         // Shown automatically on the person's birthday (free); can't be picked.
         RewardTheme(28, "Happy birthday", Int.MAX_VALUE, 0xFFFFF4F0, listOf("birthday")),
+        // Invite reward (daily "Recommend iTeam" popup): 5 people join with your code.
+        RewardTheme(29, "Peacock", 5, 0xFF0E6B6B, listOf("peacock")),
     )
     fun byId(id: Int) = all.firstOrNull { it.id == id }
 

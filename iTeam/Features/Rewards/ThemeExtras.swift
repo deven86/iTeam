@@ -135,6 +135,22 @@ enum ThemeExtras {
                 var str = Path(); str.move(to: .init(x: bx, y: by + 10)); str.addQuadCurve(to: .init(x: bx, y: by + 34), control: .init(x: bx - 4, y: by + 22))
                 g.stroke(str, with: .color(c(0xAAAAAA)), lineWidth: 0.8)
             }
+        case .peacock:
+            // Deep teal → royal blue, feathers sway across the whole tile, the eyes shimmer.
+            g.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)), with: .linearGradient(Gradient(colors: [c(0x0B4F4A), c(0x0E6B6B), c(0x1D3F8F)]),
+                                                                                            startPoint: .zero, endPoint: CGPoint(x: w, y: h)))
+            let n = max(7, Int(w / 34))
+            for i in 0..<n {
+                let bx = w * (0.04 + Double(i) / Double(n) * 0.96), sw = sin(t * 1.3 + Double(i)) * 6
+                var stem = Path(); stem.move(to: .init(x: bx, y: h + 4))
+                stem.addQuadCurve(to: .init(x: bx + sw * 1.5, y: h * 0.3), control: .init(x: bx + sw, y: h * 0.6))
+                g.stroke(stem, with: .color(c(0x97C459, 0.7)), lineWidth: 1.2)
+                let ex = bx + sw * 1.5, ey = h * 0.3, p = 0.75 + 0.25 * sin(t * 2 + Double(i))
+                g.fill(oval(ex, ey, 9, 12), with: .color(c(0x1D9E75, 0.9)))
+                g.fill(oval(ex, ey + 1, 6, 8), with: .color(c(0xEF9F27, p)))
+                g.fill(oval(ex, ey + 2, 3.2, 4.2), with: .color(c(0x173D8F)))
+                g.fill(dot(ex - 1, ey, 1.1), with: .color(.white.opacity(p * 0.8)))
+            }
         default: break
         }
     }

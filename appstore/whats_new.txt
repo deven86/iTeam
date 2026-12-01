@@ -1,34 +1,19 @@
-Big update — new modules, smarter tools and many fixes.
+New in this update
 
 NEW
-• Task badges: from Simple to Metal, Bronze, Silver, Gold, Platinum, Diamond and beyond, with rings, and task ranks in groups
-• Gym: Body tests (InBody): scan or upload your report, read on your iPhone, see what changed
-• Backup: compressed, choose what to include, and save a copy to Google Drive, OneDrive or Files
-• Business card with your iTeam QR, iTeam Moments, Questions & answers, Invite friends
-• Research module; Laundry in My Home
-• Hindi and Marathi (partial; full support in the next update)
-• Chat with Android users: turn on Settings → Talk to Android users (beta)
-• Recent activity strip above your chats; tap to open
-• Broadcast a message to up to 200 people privately
-• @mentions in groups, share a contact, clear notice when you're added to a group
-• Attendance: daily QR for the door, punch-in and punch-out selfie, owner sets how long photos are kept
-• Tasks: yearly repeat and extra reminders before and after the due date
-• New setup steps: choose your look and learn how to add people
-• iLife Care Medical: injuries with body part, treatment and restrictions; major health events with diagnosis, doctor, hospital and follow-up; medicines with photo, strength and "prescribed for"; bills total
-• Add a family member who is on iTeam directly — they see and update their own care profile
-• People not on iTeam: add clients, helpers or vendors once and pick them in any module or task; when they join, they claim their name and everything under it is shared with them
-• Red online dot, last seen and what someone is listening to (Apple Music), with privacy controls
-• Faster sending: messages, photos and files go out instantly and in parallel
-• Documents in every module: a proper case file with folders, numbering, index PDF and safe open/share
-• Scan & fill: scan a bill, prescription, visiting card or form and iTeam fills the fields for you (Apple Intelligence, on device)
-• New modules: Stock & Inventory (QR labels), Admissions, Vendors & Contracts, Procurement, My Home, Lost & Found
-• Private grievances to admins and Transfer duties before leaving a group
-• My Progress: daily challenges, badges and a productivity score
-• Gym: iLife-style daily and weekly reports, morning planner and night review
-• Business Autopilot (optional, off by default): an AI assistant that answers client questions from your module records, clearly marked as the assistant
+• Full Hindi and Marathi
+• Chat card themes now fill the whole card, plus new premium themes: Rainbow, Unicorn, Dinosaurs, Tiger, Elephant, Tiranga, Flying hearts and the new Peacock
+• Happy birthday theme on your card on your birthday (add your birthday in Settings)
+• Recommend iTeam to family & friends with your reference code and win the Peacock chat box
+• Relax: take 15 minutes off in any chat — the other person sees you're relaxing and can message again after
+• Morning, afternoon, evening and night skies behind your chat list (can be turned off), and dark mode at night
+• Greeting at the top of your chats
+• Pin up to 3 chats; scan a QR code from a photo
+• Attendance: punch-in/out selfies carry a geo-tag (map, place, address and time); admins can punch for themselves
+• Adjust your profile photo in Settings
+• Recommend a contact now shares their QR card
 
-FIXED
-• Gym workout no longer freezes or crashes
-• File screens no longer close on their own; tapping a file no longer crashes the app
-• Demo entries now delete completely
-• Clearer help when Apple Health shows no data
+FIXES
+• Much lower memory use during automatic backup (fixes the app closing on its own)
+• Follow-ups, tasks, leave and attendance work smoothly between iPhone and Android
+• Many smaller fixes

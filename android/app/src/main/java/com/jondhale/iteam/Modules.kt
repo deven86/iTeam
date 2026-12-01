@@ -1,6 +1,7 @@
 package com.jondhale.iteam
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -170,11 +171,19 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 if (parents.isEmpty()) item { Empty("No ${spec.parent.plural.lowercase()} yet. Tap New to add one.") }
                 items(parents.sortedBy { it.title.lowercase() }, key = { it.id }) { p ->
                     val bal = Biz.balance(spec, mine.filter { it.parentID == p.id })
-                    ListItem(modifier = Modifier.clickable { open(Page.BizParent(module, p.id)) },
-                        leadingContent = { Avatar(p.title.ifEmpty { "?" }, 40) },
-                        headlineContent = { Text(p.title.ifEmpty { "(no name)" }) },
-                        supportingContent = { Text(listOf(p.s("subtitle"), p.status, if (p.subjectID.isNotEmpty()) "🔗 ${app.store.name(p.subjectID)}" else "").filter { it.isNotEmpty() }.joinToString(" · ")) },
-                        trailingContent = { if (bal != 0.0) Text(money(bal), fontWeight = FontWeight.SemiBold) })
+                    val kidsOf = mine.count { it.parentID == p.id }
+                    RowCard({ open(Page.BizParent(module, p.id)) }) {
+                        Avatar(p.title.ifEmpty { "?" }, 44, photo = if (p.subjectID.isNotEmpty()) app.store.photoOf(p.subjectID) else "")
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(p.title.ifEmpty { "(no name)" }, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(listOf(p.s("subtitle"), if (p.subjectID.isNotEmpty()) "🔗 ${app.store.name(p.subjectID)}" else "", if (kidsOf > 0) "$kidsOf " + tr("entries") else "")
+                                .filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            if (p.status.isNotEmpty()) Row(Modifier.padding(top = 3.dp)) { StatusPill(tr(p.status), spec.parent.doneStatuses.contains(p.status)) }
+                        }
+                        if (bal != 0.0) Text(money(bal), fontWeight = FontWeight.Bold)
+                        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             } else {
                 item { SectionHeader(spec.flat?.plural ?: "Entries") }
@@ -204,11 +213,41 @@ fun Empty(text: String) = Text(text, Modifier.padding(16.dp), color = MaterialTh
 private fun BizRow(spec: BizSpec, r: Rec, parentTitle: String?, onClick: () -> Unit) {
     val k = spec.kind(r.kind)
     val whenMs = r.due ?: r.date
-    ListItem(modifier = Modifier.clickable(onClick = onClick),
-        overlineContent = { Text(listOfNotNull(k?.label, parentTitle).joinToString(" · ")) },
-        headlineContent = { Text(r.title.ifEmpty { r.s("notes").ifEmpty { k?.label ?: "" } }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { Text(listOf(whenMs?.let { dateText(it) } ?: "", tr(r.status)).filter { it.isNotEmpty() }.joinToString(" · ")) },
-        trailingContent = { if (r.amount != 0.0) Text(money(r.amount), fontWeight = FontWeight.SemiBold) })
+    val done = isDone(spec, r)
+    val overdue = !done && whenMs != null && whenMs < System.currentTimeMillis() && r.due != null
+    RowCard(onClick) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(specColors(spec).map { it.copy(alpha = 0.9f) })), contentAlignment = Alignment.Center) {
+            Icon(moduleIcon(spec.module), null, Modifier.size(20.dp), tint = Color.White)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(listOfNotNull(k?.label, parentTitle).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(r.title.ifEmpty { r.s("notes").ifEmpty { k?.label ?: "" } }, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                whenMs?.let { Text((if (overdue) "⚠️ " else "📅 ") + dateText(it), style = MaterialTheme.typography.labelSmall,
+                    color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.width(6.dp)) }
+                if (r.status.isNotEmpty()) StatusPill(tr(r.status), done)
+            }
+        }
+        if (r.amount != 0.0) Text(money(r.amount), fontWeight = FontWeight.Bold, color = if (r.amount < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** A rounded, lightly raised row used across the record modules. */
+@Composable
+fun RowCard(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+    }
+}
+
+@Composable
+fun StatusPill(text: String, done: Boolean) {
+    val c = if (done) Color(0xFF22C55E) else Brand
+    Text(text, Modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = 0.13f)).padding(horizontal = 8.dp, vertical = 2.dp),
+        color = c, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }
 
 // MARK: - Parent detail (customer, student, tenant, matter, patient, child, trip, pet)
@@ -238,17 +277,28 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
     }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             if (parent != null) item {
-                Card(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text(parent.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        listOf(parent.s("subtitle"), parent.s("phone"), tr(parent.status)).filter { it.isNotEmpty() }.forEach { Text(it) }
-                        parent.whenMs()?.let { Text(dateText(it)) }
-                        if (parent.s("notes").isNotEmpty()) Text(parent.s("notes"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-                        spec.parent?.extras?.forEach { x -> parent.extra(x).takeIf { it.isNotEmpty() }?.let { Text("$x: $it", style = MaterialTheme.typography.bodySmall) } }
-                        if (!owner) Text("Managed by ${app.store.name(parent.owner)}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
-                        else if (parent.subjectID.isNotEmpty()) Text("🔗 Shared with ${app.store.name(parent.subjectID)} — they see only their own records", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
-                        val bal = Biz.balance(spec, kids)
-                        if (bal != 0.0) Text("${spec.balanceLabel}: ${money(bal)}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+                // Hero card in the module's colours.
+                Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).clip(RoundedCornerShape(24.dp))
+                    .background(Brush.linearGradient(specColors(spec))).padding(18.dp)) {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(parent.title.ifEmpty { "?" }, 52, photo = if (parent.subjectID.isNotEmpty()) app.store.photoOf(parent.subjectID) else "")
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(parent.title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                listOf(parent.s("subtitle"), parent.s("phone")).filter { it.isNotEmpty() }.forEach { Text(it, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall) }
+                            }
+                        }
+                        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (parent.status.isNotEmpty()) HeroPill(tr(parent.status))
+                            parent.whenMs()?.let { Spacer(Modifier.width(6.dp)); HeroPill("📅 " + dateText(it)) }
+                            val bal = Biz.balance(spec, kids)
+                            if (bal != 0.0) { Spacer(Modifier.width(6.dp)); HeroPill("${spec.balanceLabel}: ${money(bal)}") }
+                        }
+                        if (parent.s("notes").isNotEmpty()) Text(parent.s("notes"), Modifier.padding(top = 8.dp), color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall)
+                        spec.parent?.extras?.forEach { x -> parent.extra(x).takeIf { it.isNotEmpty() }?.let { Text("$x: $it", color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall) } }
+                        if (!owner) Text(tr("Managed by") + " " + app.store.name(parent.owner), color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+                        else if (parent.subjectID.isNotEmpty()) Text("🔗 " + tr("Shared with") + " ${app.store.name(parent.subjectID)} — " + tr("they see only their own records"), color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
             }
@@ -396,4 +446,11 @@ fun PersonPicker(app: AppState, onPick: (String?) -> Unit) {
             }
         },
         confirmButton = { TextButton({ onPick(null) }) { Text(tr("Not linked")) } })
+}
+
+
+@Composable
+fun HeroPill(text: String) {
+    Text(text, Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.22f)).padding(horizontal = 10.dp, vertical = 4.dp),
+        color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }

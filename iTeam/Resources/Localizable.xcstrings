@@ -20737,6 +20737,22 @@
     }
    }
   },
+  "Managed by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संभालते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सांभाळतात"
+     }
+    }
+   }
+  },
   "Manager phone": {
    "localizations": {
     "hi": {
@@ -24481,6 +24497,22 @@
     }
    }
   },
+  "No expenses yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई खर्च नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून खर्च नाही."
+     }
+    }
+   }
+  },
   "No explainer yet. Add a short video of the movement, or a GIF.": {
    "localizations": {
     "hi": {
@@ -25741,6 +25773,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "काही नाही"
+     }
+    }
+   }
+  },
+  "Nothing attached yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कुछ नहीं जुड़ा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून काही जोडलेले नाही."
      }
     }
    }
@@ -35713,6 +35761,22 @@
     }
    }
   },
+  "Shared with": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "साझा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेअर"
+     }
+    }
+   }
+  },
   "Shared with everyone in the chat — starts right away.": {
    "localizations": {
     "hi": {
@@ -44737,6 +44801,22 @@
     }
    }
   },
+  "entries": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एंट्री"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंदी"
+     }
+    }
+   }
+  },
   "family member": {
    "localizations": {
     "hi": {
@@ -45277,6 +45357,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कामे पूर्ण"
+     }
+    }
+   }
+  },
+  "they see only their own records": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे सिर्फ़ अपने रिकॉर्ड देखते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ते फक्त त्यांचे रेकॉर्ड पाहतात"
      }
     }
    }

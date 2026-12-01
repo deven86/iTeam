@@ -3,6 +3,9 @@ package com.jondhale.iteam
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -173,9 +176,23 @@ fun BuildProjectScreen(app: AppState, id: String, onBack: () -> Unit, open: (Pag
     }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
+                // Hero card: project, place, status, team photos.
+                Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).clip(RoundedCornerShape(24.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF8A5A2B), Color(0xFFD08C3C), Color(0xFFF2C46D)))).padding(18.dp)) {
+                    Column {
+                        Text(p.btitle, color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(listOf(p.f("type"), p.f("city"), p.f("authority")).filter { it.isNotEmpty() }.joinToString(" · "), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
+                        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (p.status.isNotEmpty()) HeroPill(p.status)
+                            Spacer(Modifier.weight(1f))
+                            p.team.take(5).forEachIndexed { i, u ->
+                                Box(Modifier.offset(x = (-8 * i).dp).border(2.dp, Color.White, CircleShape)) { Avatar(app.store.name(u), 28, photo = app.store.photoOf(u)) }
+                            }
+                            if (p.team.size > 5) Text("+${p.team.size - 5}", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
                 StatTiles("${units.count { it.status == "Available" }} / ${units.size}" to "Units available", "${sales.size}" to "Sales", money(received) to "Received")
-                Text(listOf(p.f("type"), p.f("city"), p.f("authority"), p.status).filter { it.isNotEmpty() }.joinToString(" · "), Modifier.padding(horizontal = 16.dp),
-                    style = MaterialTheme.typography.bodySmall)
             }
             items(ModuleCharts.build(app, p.id), key = { "ch" + it.title }) { ChartCard(it) }
             if (sales.isNotEmpty()) {
@@ -206,10 +223,22 @@ private fun RecRow(app: AppState, r: Rec, onClick: () -> Unit) {
         "approval", "inspection" -> r.f("authority")
         else -> r.f("type")
     }
-    ListItem(modifier = Modifier.clickable(onClick = onClick),
-        headlineContent = { Text(r.btitle.ifEmpty { BuildKinds.of(r.bkind).label }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { Text(listOf(sub, r.status).filter { it.isNotEmpty() }.joinToString(" · ")) },
-        trailingContent = { if (r.bkind == "material" && r.fnum("reorder") > 0 && app.sync.bStock(r) <= r.fnum("reorder")) Text(tr("Reorder"), color = MaterialTheme.colorScheme.error) })
+    RowCard(onClick) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFFD08C3C), Color(0xFF8A5A2B)))), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.Apartment, null, Modifier.size(20.dp), tint = Color.White)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(BuildKinds.of(r.bkind).label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(r.btitle.ifEmpty { BuildKinds.of(r.bkind).label }, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (sub.isNotEmpty()) { Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1); Spacer(Modifier.width(6.dp)) }
+                if (r.status.isNotEmpty()) StatusPill(r.status, r.status in listOf("Done", "Completed", "Paid", "Approved", "Registered", "Passed", "Received"))
+            }
+        }
+        if (r.bkind == "material" && r.fnum("reorder") > 0 && app.sync.bStock(r) <= r.fnum("reorder")) Text(tr("Reorder"), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 fun fmtQty(v: Double) = if (v % 1.0 == 0.0) "%.0f".format(v) else "%.2f".format(v)

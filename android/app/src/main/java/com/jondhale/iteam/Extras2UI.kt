@@ -27,6 +27,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -84,41 +85,78 @@ fun TaskExtras(app: AppState, t: TaskRec) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) app.run(scope) { val f = Media.file(ctx, uri); app.sync.taskFileAdd(t.id, conv, f.att, mapOf(f.blob)) }
     }
-    Text("Checklist (${items.count { it.p.optBoolean("done") }}/${items.size})", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
     val me = app.store.me
-    items.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) {
-        val who = c.s("assignee")
-        Checkbox(c.p.optBoolean("done"), { d -> app.run(scope) {
-            app.sync.checklistSave(t.id, conv, c.id, c.s("title"), d, c.p.optDouble("position"), assignee = who)
-            // My own steps all ticked → my part of the task is done (same as iPhone).
-            if (who == me) {
-                val mine = items.filter { it.s("assignee") == me }
-                val allDone = mine.all { if (it.id == c.id) d else it.p.optBoolean("done") }
-                if (allDone != t.doneBy.containsKey(me)) app.sync.taskPart(t.id, allDone)
+    val doneSteps = items.count { it.p.optBoolean("done") }
+    PremiumCard {
+        CardTitle(Icons.Default.Checklist, tr("Checklist"), if (items.isEmpty()) "" else "$doneSteps / ${items.size}")
+        if (items.isNotEmpty()) LinearProgressIndicator(progress = { doneSteps / items.size.toFloat() },
+            Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp).clip(RoundedCornerShape(3.dp)), color = Color(0xFF22C55E))
+        items.forEach { c -> Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            val who = c.s("assignee")
+            Checkbox(c.p.optBoolean("done"), { d -> app.run(scope) {
+                app.sync.checklistSave(t.id, conv, c.id, c.s("title"), d, c.p.optDouble("position"), assignee = who)
+                // My own steps all ticked → my part of the task is done (same as iPhone).
+                if (who == me) {
+                    val mine = items.filter { it.s("assignee") == me }
+                    val allDone = mine.all { if (it.id == c.id) d else it.p.optBoolean("done") }
+                    if (allDone != t.doneBy.containsKey(me)) app.sync.taskPart(t.id, allDone)
+                }
+            } })
+            Column(Modifier.weight(1f)) {
+                Text(c.s("title"), textDecoration = if (c.p.optBoolean("done")) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                    color = if (c.p.optBoolean("done")) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                if (who.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(app.store.name(who), 16, photo = app.store.photoOf(who)); Spacer(Modifier.width(4.dp))
+                    Text(if (who == me) tr("Me") else app.store.name(who), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
             }
-        } })
-        Column(Modifier.weight(1f)) {
-            Text(c.s("title"))
-            if (who.isNotEmpty()) Text(if (who == me) tr("Me") else app.store.name(who), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            IconButton({ app.run(scope) { app.sync.checklistSave(t.id, conv, c.id, c.s("title"), c.p.optBoolean("done"), c.p.optDouble("position"), true, who) } }) {
+                Icon(Icons.Default.Close, "Remove", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        } }
+        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(step, { step = it }, placeholder = { Text(tr("Add a step")) }, singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f))
+            FilledIconButton({ val s = step.trim(); step = ""; if (s.isNotEmpty()) app.run(scope) { app.sync.checklistSave(t.id, conv, null, s, false, (items.size + 1).toDouble()) } },
+                Modifier.padding(start = 6.dp)) { Icon(Icons.Default.Add, "Add") }
         }
-        IconButton({ app.run(scope) { app.sync.checklistSave(t.id, conv, c.id, c.s("title"), c.p.optBoolean("done"), c.p.optDouble("position"), true, who) } }) { Icon(Icons.Default.Close, "Remove", Modifier.size(16.dp)) }
-    } }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(step, { step = it }, placeholder = { Text(tr("Add a step")) }, singleLine = true, modifier = Modifier.weight(1f))
-        IconButton({ val s = step.trim(); step = ""; if (s.isNotEmpty()) app.run(scope) { app.sync.checklistSave(t.id, conv, null, s, false, (items.size + 1).toDouble()) } }) { Icon(Icons.Default.Add, "Add") }
     }
-    Text("Expenses · ${money(exps.sumOf { it.amount })}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
-    exps.forEach { e -> Text("• ${e.s("title")} — ${money(e.amount)} · paid by ${app.store.name(e.s("paidBy"))}") }
-    Text(tr("Files & links"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
-    files.forEach { f -> Text("📎 ${f.s("title")}${if (f.s("url").isNotEmpty()) " — " + f.s("url") else ""}") }
-    if (meetings.isNotEmpty()) { Text(tr("Meetings"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
-        meetings.forEach { m -> Text("📅 ${m.s("title")} · ${dateText(SwiftDate.toMillis(m.p.optDouble("start")))} ${m.s("status")}") } }
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp)) {
-        OutlinedButton({ dialog = "exp" }, Modifier.padding(end = 4.dp)) { Text(tr("Expense")) }
-        OutlinedButton({ pick.launch(arrayOf("*/*")) }, Modifier.padding(end = 4.dp)) { Text(tr("File")) }
-        OutlinedButton({ dialog = "link" }, Modifier.padding(end = 4.dp)) { Text(tr("Link")) }
-        OutlinedButton({ dialog = "appr" }, Modifier.padding(end = 4.dp)) { Text(tr("Approval")) }
-        OutlinedButton({ dialog = "meet" }) { Text(tr("Meeting")) }
+    PremiumCard {
+        CardTitle(Icons.Default.CurrencyRupee, tr("Expenses"), if (exps.isEmpty()) "" else money(exps.sumOf { it.amount }))
+        if (exps.isEmpty()) Text(tr("No expenses yet."), Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        exps.forEach { e -> Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(app.store.name(e.s("paidBy")), 28, photo = app.store.photoOf(e.s("paidBy"))); Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(e.s("title"), fontWeight = FontWeight.Medium)
+                Text(tr("Paid by") + " " + app.store.name(e.s("paidBy")), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(money(e.amount), fontWeight = FontWeight.Bold)
+        } }
+    }
+    PremiumCard {
+        CardTitle(Icons.Default.AttachFile, tr("Files & links"), if (files.isEmpty()) "" else files.size.toString())
+        if (files.isEmpty()) Text(tr("Nothing attached yet."), Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        files.forEach { f -> val url = f.s("url")
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                .clickable(enabled = url.isNotEmpty()) { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } }
+                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (url.isNotEmpty()) Icons.Default.Link else Icons.Default.Description, null, tint = Brand); Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(f.s("title"), fontWeight = FontWeight.Medium, maxLines = 1)
+                    if (url.isNotEmpty()) Text(url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
+        }
+    }
+    if (meetings.isNotEmpty()) PremiumCard {
+        CardTitle(Icons.Default.Event, tr("Meetings"), meetings.size.toString())
+        meetings.forEach { m -> Text("📅 ${m.s("title")} · ${dateText(SwiftDate.toMillis(m.p.optDouble("start")))} ${m.s("status")}", Modifier.padding(top = 6.dp)) }
+    }
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 12.dp)) {
+        listOf(Triple("exp", "Expense", Icons.Default.CurrencyRupee), Triple("file", "File", Icons.Default.AttachFile), Triple("link", "Link", Icons.Default.Link),
+            Triple("appr", "Approval", Icons.Default.Verified), Triple("meet", "Meeting", Icons.Default.Event)).forEach { (k, label, icon) ->
+            FilledTonalButton({ if (k == "file") pick.launch(arrayOf("*/*")) else dialog = k }, Modifier.padding(end = 6.dp), shape = RoundedCornerShape(50)) {
+                Icon(icon, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(tr(label))
+            }
+        }
     }
     when (dialog) {
         "exp" -> { var title by remember { mutableStateOf("") }; var amt by remember { mutableStateOf("") }; var cat by remember { mutableStateOf("Travel") }

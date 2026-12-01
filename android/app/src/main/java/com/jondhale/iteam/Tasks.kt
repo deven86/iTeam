@@ -278,12 +278,14 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
             }
 
             var editFollow by remember { mutableStateOf(false) }
-            Text(tr("Follow-ups"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+            PremiumCard {
+            CardTitle(Icons.Default.NotificationsActive, tr("Follow-ups"))
             val fu = t.p.followUpObj()?.takeIf { f -> f.optDoubleOrNull("until")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() } ?: true }
-            Text(fu?.let { followUpText(it) } ?: "None", style = MaterialTheme.typography.bodyMedium)
+            Text(fu?.let { followUpText(it) } ?: tr("None"), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
             if (t.createdBy == me && t.status != "done") Row {
                 TextButton({ editFollow = true }) { Text(if (fu == null) "Add follow-ups" else "Change") }
                 if (fu != null) TextButton({ app.run(scope) { app.sync.updateTask(id, "stopped follow-ups") { p -> p.put("followUp", org.json.JSONObject(fu.toString()).put("until", SwiftDate.now()).toString()); listOf("followUp") } } }) { Text(tr("Stop")) }
+            }
             }
             if (editFollow) FollowUpDialog(fu, app.store.conv(t.conv ?: "")?.isGroup == true, onDone = { editFollow = false }) { f ->
                 if (f != null) app.run(scope) { app.sync.updateTask(id, "set follow-ups: ${followUpText(f)}") { p -> p.put("followUp", f.toString()); listOf("followUp") } }
@@ -294,7 +296,8 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
             // Group tasks: the creator can add or remove people after creating the task.
             val gconv = t.conv?.let { app.store.conv(it) }
             if (gconv != null && gconv.isGroup && t.createdBy == me && t.status != "done") {
-                Text(tr("People on this task"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+                PremiumCard {
+                CardTitle(Icons.Default.GroupAdd, tr("People on this task"))
                 t.assignees.forEach { u ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text(if (u == me) "Me" else app.store.name(u), modifier = Modifier.weight(1f))
@@ -315,10 +318,12 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                     }
                 }
                 Text(tr("New people get it as a request and start once they accept."), style = MaterialTheme.typography.labelSmall)
+                }
             }
 
             // Repeat (shared) and extra reminders (just for me) — for renewals and deadlines.
-            Text(tr("Repeat & reminders"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+            PremiumCard {
+            CardTitle(Icons.Default.Repeat, tr("Repeat & reminders"))
             val rules = listOf("none" to "Never", "daily" to "Every day", "weekly" to "Every week", "monthly" to "Every month", "yearly" to "Every year")
             Row(Modifier.horizontalScroll(rememberScrollState())) {
                 rules.forEach { (k, label) ->
@@ -338,16 +343,23 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                     }
                 }
             }
-            Text(tr("Comments"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
-            if (t.comments.isEmpty()) Text(tr("No comments yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            t.comments.sortedBy { it.optLong("at") }.forEach { c ->
-                Column(Modifier.padding(vertical = 4.dp)) {
-                    Text("${app.store.name(c.optString("from"))} · ${time(c.optLong("at"))}", style = MaterialTheme.typography.labelSmall, color = Brand)
-                    Text(c.optString("body"))
+            }
+            PremiumCard {
+                CardTitle(Icons.Default.Forum, tr("Comments"), if (t.comments.isEmpty()) "" else t.comments.size.toString())
+                if (t.comments.isEmpty()) Text(tr("No comments yet."), Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                t.comments.sortedBy { it.optLong("at") }.forEach { c ->
+                    val from = c.optString("from"); val mine = from == me
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.Top) {
+                        Avatar(app.store.name(from), 30, photo = app.store.photoOf(from)); Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 16.dp))
+                            .background(if (mine) Brand.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant).padding(10.dp)) {
+                            Text((if (mine) tr("You") else app.store.name(from)) + " · " + time(c.optLong("at")), style = MaterialTheme.typography.labelSmall, color = Brand, fontWeight = FontWeight.SemiBold)
+                            Text(c.optString("body"), Modifier.padding(top = 2.dp))
+                        }
+                    }
                 }
             }
-            Text(tr("Checklists, files, expenses and follow-ups are managed on iPhone/iPad."), style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp))
+            Spacer(Modifier.height(20.dp))
         }
     }
     if (declining) AlertDialog(onDismissRequest = { declining = false }, title = { Text(tr("Decline the task?")) },
@@ -514,4 +526,18 @@ fun PremiumCard(content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) { Column(Modifier.padding(16.dp), content = content) }
+}
+
+
+/** Section title inside a PremiumCard: icon, title, and a value on the right. */
+@Composable
+fun CardTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, trailing: String = "") {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Brand.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(17.dp), tint = Brand)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        if (trailing.isNotEmpty()) Text(trailing, style = MaterialTheme.typography.labelLarge, color = Brand, fontWeight = FontWeight.SemiBold)
+    }
 }

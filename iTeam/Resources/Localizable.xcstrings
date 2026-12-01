@@ -9889,6 +9889,22 @@
     }
    }
   },
+  "Created by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बनाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तयार केले"
+     }
+    }
+   }
+  },
   "Creates a committee group chat. You are the chairperson. A staff Attendance company is created for guards and housekeeping.": {
    "localizations": {
     "hi": {
@@ -20877,6 +20893,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "गेले म्हणून चिन्हांकित करा"
+     }
+    }
+   }
+  },
+  "Mark my part done": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा हिस्सा पूरा मार्क करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा भाग पूर्ण करा"
+     }
+    }
+   }
+  },
+  "Mark my part not done": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा हिस्सा अधूरा मार्क करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा भाग अपूर्ण करा"
      }
     }
    }
@@ -43441,6 +43489,22 @@
     }
    }
   },
+  "Working on it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम जारी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम सुरू"
+     }
+    }
+   }
+  },
   "Workout": {
    "localizations": {
     "hi": {
@@ -44449,6 +44513,22 @@
     }
    }
   },
+  "assigned this to you": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ने यह आपको सौंपा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यांनी हे तुम्हाला सोपवले"
+     }
+    }
+   }
+  },
   "auto": {
    "localizations": {
     "hi": {
@@ -45169,6 +45249,54 @@
     }
    }
   },
+  "priority": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्राथमिकता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्राधान्य"
+     }
+    }
+   }
+  },
+  "tasks done": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम पूरे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कामे पूर्ण"
+     }
+    }
+   }
+  },
+  "to next badge": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगले बैज तक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढच्या बॅजपर्यंत"
+     }
+    }
+   }
+  },
   "today": {
    "localizations": {
     "hi": {
@@ -45229,6 +45357,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विरुद्ध"
+     }
+    }
+   }
+  },
+  "you": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपने"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही"
      }
     }
    }
@@ -45357,6 +45501,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "…किंवा iTeam वर नसलेली व्यक्ती:"
+     }
+    }
+   }
+  },
+  "⏰ It's past due — a quick update keeps everyone on track.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "⏰ समय निकल गया — एक छोटा अपडेट सबको सही रास्ते पर रखता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "⏰ मुदत गेली — एक छोटे अपडेटने सर्वजण मार्गावर राहतात."
      }
     }
    }
@@ -45569,6 +45729,22 @@
     }
    }
   },
+  "✨ Small steps count — every task done lifts your badge.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "✨ छोटे कदम भी गिनते हैं — हर पूरा काम आपका बैज बढ़ाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "✨ छोटी पावलेही मोजली जातात — प्रत्येक पूर्ण काम तुमचा बॅज वाढवते."
+     }
+    }
+   }
+  },
   "➕ Add this contact": {
    "localizations": {
     "hi": {
@@ -45581,6 +45757,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "➕ हा संपर्क जोडा"
+     }
+    }
+   }
+  },
+  "🎉 Done! Every finished task moves your badge up.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "🎉 हो गया! हर पूरा काम आपका बैज ऊपर ले जाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "🎉 झाले! प्रत्येक पूर्ण काम तुमचा बॅज वर नेते."
+     }
+    }
+   }
+  },
+  "🏅 Finish on time for 3× points on the leaderboard.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "🏅 समय पर पूरा करें और लीडरबोर्ड पर 3× पॉइंट पाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "🏅 वेळेवर पूर्ण करा आणि लीडरबोर्डवर 3× गुण मिळवा."
      }
     }
    }
@@ -45613,6 +45821,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "👁 त्यांनी ओळख दाखवली"
+     }
+    }
+   }
+  },
+  "💪 Almost there — finish together for the team badge.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "💪 बस थोड़ा और — टीम बैज के लिए साथ में पूरा करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "💪 जवळजवळ झाले — टीम बॅजसाठी एकत्र पूर्ण करा."
      }
     }
    }

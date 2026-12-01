@@ -1,6 +1,10 @@
 package com.jondhale.iteam
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -166,47 +170,111 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
             }
         }
     }) { pad ->
-        Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
-            Text(t.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            if (t.deleted) Text(tr("Deleted by the creator"), color = MaterialTheme.colorScheme.error)
-            Text("${priorities.getOrElse(t.p.optInt("priority", 1)) { "Normal" }} priority" + (t.due?.let { " · due ${dateText(it)}" } ?: ""),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Created by ${app.store.name(t.createdBy)}" + (t.conv?.let { " in ${app.store.conv(it)?.title ?: "a chat"}" } ?: ""),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (t.p.optString("notes").isNotBlank()) Text(t.p.optString("notes"), Modifier.padding(top = 12.dp))
-
-            if (mustAnswer) Card(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("${app.store.name(t.createdBy)} assigned this to you", fontWeight = FontWeight.Bold)
-                    Row(Modifier.padding(top = 8.dp)) {
-                        Button({ app.run(scope) { app.sync.answerTask(id, true, "") } }) { Text(tr("Accept")) }
+        Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
+            val badgeCounts = remember(app.tick) { TaskBadges.counts(app.store) }
+            val pr = t.p.optInt("priority", 1)
+            val overdue = t.due != null && t.due!! < System.currentTimeMillis() && t.status != "done"
+            // Hero card: title, priority, due, creator.
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(Brand, Color(0xFF9F7AEA), priorityColor(pr).copy(alpha = 0.85f))))
+                .padding(18.dp)) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Pill(priorities.getOrElse(pr) { "Normal" } + " " + tr("priority"))
+                        if (t.due != null) { Spacer(Modifier.width(6.dp)); Pill((if (overdue) "⚠️ " else "📅 ") + dateText(t.due!!)) }
+                        if (t.p.optString("repeatRule", "none") != "none") { Spacer(Modifier.width(6.dp)); Pill("🔁") }
+                    }
+                    Text(t.title, Modifier.padding(top = 10.dp), color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    if (t.p.optString("notes").isNotBlank()) Text(t.p.optString("notes"), Modifier.padding(top = 6.dp), color = Color.White.copy(alpha = 0.9f))
+                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(app.store.name(t.createdBy), 26, photo = app.store.photoOf(t.createdBy))
                         Spacer(Modifier.width(8.dp))
-                        OutlinedButton({ declining = true }) { Text(tr("Decline")) }
+                        Text(tr("Created by") + " " + (if (t.createdBy == me) tr("you") else app.store.name(t.createdBy)) +
+                            (t.conv?.let { " · " + (app.store.conv(it)?.title ?: "") } ?: ""), color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            if (t.deleted) Text(tr("Deleted by the creator"), Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.error)
+
+            if (mustAnswer) PremiumCard {
+                Text("${app.store.name(t.createdBy)} " + tr("assigned this to you"), fontWeight = FontWeight.Bold)
+                Row(Modifier.padding(top = 8.dp)) {
+                    Button({ app.run(scope) { app.sync.answerTask(id, true, "") } }) { Text(tr("Accept")) }
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedButton({ declining = true }) { Text(tr("Decline")) }
+                }
+            }
+
+            // Status: three big segments.
+            PremiumCard {
+                Text(tr("Status"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Row(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp)) {
+                    listOf(Triple("open", "To do", Icons.Default.RadioButtonUnchecked), Triple("inProgress", "In progress", Icons.Default.Autorenew), Triple("done", "Done", Icons.Default.CheckCircle)).forEach { (st, label, icon) ->
+                        val on = t.status == st
+                        Row(Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) (if (st == "done") Color(0xFF22C55E) else Brand) else Color.Transparent)
+                            .clickable(enabled = !t.deleted && !mustAnswer && !on) { app.run(scope) { app.sync.setTaskStatus(id, st) } }.padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(icon, null, Modifier.size(16.dp), tint = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(4.dp))
+                            Text(tr(label), color = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        }
+                    }
+                }
+                if (t.p.optString("policy") == "all" && t.assignees.contains(me)) {
+                    val mine = t.doneBy.containsKey(me)
+                    OutlinedButton({ app.run(scope) { app.sync.taskPart(id, !mine) } }, Modifier.padding(top = 8.dp).fillMaxWidth()) {
+                        Text(tr(if (mine) "Mark my part not done" else "Mark my part done"))
                     }
                 }
             }
 
-            Text(tr("Status"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
-            Row {
-                listOf("open" to "To do", "inProgress" to "In progress", "done" to "Done").forEach { (s, label) ->
-                    FilterChip(t.status == s, { if (t.status != s && !t.deleted && !mustAnswer) app.run(scope) { app.sync.setTaskStatus(id, s) } },
-                        label = { Text(label) }, modifier = Modifier.padding(end = 6.dp))
+            // People with photos, answers, badges — and a little motivation.
+            PremiumCard {
+                val people = t.assignees
+                val done = people.count { t.doneBy.containsKey(it) } + if (t.status == "done" && people.isEmpty()) 1 else 0
+                val total = maxOf(1, people.size)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("People"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    if (people.size > 1) Text("$done / ${people.size} " + tr("done"), style = MaterialTheme.typography.labelLarge, color = Brand)
                 }
-            }
-            if (t.p.optString("policy") == "all" && t.assignees.contains(me)) {
-                val mine = t.doneBy.containsKey(me)
-                OutlinedButton({ app.run(scope) { app.sync.taskPart(id, !mine) } }, Modifier.padding(top = 6.dp)) {
-                    Text(if (mine) "Mark my part not done" else "Mark my part done")
+                if (people.size > 1 || t.status == "done") LinearProgressIndicator(progress = { if (t.status == "done") 1f else done / total.toFloat() },
+                    Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)), color = Color(0xFF22C55E))
+                if (people.isEmpty()) Text(tr("Everyone in the chat"), Modifier.padding(top = 8.dp))
+                people.forEach { u ->
+                    val a = t.acceptance[u]
+                    val (stateText, stateCol) = when {
+                        t.doneBy.containsKey(u) || (t.status == "done" && people.size == 1) -> tr("Done") to Color(0xFF22C55E)
+                        !t.needsAcceptance -> tr("Working on it") to Brand
+                        a == null -> tr("Waiting") to Color(0xFFF59E0B)
+                        a.startsWith("accepted") -> tr("Accepted") to Brand
+                        else -> (tr("Declined") + (a.substringAfter("|", "").let { if (it.isEmpty()) "" else ": $it" })) to MaterialTheme.colorScheme.error
+                    }
+                    val n = badgeCounts[u] ?: 0
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(app.store.name(u), 40, photo = app.store.photoOf(u))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (u == me) tr("You") else app.store.name(u), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Spacer(Modifier.width(4.dp)); NameMedal(badgeCounts, u)
+                            }
+                            val lv = TaskBadges.level(n); val nx = TaskBadges.next(n)
+                            Text((lv?.let { TaskBadges.tier(it.tier).name + " · " } ?: "") + "$n " + tr("tasks done") + (nx?.let { " · " + (it.threshold - n) + " " + tr("to next badge") } ?: ""),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(stateText, Modifier.clip(RoundedCornerShape(50)).background(stateCol.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp),
+                            color = stateCol, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    }
                 }
-            }
-
-            Text(tr("Assigned to"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
-            if (t.assignees.isEmpty()) Text(tr("Everyone in the chat"))
-            t.assignees.forEach { u ->
-                val a = t.acceptance[u]
-                val state = when { !t.needsAcceptance -> ""; a == null -> " · waiting"; a.startsWith("accepted") -> " · accepted"
-                    else -> " · declined" + (a.substringAfter("|", "").let { if (it.isEmpty()) "" else ": $it" }) }
-                Text("• ${app.store.name(u)}$state${if (t.doneBy.containsKey(u)) " · part done ✅" else ""}")
+                val cheer = when {
+                    t.status == "done" -> tr("🎉 Done! Every finished task moves your badge up.")
+                    overdue -> tr("⏰ It's past due — a quick update keeps everyone on track.")
+                    people.size > 1 && done > 0 && done < people.size -> tr("💪 Almost there — finish together for the team badge.")
+                    t.due != null -> tr("🏅 Finish on time for 3× points on the leaderboard.")
+                    else -> tr("✨ Small steps count — every task done lifts your badge.")
+                }
+                Text(cheer, Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.copy(alpha = 0.08f)).padding(10.dp),
+                    style = MaterialTheme.typography.bodySmall)
             }
 
             var editFollow by remember { mutableStateOf(false) }
@@ -430,4 +498,20 @@ fun FollowUpDialog(current: org.json.JSONObject?, group: Boolean, onDone: () -> 
     } })
     if (pick) { val st = rememberDatePickerState(initialSelectedDateMillis = until ?: System.currentTimeMillis())
         DatePickerDialog(onDismissRequest = { pick = false }, confirmButton = { TextButton({ until = st.selectedDateMillis?.let { it + 20 * 3_600_000L }; pick = false }) { Text(tr("OK")) } }) { DatePicker(st) } }
+}
+
+
+/** A soft white pill on the task hero card. */
+@Composable
+private fun Pill(text: String) {
+    Text(text, Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.22f)).padding(horizontal = 10.dp, vertical = 4.dp),
+        color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+}
+
+/** Rounded section card used on the task screen. */
+@Composable
+fun PremiumCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) { Column(Modifier.padding(16.dp), content = content) }
 }

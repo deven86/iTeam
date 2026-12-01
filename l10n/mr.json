@@ -2856,5 +2856,19 @@
 "When's your birthday?": "तुमचा वाढदिवस कधी आहे?",
 "On your birthday your chat card shows a Happy birthday theme. Only the day and month are shared, never the year.": "तुमच्या वाढदिवशी तुमच्या चॅट कार्डवर Happy birthday थीम दिसते. फक्त दिवस आणि महिना शेअर होतो, वर्ष कधीच नाही.",
 "On your birthday your chat card shows a Happy birthday theme for everyone. Only the day and month are shared, never the year. Rooms are for people aged 18 and over.": "तुमच्या वाढदिवशी सर्वांना तुमच्या चॅट कार्डवर Happy birthday थीम दिसते. फक्त दिवस आणि महिना शेअर होतो, वर्ष कधीच नाही. Rooms 18 वर्षे आणि त्यावरील लोकांसाठी आहेत.",
-"Your birthday says you're under 18, so Rooms aren't available.": "तुमच्या वाढदिवसानुसार तुमचे वय 18 पेक्षा कमी आहे, त्यामुळे Rooms उपलब्ध नाहीत."
+"Your birthday says you're under 18, so Rooms aren't available.": "तुमच्या वाढदिवसानुसार तुमचे वय 18 पेक्षा कमी आहे, त्यामुळे Rooms उपलब्ध नाहीत.",
+"priority": "प्राधान्य",
+"Created by": "तयार केले",
+"you": "तुम्ही",
+"assigned this to you": "यांनी हे तुम्हाला सोपवले",
+"Working on it": "काम सुरू",
+"tasks done": "कामे पूर्ण",
+"to next badge": "पुढच्या बॅजपर्यंत",
+"Mark my part not done": "माझा भाग अपूर्ण करा",
+"Mark my part done": "माझा भाग पूर्ण करा",
+"🎉 Done! Every finished task moves your badge up.": "🎉 झाले! प्रत्येक पूर्ण काम तुमचा बॅज वर नेते.",
+"⏰ It's past due — a quick update keeps everyone on track.": "⏰ मुदत गेली — एक छोटे अपडेटने सर्वजण मार्गावर राहतात.",
+"💪 Almost there — finish together for the team badge.": "💪 जवळजवळ झाले — टीम बॅजसाठी एकत्र पूर्ण करा.",
+"🏅 Finish on time for 3× points on the leaderboard.": "🏅 वेळेवर पूर्ण करा आणि लीडरबोर्डवर 3× गुण मिळवा.",
+"✨ Small steps count — every task done lifts your badge.": "✨ छोटी पावलेही मोजली जातात — प्रत्येक पूर्ण काम तुमचा बॅज वाढवते."
 }

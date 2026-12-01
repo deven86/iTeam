@@ -2856,5 +2856,19 @@
 "When's your birthday?": "आपका जन्मदिन कब है?",
 "On your birthday your chat card shows a Happy birthday theme. Only the day and month are shared, never the year.": "आपके जन्मदिन पर आपके चैट कार्ड पर Happy birthday थीम दिखती है। सिर्फ़ दिन और महीना साझा होते हैं, साल कभी नहीं।",
 "On your birthday your chat card shows a Happy birthday theme for everyone. Only the day and month are shared, never the year. Rooms are for people aged 18 and over.": "आपके जन्मदिन पर सबको आपके चैट कार्ड पर Happy birthday थीम दिखती है। सिर्फ़ दिन और महीना साझा होते हैं, साल कभी नहीं। Rooms 18 वर्ष और उससे अधिक उम्र वालों के लिए हैं।",
-"Your birthday says you're under 18, so Rooms aren't available.": "आपके जन्मदिन के अनुसार आपकी उम्र 18 से कम है, इसलिए Rooms उपलब्ध नहीं हैं।"
+"Your birthday says you're under 18, so Rooms aren't available.": "आपके जन्मदिन के अनुसार आपकी उम्र 18 से कम है, इसलिए Rooms उपलब्ध नहीं हैं।",
+"priority": "प्राथमिकता",
+"Created by": "बनाया",
+"you": "आपने",
+"assigned this to you": "ने यह आपको सौंपा",
+"Working on it": "काम जारी",
+"tasks done": "काम पूरे",
+"to next badge": "अगले बैज तक",
+"Mark my part not done": "मेरा हिस्सा अधूरा मार्क करें",
+"Mark my part done": "मेरा हिस्सा पूरा मार्क करें",
+"🎉 Done! Every finished task moves your badge up.": "🎉 हो गया! हर पूरा काम आपका बैज ऊपर ले जाता है।",
+"⏰ It's past due — a quick update keeps everyone on track.": "⏰ समय निकल गया — एक छोटा अपडेट सबको सही रास्ते पर रखता है।",
+"💪 Almost there — finish together for the team badge.": "💪 बस थोड़ा और — टीम बैज के लिए साथ में पूरा करें।",
+"🏅 Finish on time for 3× points on the leaderboard.": "🏅 समय पर पूरा करें और लीडरबोर्ड पर 3× पॉइंट पाएँ।",
+"✨ Small steps count — every task done lifts your badge.": "✨ छोटे कदम भी गिनते हैं — हर पूरा काम आपका बैज बढ़ाता है।"
 }

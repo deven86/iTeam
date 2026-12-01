@@ -17,7 +17,10 @@ class PushService : FirebaseMessagingService() {
         try {
             Notify.show(applicationContext, Sync(store).poll())
             runCatching { ITeamWidget.update(applicationContext) }
-        } catch (e: AuthNeeded) { Notify.signInNeeded(applicationContext) } catch (_: Exception) { PollWorker.schedule(applicationContext) }
+        } catch (e: AuthNeeded) { Notify.signInNeeded(applicationContext) } catch (_: Exception) {
+            if (msg.data["loud"] == "1") Notify.generic(applicationContext)
+            PollWorker.schedule(applicationContext)
+        }
     }
 
     override fun onNewToken(token: String) {

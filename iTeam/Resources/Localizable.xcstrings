@@ -5073,6 +5073,22 @@
     }
    }
   },
+  "Battery saver can stop tasks, follow-ups and attendance alerts. Choose iTeam → Don't optimise / Unrestricted.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैटरी सेवर टास्क, फ़ॉलो-अप और अटेंडेंस अलर्ट रोक सकता है। iTeam → Don't optimise / Unrestricted चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅटरी सेव्हर टास्क, फॉलो-अप आणि हजेरी सूचना थांबवू शकतो. iTeam → Don't optimise / Unrestricted निवडा."
+     }
+    }
+   }
+  },
   "Be findable nearby": {
    "localizations": {
     "hi": {
@@ -15069,6 +15085,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फिटनेस रिपोर्ट — इमेज"
+     }
+    }
+   }
+  },
+  "Fix": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठीक करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुरुस्त करा"
      }
     }
    }
@@ -26045,6 +26077,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "iTeam च्या सूचना बंद आहेत — सेटिंग्ज उघडा"
+     }
+    }
+   }
+  },
+  "Notifications are turned off for iTeam.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam के लिए सूचनाएँ बंद हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam साठी सूचना बंद आहेत."
+     }
+    }
+   }
+  },
+  "Notifications may be late": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचनाएँ देर से आ सकती हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचना उशिरा येऊ शकतात"
      }
     }
    }
@@ -43981,6 +44045,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्हाला मिळाले (पेमेंट)"
+     }
+    }
+   }
+  },
+  "You have new activity. Tap to open.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके लिए नई गतिविधि है। खोलने के लिए टैप करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्यासाठी नवीन घडामोडी आहेत. उघडण्यासाठी टॅप करा."
      }
     }
    }

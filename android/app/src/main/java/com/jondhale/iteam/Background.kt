@@ -57,12 +57,41 @@ object Notify {
         NotificationManagerCompat.from(ctx).notify(77, note)
     }
 
+    /** When a push came but the phone couldn't fetch it yet (no network in deep sleep): still say something arrived. */
+    fun generic(ctx: Context) {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CH, "Messages", NotificationManager.IMPORTANCE_HIGH))
+        val open = PendingIntent.getActivity(ctx, 78, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val note = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_launcher).setContentTitle("iTeam")
+            .setContentText(tr("You have new activity. Tap to open.")).setAutoCancel(true).setContentIntent(open).build()
+        NotificationManagerCompat.from(ctx).notify(78, note)
+    }
+
+    /** True when something stops notifications arriving on time: notifications off, or battery optimisation on. */
+    fun healthIssue(ctx: Context): String? {
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return "notif"
+        val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+        if (pm != null && !pm.isIgnoringBatteryOptimizations(ctx.packageName)) return "battery"
+        return null
+    }
+
+    fun fixHealth(ctx: Context, issue: String) {
+        val i = if (issue == "notif") Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                else Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {
+            runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+    }
+
     fun show(ctx: Context, notices: List<Sync.Notice>) {
         if (notices.isEmpty()) return
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH, "Messages", NotificationManager.IMPORTANCE_HIGH))
-        for (n in notices.filter { it.conv != foregroundConv }.takeLast(5)) {
+        val inFront = android.app.ActivityManager.RunningAppProcessInfo().also { android.app.ActivityManager.getMyMemoryState(it) }.importance <=
+            android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        for (n in notices.filter { !inFront || it.conv != foregroundConv }.takeLast(5)) {
             val open = PendingIntent.getActivity(ctx, n.conv.hashCode(), Intent(ctx, MainActivity::class.java).putExtra("conv", n.conv),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val note = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_launcher).setContentTitle(n.title)

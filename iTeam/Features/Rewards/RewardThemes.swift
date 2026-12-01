@@ -140,10 +140,11 @@ enum ThemePainter {
                 path.addLine(to: .init(x: w, y: h)); path.closeSubpath()
                 g.fill(path, with: .color(c(col)))
             case .mountains(let col):
-                var path = Path(); path.move(to: .init(x: w * 0.25, y: h * 0.78))
-                path.addLine(to: .init(x: w * 0.45, y: h * 0.48)); path.addLine(to: .init(x: w * 0.58, y: h * 0.66))
-                path.addLine(to: .init(x: w * 0.74, y: h * 0.40)); path.addLine(to: .init(x: w, y: h * 0.74))
-                path.addLine(to: .init(x: w, y: h * 0.80)); path.addLine(to: .init(x: w * 0.25, y: h * 0.80)); path.closeSubpath()
+                // Full-width range down to the bottom edge (no cut-off on the left).
+                var path = Path(); path.move(to: .init(x: 0, y: h))
+                path.addLine(to: .init(x: 0, y: h * 0.74)); path.addLine(to: .init(x: w * 0.16, y: h * 0.52)); path.addLine(to: .init(x: w * 0.30, y: h * 0.68))
+                path.addLine(to: .init(x: w * 0.45, y: h * 0.46)); path.addLine(to: .init(x: w * 0.58, y: h * 0.64))
+                path.addLine(to: .init(x: w * 0.74, y: h * 0.40)); path.addLine(to: .init(x: w, y: h * 0.70)); path.addLine(to: .init(x: w, y: h)); path.closeSubpath()
                 g.fill(path, with: .color(c(col)))
             case .palm:
                 let sway = sin(t * 1.6) * 3
@@ -264,12 +265,17 @@ enum ThemePainter {
                 g.fill(Path(ellipseIn: CGRect(x: x - 2.5, y: y - 6, width: 5, height: 5)), with: .color(c(0x378ADD)))
                 g.fill(Path(ellipseIn: CGRect(x: x - 3, y: y + 6, width: 6, height: 6 + abs(sin(t * 8)) * 5)), with: .color(c(0xEF9F27)))
             case .aurora:
+                // Soft curtains across the whole sky: a wide glow, a body and a bright edge, gently waving.
+                let cols: [UInt32] = [0x97C459, 0x5DCAA5, 0x7F77DD]
                 for i in 0..<3 {
-                    var a = Path(); let base = h * (0.28 + Double(i) * 0.08)
-                    a.move(to: .init(x: w * 0.3, y: base))
-                    var x = w * 0.3
-                    while x <= w { a.addLine(to: .init(x: x, y: base + sin(x / 18 + t * 0.8 + Double(i)) * 6)); x += 6 }
-                    g.stroke(a, with: .color(c(i == 1 ? 0x5DCAA5 : 0x97C459, 0.55)), lineWidth: 6)
+                    var a = Path(); let base = h * (0.20 + Double(i) * 0.10)
+                    var x = 0.0
+                    a.move(to: .init(x: x, y: base + sin(t * 0.8 + Double(i)) * 6))
+                    while x <= w { x += 5; a.addLine(to: .init(x: x, y: base + sin(x / 22 + t * 0.8 + Double(i)) * 7 + sin(x / 9 + t * 1.3) * 2)) }
+                    var glow = g; glow.addFilter(.blur(radius: 6))
+                    glow.stroke(a, with: .color(c(cols[i], 0.35)), lineWidth: 16)
+                    g.stroke(a, with: .color(c(cols[i], 0.55)), lineWidth: 6)
+                    g.stroke(a, with: .color(c(0xE1F5EE, 0.5)), lineWidth: 1.2)
                 }
             case .rainbow, .unicorn, .dino, .tiger, .elephant, .tiranga, .birthday:
                 ThemeExtras.paint(p, &g, w, h, t)

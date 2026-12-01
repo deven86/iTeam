@@ -2877,5 +2877,10 @@
 "Managed by": "संभालते हैं",
 "Shared with": "साझा",
 "they see only their own records": "वे सिर्फ़ अपने रिकॉर्ड देखते हैं",
-"Couldn't get your location. Turn on Location for iTeam and try again.": "आपका स्थान नहीं मिला। iTeam के लिए Location चालू करें और फिर कोशिश करें।"
+"Couldn't get your location. Turn on Location for iTeam and try again.": "आपका स्थान नहीं मिला। iTeam के लिए Location चालू करें और फिर कोशिश करें।",
+"You have new activity. Tap to open.": "आपके लिए नई गतिविधि है। खोलने के लिए टैप करें।",
+"Notifications may be late": "सूचनाएँ देर से आ सकती हैं",
+"Notifications are turned off for iTeam.": "iTeam के लिए सूचनाएँ बंद हैं।",
+"Battery saver can stop tasks, follow-ups and attendance alerts. Choose iTeam → Don't optimise / Unrestricted.": "बैटरी सेवर टास्क, फ़ॉलो-अप और अटेंडेंस अलर्ट रोक सकता है। iTeam → Don't optimise / Unrestricted चुनें।",
+"Fix": "ठीक करें"
 }

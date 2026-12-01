@@ -265,10 +265,9 @@ func (f *FCM) Send(d *Device, m PushMsg) (bool, error) {
 	if len(m.Hint) > 0 {
 		data["hint"] = base64.StdEncoding.EncodeToString(m.Hint)
 	}
-	prio := "NORMAL"
-	if m.Loud {
-		prio = "HIGH"
-	}
+	// Always HIGH: NORMAL pushes are held back for hours on sleeping phones (Doze, Samsung/Xiaomi/Oppo battery savers),
+	// and the Android app shows a notification for almost every push it gets.
+	prio := "HIGH"
 	body, _ := json.Marshal(map[string]any{"message": map[string]any{"token": d.PushToken, "data": data,
 		"android": map[string]any{"priority": prio, "ttl": "604800s"}}})
 	tok, err := f.accessToken()

@@ -190,8 +190,8 @@ private fun DrawScope.paintTheme(th: RewardTheme, t: Double) {
                 drawPath(p, col!!)
             }
             "mountains" -> drawPath(Path().apply {
-                moveTo(f(w * 0.25), f(h * 0.78)); lineTo(f(w * 0.45), f(h * 0.48)); lineTo(f(w * 0.58), f(h * 0.66)); lineTo(f(w * 0.74), f(h * 0.40))
-                lineTo(f(w), f(h * 0.74)); lineTo(f(w), f(h * 0.80)); lineTo(f(w * 0.25), f(h * 0.80)); close()
+                moveTo(0f, f(h)); lineTo(0f, f(h * 0.74)); lineTo(f(w * 0.16), f(h * 0.52)); lineTo(f(w * 0.30), f(h * 0.68)); lineTo(f(w * 0.45), f(h * 0.46))
+                lineTo(f(w * 0.58), f(h * 0.64)); lineTo(f(w * 0.74), f(h * 0.40)); lineTo(f(w), f(h * 0.70)); lineTo(f(w), f(h)); close()
             }, col!!)
             "palm" -> {
                 val sway = sin(t * 1.6) * 3 * d
@@ -289,9 +289,14 @@ private fun DrawScope.paintTheme(th: RewardTheme, t: Double) {
                 drawOval(Color(0xFFEF9F27), Offset(f(x - 3 * d), f(y + 6 * d)), Size(6 * d, f(6 * d + abs(sin(t * 8)) * 5 * d)))
             }
             "aurora" -> for (i in 0 until 3) {
-                val base = h * (0.28 + i * 0.08)
-                drawPath(Path().apply { moveTo(f(w * 0.3), f(base)); var x = w * 0.3; while (x <= w) { lineTo(f(x), f(base + sin(x / (18 * d) + t * 0.8 + i) * 6 * d)); x += 6 * d } },
-                    (if (i == 1) Color(0xFF5DCAA5) else Color(0xFF97C459)).copy(alpha = 0.55f), style = Stroke(6 * d))
+                // Soft curtains across the whole sky: wide glow, body, bright edge.
+                val col = listOf(0xFF97C459, 0xFF5DCAA5, 0xFF7F77DD)[i]
+                val base = h * (0.20 + i * 0.10)
+                val p = Path().apply { var x = 0.0; moveTo(0f, f(base + sin(t * 0.8 + i) * 6 * d))
+                    while (x <= w) { x += 5 * d; lineTo(f(x), f(base + sin(x / (22 * d) + t * 0.8 + i) * 7 * d + sin(x / (9 * d) + t * 1.3) * 2 * d)) } }
+                drawPath(p, Color(col).copy(alpha = 0.18f), style = Stroke(18 * d))
+                drawPath(p, Color(col).copy(alpha = 0.55f), style = Stroke(6 * d))
+                drawPath(p, Color(0xFFE1F5EE).copy(alpha = 0.5f), style = Stroke(1.2f * d))
             }
             "hearts" -> {
                 val cols = listOf(0xFFE24B4A, 0xFFED93B1, 0xFFD4537E, 0xFFF4C0D1)

@@ -155,6 +155,30 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     }
                 }
             }
+            // Notification health: notifications off or battery saver holding back pushes (common on Samsung, Xiaomi, Oppo, Vivo).
+            item {
+                val ctx = LocalContext.current
+                var issue by remember { mutableStateOf(Notify.healthIssue(ctx)) }
+                val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                DisposableEffect(owner) {
+                    val obs = androidx.lifecycle.LifecycleEventObserver { _, ev -> if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME) issue = Notify.healthIssue(ctx) }
+                    owner.lifecycle.addObserver(obs); onDispose { owner.lifecycle.removeObserver(obs) }
+                }
+                issue?.let { iss ->
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0))) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.NotificationsOff, null, tint = Color(0xFFE65100))
+                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                                Text(tr("Notifications may be late"), fontWeight = FontWeight.SemiBold, color = Color(0xFF5D2A00))
+                                Text(tr(if (iss == "notif") "Notifications are turned off for iTeam." else "Battery saver can stop tasks, follow-ups and attendance alerts. Choose iTeam → Don't optimise / Unrestricted."),
+                                    style = MaterialTheme.typography.bodySmall, color = Color(0xFF5D2A00))
+                            }
+                            Button({ Notify.fixHealth(ctx, iss) }) { Text(tr("Fix")) }
+                        }
+                    }
+                }
+            }
             if (status.reconnect != null || status.error != null) item { StatusBar(status) }
             // "Update available" — compares with the newest APK on the install page.
             item {

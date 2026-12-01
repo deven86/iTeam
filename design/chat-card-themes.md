@@ -104,3 +104,7 @@ A new theme should reuse parts where possible. A new part must be added on both 
 6. Check that the time is readable and nothing covers the name, avatar or badge.
 7. Add a row to the table in section 4 of this file.
 8. Release iPhone and Android together. Older apps simply show no scene for an id they don't know.
+
+## Rule: every scene fills the whole tile
+- Landscapes (mountains, aurora, sea, city…) must span x = 0 → full width and reach the bottom edge. Never draw a scene only in the right half — on wide phones it looks "half done" (Northern lights bug, Dec 2026).
+- Check each new theme on a narrow and a wide row (iPhone mini / Pro Max, small and large Android) before shipping.

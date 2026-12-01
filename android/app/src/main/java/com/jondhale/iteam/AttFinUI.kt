@@ -71,12 +71,22 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         app.run(scope) { val w = app.sync.attPunch(m, comp, scanned, photo); app.toast = if (w == "in") "✅ Punched in" else if (w == "out") "✅ Punched out" else "Already punched out today" }
         pending = null; scanned = ""
     }
-    val selfie = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicturePreview()) { bmp ->
-        if (bmp == null) { app.toast = "A selfie is needed to punch"; pending = null; return@rememberLauncherForActivityResult }
-        val scale = 480f / maxOf(bmp.width, bmp.height)
-        val small = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
-        val out = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, out)
-        finish(E2E.b64(out.toByteArray()))
+    // Selfie at full quality (a file), then a geo-tag strip: map, place, address, lat/long, date and time.
+    val ctxS = androidx.compose.ui.platform.LocalContext.current
+    val selfieFile = remember { java.io.File(ctxS.cacheDir, "open").apply { mkdirs() }.let { java.io.File(it, "punch-selfie.jpg") } }
+    val selfie = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
+        if (!ok || !selfieFile.exists()) { app.toast = "A selfie is needed to punch"; pending = null; return@rememberLauncherForActivityResult }
+        val (m, _) = pending ?: return@rememberLauncherForActivityResult
+        val label = if (app.sync.attTodayEntry(m)?.d?.has("inAt") == true) "Punch out" else "Punch in"
+        app.run(scope) {
+            val bmp = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(selfieFile)) { d, info, _ ->
+                val big = maxOf(info.size.width, info.size.height); if (big > 1600) d.setTargetSampleSize(big / 1600); d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE }
+            val loc = runCatching { Nearby.locate(ctxS) }.getOrNull()
+            val stamped = GeoStamp.make(ctxS, bmp, loc, label)
+            val out = java.io.ByteArrayOutputStream(); stamped.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, out)
+            selfieFile.delete()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { finish(E2E.b64(out.toByteArray())) }
+        }
     }
     val scanQR = androidx.activity.compose.rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { r ->
         val (_, comp) = pending ?: return@rememberLauncherForActivityResult
@@ -88,13 +98,13 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             "daily" -> if (!isDaily) { app.toast = "Scan today's printed QR"; pending = null; return@rememberLauncherForActivityResult }
         }
         scanned = code
-        if (comp.d.optBoolean("needPhoto")) selfie.launch(null) else finish("")
+        if (comp.d.optBoolean("needPhoto")) selfie.launch(androidx.core.content.FileProvider.getUriForFile(ctxS, ctxS.packageName + ".files", selfieFile)) else finish("")
     }
     fun startPunch(m: Rec, comp: Rec) {
         pending = m to comp; scanned = ""
         when {
             comp.d.optBoolean("needQR") -> scanQR.launch(com.journeyapps.barcodescanner.ScanOptions().setPrompt("Scan the office attendance QR").setBeepEnabled(false).setOrientationLocked(false))
-            comp.d.optBoolean("needPhoto") -> selfie.launch(null)
+            comp.d.optBoolean("needPhoto") -> selfie.launch(androidx.core.content.FileProvider.getUriForFile(ctxS, ctxS.packageName + ".files", selfieFile))
             else -> finish("")
         }
     }

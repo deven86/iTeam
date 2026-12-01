@@ -148,16 +148,23 @@ struct AttPunchModifier: ViewModifier {
                 let n = await PhotoCheck.faces(img)
                 if n == 0 { flow.message = "No face seen in the selfie. Retake it facing the camera, in good light."; return }
                 if n > 1 { flow.message = "More than one face in the selfie. Only you should be in the photo — retake it."; return }
-                flow.photo = img.scaled(maxSide: 320).jpegData(compressionQuality: 0.6)
+                // Geo-tag strip on the selfie (map, place, address, lat/long, date and time).
+                let loc = await AttLocator.shared.current()
+                if let loc { flow.lat = loc.coordinate.latitude; flow.lon = loc.coordinate.longitude }
+                let stamped = await GeoStamp.make(img, location: loc, label: punchLabel)
+                flow.photo = stamped.jpegData(compressionQuality: 0.55)
                 stepGeo()
             }
         }
     }
 
+    private var punchLabel: String { engine.attTodayEntry(member)?.entry.inAt == nil ? "Punch in" : "Punch out" }
+
     private func stepGeo() {
         guard c.needGeo else { finish(); return }
         Task { @MainActor in
-            guard let l = await AttLocator.shared.current() else {
+            let have = flow.lat.map { CLLocation(latitude: $0, longitude: flow.lon ?? 0) }
+            guard let l = await (have.map { Optional($0) } ?? AttLocator.shared.current()) else {
                 flow.message = "Couldn't get your location. Turn on Location for iTeam in Settings and try again."
                 return
             }
@@ -278,7 +285,13 @@ struct AttKioskView: View {
     private func capture(_ m: AttRecord, _ data: AttData) {
         guard let comp = data.company else { return }
         if data.c.needPhoto, Presenter.hasCamera {
-            Presenter.camera(front: true) { img in punch(m, comp, data, photo: img.scaled(maxSide: 320).jpegData(compressionQuality: 0.6)) }
+            Presenter.camera(front: true) { img in
+                Task { @MainActor in
+                    let loc = await AttLocator.shared.current()
+                    let stamped = await GeoStamp.make(img, location: loc, label: "Kiosk punch")
+                    punch(m, comp, data, photo: stamped.jpegData(compressionQuality: 0.55))
+                }
+            }
         } else {
             punch(m, comp, data, photo: nil)
         }

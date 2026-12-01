@@ -163,8 +163,9 @@ struct AttPunchModifier: ViewModifier {
     private func stepGeo() {
         guard c.needGeo else { finish(); return }
         Task { @MainActor in
-            let have = flow.lat.map { CLLocation(latitude: $0, longitude: flow.lon ?? 0) }
-            guard let l = await (have.map { Optional($0) } ?? AttLocator.shared.current()) else {
+            var found = flow.lat.map { CLLocation(latitude: $0, longitude: flow.lon ?? 0) }
+            if found == nil { found = await AttLocator.shared.current() }
+            guard let l = found else {
                 flow.message = "Couldn't get your location. Turn on Location for iTeam in Settings and try again."
                 return
             }

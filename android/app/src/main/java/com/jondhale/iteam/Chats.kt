@@ -163,13 +163,13 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     newer = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         runCatching {
                             val j = org.json.JSONObject(java.net.URL("https://iteamchat.in/version.json").readText())
-                            j.optString("name").takeIf { j.optInt("code") > BuildConfig.VERSION_CODE }
+                            j.optString("name").takeIf { !BuildConfig.PLAY && j.optInt("code") > BuildConfig.VERSION_CODE }
                         }.getOrNull()
                     }
                 }
                 val ctxU = androidx.compose.ui.platform.LocalContext.current
                 newer?.let { v ->
-                    Card(onClick = { ctxU.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://iteamchat.in/get.html"))) },
+                    Card(onClick = { ctxU.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(AppVersion.updateUrl))) },
                         shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = LookState.primary.copy(alpha = 0.12f)),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

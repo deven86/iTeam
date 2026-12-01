@@ -15,6 +15,8 @@ android {
         applicationId = if (relay) "com.jondhale.iteam.next" else "com.jondhale.iteam"
         manifestPlaceholders["appLabel"] = if (relay) "iTeam Next" else "iTeam Chat"
         buildConfigField("boolean", "RELAY", relay.toString())
+        // ITEAM_PLAY=1: the Google Play build — updates come from Play, never from the website APK.
+        buildConfigField("boolean", "PLAY", (System.getenv("ITEAM_PLAY") == "1").toString())
         buildConfigField("String", "RELAY_URL", "\"" + (System.getenv("RELAY_URL") ?: "https://relay.iteamchat.in") + "\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"" + (System.getenv("GOOGLE_WEB_CLIENT_ID")?.takeIf { it.isNotEmpty() } ?: "603856666333-7inq30o6ldtb0ajp0mvuul53ifel8f3i.apps.googleusercontent.com") + "\"")
         minSdk = 28

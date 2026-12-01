@@ -203,7 +203,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
             Spacer(Modifier.height(8.dp))
             Text(tr("This version is too old to keep chatting safely. Your chats stay after updating."))
             Spacer(Modifier.height(16.dp))
-            Button({ ctxU.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://iteamchat.in/get.html"))) }) { Text(tr("Download the update")) }
+            Button({ ctxU.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(AppVersion.updateUrl))) }) { Text(tr("Download the update")) }
         }
         return
     }

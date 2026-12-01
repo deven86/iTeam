@@ -184,7 +184,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 val scopeV = rememberCoroutineScope()
                 Row1(Icons.Default.SystemUpdate, "App version ${BuildConfig.VERSION_NAME}",
                     when { checking -> "Checking…"; latest == null -> "Tap to check for updates"; latest == "" -> "You have the latest version"; else -> "Update available: $latest — tap to download" }) {
-                    if (latest != null && latest != "") ctxV.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://iteamchat.in/get.html")))
+                    if (latest != null && latest != "") ctxV.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(AppVersion.updateUrl)))
                     else { checking = true; scopeV.launch {
                         latest = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppVersion.newer() ?: "" }; checking = false } }
                 }
@@ -604,10 +604,12 @@ object AppVersion {
     private const val URL = "https://iteamchat.in/version.json"
     @Volatile var minCode = 0; private set
     /** Newer version name, or null if this is the newest (or offline). Also reads the minimum supported version. */
-    fun newer(): String? = runCatching {
+    /** Where updates come from: Google Play for the Play build, the website for the sideload APK. */
+    val updateUrl get() = if (BuildConfig.PLAY) "https://play.google.com/store/apps/details?id=" + BuildConfig.APPLICATION_ID else "https://iteamchat.in/get.html"
+    fun newer(): String? = if (BuildConfig.PLAY) null else runCatching {
         val j = org.json.JSONObject(java.net.URL(URL).readText())
         minCode = j.optInt("min", 0)
         j.optString("name").takeIf { j.optInt("code") > BuildConfig.VERSION_CODE }
     }.getOrNull()
-    val mustUpdate get() = minCode > BuildConfig.VERSION_CODE
+    val mustUpdate get() = !BuildConfig.PLAY && minCode > BuildConfig.VERSION_CODE
 }

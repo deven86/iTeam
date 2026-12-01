@@ -1,18 +1,17 @@
-name: Android Play bundle
-# Builds the signed Android App Bundle (.aab) to upload in Google Play Console.
-# Download it from the run's "Artifacts" section → Play Console → Testing → Closed testing → Create release → upload.
+name: Android Play Store bundle
+# Builds the signed .aab for Google Play (same app as the website APK: com.jondhale.iteam.next, same signing key,
+# so people who installed from iteamchat.in can update from Play). Download it from the run's "Artifacts".
+# Upload it yourself in Play Console → Testing → Closed testing (or Internal testing) → Create release.
 on:
   workflow_dispatch:
     inputs:
-      version_name:
-        description: "Version shown on Google Play"
-        default: "1.0.0"
-
-permissions:
-  contents: read
+      confirm:
+        description: "Type BUNDLE to build the Play Store bundle"
+        required: true
 
 jobs:
-  bundle:
+  aab:
+    if: github.event.inputs.confirm == 'BUNDLE'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -21,26 +20,29 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
-      - name: Upload key
-        # The same key as the sideload APK, used as the Play *upload* key (Google holds the app signing key).
+      - name: Signing key (the same upload key as the website APK)
         env:
           PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          [ -n "$PW" ] && [ -f android/signing/iteam.jks.enc ] || { echo "::error::Run the Android APK workflow once with ANDROID_KEYSTORE_PASSWORD set first."; exit 1; }
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:PW -in android/signing/iteam.jks.enc -out "$RUNNER_TEMP/iteam.jks"
-          echo "KEYSTORE_FILE=$RUNNER_TEMP/iteam.jks" >> "$GITHUB_ENV"
+          [ -n "$PW" ] && [ -f android/signing/iteam.jks.enc ] || { echo "::error::Signing key or ANDROID_KEYSTORE_PASSWORD missing"; exit 1; }
+          KS="$RUNNER_TEMP/iteam.jks"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:PW -in android/signing/iteam.jks.enc -out "$KS"
+          echo "KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
       - name: Build bundle
         env:
           CK_API_TOKEN: ${{ secrets.CK_API_TOKEN }}
           CK_ENV: ${{ vars.CK_ENV || 'production' }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          VERSION_NAME: ${{ inputs.version_name }}
+          ITEAM_RELAY: "1"
+          ITEAM_PLAY: "1"
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          [ -n "$CK_API_TOKEN" ] || { echo "::error::CK_API_TOKEN secret missing"; exit 1; }
+          [ -n "$GOOGLE_SERVICES_JSON" ] && printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
           export VERSION_CODE=$(( ($(date +%s) - 1735689600) / 60 ))
           gradle -p android bundleRelease --no-daemon
-          mkdir -p out && cp android/app/build/outputs/bundle/release/*.aab "out/iTeam-${VERSION_NAME}-${VERSION_CODE}.aab"
-          echo "::notice title=bundle::iTeam ${VERSION_NAME} (version code ${VERSION_CODE}) — download the artifact and upload it in Play Console"
+          mkdir -p out && cp android/app/build/outputs/bundle/release/*.aab "out/iTeam-play-${GITHUB_RUN_NUMBER}.aab"
+          echo "::notice title=Play bundle::versionCode $VERSION_CODE · upload out/iTeam-play-${GITHUB_RUN_NUMBER}.aab in Play Console"
       - uses: actions/upload-artifact@v4
         with:
           name: iTeam-play-bundle

@@ -10,7 +10,9 @@ import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 class AuthNeeded(val redirectURL: String) : Exception("Sign in with your Apple ID")
-class CloudError(msg: String) : Exception(msg)
+open class CloudError(msg: String) : Exception(msg)
+/** Some people got it, some didn't (e.g. an iPhone member who hasn't turned on Android chat). */
+class PartialDelivery(msg: String) : CloudError(msg)
 
 /** CloudKit Web Services for the iPhone app's public database — the same encrypted mailbox, no server of ours. */
 open class CloudKit(private val store: Store) {

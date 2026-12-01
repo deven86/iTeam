@@ -149,7 +149,11 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         envs.chunked(300).forEach { chunk ->
             val o = call("POST", "/v1/send", JSONObject().put("envelopes", JSONArray(chunk)))
             val failed = o.optJSONObject("failed")
-            if (failed != null && failed.length() > 0) throw CloudError(tr("Not delivered: ") + failed.getString(failed.keys().next()))
+            if (failed != null && failed.length() > 0) {
+                val why = tr("Not delivered: ") + failed.getString(failed.keys().next())
+                // Delivered to others: the message counts as sent (shown in my chat), with a note about who missed it.
+                if (failed.length() < chunk.size) throw PartialDelivery(why) else throw CloudError(why)
+            }
         }
     }
 

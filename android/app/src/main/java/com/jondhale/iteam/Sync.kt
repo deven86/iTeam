@@ -155,11 +155,15 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             Triple(sealedBody, h, conv.members.filter { it != me })
         }
         files.forEach { (name, bytes) -> cloud.uploadBlob(name, bytes) }
-        if (to.isNotEmpty()) cloud.modify(to.map { cloud.envelope(it, me, convID, 0, loud, sealed, hint) })
+        // A group where one member can't be reached used to throw before saving my own copy, so the sender
+        // never saw their message (and kept resending it). Now: delivered to anyone → shown in my chat.
+        var partial: PartialDelivery? = null
+        if (to.isNotEmpty()) try { cloud.modify(to.map { cloud.envelope(it, me, convID, 0, loud, sealed, hint) }) } catch (e: PartialDelivery) { partial = e }
         synchronized(store) {
             apply(event, me, convID, mutableListOf())
             store.save()
         }
+        partial?.let { throw it }
     }
 
     /** Sends a group key to members (kind 1, sealed with each person's pairwise key). */

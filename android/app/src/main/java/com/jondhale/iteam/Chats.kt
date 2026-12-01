@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +76,9 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     val shownQ = (if (query.isBlank()) shown else shown.filter { it.title.contains(query.trim(), true) || (lastMsgs[it.id]?.text ?: "").contains(query.trim(), true) })
         .sortedBy { if (it.id in pinned) pinned.indexOf(it.id) else Int.MAX_VALUE }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // Time-of-day sky (Settings → Appearance). Night sky only in dark mode.
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.3f
+    if (app.store.prefBool("sky", true) && (dayPart() != 3 || isDark)) SkyBackdrop(Modifier.fillMaxSize())
     Scaffold(containerColor = Color.Transparent, floatingActionButton = {
         FloatingActionButton({ adding = true }, containerColor = Brand, contentColor = Color.White, shape = CircleShape) { Icon(Icons.Default.Add, "Add contact") }
     }) { pad ->

@@ -13,6 +13,8 @@ struct ChatListView: View {
     /// All contacts once per redraw — rows must never fetch from the database while drawing (that caused a redraw loop).
     @Query private var allContacts: [Contact]
     @ObservedObject private var rewards = Rewards.shared
+    @AppStorage(SkySettings.backgroundKey) private var skyOn = true
+    @Environment(\.colorScheme) private var scheme
 
     enum Filter: String, CaseIterable, Identifiable {
         case all = "All", unread = "Unread", personal = "Personal", groups = "Groups", archived = "Archived"
@@ -228,6 +230,7 @@ struct ChatListView: View {
         .listSectionSpacing(.compact)
         .environment(\.defaultMinListRowHeight, 0)
         .lookScreen()
+        .modifier(SkyBackground(on: skyOn && look.style == .classic && !(DayPart.now() == .night && scheme == .light)))
         .searchable(text: $search, prompt: "Search chats")
         .refreshable { await engine.sync(); await engine.refreshPresence(force: true) }
         .onAppear { CrashReporter.shared.crumb("chat list shown (\(conversations.count) chats)") }
@@ -557,5 +560,14 @@ struct Greeting: View {
         case 17..<21: String(localized: "Good evening")
         default: String(localized: "Good night")
         }
+    }
+}
+
+
+/// The time-of-day sky behind the chat list (classic look only; other looks have their own wallpaper).
+struct SkyBackground: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.scrollContentBackground(.hidden).background { TimeOfDayBackdrop() } } else { content }
     }
 }

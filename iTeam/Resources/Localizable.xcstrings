@@ -7057,6 +7057,22 @@
     }
    }
   },
+  "Chat list background": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट सूची का बैकग्राउंड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट यादीची पार्श्वभूमी"
+     }
+    }
+   }
+  },
   "Chat lock": {
    "localizations": {
     "hi": {
@@ -10269,6 +10285,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "डार्क"
+     }
+    }
+   }
+  },
+  "Dark mode at night": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रात में डार्क मोड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रात्री डार्क मोड"
      }
     }
    }
@@ -15645,6 +15677,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पासून"
+     }
+    }
+   }
+  },
+  "From 8 pm to 5 am.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रात 8 बजे से सुबह 5 बजे तक।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रात्री 8 ते पहाटे 5 पर्यंत."
      }
     }
    }
@@ -37085,6 +37133,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रविवार"
+     }
+    }
+   }
+  },
+  "Sunrise, afternoon, sunset and night sky behind your chats.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी चैट के पीछे सूर्योदय, दोपहर, सूर्यास्त और रात का आसमान।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या चॅटमागे सूर्योदय, दुपार, सूर्यास्त आणि रात्रीचे आकाश."
      }
     }
    }

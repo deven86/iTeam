@@ -197,13 +197,22 @@ struct LookHost<Content: View>: View {
     @Environment(\.colorScheme) private var systemScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ViewBuilder var content: Content
+    /// Dark mode at night (8 pm – 5 am) when the look follows the system.
+    @AppStorage(SkySettings.nightDarkKey) private var nightDark = true
+    @State private var isNight = DayPart.now() == .night
+    private let tick = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        let look = manager.resolve(systemScheme: systemScheme, reduceTransparency: reduceTransparency)
+        let night = nightDark && isNight
+        let look = manager.resolve(systemScheme: night ? .dark : systemScheme, reduceTransparency: reduceTransparency)
         content
             .environment(\.look, look)
             .tint(look.accent)
-            .preferredColorScheme(look.colorScheme)
+            .preferredColorScheme(look.colorScheme ?? (night ? .dark : nil))
+            .onReceive(tick) { _ in
+                let n = DayPart.now() == .night
+                if n != isNight { isNight = n }   // only changes twice a day — no redraws otherwise
+            }
     }
 }
 

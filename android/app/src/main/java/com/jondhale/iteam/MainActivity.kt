@@ -73,7 +73,11 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         handle(intent)
         LookState.load(Store.get(this))
         setContent {
-            val dark = when (LookState.mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+            // Dark mode at night (8 pm – 5 am), unless turned off in Settings → Appearance.
+            var night by remember { mutableStateOf(dayPart() == 3) }
+            LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); val n = dayPart() == 3; if (n != night) night = n } }
+            val nightDark = night && Store.get(this).prefBool("nightDark", true)
+            val dark = nightDark || when (LookState.mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
             MaterialTheme(colorScheme = LookState.scheme(dark), shapes = LookState.shapes, typography = LookState.typography) {
                 Surface(Modifier.fillMaxSize()) {
                     if (locked.value) Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {

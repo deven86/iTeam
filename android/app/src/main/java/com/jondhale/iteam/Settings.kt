@@ -363,6 +363,18 @@ fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
         }
         Text(tr("Light or dark"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
         Row { listOf("system", "light", "dark").forEach { m -> FilterChip(LookState.mode == m, { LookState.mode = m; app.store.setPref("mode", m) }, label = { Text(modeName(m)) }, modifier = Modifier.padding(end = 6.dp)) } }
+        var sky by remember { mutableStateOf(app.store.prefBool("sky", true)) }
+        var nightDark by remember { mutableStateOf(app.store.prefBool("nightDark", true)) }
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text(tr("Chat list background"), fontWeight = FontWeight.SemiBold)
+                Text(tr("Sunrise, afternoon, sunset and night sky behind your chats."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Switch(sky, { sky = it; app.store.setPref("sky", it); app.changed() })
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text(tr("Dark mode at night"), fontWeight = FontWeight.SemiBold)
+                Text(tr("From 8 pm to 5 am."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Switch(nightDark, { nightDark = it; app.store.setPref("nightDark", it); app.changed() })
+        }
     }
 }
 

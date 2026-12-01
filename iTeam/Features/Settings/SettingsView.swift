@@ -6,6 +6,8 @@ import UserNotifications
 struct SettingsView: View {
     @AppStorage("crash.send") private var sendCrashes = true
     @AppStorage("haptics.everyTap") private var tapHaptics = true
+    @AppStorage(SkySettings.backgroundKey) private var skyOn = true
+    @AppStorage(SkySettings.nightDarkKey) private var nightDark = true
     @AppStorage("attribution.on") private var attribution = true
     @EnvironmentObject var router: Router
     @EnvironmentObject var engine: SyncEngine
@@ -90,6 +92,12 @@ struct SettingsView: View {
                     NavigationLink { BubbleColorView() } label: { Label("Chat bubble colour", systemImage: "bubble.left.and.text.bubble.right.fill") }
                     Toggle(isOn: $tapHaptics) {
                         Label("Haptic on every tap", systemImage: "hand.tap.fill")
+                    }
+                    Toggle(isOn: $skyOn) {
+                        Label { VStack(alignment: .leading) { Text("Chat list background"); Text("Sunrise, afternoon, sunset and night sky behind your chats.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sun.horizon.fill") }
+                    }
+                    Toggle(isOn: $nightDark) {
+                        Label { VStack(alignment: .leading) { Text("Dark mode at night"); Text("From 8 pm to 5 am.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "moon.stars.fill") }
                     }
                     Toggle(isOn: $sendCrashes) {
                         Label { VStack(alignment: .leading) { Text("Send crash reports"); Text("Helps us fix the app. No messages are included.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "ant.fill") }

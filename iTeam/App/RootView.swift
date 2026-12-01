@@ -95,6 +95,7 @@ struct RootView: View {
     }
 
     @State private var restoreOffer: Backup.Found?
+    @AppStorage("birthday.asked") private var birthdayAsked = false
 
     /// After a fresh install, offer the newest iCloud backup once.
     private func offerRestoreIfFresh() async {
@@ -264,6 +265,9 @@ struct RootView: View {
             }
             .sheet(item: $restoreOffer) { f in RestoreOfferView(found: f) }
             .sheet(item: $router.openItem) { item in OpenItemView(item: item) }
+            .sheet(isPresented: Binding(get: { tourDone && engine.isSetUp && !birthdayAsked && Birthday.date == nil }, set: { if !$0 { birthdayAsked = true } })) {
+                BirthdayAskView { birthdayAsked = true }.presentationDetents([.medium])
+            }
             .sheet(isPresented: $router.openModuleStore) { NavigationStack { ModuleStoreView() } }
             .fullScreenCover(isPresented: Binding(get: { !tourDone && engine.isSetUp }, set: { if !$0 { tourDone = true } })) { WelcomeTour() }
             .overlay { if admin.updateRequired { UpdateRequiredView() } }

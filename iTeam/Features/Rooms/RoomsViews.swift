@@ -148,7 +148,11 @@ struct RoomRulesView: View {
             }
             .font(.callout)
             Spacer()
-            Button("I agree") { accept() }.buttonStyle(.glassProminent).frame(maxWidth: .infinity)
+            if let age = Birthday.age, age < 18 {
+                Label("Your birthday says you're under 18, so Rooms aren't available.", systemImage: "hand.raised.fill").foregroundStyle(.orange)
+            } else {
+                Button("I agree") { accept() }.buttonStyle(.glassProminent).frame(maxWidth: .infinity)
+            }
         }
         .padding(26)
         .interactiveDismissDisabled()

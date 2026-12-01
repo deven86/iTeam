@@ -193,9 +193,9 @@ struct ChatListView: View {
                     emptyState.listRowBackground(Color.clear)
                 }
                 ForEach(Array(visible.enumerated()), id: \.element.id) { i, c in
-                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { miniRing[$0] }, peer: c.peerID.flatMap { contactsByID[$0] }, me: engine.me, theme: c.isGroup ? 0 : (c.peerID.flatMap { rewards.others[$0] } ?? 0)) }
+                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { miniRing[$0] }, peer: c.peerID.flatMap { contactsByID[$0] }, me: engine.me, theme: c.isGroup ? 0 : (c.peerID.map { rewards.theme(for: $0) } ?? 0)) }
                         .tag(c.id)
-                        .modifier(ThemedRow(theme: c.isGroup ? 0 : (c.peerID.flatMap { rewards.others[$0] } ?? 0)))
+                        .modifier(ThemedRow(theme: c.isGroup ? 0 : (c.peerID.map { rewards.theme(for: $0) } ?? 0)))
                         .appear(i)
                         .swipeActions(edge: .leading) {
                             Button { c.unread = c.unread > 0 ? 0 : 1; engine.save() } label: {

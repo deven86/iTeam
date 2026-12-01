@@ -17,6 +17,7 @@ struct RewardTheme: Identifiable, Hashable {
         case sun(UInt32), moon, stars, waves(UInt32), sand(UInt32), grass(UInt32), hills(UInt32), dunes(UInt32), mountains(UInt32)
         case palm, tree(UInt32), pines, dog, cat, camel, sailboat, birds, snow, petals, leaves, fireflies, balloons
         case lighthouse, rain, fish, bubbles, rocket, aurora, domes, hearts
+        case rainbow, unicorn, dino, tiger, elephant, tiranga, birthday
     }
 
     static let all: [RewardTheme] = [
@@ -42,7 +43,16 @@ struct RewardTheme: Identifiable, Hashable {
         .init(id: 20, name: "Golden palace", unlockAt: 200, sky: 0xFAC775, ground: 0xEF9F27, parts: [.sun(0xFAEEDA), .domes, .birds, .sand(0xEF9F27)]),
         // Premium: needs many more shares.
         .init(id: 21, name: "Flying hearts", unlockAt: 300, sky: 0xFBEAF0, ground: 0xF4C0D1, parts: [.hearts]),
+        .init(id: 22, name: "Rainbow", unlockAt: 350, sky: 0xE6F4FF, ground: 0xFFFFFF, parts: [.rainbow]),
+        .init(id: 23, name: "Unicorn", unlockAt: 400, sky: 0xF6E2F6, ground: 0xE8E2FF, parts: [.unicorn]),
+        .init(id: 24, name: "Dinosaurs", unlockAt: 450, sky: 0xEDF7E0, ground: 0xC8E6A0, parts: [.dino]),
+        .init(id: 25, name: "Tiger", unlockAt: 500, sky: 0xFFEBC6, ground: 0x4F9D5A, parts: [.tiger]),
+        .init(id: 26, name: "Elephant", unlockAt: 550, sky: 0xEDEDEA, ground: 0xE9D9B8, parts: [.elephant]),
+        .init(id: 27, name: "Tiranga", unlockAt: 600, sky: 0xF2F8FF, ground: 0xFFFFFF, parts: [.tiranga]),
+        // Shown automatically on the person's birthday (free); can't be picked.
+        .init(id: 28, name: "Happy birthday", unlockAt: Int.max, sky: 0xFFF4F0, ground: 0xFFF9E6, parts: [.birthday]),
     ]
+    static let birthdayID = 28
     /// Themes past the first 20 are premium (marked with a crown in Rewards).
     var premium: Bool { id > 20 }
     static func byID(_ id: Int) -> RewardTheme? { all.first { $0.id == id } }
@@ -261,6 +271,8 @@ enum ThemePainter {
                     while x <= w { a.addLine(to: .init(x: x, y: base + sin(x / 18 + t * 0.8 + Double(i)) * 6)); x += 6 }
                     g.stroke(a, with: .color(c(i == 1 ? 0x5DCAA5 : 0x97C459, 0.55)), lineWidth: 6)
                 }
+            case .rainbow, .unicorn, .dino, .tiger, .elephant, .tiranga, .birthday:
+                ThemeExtras.paint(p, &g, w, h, t)
             case .hearts:
                 // Small hearts rising from the bottom with a gentle sway, fading near the top.
                 let cols: [UInt32] = [0xE24B4A, 0xED93B1, 0xD4537E, 0xF4C0D1]
@@ -296,13 +308,26 @@ final class Rewards: ObservableObject {
     @Published var chosen = UserDefaults.standard.integer(forKey: "rewards.theme") { didSet { UserDefaults.standard.set(chosen, forKey: "rewards.theme") } }
     /// Others' chosen themes (userID → theme id), from the relay.
     @Published private(set) var others: [String: Int] = [:]
+    /// Others' birthdays ("MM-dd"), from their theme record — their card shows Happy birthday on the day.
+    @Published private(set) var birthdays: [String: String] = [:]
+    /// The theme to show on someone's card today.
+    func theme(for user: String) -> Int {
+        if let b = birthdays[user], !b.isEmpty, b == Birthday.today { return RewardTheme.birthdayID }
+        return others[user] ?? 0
+    }
     private var loadedAt = Date.distantPast
 
     /// Owner, family and friends get every theme.
     var allUnlocked: Bool { Store.shared.hasExtras }
-    var unlockedCount: Int { allUnlocked ? RewardTheme.all.count : RewardTheme.all.filter { $0.unlockAt <= referrals }.count }
-    func isUnlocked(_ th: RewardTheme) -> Bool { allUnlocked || th.unlockAt <= referrals }
-    var nextLocked: RewardTheme? { allUnlocked ? nil : RewardTheme.all.first { $0.unlockAt > referrals } }
+    var unlockedCount: Int { allUnlocked ? RewardTheme.all.count : RewardTheme.all.filter { isUnlocked($0) }.count }
+    func isUnlocked(_ th: RewardTheme) -> Bool {
+        if th.id == RewardTheme.birthdayID { return false }               // only on your birthday, automatically
+        if allUnlocked { return true }
+        // Future: premium themes as a paid add-on (ThemesPlan.paid). Off today.
+        if ThemesPlan.paid && th.premium { return Store.shared.active.contains(ThemesPlan.productID) }
+        return th.unlockAt <= referrals
+    }
+    var nextLocked: RewardTheme? { allUnlocked ? nil : RewardTheme.all.first { $0.unlockAt > referrals && $0.id != RewardTheme.birthdayID } }
 
     /// My reference code: 6 letters/numbers from my iTeam ID (same on all my phones).
     static func code(for user: String) -> String {
@@ -317,17 +342,20 @@ final class Rewards: ObservableObject {
         let mine = await RelayClient.shared.pubQuery("Referral", eq: ["code": Self.code(for: me)], limit: 500)
         let n = Set(mine.compactMap { $0.creator }).count
         if n != referrals { referrals = n; UserDefaults.standard.set(n, forKey: "rewards.referrals") }
-        var map: [String: Int] = [:]
+        var map: [String: Int] = [:], bd: [String: String] = [:]
         for r in await RelayClient.shared.pubQuery("Theme", limit: 500) {
-            if let u = r.creator, let v = r.value("theme") as? NSNumber, v.intValue > 0 { map[u] = v.intValue }
+            guard let u = r.creator else { continue }
+            if let v = r.value("theme") as? NSNumber, v.intValue > 0 { map[u] = v.intValue }
+            if let b = r.value("bday") as? String, !b.isEmpty { bd[u] = b }
         }
         if map != others { others = map }
+        if bd != birthdays { birthdays = bd }
     }
 
     /// Publish my theme so others see it on my card (needs the relay sign-in).
     func publish(me: String) async {
         if !RelayClient.shared.isOn { try? await RelayClient.shared.join(me: me) }
-        try? await RelayClient.shared.pubSave("Theme", id: "th-" + me, fields: ["theme": chosen])
+        try? await RelayClient.shared.pubSave("Theme", id: "th-" + me, fields: ["theme": chosen, "bday": Birthday.monthDay(Birthday.date)])
     }
 
     /// I joined with someone's code. One code per person, forever.
@@ -480,7 +508,7 @@ struct RewardsView: View {
                         }
                     }
                 Text(th.name).font(.caption.weight(.semibold)).lineLimit(1)
-                Text(open ? (rewards.chosen == th.id ? "On your card" : "Tap to use") : "\(th.unlockAt) \(th.unlockAt == 1 ? "person" : "people")")
+                Text(th.id == RewardTheme.birthdayID ? "On your birthday" : open ? (rewards.chosen == th.id ? "On your card" : "Tap to use") : "\(th.unlockAt) \(th.unlockAt == 1 ? "person" : "people")")
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }

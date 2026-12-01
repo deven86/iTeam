@@ -308,6 +308,9 @@ struct EditProfileView: View {
     @State private var facetime = MyDetails.facetime.isEmpty ? (MyDetails.phone.isEmpty ? (MyDetails.isRelay ? "" : MyDetails.email) : MyDetails.phone) : MyDetails.facetime
     @State private var busy = false
     @State private var error: String?
+    @State private var birthday = Birthday.date ?? Calendar.current.date(byAdding: .year, value: -25, to: .now)!
+    @State private var hasBirthday = Birthday.date != nil
+    @State private var cropping: UIImage?
 
     var body: some View {
         Form {
@@ -322,6 +325,9 @@ struct EditProfileView: View {
                 .listRowBackground(Color.clear)
                 TextField("Name", text: $name)
                 Button("Choose a Fluffy avatar", systemImage: "face.smiling") { pickFluffy = true }
+                if let avatar, let img = UIImage(data: avatar) {
+                    Button("Adjust photo (move and zoom)", systemImage: "crop") { cropping = img }
+                }
                 if avatar != nil { Button("Remove photo (use Sky-Kit)", role: .destructive) { avatar = nil } }
                 Picker("Who sees my photo", selection: $photoPrivate) {
                     Text("My contacts").tag(true)
@@ -329,6 +335,15 @@ struct EditProfileView: View {
                 }
             } footer: {
                 Text(photoPrivate ? "Only people you chat with get your photo, end-to-end encrypted. Strangers and blocked people see your initials." : "Anyone who has your iTeam link or QR code can see your photo.")
+            }
+            .lookRows()
+            Section {
+                Toggle("Add my birthday", isOn: $hasBirthday)
+                if hasBirthday {
+                    DatePicker("Birthday", selection: $birthday, in: ...Date.now, displayedComponents: .date)
+                }
+            } header: { Text("Birthday") } footer: {
+                Text("On your birthday your chat card shows a Happy birthday theme. Only the day and month are shared, never the year.")
             }
             .lookRows()
             Section {
@@ -356,6 +371,9 @@ struct EditProfileView: View {
         }
         .lookScreen()
         .sheet(isPresented: $pickFluffy) { NavigationStack { FluffyAvatarPicker { avatar = $0 } } }
+        .fullScreenCover(item: Binding(get: { cropping.map { CropItem(image: $0) } }, set: { if $0 == nil { cropping = nil } })) { item in
+            PhotoCropper(image: item.image) { out in if let out { avatar = out }; cropping = nil }
+        }
         .navigationTitle("Profile")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -366,7 +384,13 @@ struct EditProfileView: View {
         }
         .onAppear { name = engine.myName; avatar = engine.myAvatar }
         .onChange(of: photo) { _, item in
-            Task { if let d = try? await item?.loadTransferable(type: Data.self) { avatar = OnboardingView.avatarData(d) } }
+            Task {
+                if let d = try? await item?.loadTransferable(type: Data.self), let small = OnboardingView.avatarData(d) {
+                    avatar = small
+                    // Let them place it right away.
+                    if let big = ImageLoader.data(d, maxPixels: 1600) { cropping = big }
+                }
+            }
         }
     }
 
@@ -380,6 +404,11 @@ struct EditProfileView: View {
             MyDetails.photoContactsOnly = photoPrivate
             engine.saveIdentity(id: engine.me, name: clean, avatar: avatar)
             if photoChanged { await engine.updatePhotoSharing() }
+            let newBirthday = hasBirthday ? birthday : nil
+            if Birthday.monthDay(newBirthday) != Birthday.monthDay(Birthday.date) || (newBirthday == nil) != (Birthday.date == nil) {
+                Birthday.date = newBirthday
+                Task { await Rewards.shared.publish(me: engine.me) }
+            }
             MyDetails.email = email.trimmingCharacters(in: .whitespaces)
             MyDetails.phone = phone.trimmingCharacters(in: .whitespaces)
             let ft = facetime.trimmingCharacters(in: .whitespaces)

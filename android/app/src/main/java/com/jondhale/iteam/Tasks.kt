@@ -278,9 +278,9 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
             }
 
             var editFollow by remember { mutableStateOf(false) }
+            val fu = t.p.followUpObj()?.takeIf { f -> f.optDoubleOrNull("until")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() } ?: true }
             PremiumCard {
             CardTitle(Icons.Default.NotificationsActive, tr("Follow-ups"))
-            val fu = t.p.followUpObj()?.takeIf { f -> f.optDoubleOrNull("until")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() } ?: true }
             Text(fu?.let { followUpText(it) } ?: tr("None"), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
             if (t.createdBy == me && t.status != "done") Row {
                 TextButton({ editFollow = true }) { Text(if (fu == null) "Add follow-ups" else "Change") }

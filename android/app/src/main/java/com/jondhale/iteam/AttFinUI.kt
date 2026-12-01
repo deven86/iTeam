@@ -57,7 +57,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             } } }
     })
     val memberships = all.filter { it.ak == "member" && !it.deleted && it.d.optString("userID") == me }
-        .filter { m -> companies.any { it.id == m.s("companyID") && !isStaff(it.d, me) && !it.d.optBoolean("archived") } }
+        .filter { m -> companies.any { it.id == m.s("companyID") && !it.d.optBoolean("archived") } }   // admins punch too
         .filter { m -> !(m.d.has("accepted") && !m.d.optBoolean("accepted")) }
     var newCompany by remember { mutableStateOf(false) }
     var leaveFor by remember { mutableStateOf<Rec?>(null) }
@@ -66,9 +66,23 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     // Punch flow: scan office QR (if required) → selfie (if required) → punch.
     var pending by remember { mutableStateOf<Pair<Rec, Rec>?>(null) }
     var scanned by remember { mutableStateOf("") }
-    fun finish(photo: String) {
+    val ctxP = androidx.compose.ui.platform.LocalContext.current
+    val locPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    fun finish(photo: String, known: android.location.Location? = null) {
         val (m, comp) = pending ?: return
-        app.run(scope) { val w = app.sync.attPunch(m, comp, scanned, photo); app.toast = if (w == "in") "✅ Punched in" else if (w == "out") "✅ Punched out" else "Already punched out today" }
+        val qr = scanned
+        app.run(scope) {
+            // Location: always for a selfie geo-tag; required (and checked against the office radius) when the company asks.
+            val c = comp.d
+            val loc = known ?: if (c.optBoolean("needGeo")) runCatching { Nearby.locate(ctxP) }.getOrNull() else null
+            if (c.optBoolean("needGeo") && loc == null) { app.toast = "Couldn't get your location. Turn on Location for iTeam and try again."; return@run }
+            val oLat = c.optDouble("lat", 0.0); val oLon = c.optDouble("lon", 0.0)
+            val dist = if (loc != null && (oLat != 0.0 || oLon != 0.0)) FloatArray(1).also { android.location.Location.distanceBetween(loc.latitude, loc.longitude, oLat, oLon, it) }[0].toDouble() else null
+            val radius = c.optDouble("radius", 200.0).takeIf { it > 0 } ?: 200.0
+            if (c.optBoolean("needGeo") && dist != null && dist > radius) { app.toast = "You're ${dist.toInt()} m from the office (allowed ${radius.toInt()} m). Move closer and try again."; return@run }
+            val w = app.sync.attPunch(m, comp, qr, photo, loc?.latitude, loc?.longitude, dist)
+            app.toast = if (w == "in") "✅ Punched in" else if (w == "out") "✅ Punched out" else "Already punched out today"
+        }
         pending = null; scanned = ""
     }
     // Selfie at full quality (a file), then a geo-tag strip: map, place, address, lat/long, date and time.
@@ -85,7 +99,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             val stamped = GeoStamp.make(ctxS, bmp, loc, label)
             val out = java.io.ByteArrayOutputStream(); stamped.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, out)
             selfieFile.delete()
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { finish(E2E.b64(out.toByteArray())) }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { finish(E2E.b64(out.toByteArray()), loc) }
         }
     }
     val scanQR = androidx.activity.compose.rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { r ->
@@ -102,6 +116,8 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     }
     fun startPunch(m: Rec, comp: Rec) {
         pending = m to comp; scanned = ""
+        if ((comp.d.optBoolean("needGeo") || comp.d.optBoolean("needPhoto")) && androidx.core.content.ContextCompat.checkSelfPermission(ctxP, android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            locPerm.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
         when {
             comp.d.optBoolean("needQR") -> scanQR.launch(com.journeyapps.barcodescanner.ScanOptions().setPrompt("Scan the office attendance QR").setBeepEnabled(false).setOrientationLocked(false))
             comp.d.optBoolean("needPhoto") -> selfie.launch(androidx.core.content.FileProvider.getUriForFile(ctxS, ctxS.packageName + ".files", selfieFile))
@@ -132,7 +148,6 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                             val special = listOf("needPhoto", "needQR", "needGeo").filter { c.optBoolean(it) }
                             Row(Modifier.padding(top = 8.dp)) {
                                 if (!c.optBoolean("selfPunch", true)) Text(tr("Your admin marks attendance for you."), style = MaterialTheme.typography.bodySmall)
-                                else if ("needGeo" in special) Text(tr("This company needs a location punch — use the iPhone app or your office kiosk."), style = MaterialTheme.typography.bodySmall)
                                 else if (outAt == null) Button({ startPunch(m, comp) }) {
                                     Icon(if (c.optBoolean("needQR")) Icons.Default.QrCodeScanner else if (c.optBoolean("needPhoto")) Icons.Default.PhotoCamera else Icons.Default.Fingerprint, null)
                                     Spacer(Modifier.width(6.dp)); Text(if (inAt == null) "Punch in" else "Punch out")

@@ -211,15 +211,17 @@ object AttQR {
 }
 
 /** Punch in, or out if already in. qr = scanned office code, photo = selfie (base64 JPEG). */
-fun Sync.attPunch(member: Rec, company: Rec, qr: String = "", photo: String = ""): String {
+fun Sync.attPunch(member: Rec, company: Rec, qr: String = "", photo: String = "", lat: Double? = null, lon: Double? = null, distance: Double? = null): String {
     val day = AttData.key(System.currentTimeMillis())
     val existing = attTodayEntry(member)
     val d = existing?.d?.let { JSONObject(it.toString()) } ?: AttData.entry()
     val what = when {
-        !d.has("inAt") -> { d.put("inAt", SwiftDate.now()).put("method", if (qr.isNotEmpty()) "qr" else if (photo.isNotEmpty()) "photo" else "self").put("markedBy", me)
+        !d.has("inAt") -> { d.put("inAt", SwiftDate.now()).put("method", if (qr.isNotEmpty()) "qr" else if (photo.isNotEmpty()) "photo" else if (lat != null) "geo" else "self").put("markedBy", me)
             if (qr.isNotEmpty()) d.put("qrIn", qr); if (photo.isNotEmpty()) d.put("photoIn", photo); "in" }
         !d.has("outAt") -> { d.put("outAt", SwiftDate.now()); if (qr.isNotEmpty()) d.put("qrOut", qr); if (photo.isNotEmpty()) d.put("photoOut", photo); "out" }
         else -> return "done"
+    }.also {
+        if (lat != null && lon != null) { d.put("lat", lat).put("lon", lon); if (distance != null) d.put("distance", distance) }
     }
     val id = existing?.id ?: "atte_${member.id}_${day}_${newID().take(6)}"
     attSend(listOf(attItem(id, "entry", company.id, member.id, day, existing?.status ?: "", data = d, by = me)), company.d, about = member.d.optString("userID"))

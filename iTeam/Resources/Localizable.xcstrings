@@ -9569,6 +9569,22 @@
     }
    }
   },
+  "Couldn't get your location. Turn on Location for iTeam and try again.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका स्थान नहीं मिला। iTeam के लिए Location चालू करें और फिर कोशिश करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे ठिकाण मिळाले नाही. iTeam साठी Location चालू करा आणि पुन्हा प्रयत्न करा."
+     }
+    }
+   }
+  },
   "Couldn't send": {
    "localizations": {
     "hi": {

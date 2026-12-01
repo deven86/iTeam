@@ -47,8 +47,6 @@ struct SafetyView: View {
                         HStack {
                             AvatarView(name: c.title, imageData: c.avatar, size: 30, isGroup: c.isGroup)
                             Text(c.title)
-                            Spacer()
-                            Button("Check In") { checkInFor = c }.font(.caption).buttonStyle(.bordered)
                         }
                     }
                     Button("Choose emergency chats", systemImage: "person.2.badge.plus") { choose = true }

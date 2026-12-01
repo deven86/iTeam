@@ -265,6 +265,7 @@ struct ChatListView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("My profile")
             }
+            ToolbarItem(placement: .principal) { Greeting(name: engine.myName) }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Menu {
                     Button("Add contact (QR or link)", systemImage: "qrcode") { showAddContact = true }
@@ -533,6 +534,28 @@ struct AndroidBridgePrompt: View {
                 }
             }
             .listRowSeparator(.hidden)
+        }
+    }
+}
+
+
+/// "Good morning, Devendra" in the top bar, changing with the time of day.
+struct Greeting: View {
+    let name: String
+    var body: some View {
+        TimelineView(.everyMinute) { ctx in
+            let first = name.split(separator: " ").first.map(String.init) ?? name
+            Text("\(Self.phrase(ctx.date)), \(first)")
+                .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+    static func phrase(_ d: Date) -> String {
+        switch Calendar.current.component(.hour, from: d) {
+        case 5..<12: String(localized: "Good morning")
+        case 12..<17: String(localized: "Good afternoon")
+        case 17..<21: String(localized: "Good evening")
+        default: String(localized: "Good night")
         }
     }
 }

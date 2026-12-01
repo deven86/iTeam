@@ -162,7 +162,8 @@ struct TaskPayload: Codable {
     /// Recurrence (Business Tasks Pro). nil from older versions = "none".
     var repeatRule: String? = nil
     /// Follow-up schedule (Business Tasks Pro), JSON of FollowUp. "" = off.
-    var followUp: String? = nil
+    /// Lenient: older Android builds sent it as an object instead of a string — that used to drop the whole task.
+    @LenientJSONString var followUp: String? = nil
     /// Set at creation: assigned to specific people, who must accept.
     var needsAcceptance: Bool? = nil
     /// People not on iTeam ("personID|Name" per line). nil from older versions = unchanged.
@@ -489,4 +490,29 @@ struct PrescriptionPayload: Codable {
     var nextVisit: Date?
     var deleted: Bool
     var at: Date
+}
+
+
+/// A JSON-in-a-string field that also accepts the plain object (Android sent follow-ups as an object).
+@propertyWrapper
+struct LenientJSONString: Codable {
+    var wrappedValue: String?
+    init(wrappedValue: String? = nil) { self.wrappedValue = wrappedValue }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { wrappedValue = nil; return }
+        if let s = try? c.decode(String.self) { wrappedValue = s; return }
+        if let f = try? c.decode(FollowUp.self), let d = try? JSONEncoder().encode(f) { wrappedValue = String(data: d, encoding: .utf8); return }
+        wrappedValue = nil
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        if let wrappedValue { try c.encode(wrappedValue) } else { try c.encodeNil() }
+    }
+}
+
+extension KeyedDecodingContainer {
+    func decode(_ type: LenientJSONString.Type, forKey key: Key) throws -> LenientJSONString {
+        try decodeIfPresent(type, forKey: key) ?? LenientJSONString()
+    }
 }

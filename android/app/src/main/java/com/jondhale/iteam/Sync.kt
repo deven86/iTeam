@@ -282,7 +282,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             .put("policy", policy).put("assignees", JSONArray(assignees)).put("createdBy", me).put("createdAt", now)
             .put("stamps", stamps).put("repeatRule", "none")
         if (due != null) p.put("dueAt", SwiftDate.from(due))
-        if (followUp != null) p.put("followUp", followUp)
+        if (followUp != null) p.put("followUp", followUp.toString())   // iPhone sends it as a JSON string
         if (assignees.any { it != me } && !everyone) p.put("needsAcceptance", true)
         val who = if (assignees.isEmpty()) "the group" else assignees.joinToString { store.name(it) }
         send(convID, ev("task", p), loud = true, hintText = "📋 New task for $who: $title")

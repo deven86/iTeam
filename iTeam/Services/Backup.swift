@@ -68,6 +68,12 @@ final class Backup: ObservableObject {
     func runIfDue() {
         guard auto, !busy else { return }
         if let lastDate, Date.now.timeIntervalSince(lastDate) < 20 * 3600 { return }
+        // A backup that didn't finish (app closed or killed) waits 6 hours before trying again automatically,
+        // instead of restarting every time the app goes to the background.
+        let attemptKey = "backup.lastAttempt"
+        if let a = UserDefaults.standard.object(forKey: attemptKey) as? Date, Date.now.timeIntervalSince(a) < 6 * 3600 { return }
+        UserDefaults.standard.set(Date.now, forKey: attemptKey)
+        CrashReporter.shared.crumb("auto backup start")
         let app = UIApplication.shared
         var task: UIBackgroundTaskIdentifier = .invalid
         task = app.beginBackgroundTask(withName: "iTeam backup") { app.endBackgroundTask(task) }
@@ -77,10 +83,13 @@ final class Backup: ObservableObject {
         }
     }
 
+    nonisolated(unsafe) static var isRunning = false
+
     func backUpNow() async {
         guard !busy else { return }
         busy = true; lastError = nil; progress = "Preparing…"
-        defer { busy = false; progress = nil }
+        Self.isRunning = true
+        defer { busy = false; progress = nil; Self.isRunning = false }
         SyncEngine.shared.save()
         do {
             guard let key = Self.key(create: true) else { throw BackupError.noKey }
@@ -297,8 +306,15 @@ final class Backup: ObservableObject {
             defer { try? src.close() }
             try write(rel, size: UInt64(v.fileSize ?? 0)) { dst in
                 var left = UInt64(v.fileSize ?? 0)
-                while left > 0, let d = try src.read(upToCount: Int(min(left, UInt64(chunk)))), !d.isEmpty {
-                    try dst.write(contentsOf: d); left -= UInt64(d.count)
+                // Each chunk in its own autorelease pool: without it every 4 MB chunk stayed in memory until the
+                // whole backup ended — the app grew to 3 GB and iOS killed it (dozens of closes a day).
+                while left > 0 {
+                    let n: Int = try autoreleasepool {
+                        guard let d = try src.read(upToCount: Int(min(left, UInt64(chunk)))), !d.isEmpty else { return 0 }
+                        try dst.write(contentsOf: d); return d.count
+                    }
+                    if n == 0 { break }
+                    left -= UInt64(n)
                 }
                 // File shrank while copying: pad so the archive stays readable.
                 if left > 0 { try dst.write(contentsOf: Data(count: Int(left))) }
@@ -321,8 +337,13 @@ final class Backup: ObservableObject {
             try fm.createDirectory(at: dst.deletingLastPathComponent(), withIntermediateDirectories: true)
             fm.createFile(atPath: dst.path, contents: nil)
             let w = try FileHandle(forWritingTo: dst)
-            while left > 0, let d = try h.read(upToCount: Int(min(left, UInt64(chunk)))), !d.isEmpty {
-                try w.write(contentsOf: d); left -= UInt64(d.count)
+            while left > 0 {
+                let n: Int = try autoreleasepool {
+                    guard let d = try h.read(upToCount: Int(min(left, UInt64(chunk)))), !d.isEmpty else { return 0 }
+                    try w.write(contentsOf: d); return d.count
+                }
+                if n == 0 { break }
+                left -= UInt64(n)
             }
             try w.close()
             if left > 0 { throw BackupError.damaged }
@@ -335,13 +356,15 @@ final class Backup: ObservableObject {
         defer { try? r.close(); try? w.close() }
         // v2: "ITB2" header, each chunk LZFSE-compressed before encryption (smaller iCloud use).
         try w.write(contentsOf: Data("ITB2".utf8))
-        while let raw = try r.read(upToCount: chunk), !raw.isEmpty {
+        while try autoreleasepool(invoking: { () throws -> Bool in
+            guard let raw = try r.read(upToCount: chunk), !raw.isEmpty else { return false }
             let d = (try? (raw as NSData).compressed(using: .lzfse) as Data) ?? raw
             guard let box = try AES.GCM.seal(d, using: key).combined else { throw BackupError.damaged }
             var n = UInt32(box.count).littleEndian
             try w.write(contentsOf: Data(bytes: &n, count: 4))
             try w.write(contentsOf: box)
-        }
+            return true
+        }) {}
     }
 
     nonisolated private static func decrypt(_ src: URL, to dst: URL, key: SymmetricKey) throws {
@@ -353,15 +376,17 @@ final class Backup: ObservableObject {
         if v2 { first = try r.read(upToCount: 4) ?? Data() }
         var lenData = first
         while lenData.count == 4 {
-            let n = Int(lenData.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }.littleEndian)
-            guard let box = try r.read(upToCount: n), box.count == n else { throw BackupError.damaged }
-            let plain: Data
-            do { plain = try AES.GCM.open(AES.GCM.SealedBox(combined: box), using: key) } catch { throw BackupError.wrongKey }
-            if v2 {
-                guard let out = try? (plain as NSData).decompressed(using: .lzfse) as Data else { throw BackupError.damaged }
-                try w.write(contentsOf: out)
-            } else { try w.write(contentsOf: plain) }
-            lenData = try r.read(upToCount: 4) ?? Data()
+            lenData = try autoreleasepool {
+                let n = Int(lenData.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }.littleEndian)
+                guard let box = try r.read(upToCount: n), box.count == n else { throw BackupError.damaged }
+                let plain: Data
+                do { plain = try AES.GCM.open(AES.GCM.SealedBox(combined: box), using: key) } catch { throw BackupError.wrongKey }
+                if v2 {
+                    guard let out = try? (plain as NSData).decompressed(using: .lzfse) as Data else { throw BackupError.damaged }
+                    try w.write(contentsOf: out)
+                } else { try w.write(contentsOf: plain) }
+                return try r.read(upToCount: 4) ?? Data()
+            }
         }
     }
 

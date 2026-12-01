@@ -211,14 +211,14 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
 
             var editFollow by remember { mutableStateOf(false) }
             Text(tr("Follow-ups"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
-            val fu = t.p.optJSONObject("followUp")?.takeIf { f -> f.optDoubleOrNull("until")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() } ?: true }
+            val fu = t.p.followUpObj()?.takeIf { f -> f.optDoubleOrNull("until")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() } ?: true }
             Text(fu?.let { followUpText(it) } ?: "None", style = MaterialTheme.typography.bodyMedium)
             if (t.createdBy == me && t.status != "done") Row {
                 TextButton({ editFollow = true }) { Text(if (fu == null) "Add follow-ups" else "Change") }
-                if (fu != null) TextButton({ app.run(scope) { app.sync.updateTask(id, "stopped follow-ups") { p -> p.put("followUp", org.json.JSONObject(fu.toString()).put("until", SwiftDate.now())); listOf("followUp") } } }) { Text(tr("Stop")) }
+                if (fu != null) TextButton({ app.run(scope) { app.sync.updateTask(id, "stopped follow-ups") { p -> p.put("followUp", org.json.JSONObject(fu.toString()).put("until", SwiftDate.now()).toString()); listOf("followUp") } } }) { Text(tr("Stop")) }
             }
             if (editFollow) FollowUpDialog(fu, app.store.conv(t.conv ?: "")?.isGroup == true, onDone = { editFollow = false }) { f ->
-                if (f != null) app.run(scope) { app.sync.updateTask(id, "set follow-ups: ${followUpText(f)}") { p -> p.put("followUp", f); listOf("followUp") } }
+                if (f != null) app.run(scope) { app.sync.updateTask(id, "set follow-ups: ${followUpText(f)}") { p -> p.put("followUp", f.toString()); listOf("followUp") } }
             }
 
             TaskExtras(app, t)

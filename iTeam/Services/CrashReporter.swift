@@ -115,7 +115,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
 
     // MARK: Phone & app state
 
-    private static func appFootprintMB() -> Int {
+    nonisolated private static func appFootprintMB() -> Int {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
         let r = withUnsafeMutablePointer(to: &info) {
@@ -215,6 +215,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
     nonisolated(unsafe) private static var foreground = true
     nonisolated(unsafe) private static var frozenSince: Date?
     nonisolated(unsafe) private static var sampled = false
+    nonisolated(unsafe) private static var lastMemCrumb = 200
     private var watching = false
 
     func startWatchdog() {
@@ -232,6 +233,15 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
                     let text = counts.prefix(4).map { "\($0.key) \($0.value)/s" }.joined(separator: ", ")
                     UserDefaults.standard.set("🔁 redraw storm: " + text, forKey: "crash.storm")
                     DispatchQueue.main.async { CrashReporter.shared.crumb("🔁 redraw storm: " + text) }
+                }
+                // Memory climbing fast? Leave a crumb so the next report shows what was running.
+                if Int(Date().timeIntervalSince1970) % 5 == 0 {
+                    let mb = Self.appFootprintMB()
+                    if mb > 0 && mb - Self.lastMemCrumb >= 300 {
+                        Self.lastMemCrumb = mb
+                        let busy = Backup.isRunning ? " · backup running" : ""
+                        DispatchQueue.main.async { CrashReporter.shared.crumb("📈 memory \(mb) MB" + busy) }
+                    } else if mb > 0 && mb < Self.lastMemCrumb - 300 { Self.lastMemCrumb = mb }
                 }
                 if Int(Date().timeIntervalSince1970) % 60 == 0 {
                     let free = (try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity

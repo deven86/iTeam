@@ -16193,6 +16193,70 @@
     }
    }
   },
+  "Good afternoon": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नमस्कार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुभ दुपार"
+     }
+    }
+   }
+  },
+  "Good evening": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुभ संध्या"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुभ संध्याकाळ"
+     }
+    }
+   }
+  },
+  "Good morning": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुप्रभात"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुप्रभात"
+     }
+    }
+   }
+  },
+  "Good night": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुभ रात्रि"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शुभ रात्री"
+     }
+    }
+   }
+  },
   "Good to know": {
    "localizations": {
     "hi": {

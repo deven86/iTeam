@@ -331,7 +331,7 @@ object Reminders {
         } }
         // Task follow-ups (1–4 times a day on chosen weekdays, until done or a date).
         store.taskList().filter { it.status != "done" && !it.deleted }.forEach { t ->
-            val f = t.p.optJSONObject("followUp") ?: return@forEach
+            val f = t.p.followUpObj() ?: return@forEach
             val accepted = t.assignees.contains(me) && (!t.needsAcceptance || t.answer(me)?.startsWith("accepted") == true)
             val group = f.optBoolean("wholeGroup") && store.conv(t.conv ?: "")?.members?.contains(me) == true
             if (!(t.createdBy == me || accepted || group)) return@forEach
@@ -363,4 +363,13 @@ object Reminders {
             PendingIntent.getBroadcast(ctx, 9000 + i, Intent(ctx, ReminderReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it) }
         }
     }
+}
+
+
+/** A task's follow-up plan. iPhone sends it as a JSON string; older Android builds sent an object — read both. */
+fun org.json.JSONObject.followUpObj(): org.json.JSONObject? {
+    optJSONObject("followUp")?.let { return it }
+    val raw = optString("followUp", "")
+    if (raw.isBlank() || raw == "null") return null
+    return runCatching { org.json.JSONObject(raw) }.getOrNull()
 }

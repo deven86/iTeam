@@ -83,7 +83,12 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
             item {
                 Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(Modifier.weight(1f))
+                        // "Good morning, Devendra" — changes with the time of day.
+                        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                        val hello = tr(when (hour) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; in 17..20 -> "Good evening"; else -> "Good night" })
+                        val first = app.store.name(app.store.me).trim().split(" ").firstOrNull().orEmpty()
+                        Text(if (first.isEmpty()) hello else "$hello, $first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         IconButton({ open(Page.RoomsPage) }, Modifier.frostedCircle()) { Icon(Icons.Default.Groups, "Rooms", tint = Brand) }
                         Spacer(Modifier.width(8.dp))
                         IconButton({ showInvite = true }, Modifier.frostedCircle()) { Icon(Icons.Default.QrCode, "My QR", tint = Brand) }

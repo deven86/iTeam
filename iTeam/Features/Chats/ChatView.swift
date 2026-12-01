@@ -99,8 +99,7 @@ struct ChatView: View {
         t += [.init("Recommend", "person.crop.circle.badge.plus", 0x56CCF2) { showRecommend = true },
               .init("X and O", "gamecontroller.fill", 0xBB6BD9) { showGames = true }]
         if conv.members.count > 1 { t.append(.init("Fluffy Fight", "figure.boxing", 0xFF6B6B) { showFight = true }) }
-        t += [.init("Check in", "location.circle.fill", 0x00B894) { showCheckIn = true },
-              .init("Event", "party.popper.fill", 0xFD79A8) { showEvent = true },
+        t += [.init("Event", "party.popper.fill", 0xFD79A8) { showEvent = true },
               .init("Magic moment", "sparkles", 0xF2C94C) { magicOpen = true }]
         return t
     }

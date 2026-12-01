@@ -242,7 +242,6 @@ fun SafetyScreen(app: AppState, onBack: (() -> Unit)?) {
                     OutlinedButton({ ctx.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:112"))) }) { Icon(Icons.Default.Phone, null); Text(tr(" Call 112")) }
                 }
                 TextButton({ choose = true }) { Text("Emergency chats (${targets.size})") }
-                OutlinedButton({ checkIn = true }) { Icon(Icons.Default.LocationOn, null); Text(tr(" Start a Check In")) }
             }
         }
         if (checkins.isNotEmpty()) { item { SectionHeader(tr("Active Check Ins")) }

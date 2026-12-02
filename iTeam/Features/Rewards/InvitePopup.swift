@@ -27,7 +27,14 @@ struct InvitePopup: View {
     @State private var copied = false
 
     private var code: String { Rewards.code(for: engine.me) }
-    private var peacock: RewardTheme? { RewardTheme.byID(RewardTheme.peacockID) }
+    /// The chat box offered: the owner's pick (Owner panel), or — once I've earned it — the next one I haven't.
+    private var peacock: RewardTheme? {
+        let picked = RewardTheme.byID(Admin.shared.config.inviteTheme ?? RewardTheme.peacockID)
+        if let p = picked, !rewards.isUnlocked(p) || rewards.allUnlocked { return p }
+        return rewards.nextLocked ?? picked
+    }
+    private var goal: Int { max(1, peacock?.unlockAt ?? 5) }
+    private var themeName: String { peacock?.name ?? "Peacock" }
     private var message: String {
         "Join me on iTeam Chat 💬 — private chat, teams, tasks & business in one app (iPhone and Android).\n" +
         "Download: https://iteamchat.in\nUse my reference code \(code) when you join 🎁"
@@ -52,10 +59,10 @@ struct InvitePopup: View {
                         .scaleEffect(appear ? 1 : 0.6)
                         .opacity(appear ? 1 : 0)
                         .rotation3DEffect(.degrees(appear ? 0 : -18), axis: (x: 1, y: 0, z: 0))
-                    Text("When 5 people join with your code, the Peacock chat box is yours — everyone sees it on your card.")
+                    Text("When \(goal) people join with your code, the \(themeName) chat box is yours — everyone sees it on your card.")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    ProgressView(value: Double(min(rewards.referrals, 5)), total: 5) {
-                        Text("\(min(rewards.referrals, 5)) of 5 joined").font(.caption.weight(.semibold))
+                    ProgressView(value: Double(min(rewards.referrals, goal)), total: Double(goal)) {
+                        Text("\(min(rewards.referrals, goal)) of \(goal) joined").font(.caption.weight(.semibold))
                     }
                     .tint(Color(hex: 0x1D9E75))
 
@@ -104,7 +111,7 @@ struct InvitePopup: View {
                     .overlay(Text(String(engine.myName.prefix(1)).uppercased()).font(.headline).foregroundStyle(Color(hex: 0x7F77DD)))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(engine.myName.isEmpty ? "You" : engine.myName).font(.headline).foregroundStyle(.white)
-                    Text("🦚 Peacock chat box unlocked!").font(.subheadline).foregroundStyle(.white.opacity(0.9))
+                    Text("🎁 \(themeName) chat box unlocked!").font(.subheadline).foregroundStyle(.white.opacity(0.9))
                 }
                 Spacer()
                 Image(systemName: "crown.fill").foregroundStyle(Color(hex: 0xFAC775)).padding(.trailing, 6)

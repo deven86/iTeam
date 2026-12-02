@@ -44,6 +44,8 @@ final class Admin: ObservableObject {
         var inviteDays: Int? = nil
         /// Android versions older than this (versionCode) must update — Play users via Google Play, others via the website.
         var minAndroidCode: Int? = nil
+        /// The reward chat box shown in the "Recommend iTeam" popup (theme id). nil = Peacock.
+        var inviteTheme: Int? = nil
     }
 
     struct UserRow: Identifiable { let id: String; let name: String; let joined: Date?; let seen: Date? }
@@ -308,9 +310,23 @@ struct AdminPanelView: View {
                     admin.config.inviteDays = on ? 1 : 0; Task { await admin.saveConfig() } }))
                     .disabled(!admin.isSuperOwner)
                 if days > 0 {
-                    Stepper(days == 1 ? "Once a day" : "Once every \(days) days", value: Binding(get: { days }, set: { v in
-                        admin.config.inviteDays = v; Task { await admin.saveConfig() } }), in: 1...30)
-                        .disabled(!admin.isSuperOwner)
+                    Picker("How often", selection: Binding(get: { [1, 3, 7].contains(days) ? days : -1 }, set: { v in
+                        admin.config.inviteDays = v == -1 ? 14 : v; Task { await admin.saveConfig() } })) {
+                        Text("Once a day").tag(1); Text("Twice a week").tag(3); Text("Once a week").tag(7); Text("Every N days").tag(-1)
+                    }
+                    .disabled(!admin.isSuperOwner)
+                    if ![1, 3, 7].contains(days) {
+                        Stepper("Once every \(days) days", value: Binding(get: { days }, set: { v in
+                            admin.config.inviteDays = v; Task { await admin.saveConfig() } }), in: 1...60)
+                            .disabled(!admin.isSuperOwner)
+                    }
+                    Picker("Reward chat box", selection: Binding(get: { admin.config.inviteTheme ?? RewardTheme.peacockID }, set: { v in
+                        admin.config.inviteTheme = v; Task { await admin.saveConfig() } })) {
+                        ForEach(RewardTheme.all.filter { $0.id != RewardTheme.birthdayID && $0.unlockAt > 0 }) { t in
+                            Text("\(t.name) · \(t.unlockAt) joins").tag(t.id)
+                        }
+                    }
+                    .disabled(!admin.isSuperOwner)
                 }
                 Button("Preview the popup", systemImage: "eye") { InvitePrompt.shared.show = true }
             } header: { Text("Invite popup") } footer: {

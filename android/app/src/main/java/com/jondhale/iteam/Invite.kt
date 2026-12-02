@@ -28,13 +28,22 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.json.JSONObject
 
-/** "Recommend iTeam" popup — every N days as set in the owner panel (iteam-config → inviteDays; 0 = off). */
+/** "Recommend iTeam" popup — every N days as set in the owner panel (iteam-config → inviteDays; 0 = off; inviteTheme = reward). */
 object InvitePrompt {
+    @Volatile var themeID = 29
+    /** The chat box offered: the owner's pick, or — once earned — the next one I haven't. */
+    fun featured(store: Store): RewardTheme? {
+        val picked = Rewards.all.firstOrNull { it.id == themeID } ?: Rewards.all.firstOrNull { it.id == 29 }
+        if (picked != null && (!Rewards.unlocked(store, picked) || Rewards.allUnlocked(store))) return picked
+        return Rewards.all.firstOrNull { it.id != Rewards.birthdayID && it.unlockAt > Rewards.referrals } ?: picked
+    }
     /** Reads the owner's setting and returns true when the popup is due now (and marks it shown). */
     fun due(store: Store, cloud: CloudKit): Boolean {
         val days = runCatching {
             val f = cloud.icloudRecord("iteam-config")?.optJSONObject("fields")?.optJSONObject("data")?.optString("value") ?: ""
-            if (f.isEmpty()) 1 else JSONObject(String(android.util.Base64.decode(f, android.util.Base64.DEFAULT))).let { if (it.has("inviteDays") && !it.isNull("inviteDays")) it.optInt("inviteDays", 1) else 1 }
+            if (f.isEmpty()) 1 else JSONObject(String(android.util.Base64.decode(f, android.util.Base64.DEFAULT))).let {
+                themeID = it.optInt("inviteTheme", 29).takeIf { id -> id > 0 } ?: 29
+                if (it.has("inviteDays") && !it.isNull("inviteDays")) it.optInt("inviteDays", 1) else 1 }
         }.getOrDefault(1)
         if (days <= 0) return false
         val last = store.pref("invite.lastShown", "0").toLongOrNull() ?: 0L
@@ -62,7 +71,9 @@ fun InvitePopupHost(app: AppState) {
 fun InvitePopup(app: AppState, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val code = Rewards.code(app.store.me)
-    val joined = minOf(Rewards.referrals, 5)
+    val featured = remember { InvitePrompt.featured(app.store) }
+    val goal = (featured?.unlockAt ?: 5).coerceAtLeast(1)
+    val joined = Rewards.referrals
     var appear by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { appear = true }
     val pop by animateFloatAsState(if (appear) 1f else 0.6f, spring(dampingRatio = 0.55f, stiffness = 180f), label = "pop")
@@ -79,22 +90,22 @@ fun InvitePopup(app: AppState, onClose: () -> Unit) {
                         style = MaterialTheme.typography.titleMedium.copy(brush = Brush.linearGradient(listOf(Color(0xFFF0567A), Color(0xFF7B3FE4)))))
                     // The reward: animated Peacock chat box popping in.
                     Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(86.dp).scale(pop).clip(RoundedCornerShape(24.dp))) {
-                        Rewards.all.firstOrNull { it.id == 29 }?.let { ThemeScene(it, Modifier.fillMaxSize()) }
+                        featured?.let { ThemeScene(it, Modifier.fillMaxSize()) }
                         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
                                 Text(app.store.myName.take(1).uppercase().ifEmpty { "Y" }, color = Color(0xFF7F77DD), fontWeight = FontWeight.Bold)
                             }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(app.store.myName.ifEmpty { tr("You") }, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("🦚 " + tr("Peacock chat box unlocked!"), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
+                                Text("🎁 " + tr("%s chat box unlocked!").replace("%s", featured?.name ?: "Peacock"), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
                             }
                             Icon(Icons.Default.WorkspacePremium, null, tint = Color(0xFFFAC775))
                         }
                     }
-                    Text(tr("When 5 people join with your code, the Peacock chat box is yours — everyone sees it on your card."),
+                    Text(tr("When %d people join with your code, the %s chat box is yours — everyone sees it on your card.").replace("%d", goal.toString()).replace("%s", featured?.name ?: "Peacock"),
                         Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    LinearProgressIndicator(progress = { joined / 5f }, Modifier.padding(top = 10.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Color(0xFF1D9E75))
-                    Text("$joined / 5 " + tr("joined"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+                    LinearProgressIndicator(progress = { (joined.toFloat() / goal).coerceAtMost(1f) }, Modifier.padding(top = 10.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Color(0xFF1D9E75))
+                    Text("${minOf(joined, goal)} / $goal " + tr("joined"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
                     Text(tr("Your reference code"), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.padding(top = 4.dp).clip(RoundedCornerShape(50)).background(Color(0xFF7B3FE4).copy(alpha = 0.1f))
                         .clickable {

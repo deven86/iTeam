@@ -47,10 +47,12 @@ object InvitePrompt {
                 if (it.has("inviteDays") && !it.isNull("inviteDays")) it.optInt("inviteDays", 1) else 1 }
         }.getOrDefault(1)
         if (days <= 0) return false
-        val last = store.pref("invite.lastShown", "0").toLongOrNull() ?: 0L
-        if (last != 0L && System.currentTimeMillis() - last < days * 86_400_000L - 3_600_000L) return false
-        store.setPref("invite.lastShown", System.currentTimeMillis().toString())
-        return true
+        // New key: 1.0.156 marked the popup "shown" and then crashed drawing it, hiding it for days.
+        val last = store.pref("invite.shownAt", "0").toLongOrNull() ?: 0L
+        return last == 0L || System.currentTimeMillis() - last >= days * 86_400_000L - 3_600_000L
+    }
+    /** Counted as shown only once it was really on screen and closed. */
+    fun markShown(store: Store) = store.setPref("invite.shownAt", System.currentTimeMillis().toString())
     }
 }
 
@@ -65,7 +67,7 @@ fun InvitePopupHost(app: AppState) {
             InvitePrompt.due(app.store, app.sync.cloudKit)
         }
     }
-    if (show) InvitePopup(app) { show = false }
+    if (show) InvitePopup(app) { InvitePrompt.markShown(app.store); show = false }
 }
 
 @Composable

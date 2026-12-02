@@ -154,15 +154,13 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                     supportingContent = { Text(store.pref("about").ifEmpty { "Name, photo, age, mobile, email" }) })
                 HorizontalDivider()
                 // Invite — at the top so it's easy to find.
-                Card(onClick = {
-                    val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,
-                        "Join me on iTeam — free, private chat and team work on iPhone and Android 🚀\n\nDownload: https://iteamchat.in/get.html\n\nThen add me: ${app.sync.inviteLink()}")
-                    ctx.startActivity(android.content.Intent.createChooser(i, "Invite friends"))
-                }, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = LookState.primary.copy(alpha = 0.12f)),
+                var invitePop by remember { mutableStateOf(false) }
+                if (invitePop) InvitePopup(app) { invitePop = false }
+                Card(onClick = { invitePop = true }, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = LookState.primary.copy(alpha = 0.12f)),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Send, null, tint = LookState.primary); Spacer(Modifier.width(12.dp))
-                        Column { Text(tr("Invite friends to iTeam"), fontWeight = FontWeight.Bold); Text(tr("Send the download link by WhatsApp, SMS or email"), style = MaterialTheme.typography.bodySmall) }
+                        Column { Text(tr("Invite friends to iTeam"), fontWeight = FontWeight.Bold); Text(tr("Share your code and win a new chat box"), style = MaterialTheme.typography.bodySmall) }
                     }
                 }
                 Row1(Icons.Default.QrCode, "My QR code") { invite = true }

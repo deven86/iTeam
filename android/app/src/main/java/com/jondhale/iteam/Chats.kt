@@ -156,6 +156,30 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     }
                 }
             }
+            // Backup warning: chats live only on this phone. Shown until a backup exists; "Later" hides it for 30 days.
+            item {
+                val st = app.store
+                var hideUntil by remember { mutableStateOf(st.pref("backupWarn.until", "0").toLongOrNull() ?: 0L) }
+                if (st.secret("backup.last") == null && System.currentTimeMillis() > hideUntil) {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE))) {
+                        Column(Modifier.padding(14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Warning, null, tint = Color(0xFFC62828))
+                                Spacer(Modifier.width(8.dp))
+                                Text(tr("Back up your chats"), fontWeight = FontWeight.SemiBold, color = Color(0xFF5F1010))
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(tr("Your chats, tasks and files are kept only on this phone. If you lose or reset it, or uninstall iTeam, without a backup they are gone forever — iTeam can't recover them."),
+                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF5F1010))
+                            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                                TextButton({ val u = System.currentTimeMillis() + 30L * 86_400_000; st.setPref("backupWarn.until", u.toString()); hideUntil = u }) { Text(tr("Later")) }
+                                Button({ open(Page.BackupPage) }) { Text(tr("Set up backup")) }
+                            }
+                        }
+                    }
+                }
+            }
             // Notification health: notifications off or battery saver holding back pushes (common on Samsung, Xiaomi, Oppo, Vivo).
             item {
                 val ctx = LocalContext.current

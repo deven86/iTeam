@@ -42,6 +42,8 @@ final class Admin: ObservableObject {
         var chairmanTitle: String? = nil
         /// "Recommend iTeam" popup: show every N days (nil = every day, 0 = off).
         var inviteDays: Int? = nil
+        /// Android versions older than this (versionCode) must update — Play users via Google Play, others via the website.
+        var minAndroidCode: Int? = nil
     }
 
     struct UserRow: Identifiable { let id: String; let name: String; let joined: Date?; let seen: Date? }
@@ -198,6 +200,22 @@ final class Admin: ObservableObject {
 
 // MARK: - Admin panel
 
+enum OwnerTitle {
+    static let presets = ["Chairman", "Boss", "CEO", "Owner"]
+    static func preset(_ t: String?) -> String { let t = t ?? "Chairman"; return presets.contains(t) ? t : "Custom" }
+}
+
+/// Latest Android version from the website's version.json.
+struct AndroidLatest { let code: Int; let name: String
+    static func fetch() async -> AndroidLatest? {
+        guard let url = URL(string: "https://iteamchat.in/version.json"),
+              let (d, _) = try? await URLSession.shared.data(from: url),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let code = j["code"] as? Int else { return nil }
+        return AndroidLatest(code: code, name: j["name"] as? String ?? "\(code)")
+    }
+}
+
 struct AdminPanelView: View {
     @EnvironmentObject var engine: SyncEngine
     @StateObject private var admin = Admin.shared
@@ -208,10 +226,14 @@ struct AdminPanelView: View {
     @State private var banTarget: Admin.UserRow?
     @State private var copiedCrashes = 0
     @State private var showCopied = false
+    @State private var androidLatest: AndroidLatest?
+    @State private var askTitle = false
+    @State private var customTitle = ""
 
     var body: some View {
         let _ = RenderCount.tick("OwnerPanel")
         adminList
+            .task { androidLatest = await AndroidLatest.fetch() }
             .alert("Copied \(copiedCrashes) crash reports — paste them to Claude.", isPresented: $showCopied) { Button("OK") {} }
     }
 
@@ -234,6 +256,26 @@ struct AdminPanelView: View {
                 NavigationLink { GrievanceOfficerEditor() } label: { Label("Grievance Officer details", systemImage: "person.text.rectangle") }
                 LabeledContent("Banned from Rooms", value: "\((admin.config.banned ?? []).count)")
             }
+            if admin.isSuperOwner {
+                Section {
+                    Picker("My title", selection: Binding(get: { OwnerTitle.preset(admin.config.chairmanTitle) }, set: { v in
+                        if v == "Custom" { customTitle = admin.config.chairmanTitle ?? ""; askTitle = true }
+                        else { admin.config.chairmanTitle = v; Task { await admin.saveConfig() } } })) {
+                        ForEach(OwnerTitle.presets + ["Custom"], id: \.self) { Text($0 == "Custom" ? "Custom…" : $0) }
+                    }
+                    if OwnerTitle.preset(admin.config.chairmanTitle) == "Custom" {
+                        LabeledContent("Custom title", value: admin.config.chairmanTitle ?? "")
+                    }
+                } header: { Text("My title") } footer: { Text("Shown with the blue tick next to your name everywhere, on iPhone and Android.") }
+                .alert("Your title", isPresented: $askTitle) {
+                    TextField("e.g. Founder", text: $customTitle)
+                    Button("Save") {
+                        let t = String(customTitle.trimmingCharacters(in: .whitespaces).prefix(20))
+                        if !t.isEmpty { admin.config.chairmanTitle = t; Task { await admin.saveConfig() } }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                }
+            }
             Section {
                 LabeledContent("This build", value: "\(Admin.currentBuild)")
                 LabeledContent("Minimum build", value: admin.config.minBuild.map(String.init) ?? "none")
@@ -246,8 +288,19 @@ struct AdminPanelView: View {
                         Button("Stop asking", role: .destructive) { admin.config.minBuild = nil; Task { await admin.saveConfig() } }
                     }
                 }
+                LabeledContent("Android latest", value: androidLatest.map { "\($0.name) (\($0.code))" } ?? "checking…")
+                LabeledContent("Android minimum", value: admin.config.minAndroidCode.map(String.init) ?? "none")
+                if admin.isSuperOwner, let latest = androidLatest {
+                    Button("Ask every Android user older than \(latest.name) to update", systemImage: "arrow.down.app") {
+                        admin.config.minAndroidCode = latest.code
+                        Task { await admin.saveConfig() }
+                    }
+                    if admin.config.minAndroidCode != nil {
+                        Button("Stop asking Android users", role: .destructive) { admin.config.minAndroidCode = nil; Task { await admin.saveConfig() } }
+                    }
+                }
             } header: { Text("Updates") } footer: {
-                Text("Users on an older build see a full-screen “Please update” with buttons for the App Store and TestFlight. Builds from before the iCloud move (22 Nov) can't see this — they need a TestFlight update.")
+                Text("Users on an older build see a full-screen “Please update” with buttons for the App Store and TestFlight. Android users older than the minimum see “Please update” with Google Play (Play installs) or the website download.")
             }
             Section {
                 let days = admin.config.inviteDays ?? 1

@@ -48,6 +48,7 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
             val c = JSONObject(String(E2E.unb64(data)))
             banned = c.optJSONArray("banned")?.strings()?.toSet() ?: emptySet()
             banReasons = c.optJSONObject("banReasons")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } } ?: emptyMap()
+            AppVersion.configMin = c.optInt("minAndroidCode", 0)
             Chairman.id = c.optString("chairman"); Chairman.title = c.optString("chairmanTitle").ifEmpty { "Chairman" }
             Chairman.people = c.optJSONArray("people")?.let { a -> (0 until a.length()).mapNotNull { i ->
                 val p = a.getJSONObject(i); val until = p.optDouble("until", Double.NaN)

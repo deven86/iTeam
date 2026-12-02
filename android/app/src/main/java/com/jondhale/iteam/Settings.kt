@@ -606,10 +606,13 @@ object AppVersion {
     /** Newer version name, or null if this is the newest (or offline). Also reads the minimum supported version. */
     /** Where updates come from: Google Play for the Play build, the website for the sideload APK. */
     val updateUrl get() = if (BuildConfig.PLAY) "https://play.google.com/store/apps/details?id=" + BuildConfig.APPLICATION_ID else "https://iteamchat.in/get.html"
+    /** Minimum Android version set by the owner from the Owner panel (admin config "minAndroidCode"). */
+    @Volatile var configMin = 0
     fun newer(): String? = if (BuildConfig.PLAY) null else runCatching {
         val j = org.json.JSONObject(java.net.URL(URL).readText())
         minCode = j.optInt("min", 0)
         j.optString("name").takeIf { j.optInt("code") > BuildConfig.VERSION_CODE }
     }.getOrNull()
-    val mustUpdate get() = !BuildConfig.PLAY && minCode > BuildConfig.VERSION_CODE
+    /** Website APK: the website's minimum or the owner's; Play build: only the owner's (Play hosts the update). */
+    val mustUpdate get() = maxOf(if (BuildConfig.PLAY) 0 else minCode, configMin) > BuildConfig.VERSION_CODE
 }

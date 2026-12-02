@@ -11,7 +11,7 @@ struct OnboardingView: View {
     @Environment(\.look) private var look
     @Environment(\.colorScheme) private var colorScheme
 
-    enum Step { case language, welcome, icloud, profile, appearance, addPeople, permissions, notifications }
+    enum Step { case language, welcome, icloud, profile, appearance, addPeople, backup, permissions, notifications }
     @State private var step: Step = .language
     @State private var userID = ""
     @State private var name = ""
@@ -42,6 +42,7 @@ struct OnboardingView: View {
                     case .profile: profile
                     case .appearance: appearanceStep
                     case .addPeople: addPeopleStep
+                    case .backup: backupStep
                     case .permissions:
                         VStack(spacing: 8) {
                             Text("Allow what you need").font(.title.bold()).padding(.top, 30)
@@ -213,9 +214,36 @@ struct OnboardingView: View {
             }
             .font(.subheadline)
             .lookCard()
-            Button { withAnimation { step = .permissions } } label: { Text("Continue").frame(maxWidth: .infinity) }
+            Button { withAnimation { step = .backup } } label: { Text("Continue").frame(maxWidth: .infinity) }
                 .buttonStyle(.glassProminent).controlSize(.large)
         }
+    }
+
+    @ObservedObject private var backupSvc = Backup.shared
+    @State private var confirmNoBackup = false
+    /// Warn clearly: chats live only on this phone; without a backup they are lost with the phone.
+    private var backupStep: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "exclamationmark.icloud.fill").font(.system(size: 56)).foregroundStyle(.orange).padding(.top, 30)
+            Text("Keep your chats safe").font(.title.bold())
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Your chats, tasks and files are kept only on this iPhone, end-to-end encrypted.", systemImage: "iphone")
+                Label("If you lose or reset the phone, or delete iTeam, without a backup — they are gone forever. iTeam can't recover them.", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                Label("iCloud Backup saves everything encrypted in your own iCloud, every day.", systemImage: "lock.icloud.fill")
+            }
+            .font(.subheadline)
+            .lookCard()
+            Toggle("Back up to iCloud automatically", isOn: Binding(get: { backupSvc.auto }, set: { on in
+                if on { backupSvc.auto = true } else { confirmNoBackup = true } }))
+                .lookCard()
+            Button { UserDefaults.standard.set(Date.now, forKey: "backup.warnedAt"); withAnimation { step = .permissions } } label: { Text("Continue").frame(maxWidth: .infinity) }
+                .buttonStyle(.glassProminent).controlSize(.large)
+        }
+        .confirmationDialog("Turn off backup?", isPresented: $confirmNoBackup, titleVisibility: .visible) {
+            Button("Turn off — I accept the risk", role: .destructive) { backupSvc.auto = false }
+            Button("Keep backup on", role: .cancel) {}
+        } message: { Text("Without a backup, losing this phone means losing all your chats.") }
     }
 
     private var notifications: some View {

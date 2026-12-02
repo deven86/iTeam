@@ -13,6 +13,7 @@ struct FinanceHomeView: View {
     @State private var shareItems: ShareItems?
     @State private var importing = false
     @State private var goals = false
+    @State private var emi = false
     @State private var approve: FinRecord?
     @State private var proList: String?
 
@@ -79,6 +80,7 @@ struct FinanceHomeView: View {
             .sheet(item: $approve) { r in NavigationStack { FinApproveView(record: r) } }
             .sheet(isPresented: $importing) { NavigationStack { FinBankImportView(book: book, existing: all.filter { $0.book == book }) } }
             .sheet(isPresented: $goals) { NavigationStack { FinGoalsView(book: book) } }
+            .sheet(isPresented: $emi) { NavigationStack { EMICalculatorView(book: book).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { emi = false } } } } }
             .sheet(item: Binding(get: { proList.map { FinDir(dir: $0) } }, set: { proList = $0?.dir })) { x in
                 NavigationStack { FinProList(mode: x.dir, book: book, records: all.filter { $0.book == book && $0.kind == "entry" }) }
             }
@@ -199,6 +201,7 @@ struct FinanceHomeView: View {
             }
             ToolbarItem(placement: .secondaryAction) { Button("Import bank statement (CSV)", systemImage: "building.columns") { importing = true } }
             ToolbarItem(placement: .secondaryAction) { Button("Savings goals", systemImage: "target") { goals = true } }
+            ToolbarItem(placement: .secondaryAction) { Button("Loan & EMI calculator", systemImage: "percent") { emi = true } }
             ToolbarItem(placement: .secondaryAction) { Button("Recurring payments", systemImage: "repeat") { proList = "recurring" } }
             ToolbarItem(placement: .secondaryAction) { Button("Payment approvals", systemImage: "checkmark.seal") { proList = "approvals" } }
             ToolbarItem(placement: .secondaryAction) { Button("Cheques", systemImage: "doc.text") { proList = "cheques" } }

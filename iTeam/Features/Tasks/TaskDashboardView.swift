@@ -40,6 +40,7 @@ struct TaskDashboardView: View {
     @State private var showApprovals = false
     @State private var showReports = false
     @State private var showProPage = false
+    @State private var showEMI = false
     @ObservedObject private var store = Store.shared
 
     private var me: String { engine.me }
@@ -133,6 +134,12 @@ struct TaskDashboardView: View {
                         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { showReports = false } } }
                 }
             }
+            .sheet(isPresented: $showEMI) {
+                NavigationStack {
+                    EMICalculatorView(book: "personal")
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { showEMI = false } } }
+                }
+            }
             .sheet(isPresented: $showProPage) {
                 NavigationStack {
                     ModuleDetailView(module: ModuleRegistry.businessPro)
@@ -145,6 +152,9 @@ struct TaskDashboardView: View {
                         Image(systemName: "chart.bar.xaxis")
                     }
                     .accessibilityLabel("Reports")
+                }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Loan & EMI calculator", systemImage: "percent") { if store.proUnlocked { showEMI = true } else { showProPage = true } }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showMeetings = true } label: { Image(systemName: "person.3.fill") }.accessibilityLabel("Meetings")

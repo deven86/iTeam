@@ -471,8 +471,11 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     val comp = if (book == "personal") null else app.sync.attCompany(book)
     val isOwner = comp == null || comp.optString("ownerID") == app.store.me
     val moduleLines = remember(app.tick) { moduleMoney(app) }
+    var emi by remember { mutableStateOf(false) }
+    if (emi) EMICalculator(app, if (isOwner) book else null) { emi = false }
     Scaffold(topBar = { TopAppBar(title = { Text(tr("Finance")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
-        actions = { PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }) { ReportText.finance(app, book) } }) },
+        actions = { IconButton({ emi = true }) { Icon(Icons.Default.Percent, tr("Loan & EMI calculator")) }
+            PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }) { ReportText.finance(app, book) } }) },
         floatingActionButton = { Row {
             ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.ArrowDownward, null) }, text = { Text(tr("Income")) }, containerColor = Color(0xFFD7F5DD))
             Spacer(Modifier.width(8.dp))

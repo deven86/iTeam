@@ -138,28 +138,33 @@ struct RootView: View {
     private var moduleTabs: some TabContent<Router.TabID> {
         Tab("Views", systemImage: "play.rectangle.on.rectangle.fill", value: Router.TabID.views) {
             ViewsHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .views) }
         }
         .badge(newPosts)
         .hidden(!inBar.contains(.views))
 
         Tab("Rooms", systemImage: "person.3.sequence.fill", value: Router.TabID.rooms) {
             RoomsHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .rooms) }
         }
         .badge(rooms.unreadTotal)
         .hidden(!inBar.contains(.rooms))
 
         Tab("Events", systemImage: "party.popper.fill", value: Router.TabID.events) {
             EventsHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .events) }
         }
         .hidden(!inBar.contains(.events))
 
         Tab("Safety", systemImage: "sos.circle.fill", value: Router.TabID.safety) {
             SafetyView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .safety) }
         }
         .hidden(!inBar.contains(.safety))
 
         Tab("Doctor", systemImage: "stethoscope", value: Router.TabID.doctor) {
             DoctorHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .doctor) }
         }
         .badge(rxToReview.count)
         .hidden(!inBar.contains(.doctor))
@@ -167,6 +172,7 @@ struct RootView: View {
         ForEach(BizSpecs.all, id: \.module) { spec in
             Tab(spec.title, systemImage: spec.icon, value: spec.tab) {
                 BizHomeView(spec: spec)
+                    .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: spec.tab) }
             }
             .hidden(!inBar.contains(spec.tab))
         }
@@ -177,21 +183,25 @@ struct RootView: View {
     private var moduleTabs3: some TabContent<Router.TabID> {
         Tab("CRM", systemImage: "person.crop.circle.badge.checkmark", value: Router.TabID.crm) {
             CRMHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .crm) }
         }
         .hidden(!inBar.contains(.crm))
 
         Tab("Society", systemImage: "building.2.crop.circle.fill", value: Router.TabID.society) {
             SocietyHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .society) }
         }
         .hidden(!inBar.contains(.society))
 
         Tab("Builder", systemImage: "building.columns.fill", value: Router.TabID.build) {
             BuildHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .build) }
         }
         .hidden(!inBar.contains(.build))
 
         Tab("Stock", systemImage: "shippingbox.fill", value: Router.TabID.stock) {
             StockHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .stock) }
         }
         .hidden(!inBar.contains(.stock))
     }
@@ -200,48 +210,57 @@ struct RootView: View {
     private var moduleTabs2: some TabContent<Router.TabID> {
         Tab("Meetings", systemImage: "person.3.fill", value: Router.TabID.meetings) {
             MeetingsHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .meetings) }
         }
         .hidden(!inBar.contains(.meetings))
 
         Tab("Survey", systemImage: "list.clipboard.fill", value: Router.TabID.survey) {
             SurveyHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .survey) }
         }
         .hidden(!inBar.contains(.survey))
 
 
         Tab("Finance", systemImage: "indianrupeesign.circle.fill", value: Router.TabID.finance) {
             FinanceHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .finance) }
         }
         .hidden(!inBar.contains(.finance))
 
         Tab("Attendance", systemImage: "person.badge.clock.fill", value: Router.TabID.attendance) {
             AttendanceHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .attendance) }
         }
         .hidden(!inBar.contains(.attendance))
 
         Tab("Tasks", systemImage: "checklist", value: Router.TabID.tasks) {
             TaskDashboardView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .tasks) }
         }
         .hidden(!inBar.contains(.tasks))
 
         Tab("Care", systemImage: "heart.text.square.fill", value: Router.TabID.care) {
             CareHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .care) }
         }
         .badge(rxToReview.count)
         .hidden(!inBar.contains(.care))
 
         Tab("Gym", systemImage: "dumbbell.fill", value: Router.TabID.gym) {
             GymModuleView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .gym) }
         }
         .hidden(!inBar.contains(.gym))
 
         Tab("Mind", systemImage: "leaf.fill", value: Router.TabID.mind) {
             MindHomeView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .mind) }
         }
         .hidden(!inBar.contains(.mind))
 
         Tab("Activity", systemImage: "bell.fill", value: Router.TabID.activity) {
             ActivityView()
+                .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .activity) }
         }
         .badge(unreadActivity.count)
         .hidden(!inBar.contains(.activity))
@@ -353,8 +372,13 @@ struct ModulesHubView: View {
         }
     }
 
-    @ViewBuilder
+    /// Every module, with its "Connected to" strip (jump straight to the modules its data also lives in).
     static func content(_ t: Router.TabID) -> some View {
+        inner(t).safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: t) }
+    }
+
+    @ViewBuilder
+    private static func inner(_ t: Router.TabID) -> some View {
         switch t {
         case .views: ViewsHomeView()
         case .rooms: RoomsHomeView()

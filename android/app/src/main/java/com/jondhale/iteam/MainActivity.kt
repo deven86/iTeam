@@ -330,6 +330,9 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
     val top = stack.lastOrNull()
     if (top != null) {
         BackHandler { pop() }
+        val modId = ModuleLinks.idOf(top)
+        Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
         when (top) {
             is Page.Chat -> ChatScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             is Page.Task -> TaskScreen(app, top.id, onBack = { pop() }, open = { push(it) })
@@ -380,6 +383,9 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             is Page.BuildRec -> BuildRecScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             Page.FSI -> FSIScreen(onBack = { pop() })
             Page.Rewards -> RewardsScreen(app, onBack = { pop() })
+        }
+        }
+        if (modId != null) ConnectedStrip(app, modId) { p -> push(p) }
         }
         return
     }

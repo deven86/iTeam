@@ -473,7 +473,10 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     val moduleLines = remember(app.tick) { moduleMoney(app) }
     var emi by remember { mutableStateOf(false) }
     if (emi) EMICalculator(app, if (isOwner) book else null) { emi = false }
-    Scaffold(topBar = { PremiumTopBar(tr("Finance"), onBack) { IconButton({ emi = true }) { Icon(Icons.Default.Percent, tr("Loan & EMI calculator")) }
+    var pro by remember { mutableStateOf(false) }
+    if (pro) FinanceProTools(app, book, books.firstOrNull { it.first == book }?.second ?: "Finance", isOwner) { pro = false }
+    Scaffold(topBar = { PremiumTopBar(tr("Finance"), onBack) { IconButton({ pro = true }) { Icon(Icons.Default.WorkspacePremium, tr("Finance Pro")) }
+            IconButton({ emi = true }) { Icon(Icons.Default.Percent, tr("Loan & EMI calculator")) }
             PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }) { ReportText.finance(app, book) } } },
         floatingActionButton = { Row {
             ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.ArrowDownward, null) }, text = { Text(tr("Income")) }, containerColor = Color(0xFFD7F5DD))
@@ -557,6 +560,8 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
     var category by remember { mutableStateOf(existing?.s("category") ?: (if (isIn) Fin.incomeCategories else Fin.expenseCategories).first()) }
     var mode by remember { mutableStateOf(d0?.optString("mode") ?: "Cash") }
     var repeat by remember { mutableStateOf(d0?.optString("repeatRule") ?: "none") }
+    var chequeNo by remember { mutableStateOf(d0?.optString("chequeNo") ?: "") }
+    var chequeBank by remember { mutableStateOf(d0?.optString("chequeBank") ?: "") }
     var date by remember { mutableLongStateOf(existing?.finDate ?: System.currentTimeMillis()) }
     var due by remember { mutableStateOf(existing?.status == "due") }
     var pick by remember { mutableStateOf(false) }
@@ -570,6 +575,10 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
             FlowRow { (if (isIn) Fin.incomeCategories else Fin.expenseCategories).forEach { c -> FilterChip(category == c, { category = c }, label = { Text(c) }, modifier = Modifier.padding(end = 4.dp)) } }
             Text(tr("Mode"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
             FlowRow { Fin.modes.forEach { c -> FilterChip(mode == c, { mode = c }, label = { Text(c) }, modifier = Modifier.padding(end = 4.dp)) } }
+            if (mode == "Cheque") {
+                OutlinedTextField(chequeNo, { chequeNo = it }, label = { Text(tr("Cheque no.")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(chequeBank, { chequeBank = it }, label = { Text(tr("Bank")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            }
             TextButton({ pick = true }) { Icon(Icons.Default.Event, null); Spacer(Modifier.width(6.dp)); Text(dateText(date)) }
             Row(verticalAlignment = Alignment.CenterVertically) { Switch(due, { due = it }); Spacer(Modifier.width(8.dp)); Text(tr("Not paid yet (due)")) }
             Text(tr("Repeats"), style = MaterialTheme.typography.labelMedium)
@@ -578,6 +587,7 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
         }
     }, confirmButton = { TextButton({
         val data = (d0?.let { JSONObject(it.toString()) } ?: Fin.data()).put("title", title.trim()).put("party", party.trim()).put("mode", mode).put("repeatRule", repeat)
+            .apply { if (mode == "Cheque") { put("chequeNo", chequeNo.trim()).put("chequeBank", chequeBank.trim()); if (optString("chequeStatus").isEmpty()) put("chequeStatus", "issued") } }
         val status = if (!isOwner && existing == null) "pending" else if (due) "due" else "paid"
         app.run(scope) { app.sync.finSave(existing, book, date, num(amount), if (isIn) "in" else "out", status, category, data) }
         onDone()

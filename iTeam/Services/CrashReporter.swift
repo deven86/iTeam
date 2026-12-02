@@ -200,7 +200,8 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         }
         for s in [SIGABRT, SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE] { signal(s, crashSignalHandler) }
         mainThread = pthread_self()              // init runs on the main thread
-        signal(SIGUSR2, sampleSignalHandler)     // the freeze detector asks the frozen main thread "where are you?"
+        // (No main-thread sampling by signal: interrupting SwiftUI mid-draw to read the stack is not signal-safe
+        //  and itself crashed the app — build 120, 2 Dec. The freeze report uses the last screens / breadcrumbs instead.)
     }
 
     nonisolated static func writeFatal(_ reason: String, stack: [String]) {
@@ -253,10 +254,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
                     if gap > 5 && !Self.sampled {
                         Self.sampled = true
                         // Where is the main thread stuck? Ask it once per freeze.
-                        Self.mainSample = ""
-                        if let t = Self.mainThread { pthread_kill(t, SIGUSR2) }
-                        Thread.sleep(forTimeInterval: 0.3)
-                        UserDefaults.standard.set(Self.mainSample.isEmpty ? "(main thread did not answer)" : Self.mainSample, forKey: "crash.frozenStack")
+                        UserDefaults.standard.set("Last steps before the freeze:\n" + (UserDefaults.standard.stringArray(forKey: "crash.crumbs") ?? []).suffix(12).joined(separator: "\n"), forKey: "crash.frozenStack")
                     }
                     UserDefaults.standard.set(Int(gap), forKey: "crash.frozenFor")   // still frozen if the app dies now
                 } else if let f = Self.frozenSince {
@@ -334,11 +332,6 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         ]
         Task.detached { try? await RelayClient.shared.pubSave("Crash", fields: fields) }
     }
-}
-
-/// Freeze sampler: runs on the frozen main thread and records where it is.
-private func sampleSignalHandler(_ sig: Int32) {
-    CrashReporter.mainSample = Thread.callStackSymbols.prefix(60).joined(separator: "\n")
 }
 
 /// C signal handler: write the crash with its code trail, then let iOS finish the crash as usual.

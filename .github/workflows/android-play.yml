@@ -8,6 +8,14 @@ on:
       confirm:
         description: "Type BUNDLE to build the Play Store bundle"
         required: true
+      track:
+        description: "Upload to Play: none (just build) / internal / closed / production"
+        required: false
+        default: "none"
+      pepk_key:
+        description: "Optional: Play's encryption public key (PEM or hex) — builds encrypted_private_key.zip for 'Use existing app signing key'"
+        required: false
+        default: ""
 
 jobs:
   aab:
@@ -43,11 +51,36 @@ jobs:
           gradle -p android bundleRelease --no-daemon
           mkdir -p out && cp android/app/build/outputs/bundle/release/*.aab "out/iTeam-play-${GITHUB_RUN_NUMBER}.aab"
           echo "::notice title=Play bundle::versionCode $VERSION_CODE · upload out/iTeam-play-${GITHUB_RUN_NUMBER}.aab in Play Console"
+      - name: Export signing key for Play App Signing (encrypted with Google's public key — only Google can open it)
+        if: github.event.inputs.pepk_key != ''
+        env:
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PEPK_KEY: ${{ github.event.inputs.pepk_key }}
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/pepk.jar" https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar
+          if printf '%s' "$PEPK_KEY" | grep -q "BEGIN PUBLIC KEY"; then
+            printf '%s\n' "$PEPK_KEY" | sed 's/-----BEGIN PUBLIC KEY----- */-----BEGIN PUBLIC KEY-----\n/; s/ *-----END PUBLIC KEY-----/\n-----END PUBLIC KEY-----/' > "$RUNNER_TEMP/play.pem"
+            ENC="--rsa-aes-encryption --encryption-key-path=$RUNNER_TEMP/play.pem"
+          else
+            ENC="--encryption-key=$PEPK_KEY"
+          fi
+          printf '%s\n%s\n' "$PW" "$PW" | java -jar "$RUNNER_TEMP/pepk.jar" --keystore="$KEYSTORE_FILE" --alias=iteam \
+            --output=out/encrypted_private_key.zip --include-cert $ENC
+          ls -la out
       - uses: actions/upload-artifact@v4
         with:
           name: iTeam-play-bundle
-          path: out/*.aab
+          path: out/*
           retention-days: 30
+      - name: Upload to Google Play
+        if: github.event.inputs.track != '' && github.event.inputs.track != 'none'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.jondhale.iteam.next
+          releaseFiles: out/*.aab
+          track: ${{ github.event.inputs.track == 'closed' && 'alpha' || github.event.inputs.track }}
+          status: completed
       - name: Remove key
         if: always()
         run: rm -f "$RUNNER_TEMP/iteam.jks"

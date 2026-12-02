@@ -274,3 +274,12 @@ Clients can also add things themselves (a hearing, a document, a session), marke
 - "Connected to" strip on every module, with one tap to Finance, Care, Bills, Meetings and the other connected modules.
 
 Still to do from this pipeline: the Android redesign of the plain screens, the rest of the parity audit (Gym, Mindfulness, Care, CRM…), module badges, "Who are you here?" roles, the remaining Android chat features (forward, mute, archive, block), and Play In-App Updates.
+
+## ✅ Done on 2 Dec 2026 (afternoon), built and checked, not uploaded yet
+- Android in the Task style everywhere: gradient headers with curved bottoms on module and settings screens, and every list row in its own curved card (52 lists).
+- Android chats: forward (attachments reused), mute notifications, archive (with an "Archived (n)" row), block / unblock (their messages are dropped; they aren't told).
+- Android Play build: Google Play in-app update (full screen) when below the owner's minimum version, with the store page as a fallback.
+- Module badges, iPhone (My Progress) + Android (Tasks): hearings held, classes taken, visits closed… per module, with tiers. Not backdated.
+- "Who are you here?" on both-sides modules (Legal, Clinic, Tuition, Rent, Khata, Admissions, Vendors, Procurement, Grievance), iPhone + Android: professional / client / just me. Changeable from ⋯ on iPhone or the chips on Android.
+
+Still to do: the missing feature sets per module (Gym, Mindfulness, Care, CRM, Society, Builder, Meetings…), Finance Pro / Business Tasks Pro / Stock on Android, badges for non-record modules (Gym sessions, Attendance punctuality, CRM wins), group duties, stickers, kiosk.

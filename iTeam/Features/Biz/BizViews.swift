@@ -182,8 +182,20 @@ enum BizReminders {
 
 // MARK: - Home
 
+/// "Who are you here?" — modules used from both sides (an advocate and a client, a trainer and a client…).
+enum BizRole {
+    static let bothSides: [String: (pro: String, client: String)] = [
+        "legal": ("Advocate", "Client"), "clinic": ("Doctor / clinic", "Patient"), "tuition": ("Teacher / classes", "Student / parent"),
+        "rent": ("Landlord", "Tenant"), "khata": ("Shop owner", "Customer"), "admissions": ("School / college", "Parent / student"),
+        "vendors": ("Buyer company", "Vendor"), "procurement": ("Buyer company", "Vendor"), "grievance": ("Admin", "Member raising it"),
+    ]
+    static func key(_ m: String) -> String { "biz.role." + m }
+}
+
 struct BizHomeView: View {
     let spec: BizSpec
+    @AppStorage private var role: String
+    init(spec: BizSpec) { self.spec = spec; _role = AppStorage(wrappedValue: "", BizRole.key(spec.module)) }
     @EnvironmentObject var engine: SyncEngine
     @EnvironmentObject var modules: ModuleRegistry
     @Environment(\.look) private var look
@@ -236,6 +248,21 @@ struct BizHomeView: View {
     var body: some View {
         NavigationStack {
             List {
+                if let words = BizRole.bothSides[spec.module], role.isEmpty {
+                    Section {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Who are you here?").font(.headline)
+                            Text("\(spec.title) works for both sides. Pick one — you can change it any time from ⋯.").font(.caption).foregroundStyle(.secondary)
+                            HStack(spacing: 8) {
+                                roleButton(words.pro, "briefcase.fill", "pro")
+                                roleButton(words.client, "person.fill", "client")
+                                roleButton("Just me", "person.crop.circle", "self")
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }.lookRows()
+                }
+                if role == "client" && !shared.isEmpty { sharedSection }
                 stats.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 if !upcoming.isEmpty {
                     Section("Next 7 days") { ForEach(upcoming.prefix(8)) { r in BizRow(record: r, spec: spec, showParent: true) } }.lookRows()
@@ -249,23 +276,13 @@ struct BizHomeView: View {
                 }
                 if tops.isEmpty && shared.isEmpty { empty.listRowBackground(Color.clear) }
                 if !tops.isEmpty {
-                    Section(spec.parent?.plural ?? spec.children.first?.plural ?? "") {
+                    Section(role == "client" || role == "self" ? "My own \((spec.parent?.plural ?? spec.children.first?.plural ?? "").lowercased())" : (spec.parent?.plural ?? spec.children.first?.plural ?? "")) {
                         ForEach(tops) { r in row(r) }
                     }
                     .lookRows()
                 }
-                if !shared.isEmpty {
-                    Section("Shared with me") {
-                        ForEach(shared) { r in
-                            NavigationLink { BizParentView(spec: spec, recordID: r.id) } label: {
-                                VStack(alignment: .leading) {
-                                    Text(r.title).font(.headline)
-                                    Text("Managed by \(engine.name(of: r.ownerID))").font(.caption).foregroundStyle(look.textSecondary)
-                                }
-                            }
-                        }
-                    }
-                    .lookRows()
+                if !shared.isEmpty && role != "client" {
+                    sharedSection
                 }
             }
             .lookScreen()
@@ -275,6 +292,15 @@ struct BizHomeView: View {
                 ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Image(systemName: "plus") } }
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Archive (deleted)", systemImage: "archivebox") { showArchive = true }
+                }
+                if let words = BizRole.bothSides[spec.module] {
+                    ToolbarItem(placement: .secondaryAction) {
+                        Menu("I'm here as…", systemImage: "person.2.badge.gearshape") {
+                            Picker("Role", selection: $role) {
+                                Text(words.pro).tag("pro"); Text(words.client).tag("client"); Text("Just me").tag("self")
+                            }
+                        }
+                    }
                 }
                 if ["legal", "clinic", "tuition", "kids"].contains(spec.module) {
                     ToolbarItem(placement: .secondaryAction) { Button("Holidays", systemImage: "calendar.badge.exclamationmark") { tool = "holidays" } }
@@ -312,6 +338,31 @@ struct BizHomeView: View {
                 NavigationStack { BizEditor(spec: spec, kind: spec.kind(r.kind) ?? spec.children[0], parent: nil, existing: r) }
             }
         }
+    }
+
+    private func roleButton(_ title: String, _ icon: String, _ tag: String) -> some View {
+        Button { role = tag; Haptics.tap() } label: {
+            VStack(spacing: 4) { Image(systemName: icon).font(.title3); Text(title).font(.caption.weight(.semibold)).multilineTextAlignment(.center).lineLimit(2) }
+                .frame(maxWidth: .infinity).padding(.vertical, 10)
+                .background(LinearGradient(colors: spec.colors.map { Color(hex: $0).opacity(0.15) }, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Records other people manage for me (my advocate's matters for me, my trainer's plan…). As a client I can still add
+    /// hearings, documents and questions to them — marked "added by client".
+    private var sharedSection: some View {
+        Section(role == "client" ? "My \(spec.parent?.plural.lowercased() ?? "records") — managed for me" : "Shared with me") {
+            ForEach(shared) { r in
+                NavigationLink { BizParentView(spec: spec, recordID: r.id) } label: {
+                    VStack(alignment: .leading) {
+                        Text(r.title).font(.headline)
+                        Text("Managed by \(engine.name(of: r.ownerID))").font(.caption).foregroundStyle(look.textSecondary)
+                    }
+                }
+            }
+        }
+        .lookRows()
     }
 
     @ViewBuilder

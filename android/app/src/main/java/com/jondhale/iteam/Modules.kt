@@ -143,6 +143,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     val balance = if (spec.parent != null) parents.sumOf { p -> Biz.balance(spec, mine.filter { it.parentID == p.id }) } else Biz.balance(spec, mine)
     var adding by remember { mutableStateOf<BizKind?>(null) }
     var editing by remember { mutableStateOf<Rec?>(null) }
+    val words = BizRole.both[module]
+    var role by remember { mutableStateOf(app.store.pref("biz.role.$module", "")) }
+    fun setRole(r: String) { role = r; app.store.setPref("biz.role.$module", r) }
 
     Scaffold(topBar = { TopAppBar(title = { Text(spec.title) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
         actions = { PdfButton(spec.title, "${spec.title} report", charts = { ModuleCharts.biz(app, spec) }) { ReportText.biz(app, spec) } }) },
@@ -151,6 +154,21 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") })
         }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
+            if (words != null) item {
+                // "Who are you here?" — both-sides modules (advocate / client, landlord / tenant…). Change any time.
+                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(if (role.isEmpty()) tr("Who are you here?") else tr("I'm here as"), fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("pro" to words.first, "client" to words.second, "self" to "Just me").forEach { (tag, label) ->
+                                FilterChip(role == tag, { setRole(tag) }, { Text(tr(label)) })
+                            }
+                        }
+                        if (role == "client") Text(tr("Records managed for you are at the top. You can still add your own hearings, documents and notes."),
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
             item {
                 // Hero card in the module's colours (same feel as Tasks): big curves, white stats.
                 Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).clip(RoundedCornerShape(28.dp))
@@ -475,4 +493,12 @@ fun PersonPicker(app: AppState, onPick: (String?) -> Unit) {
 fun HeroPill(text: String) {
     Text(text, Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.22f)).padding(horizontal = 10.dp, vertical = 4.dp),
         color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+}
+
+/** Modules used from both sides (same list as iPhone). */
+object BizRole {
+    val both = mapOf(
+        "legal" to ("Advocate" to "Client"), "clinic" to ("Doctor / clinic" to "Patient"), "tuition" to ("Teacher / classes" to "Student / parent"),
+        "rent" to ("Landlord" to "Tenant"), "khata" to ("Shop owner" to "Customer"), "admissions" to ("School / college" to "Parent / student"),
+        "vendors" to ("Buyer company" to "Vendor"), "procurement" to ("Buyer company" to "Vendor"), "grievance" to ("Admin" to "Member raising it"))
 }

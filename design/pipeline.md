@@ -6,6 +6,7 @@
   - The status ring stays empty, the task still shows under Group tasks / VJCOP – FAMILY, and it isn't listed under Completed.
   - Fix: when the last person finishes their part, mark the whole task done and move it to Completed, on iPhone and Android. Log "✅ Everyone finished — task done" in the chat. "Undo my part" should reopen it.
   - Also fix existing tasks that are already fully finished (run once on open).
+  - **Badges / credit:** every member who finished their part gets +1 "task completed" towards their own badges. The group also gets +1 towards its group badge when the whole task is done. Credit is counted once per person per task, never twice for the same task. "Undo my part" takes that person's credit back, and the group's too if the task reopens.
 - **Invite popup: choose the reward theme (Owner panel).**
   - Once someone has earned a reward theme, showing it again is no use. So the owner picks which new chat box theme the popup offers, from the theme list (Peacock now, new ones later), and can change it at any time without an app update.
   - People who already earned that theme see the next one instead.

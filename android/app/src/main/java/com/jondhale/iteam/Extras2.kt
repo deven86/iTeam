@@ -319,6 +319,13 @@ object Reminders {
                 if (e > now) out += Triple(e, "Punch out before you leave", c.optString("name"))
             }
         }
+        // Owners and admins: 11 am on working days — see who hasn't punched in.
+        store.attList().filter { it.ak == "company" && !it.deleted && isStaff(it.d, me) }.firstOrNull()?.let { c ->
+            val off = c.d.optJSONArray("weeklyOff")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: emptyList()
+            for (d in 0..2) { val base = day0 + d * 86_400_000L
+                if (Calendar.getInstance().apply { timeInMillis = base }.get(Calendar.DAY_OF_WEEK) in off) continue
+                val at = base + 11 * 3_600_000L; if (at > now) out += Triple(at, tr("Attendance check"), tr("See who hasn't punched in today") + " · " + c.d.optString("name")) }
+        }
         // Bills, fees, rent, instalments due (9 am on the day).
         store.bizList().filter { !it.deleted && it.owner == me && it.status in listOf("Due", "Upcoming", "Booked") }.forEach { r ->
             (r.due ?: r.date)?.let { d -> val at = AttData.date(AttData.key(d)) + 9 * 3_600_000L; if (at in now..horizon) out += Triple(at, "📒 ${BizSpecs.spec(r.module)?.title}: ${r.title.ifEmpty { r.status }}", if (r.amount != 0.0) money(r.amount) else "") }

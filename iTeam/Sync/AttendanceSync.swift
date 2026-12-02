@@ -510,10 +510,25 @@ extension SyncEngine {
 enum AttReminders {
     static func update(_ engine: SyncEngine) {
         let center = UNUserNotificationCenter.current()
-        let ids = (1...7).flatMap { ["att.in.\($0)", "att.out.\($0)"] }
+        let ids = (1...7).flatMap { ["att.in.\($0)", "att.out.\($0)", "att.check.\($0)"] }
         center.removePendingNotificationRequests(withIdentifiers: ids)
         guard UserDefaults.standard.object(forKey: "att.remind") as? Bool ?? true else { return }
         let me = engine.me
+        // Owners and admins: an 11 am nudge on working days to see who hasn't punched in.
+        let staffOf = ((try? engine.context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? [])
+            .filter { $0.company.isStaff(me) }
+        if let comp = staffOf.first {
+            let c = comp.company
+            for wd in 1...7 where !c.weeklyOff.contains(wd) {
+                let content = UNMutableNotificationContent()
+                content.title = "Attendance check"
+                content.body = staffOf.count > 1 ? "See who hasn't punched in today" : "See who hasn't punched in today at \(c.name)"
+                content.sound = .default
+                content.userInfo = ["tab": "attendance"]
+                var dc = DateComponents(); dc.weekday = wd; dc.hour = 11; dc.minute = 0
+                center.add(UNNotificationRequest(identifier: "att.check.\(wd)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
+            }
+        }
         let mine = ((try? engine.context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "member" && !$0.deleted }))) ?? [])
             .filter { $0.member.userID == me && $0.member.canPunch }
         guard let m = mine.first, let comp = engine.attRecord(m.companyID), !comp.deleted else { return }

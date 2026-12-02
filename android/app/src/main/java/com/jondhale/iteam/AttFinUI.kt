@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
@@ -249,7 +250,7 @@ private fun NewCompanyDialog(app: AppState, onDone: () -> Unit) {
             FlowRow { listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEachIndexed { i, d ->
                 FilterChip(i + 1 in off, { if (i + 1 in off) off.remove(i + 1) else off.add(i + 1) }, label = { Text(d) }, modifier = Modifier.padding(end = 4.dp)) } }
         }
-    }, confirmButton = { TextButton({ app.run(scope) { app.sync.attCreateCompany(name.trim(), mins(start), mins(end), off.toList()) }; onDone() }, enabled = name.isNotBlank()) { Text(tr("Create")) } },
+    }, confirmButton = { TextButton({ app.run(scope) { app.sync.attCreateCompany(name.trim(), mins(start), mins(end), off.toList()) }; app.toast = tr("Company created — open it and tap “Rules & settings” to set grace, QR, selfie and location."); onDone() }, enabled = name.isNotBlank()) { Text(tr("Create")) } },
         dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 }
 
@@ -293,6 +294,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     val comp = all.firstOrNull { it.id == id } ?: run { Centered(tr("Not found")); return }
     val c = comp.d
     val owner = c.optString("ownerID") == me
+    var rules by remember { mutableStateOf(false) }
     val members = all.filter { it.ak == "member" && !it.deleted }.sortedBy { it.memberName.lowercase() }
     val leaves = all.filter { it.ak == "leave" }; val hol = all.filter { it.ak == "holiday" }
     var day by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -309,40 +311,11 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     Scaffold(topBar = {
         TopAppBar(title = { Text(c.optString("name")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = {
-                var rules by remember { mutableStateOf(false) }
-                if (owner) IconButton({ rules = true }) { Icon(Icons.Default.Tune, "Punch rules") }
+                if (owner) IconButton({ rules = true }) { Icon(Icons.Default.Tune, "Rules & settings") }
                 if (owner) IconButton({ app.run(scope) { app.sync.attArchive(comp, !comp.d.optBoolean("archived")) }; app.toast = if (comp.d.optBoolean("archived")) "Company restored" else "Company archived" }) {
                     Icon(if (comp.d.optBoolean("archived")) Icons.Default.Unarchive else Icons.Default.Archive, if (comp.d.optBoolean("archived")) "Restore company" else "Archive company")
                 }
-                if (rules) {
-                    var needQR by remember { mutableStateOf(c.optBoolean("needQR")) }
-                    var needPhoto by remember { mutableStateOf(c.optBoolean("needPhoto")) }
-                    var qrMode by remember { mutableStateOf(c.optString("qrMode", "")) }
-                    var photoDays by remember { mutableStateOf(c.optInt("photoDays", 60).takeIf { it > 0 } ?: 60) }
-                    val scope2 = rememberCoroutineScope()
-                    AlertDialog({ rules = false }, title = { Text(tr("How staff punch in")) },
-                        text = { Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) { Switch(needQR, { needQR = it }); Spacer(Modifier.width(10.dp)); Text(tr("Scan the office QR (show it from the dashboard, or print today's QR)")) }
-                            Spacer(Modifier.height(10.dp))
-                            if (needQR) Row(Modifier.horizontalScroll(rememberScrollState())) {
-                                listOf("" to "Live + Today's", "live" to "Live 30 s only", "daily" to "Today's only").forEach { (k, n) -> FilterChip(qrMode == k, { qrMode = k }, label = { Text(n) }, modifier = Modifier.padding(end = 4.dp)) }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) { Switch(needPhoto, { needPhoto = it }); Spacer(Modifier.width(10.dp)); Text(tr("Take a selfie")) }
-                            if (needPhoto) {
-                                Text(tr("Keep punch photos for"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
-                                Row(Modifier.horizontalScroll(rememberScrollState())) {
-                                    listOf(15, 30, 60, 90, 180, 365).forEach { n -> FilterChip(photoDays == n, { photoDays = n }, label = { Text("$n d") }, modifier = Modifier.padding(end = 4.dp)) }
-                                }
-                                Text(tr("Older photos are deleted automatically from every phone."), style = MaterialTheme.typography.bodySmall)
-                            }
-                            Text(tr("\nWith neither, a tap is enough. You and admins can always mark anyone."), style = MaterialTheme.typography.bodySmall)
-                        } },
-                        confirmButton = { TextButton({
-                            val d = org.json.JSONObject(c.toString()).put("needQR", needQR).put("needPhoto", needPhoto).also { if (qrMode.isEmpty()) it.remove("qrMode") else it.put("qrMode", qrMode) }.put("photoDays", photoDays)
-                            app.run(scope2) { app.sync.attSaveCompany(comp, d) }; rules = false
-                        }) { Text(tr("Save")) } },
-                        dismissButton = { TextButton({ rules = false }) { Text(tr("Cancel")) } })
-                }
+                if (rules) AttRulesDialog(app, comp) { rules = false }
                 PdfButton("Attendance", "${c.optString("name")} — ${java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date())}") {
                     val days = (1..java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH)).map { d -> java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, d); set(java.util.Calendar.HOUR_OF_DAY, 12) }.timeInMillis }
                     val ents = all.filter { it.ak == "entry" && !it.deleted }
@@ -355,6 +328,18 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
             })
     }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.PersonAdd, null) }, text = { Text(tr("Add person")) }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
+            if (owner) item {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clickable { rules = true }, shape = RoundedCornerShape(20.dp)) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Tune, null); Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("Rules & settings"), fontWeight = FontWeight.SemiBold)
+                            Text(tr("Duty hours, grace, half day, weekly off, QR / selfie / location, office radius, leave types"), style = MaterialTheme.typography.bodySmall)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                    }
+                }
+            }
             item {
                 val v = statusOf.values
                 StatTiles("${v.count { it in listOf("present", "grace", "late", "halfday") }}" to "Present", "${v.count { it == "absent" }}" to "Absent", "${v.count { it == "leave" || it == "unpaid" }}" to "On leave")

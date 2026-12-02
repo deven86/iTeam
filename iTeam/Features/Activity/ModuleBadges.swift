@@ -25,6 +25,13 @@ enum ModuleBadges {
             out.append(ModuleBadgeRow(id: spec.module, title: spec.title, icon: spec.icon, colors: spec.colors, count: n,
                                       work: kinds.map { $0.plural.lowercased() }.joined(separator: ", ")))
         }
+        // Gym: sessions I logged as trainer · CRM: deals I won · Attendance: days I punched in.
+        let sessions = ((try? ctx.fetch(FetchDescriptor<GymSession>(predicate: #Predicate { !$0.deleted }))) ?? []).filter { $0.by == me }.count
+        out.append(ModuleBadgeRow(id: "gym", title: "Gym & Training", icon: "figure.strengthtraining.traditional", colors: [0xFF416C, 0xFF4B2B], count: sessions, work: "sessions taken"))
+        let won = ((try? ctx.fetch(FetchDescriptor<CRMLead>())) ?? []).filter { $0.ownerID == me && $0.stage == "won" }.count
+        out.append(ModuleBadgeRow(id: "crm", title: "CRM", icon: "person.crop.circle.badge.checkmark", colors: [0xF7971E, 0xFF6A88], count: won, work: "deals won"))
+        let days = Set(((try? ctx.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "entry" && !$0.deleted }))) ?? []).filter { $0.by == me }.map(\.day)).count
+        out.append(ModuleBadgeRow(id: "attendance", title: "Attendance", icon: "person.badge.clock.fill", colors: [0x4F46E5, 0x06B6D4], count: days, work: "days present"))
         return out.sorted { $0.count > $1.count }
     }
 }

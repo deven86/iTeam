@@ -197,7 +197,11 @@ object ModuleBadges {
             val n = recs.count { r -> r.module == spec.module && kinds[r.kind]?.doneStatuses?.contains(r.status) == true &&
                 (r.date ?: r.created) >= r.created - 2 * 86_400_000L }
             if (n == 0) null else Row(spec.module, spec.title, n)
-        }.sortedByDescending { it.count }
+        } + listOfNotNull(
+            store.miscList("gymsess").count { !it.deleted && (it.by == store.me || it.s("by") == store.me) }.takeIf { it > 0 }?.let { Row("gym", "Gym — sessions taken", it) },
+            store.miscList("crml").count { !it.deleted && (it.owner == store.me || it.s("ownerID") == store.me) && it.s("stage") == "won" }.takeIf { it > 0 }?.let { Row("crm", "CRM — deals won", it) },
+            store.attList().filter { it.ak == "entry" && !it.deleted && (it.by == store.me || it.s("by") == store.me) }.map { it.s("day") }.toSet().size.takeIf { it > 0 }?.let { Row("attendance", "Attendance — days present", it) },
+        ).sortedByDescending { it.count }
     }
 }
 

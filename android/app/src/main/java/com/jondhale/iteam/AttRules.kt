@@ -19,7 +19,7 @@ import org.json.JSONObject
 
 /** Attendance → Rules & settings (same fields as iPhone): name, duty hours, grace, half day, weekly off, how staff punch
  *  (own phone, QR, selfie, location + office radius), kiosk, leave types, QR key, close company. */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
     val c = comp.d

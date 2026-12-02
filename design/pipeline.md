@@ -20,7 +20,8 @@
   - Modern and clean: gradient hero card, curved boxes (20 dp) for every input and output, clear section titles with icons, pill buttons, member photos, status pills.
   - All editors become curved-card forms.
   - Covers Attendance, Finance, CRM, Society, Gym, Care, Events, Survey, Meetings, Rooms, Builder, Legal and all BizRecord modules.
-- **Loan & EMI calculator in Business Tasks Pro.**
+- **Loan & EMI calculator in Business Tasks Pro and Finance Pro** (one shared calculator, opened from both modules).
+  - In Finance Pro a saved loan becomes a money record: the EMIs count in the Finance totals (Personal or the chosen company), and the outstanding balance and interest paid are tracked.
   - Inputs: loan amount, interest rate (% a year), tenure (months or years), start date.
   - Shows the EMI, total interest and total payment, with a principal-vs-interest pie and a month-by-month schedule.
   - Share or export as a branded PDF. "Add EMIs to Bills & Renewals" sets up a monthly reminder and the Finance entries.

@@ -1,0 +1,51 @@
+name: IAP check
+
+# Read-only: lists the app's subscriptions / in-app purchases and their App Store status.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+    steps:
+      - name: Check
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 - <<'PY'
+          import os, time, base64, jwt, requests
+          raw = os.environ["P8"]
+          key = raw if "BEGIN PRIVATE KEY" in raw else base64.b64decode("".join(raw.split())).decode()
+          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1100, "aud": "appstoreconnect-v1"},
+                           key, algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          H = {"Authorization": "Bearer " + tok}
+          B = "https://api.appstoreconnect.apple.com/v1"
+          def get(u, **p):
+              r = requests.get(u if u.startswith("http") else B + u, headers=H, params=p); r.raise_for_status(); return r.json()
+          def note(t, m): print(f"::notice title={t}::{m}")
+          apps = get("/apps", **{"filter[bundleId]": "com.jondhale.iteam"})["data"]
+          if not apps: note("IAP", "App not found"); raise SystemExit
+          app = apps[0]["id"]
+          groups = get(f"/apps/{app}/subscriptionGroups", limit=50)["data"]
+          note("IAP", f"Subscription groups: {len(groups)}")
+          for g in groups:
+              subs = get(f"/subscriptionGroups/{g['id']}/subscriptions", limit=200)["data"]
+              for s in subs:
+                  a = s["attributes"]
+                  note("SUB", f"{a.get('productId')} | {a.get('state')} | {a.get('subscriptionPeriod')}")
+          try:
+              iaps = get(f"/apps/{app}/inAppPurchasesV2", limit=200)["data"]
+              for i in iaps:
+                  a = i["attributes"]; note("IAP", f"{a.get('productId')} | {a.get('state')} | {a.get('inAppPurchaseType')}")
+              if not iaps: note("IAP", "No one-time in-app purchases")
+          except Exception as e:
+              note("IAP", f"one-time IAP list failed: {e}")
+          v = get(f"/apps/{app}/appStoreVersions", limit=3)["data"]
+          for x in v: note("VERSION", f"{x['attributes'].get('versionString')} | {x['attributes'].get('appStoreState')}")
+          PY

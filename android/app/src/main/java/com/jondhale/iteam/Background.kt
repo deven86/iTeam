@@ -84,7 +84,9 @@ object Notify {
         }
     }
 
-    fun show(ctx: Context, notices: List<Sync.Notice>) {
+    fun show(ctx: Context, all: List<Sync.Notice>) {
+        val muted = runCatching { Store.get(ctx).prefList("chats.muted", emptyList()).toSet() }.getOrDefault(emptySet())
+        val notices = all.filter { it.conv !in muted }
         if (notices.isEmpty()) return
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = ctx.getSystemService(NotificationManager::class.java)

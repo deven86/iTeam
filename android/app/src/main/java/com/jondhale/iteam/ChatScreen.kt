@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.automirrored.filled.Forward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.ui.text.withLink
@@ -309,6 +310,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
         }
     }
 
+    var forwarding by remember { mutableStateOf<Msg?>(null) }
     actionsFor?.let { m ->
         MessageSheet(app, m, conv, onDismiss = { actionsFor = null }, react = { e ->
             val mineR = m.reactions[me] == e
@@ -319,7 +321,14 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
             edit = { editing = m; text = m.text },
             makeTask = { app.run(scope) { app.sync.createTask(convID, m.text.take(120), "", emptyList(), null, 1, true) } },
             unsend = { app.run(scope) { app.sync.unsend(convID, m.id) } },
-            deleteForMe = { app.sync.deleteForMe(m); app.changed() })
+            deleteForMe = { app.sync.deleteForMe(m); app.changed() },
+            forward = { forwarding = m })
+    }
+    forwarding?.let { fm ->
+        ChatPicker(app) { to ->
+            forwarding = null
+            if (to != null) app.run(scope) { app.sync.sendText(to, fm.text, atts = fm.atts); app.toast = tr("Forwarded") }
+        }
     }
     if (newTask) TaskEditorDialog(app, conv) { newTask = false }
     if (extra.isNotEmpty()) ChatExtrasMenu(app, convID, extra) { extra = ""; app.changed() }
@@ -672,7 +681,7 @@ fun SwipeBubble(onReply: () -> Unit, onMore: () -> Unit, content: @Composable ()
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MessageSheet(app: AppState, m: Msg, conv: Conv, onDismiss: () -> Unit, react: (String) -> Unit, reply: () -> Unit, addContact: () -> Unit,
-                 copy: () -> Unit, edit: () -> Unit, makeTask: () -> Unit, unsend: () -> Unit, deleteForMe: () -> Unit) {
+                 copy: () -> Unit, edit: () -> Unit, makeTask: () -> Unit, unsend: () -> Unit, deleteForMe: () -> Unit, forward: () -> Unit = {}) {
     val me = app.store.me
     val first = m.atts.firstOrNull()
     val kind = when {
@@ -716,6 +725,7 @@ fun MessageSheet(app: AppState, m: Msg, conv: Conv, onDismiss: () -> Unit, react
                 }
             }
             if (!m.deleted) Item("Reply", Icons.AutoMirrored.Filled.Reply, f = reply)
+            if (!m.deleted && !m.system && (m.text.isNotBlank() || m.atts.isNotEmpty())) Item("Forward", Icons.AutoMirrored.Filled.Forward, f = forward)
             if (!m.deleted && m.from != me && isInviteLink(m.text)) Item("Add this contact", Icons.Default.PersonAdd, f = addContact)
             if (m.text.isNotBlank() && !m.deleted) Item("Copy text", Icons.Default.ContentCopy, f = copy)
             if (m.from == me && !m.deleted && m.atts.isEmpty()) Item("Edit", Icons.Default.Edit, f = edit)

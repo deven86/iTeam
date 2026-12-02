@@ -62,6 +62,10 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     var pinTick by remember { mutableStateOf(0) }
     val pinned = remember(app.tick, pinTick) { app.store.pref("chats.pinned", "").split(',').filter { it.isNotBlank() } }
     var pinLimit by remember { mutableStateOf(false) }
+    val muted = remember(app.tick, pinTick) { app.store.prefList("chats.muted", emptyList()).toSet() }
+    val archived = remember(app.tick, pinTick) { app.store.prefList("chats.archived", emptyList()).toSet() }
+    var showArchived by remember { mutableStateOf(false) }
+    var blocking by remember { mutableStateOf<Conv?>(null) }
     LaunchedEffect(pastedInvite.value) { if (pastedInvite.value != null) adding = true }
     InvitePopupHost(app)
     val convs = remember(app.tick) { app.store.convList() }
@@ -73,6 +77,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     var filter by remember { mutableStateOf(0) } // 0 all, 1 direct, 2 groups
     val unread = convs.sumOf { it.unread }
     val shown = when (filter) { 1 -> convs.filter { !it.isGroup }; 2 -> convs.filter { it.isGroup }; else -> convs }
+        .filter { (it.id in archived) == showArchived }
     var query by remember { mutableStateOf("") }
     val shownQ = (if (query.isBlank()) shown else shown.filter { it.title.contains(query.trim(), true) || (lastMsgs[it.id]?.text ?: "").contains(query.trim(), true) })
         .sortedBy { if (it.id in pinned) pinned.indexOf(it.id) else Int.MAX_VALUE }
@@ -266,6 +271,13 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     }
                 }
             }
+            val archCount = convs.count { it.id in archived }
+            if (archCount > 0 || showArchived) item {
+                TextButton({ showArchived = !showArchived }, Modifier.padding(horizontal = 12.dp)) {
+                    Icon(if (showArchived) Icons.AutoMirrored.Filled.ArrowBack else Icons.Default.Archive, null); Spacer(Modifier.width(8.dp))
+                    Text(if (showArchived) tr("Back to chats") else tr("Archived") + " ($archCount)")
+                }
+            }
             if (shownQ.isEmpty()) item {
                 Text(if (convs.isEmpty()) "No chats yet.\n\nTap ＋ to scan an iTeam QR code or paste an invite link, or find people nearby." else "Nothing here yet.",
                     Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -318,6 +330,14 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                         else if (pinned.size >= 3) pinLimit = true
                         else { app.store.setPref("chats.pinned", (pinned + c.id).joinToString(",")); pinTick++ }
                     }) { Icon(Icons.Default.PushPin, null); Spacer(Modifier.width(10.dp)); Text(tr(if (isPinned) "Unpin" else "Pin")) }
+                    val isMuted = c.id in muted; val isArch = c.id in archived
+                    TextButton({ actions = null; app.store.setPref("chats.muted", (if (isMuted) muted - c.id else muted + c.id).toList()); pinTick++ }) {
+                        Icon(if (isMuted) Icons.Default.NotificationsActive else Icons.Default.NotificationsOff, null); Spacer(Modifier.width(10.dp)); Text(tr(if (isMuted) "Unmute" else "Mute notifications")) }
+                    TextButton({ actions = null; app.store.setPref("chats.archived", (if (isArch) archived - c.id else archived + c.id).toList()); pinTick++ }) {
+                        Icon(if (isArch) Icons.Default.Unarchive else Icons.Default.Archive, null); Spacer(Modifier.width(10.dp)); Text(tr(if (isArch) "Unarchive" else "Archive")) }
+                    if (!c.isGroup) TextButton({ actions = null; blocking = c }) {
+                        Icon(Icons.Default.Block, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(10.dp))
+                        Text(tr(if (c.members.any { it in app.store.prefList("blocked", emptyList()) }) "Unblock" else "Block"), color = MaterialTheme.colorScheme.error) }
                     TextButton({ actions = null; deleting = c }) {
                         Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(10.dp))
                         Text(tr(if (c.isGroup) "Delete chat" else "Delete contact and data"), color = MaterialTheme.colorScheme.error)
@@ -325,6 +345,15 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                 }
             },
             confirmButton = { TextButton({ actions = null }) { Text(tr("Cancel")) } })
+    }
+    blocking?.let { c ->
+        val other = c.members.firstOrNull { it != app.store.me } ?: ""
+        val bl = app.store.prefList("blocked", emptyList())
+        val isB = other in bl
+        AlertDialog(onDismissRequest = { blocking = null }, title = { Text(tr(if (isB) "Unblock %s?" else "Block %s?").replace("%s", c.title)) },
+            text = { Text(tr(if (isB) "They can message you again." else "You won't get their messages, calls or notifications. They aren't told.")) },
+            confirmButton = { TextButton({ app.store.setPref("blocked", if (isB) bl - other else bl + other); blocking = null; app.changed() }) { Text(tr(if (isB) "Unblock" else "Block"), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton({ blocking = null }) { Text(tr("Cancel")) } })
     }
     if (pinLimit) AlertDialog(onDismissRequest = { pinLimit = false }, title = { Text(tr("You can pin up to 3 chats")) },
         text = { Text(tr("Unpin one to pin this chat.")) }, confirmButton = { TextButton({ pinLimit = false }) { Text(tr("OK")) } })

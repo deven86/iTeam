@@ -468,6 +468,8 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 notices += Notice(convID, if (conv.isGroup) "${store.name(from)} · ${conv.title}" else store.name(from), text)
             }
         }
+        // Blocked people: their messages are dropped (they aren't told).
+        if (case == "message" && from != me && from in store.prefList("blocked", emptyList())) return
         when (case) {
             "message" -> if (p != null) {
                 val atts = Att.list(p.optJSONArray("attachments"))

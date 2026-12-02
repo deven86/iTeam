@@ -53,7 +53,6 @@ object InvitePrompt {
     }
     /** Counted as shown only once it was really on screen and closed. */
     fun markShown(store: Store) = store.setPref("invite.shownAt", System.currentTimeMillis().toString())
-    }
 }
 
 @Composable

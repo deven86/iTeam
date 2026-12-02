@@ -283,3 +283,20 @@ Still to do from this pipeline: the Android redesign of the plain screens, the r
 - "Who are you here?" on both-sides modules (Legal, Clinic, Tuition, Rent, Khata, Admissions, Vendors, Procurement, Grievance), iPhone + Android: professional / client / just me. Changeable from ⋯ on iPhone or the chips on Android.
 
 Still to do: the missing feature sets per module (Gym, Mindfulness, Care, CRM, Society, Builder, Meetings…), Finance Pro / Business Tasks Pro / Stock on Android, badges for non-record modules (Gym sessions, Attendance punctuality, CRM wins), group duties, stickers, kiosk.
+
+## ✅ Uploaded 2 Dec 2026, iPhone build 120, Android 1.0.156
+Afternoon batch plus:
+- Android Stock & Inventory (same data as iPhone Stock and Builder).
+- Android Finance Pro: cheques and bounces, savings goals, Tally export, bank-statement matching. Cheque no. and bank in the editor.
+- Module badges for Gym sessions, CRM wins and Attendance days present.
+- Attendance: 11 am "who hasn't punched in" reminder for owners and admins.
+- Android: Try a demo for the record modules, and group duties (hand over open tasks before leaving a group).
+
+### Still open (large; one module per update)
+1. Gym on Android: workouts, diet, transformation photos, supplements, member plans (iPhone has about 40× more).
+2. Mindfulness on Android (sessions, streaks, charts).
+3. iLife Care on Android: charts, PDF, documents, reminders.
+4. CRM / Society / Meetings / Events / Survey on Android: PDF, documents, attachments, demo.
+5. Business Tasks Pro on Android (reports, approvals dashboard).
+6. Stickers and the GIF picker, gate kiosk mode, Now Playing, widgets.
+7. Team Workspace, Files & Knowledge, AI Assistant (with AI Control), Calls, Web, Crush: new on both platforms.

@@ -95,3 +95,154 @@ Based on a code scan of each module. Code size is shown as iPhone k / Android k.
 12. Rooms, Wallet and Safety.
 
 Do it together with the Task-style redesign of each module, so each screen is rebuilt only once.
+
+## Notifications audit (2 Dec 2026)
+How it works today:
+- **iPhone** shows an alert only when the sender marks the event as "loud".
+- **Android** alerts for every change line from someone else, but only if the push arrives. Since 1 Dec every Android push is high priority.
+- **Local reminders** (follow-ups, repeats, medicines) fire on the phone itself, from its synced data.
+
+### Sent silently today, should alert (fix on iPhone and Android senders)
+- **Business Tasks:**
+  - Checklist item added or ticked, file added or removed, expense added or edited: silent.
+  - A person finishing their part of a group task: silent. This needs to alert the creator, plus "Everyone finished".
+  - Task deleted: silent. It should alert the assignees.
+  - A follow-up set by someone else on my task: only a local alarm. The assignee should get an alert "Follow-up set for 5 pm".
+- **Attendance:**
+  - Late punch or missed punch: there is no alert to the admin. Add a summary at 11 am: "3 people not punched in".
+  - Holiday added: silent. It should alert everyone.
+  - Kiosk visitor and staff punch: check on Android.
+- **Finance:** an expense added in a shared company is silent unless approval is asked. Alert the owner when an entry is over a set amount.
+- **Meetings:** RSVP or attendance changes are silent to the host (OK). There's no reminder 15 minutes before the meeting on Android.
+- **Survey:** answers are silent to the creator after the first one. Add a daily digest.
+- **Builder:** daily report and site photos alert only when "Notify team" is on. The owner should always get the daily report.
+- **Gym:** session marked done or missed: alert the client (a new session alerts already).
+- **Care:** a missed medicine dose alerts the caretaker (done). A medicine refill reminder is missing on Android.
+- **Society:** notice edits are silent (OK). Maintenance due reminders are missing on Android.
+- **Record modules (Legal etc.):** hearing date reminders (day before and morning) exist on iPhone. On Android, add local reminders for hearing, next date and due-date fields.
+- **Docs:** a document edited or moved is silent (OK). New documents alert.
+- **Views:** a new post from a close contact is silent (OK). Comments and reactions on my post alert.
+- **Rooms:** a direct message in a room should alert. Check Android.
+- **Rewards:** "You earned a theme" should alert on both. Android has no alert.
+
+### Android local reminders missing (iPhone has them)
+- Meetings 15 minutes before.
+- Bills & Renewals due dates.
+- Kids school and vaccinations.
+- Pet care vaccinations.
+- Rent due.
+- Tuition fees.
+- Legal hearings.
+- Gym sessions.
+- Events.
+- Wallet expiry.
+- Mindfulness daily reminder.
+- Birthday greetings.
+
+## App features iPhone has that Android doesn't (outside modules)
+- Forward a message (with its attachments by reference).
+- Mute a chat, archive a chat, block or report a contact (from the chat screen).
+- Group duties (the rota of duties in groups).
+- FaceTime calls. Android can't use FaceTime, so offer a Google Meet or Jitsi link button instead. This needs your decision.
+- Stickers and the GIF picker. Check.
+- Now Playing ("Listening to…" status).
+- Siri shortcuts and widgets. Android equivalents: app shortcuts and a home-screen widget (partly there).
+- Haptics on every tap.
+- Society / Attendance gate kiosk mode.
+- Owner panel. Android has none, which is fine while the owner uses an iPhone. Add a read-only view later.
+- Activity feed: check that it matches iPhone.
+- Crash reports: Android sends them (OK).
+- Nearby and private chats in Rooms exist on Android now. Retest after 1.0.135.
+
+## Android screens still plain (not Task style)
+From a scan of the screens: none of these use the curved card, hero or gradient style yet.
+- **Modules:**
+  - Attendance: home, company and its screens.
+  - Finance home.
+  - Builder: home, records and FSI.
+  - CRM: home and lead.
+  - Society: home and society.
+  - Gym: home and member.
+  - Meetings: list and meeting.
+  - Doctor, Survey, Album, Wallet, Mindfulness, My Day.
+  - Views, Events, Safety, Care.
+  - Tasks list tab (the task detail is already done), Rooms list, Nearby.
+- **Main screens:**
+  - New group, Group info, Broadcast.
+  - Modules hub, Module store.
+  - My details, Privacy, Bottom bar, Backup, Help, Module request.
+  - More tab, Profile.
+- **Already in the new style:** Task detail, Chat, all record modules (Legal etc.) and their records, Builder project, Rooms chat, Settings, Appearance, Rewards.
+
+## Owner panel: choose your own title
+- The title shown with the blue tick next to the owner's name everywhere. It is "Chairman" today and already stored as `chairmanTitle`; only the picker is missing.
+- Choices: 1 Chairman · 2 Boss · 3 CEO · 4 Owner · Custom… (free text, up to 20 characters).
+- Saved to the shared admin config, so it updates on iPhone and Android at once.
+
+## Module badges: earned by doing the real work
+Today's badges count only tasks, streaks, group messages and Views posts. Add badges per module. Each one goes to the person who did the work and shows on their profile and on member photos, the way it does in the task screen.
+
+| Module | Who earns | Rule (examples, tiers 10 / 50 / 100) |
+|---|---|---|
+| Legal | Advocate | Hearing attended and next date recorded · matter disposed · 30 days with no missed hearing date |
+| Gym | Trainer | Session marked done with client present · client hits a target weight or measurement · 4 weeks of 100% sessions |
+| Gym | Client | Sessions attended streak · progress photo every week for a month |
+| Builder | Site engineer | Daily report submitted (streak of 7 / 30) · snag closed · milestone done on time |
+| Attendance | Employee | On-time punch streak · full month with no absence |
+| Attendance | Admin | Leave approved within 24 hours |
+| CRM | Salesperson | Lead converted · follow-up done on the day · quote accepted |
+| Society | Committee | Complaint resolved within 48 hours · visitor approved quickly |
+| Society | Flat owner | Maintenance paid on time 6 months running |
+| Clinic / Doctor | Doctor | Visits closed with a prescription |
+| Clinic / Doctor | Patient | Full course of medicine taken |
+| Care | Caretaker | Every medicine dose logged for 7 / 30 days |
+| Tuition | Teacher | Class taken and attendance marked · homework checked |
+| Tuition | Student | Full attendance in a month · homework submitted |
+| Finance | Owner | Books closed every month · all bills paid on time |
+| Bills & Renewals | Anyone | Renewals paid before the due date |
+| Meetings | Organiser | Minutes shared within 24 hours |
+| Meetings | Member | Attended 10 meetings |
+| Survey | Volunteer | Surveys completed |
+| Procurement / Vendors | Buyer | PO delivered on time · contract renewed before expiry |
+| Admissions | Counsellor | Enquiry converted to admission |
+| Grievance | Admin | Grievance resolved |
+| Farm | Farm hand | Daily log streak |
+| Pet Care / Kids | Parent | All vaccinations on time |
+| Mindfulness | User | Session streak |
+| Group task | Each member + the group | Already in "Next update" above |
+
+Rules:
+- A badge counts only the action on the day it happens. Backdated entries don't count.
+- One count per item, per person. Undo takes it back.
+- Badges are shown in a "My badges" section of each module, and module badges also add to the overall score in My Progress.
+
+## Every module works for both sides
+On a module's first open it asks "Who are you here?" and shows the right screens:
+- **Professional:** full module, manages others.
+- **Client / member:** sees only their own records and can still add things.
+- **Just me:** personal mode.
+
+Clients can also add things themselves (a hearing, a document, a session), marked "added by client". The professional sees it in the same record.
+
+| Module | Professional side | Client side | Just me |
+|---|---|---|---|
+| Legal | Advocate | Client: their matters and hearings, can add hearing dates and documents | Track my own cases (e.g. trust matters) |
+| Gym | Trainer / gym owner | Client | My gym (exists) |
+| Clinic / Doctor | Doctor | Patient | My health → Care |
+| Tuition | Teacher / class owner | Student / parent | My classes / my learning |
+| Property & Rent | Landlord | Tenant | My home (exists as My Home) |
+| Shop & Khata | Shop owner | Customer: sees what they owe | Personal khata |
+| Society | Committee / admin | Flat owner / tenant | — |
+| Attendance | Company admin | Employee | Track my own attendance (exists) |
+| CRM | Sales team | — (business only) | Personal pipeline (exists) |
+| Builder & Infra | Builder / engineer | Buyer: their unit, payments, documents | My house construction |
+| Admissions | School / college | Parent / student | — |
+| Vendors & Procurement | Buyer company | Vendor: their POs and bills | — (business only) |
+| Grievance | Admin | Member raising it | — |
+| Finance / Finance Pro | Company | — | Personal (exists) |
+| Care | Caretaker / family | Patient | My health (exists) |
+| Pet Care / Kids / My Home / Travel / Bills / Research / Farm / Mindfulness / Events / Meetings / Survey | — | — | Personal or shared with family or team: both sides by nature |
+
+**Business only:** CRM, Vendors & Procurement, Admissions (school side), Stock & Inventory, Finance Pro, Business Tasks Pro.
+**Both sides:** Legal, Gym, Clinic, Tuition, Rent, Khata, Society, Attendance, Builder, Care.
+**Personal / shared by nature:** all the rest.

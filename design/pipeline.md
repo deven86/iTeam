@@ -6,13 +6,29 @@
   - The status ring stays empty, the task still shows under Group tasks / VJCOP – FAMILY, and it isn't listed under Completed.
   - Fix: when the last person finishes their part, mark the whole task done and move it to Completed, on iPhone and Android. Log "✅ Everyone finished — task done" in the chat. "Undo my part" should reopen it.
   - Also fix existing tasks that are already fully finished (run once on open).
+- **Invite popup: choose the reward theme (Owner panel).**
+  - Once someone has earned a reward theme, showing it again is no use. So the owner picks which new chat box theme the popup offers, from the theme list (Peacock now, new ones later), and can change it at any time without an app update.
+  - People who already earned that theme see the next one instead.
+- **Invite popup: more frequency options (Owner panel).**
+  - Once a day, once a week and twice a week, plus "every N days" and off.
+- **Connected modules shown and one tap away (iPhone + Android).**
+  - Every core module and every module connected to it shows a "Connected to" strip under its title. Each chip jumps straight to that module.
+  - Examples: Gym → Care and Finance. Task → Finance (expenses). Legal → Documents, Finance (fees) and Meetings. Attendance → Finance (salary). Society → Bills & Renewals and Finance. Clinic → Care.
+  - Inside a record, show where its data is stored (e.g. "Fees saved in Finance → Personal").
+- **Android: every module redesigned to look like the Task module.**
+  - Modern and clean: gradient hero card, curved boxes (20 dp) for every input and output, clear section titles with icons, pill buttons, member photos, status pills.
+  - All editors become curved-card forms.
+  - Covers Attendance, Finance, CRM, Society, Gym, Care, Events, Survey, Meetings, Rooms, Builder, Legal and all BizRecord modules.
+- **Loan & EMI calculator in Business Tasks Pro.**
+  - Inputs: loan amount, interest rate (% a year), tenure (months or years), start date.
+  - Shows the EMI, total interest and total payment, with a principal-vs-interest pie and a month-by-month schedule.
+  - Share or export as a branded PDF. "Add EMIs to Bills & Renewals" sets up a monthly reminder and the Finance entries.
 
 ## Pipeline
 - **AI Control.** Order: settings first (what access, and how far), then tasks and follow-ups, then auto-reply, then the modules. Maximum is full access, apart from changing personal details.
 - **Receipt / voucher generator** in every module.
 - **iTeam in the iPhone share sheet.**
 - **Android modules still to build:** Business Tasks Pro, Finance Pro, Team Workspace, AI Assistant, Calls, Web, Crush.
-- **Android premium restyle:** Attendance, Finance, CRM, Society, Gym, Care, Events, Survey, Meetings, Rooms.
 - **Android:** adjust the profile photo.
 - **Smaller items:**
   - Toilet and custom unit types.

@@ -246,3 +246,18 @@ Clients can also add things themselves (a hearing, a document, a session), marke
 **Business only:** CRM, Vendors & Procurement, Admissions (school side), Stock & Inventory, Finance Pro, Business Tasks Pro.
 **Both sides:** Legal, Gym, Clinic, Tuition, Rent, Khata, Society, Attendance, Builder, Care.
 **Personal / shared by nature:** all the rest.
+
+## Owner panel → Updates: Android too (force update)
+- **Today:** the iPhone has "This build", "Minimum build" and "Ask everyone older than this build to update" (`minBuild` in the shared admin config). Android's minimum lives only in the repo variable `ANDROID_MIN_CODE`, and the website-APK check is switched off in Play builds (`mustUpdate` ignores `PLAY`).
+- **Add to the same Updates section:** "Android latest version", "Android minimum version" and a button "Ask every Android user older than version X to update". Save it as `minAndroidCode` in the same admin config, so the owner can set it from the iPhone with no GitHub step.
+- **Android behaviour when the installed version is below the minimum:**
+  - Play builds use Google Play **In-App Updates, immediate mode**: a full-screen update that can't be skipped, downloaded from Play.
+  - Website APK builds show the existing "Update required" screen with a download link.
+- Keep `ANDROID_MIN_CODE` only as a fallback.
+
+## Onboarding: backup warning
+- During onboarding (before the first chat), show a clear card:
+  - "Your chats and files are stored only on this phone (end-to-end encrypted). If you lose or reset the phone, or uninstall iTeam, without a backup, they are gone forever. iTeam can't recover them."
+  - Buttons: **Turn on backup now** (iCloud / Google Drive auto-backup) · **Skip** (asks "Are you sure?" once).
+- If backup is still off after 7 days, show a gentle reminder card in the chat list (dismiss = remind again in 30 days).
+- On both iPhone and Android, matching each platform's backup screen.

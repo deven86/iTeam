@@ -261,3 +261,16 @@ Clients can also add things themselves (a hearing, a document, a session), marke
   - Buttons: **Turn on backup now** (iCloud / Google Drive auto-backup) · **Skip** (asks "Are you sure?" once).
 - If backup is still off after 7 days, show a gentle reminder card in the chat list (dismiss = remind again in 30 days).
 - On both iPhone and Android, matching each platform's backup screen.
+
+## ✅ Done on 2 Dec 2026 (iPhone + Android)
+- Owner panel → Updates: Android minimum version, "ask every Android user older than X to update" (Play installs go to Google Play).
+- Owner panel → My title: Chairman / Boss / CEO / Owner / Custom.
+- Backup warning: an onboarding step on iPhone (iCloud Backup on by default; turning it off asks for confirmation) and a red "Back up your chats" card on Android until a backup exists ("Later" = 30 days).
+- Group tasks: complete automatically when everyone has finished (repairs stuck tasks too). "Part done" now alerts. Each member gets credit, and the group badge counts tasks done together.
+- Notifications: files added to a task, task deleted, and checklist items given to someone else now alert. Android now reminds about hearings, appointments, classes and sessions (evening before, morning of, 1 hour before).
+- Invite popup: the owner picks the reward chat box (and people who've earned it see the next one). Frequency: daily / twice a week / weekly / every N days.
+- Bottom bar arranges itself by usage (switch in Settings → Bottom bar).
+- Loan & EMI calculator: Business Tasks Pro and Finance Pro on iPhone, Finance on Android. EMI, interest, chart, schedule, PDF, and "Add the EMIs to Finance".
+- "Connected to" strip on every module, with one tap to Finance, Care, Bills, Meetings and the other connected modules.
+
+Still to do from this pipeline: the Android redesign of the plain screens, the rest of the parity audit (Gym, Mindfulness, Care, CRM…), module badges, "Who are you here?" roles, the remaining Android chat features (forward, mute, archive, block), and Play In-App Updates.

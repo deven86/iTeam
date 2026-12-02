@@ -59,12 +59,13 @@ jobs:
         run: |
           curl -sSfL -o "$RUNNER_TEMP/pepk.jar" https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar
           if printf '%s' "$PEPK_KEY" | grep -q "BEGIN PUBLIC KEY"; then
-            printf '%s\n' "$PEPK_KEY" | sed 's/-----BEGIN PUBLIC KEY----- */-----BEGIN PUBLIC KEY-----\n/; s/ *-----END PUBLIC KEY-----/\n-----END PUBLIC KEY-----/' > "$RUNNER_TEMP/play.pem"
+            B=$(printf '%s' "$PEPK_KEY" | sed 's/-----BEGIN PUBLIC KEY-----//; s/-----END PUBLIC KEY-----//' | tr -d ' \r\n')
+            { echo "-----BEGIN PUBLIC KEY-----"; printf '%s' "$B" | fold -w 64; echo; echo "-----END PUBLIC KEY-----"; } > "$RUNNER_TEMP/play.pem"
             ENC="--rsa-aes-encryption --encryption-key-path=$RUNNER_TEMP/play.pem"
           else
-            ENC="--encryption-key=$PEPK_KEY"
+            ENC="--encryptionkey=$PEPK_KEY"
           fi
-          printf '%s\n%s\n' "$PW" "$PW" | java -jar "$RUNNER_TEMP/pepk.jar" --keystore="$KEYSTORE_FILE" --alias=iteam \
+          java -jar "$RUNNER_TEMP/pepk.jar" --keystore="$KEYSTORE_FILE" --alias=iteam --keystore-pass="$PW" \
             --output=out/encrypted_private_key.zip --include-cert $ENC
           ls -la out
       - uses: actions/upload-artifact@v4

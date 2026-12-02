@@ -493,7 +493,7 @@ fun NewGroupScreen(app: AppState, onBack: () -> Unit, created: (String) -> Unit)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
     val conv = remember(app.tick) { app.store.conv(id) } ?: return
@@ -522,8 +522,25 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
         text = { Box(Modifier.heightIn(max = 420.dp)) { ContactPicker(app, picked, exclude = conv.members) } },
         confirmButton = { TextButton({ adding = false; app.run(scope) { app.sync.addMembers(id, picked.toList()) } }, enabled = picked.isNotEmpty()) { Text(tr("Add")) } },
         dismissButton = { TextButton({ adding = false }) { Text(tr("Cancel")) } })
+    // Group duties: my open tasks in this group must be handed to someone before I leave (same rule as iPhone).
+    val myDuties = remember(app.tick) { app.store.taskList().filter { it.conv == id && !it.deleted && it.status != "done" && me in it.assignees } }
+    var handTo by remember { mutableStateOf("") }
     if (confirmLeave) AlertDialog(onDismissRequest = { confirmLeave = false }, title = { Text("Leave “${conv.title}”?") },
-        confirmButton = { TextButton({ confirmLeave = false; app.run(scope) { app.sync.leave(id) }; onBack() }) { Text(tr("Leave")) } },
+        text = { if (myDuties.isNotEmpty()) Column {
+            Text(tr("You have %d open tasks here. Hand them over first:").replace("%d", myDuties.size.toString()))
+            myDuties.take(5).forEach { Text("• " + it.title, style = MaterialTheme.typography.bodySmall) }
+            FlowRow { conv.members.filter { it != me }.forEach { u -> FilterChip(handTo == u, { handTo = u }, { Text(app.store.name(u)) }, Modifier.padding(end = 4.dp)) } }
+        } },
+        confirmButton = { TextButton({
+            confirmLeave = false
+            val to = handTo
+            app.run(scope) {
+                for (t in myDuties) app.sync.updateTask(t.id, "handed over to ${app.store.name(to)}", loud = true) { p ->
+                    p.put("assignees", org.json.JSONArray(t.assignees.map { if (it == me) to else it }.distinct())); listOf("assignees") }
+                app.sync.leave(id)
+            }
+            onBack()
+        }, enabled = myDuties.isEmpty() || handTo.isNotEmpty()) { Text(tr(if (myDuties.isEmpty()) "Leave" else "Hand over & leave")) } },
         dismissButton = { TextButton({ confirmLeave = false }) { Text(tr("Cancel")) } })
 }
 

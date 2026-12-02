@@ -190,10 +190,10 @@ fun Sync.expenseSave(taskID: String, conv: String, title: String, amount: Double
         .put("paidBy", me).put("category", category).put("receipts", JSONArray()).put("deleted", false).put("at", SwiftDate.now())))
 
 fun Sync.taskFileAdd(taskID: String, conv: String, att: Att, files: Map<String, ByteArray>) =
-    send(conv, ev("taskFile", JSONObject().put("id", newID()).put("taskID", taskID).put("kind", "file").put("attachment", att.json()).put("title", att.name).put("deleted", false)), files = files)
+    send(conv, ev("taskFile", JSONObject().put("id", newID()).put("taskID", taskID).put("kind", "file").put("attachment", att.json()).put("title", att.name).put("deleted", false)), loud = true, files = files)
 
 fun Sync.taskLinkAdd(taskID: String, conv: String, url: String, title: String) =
-    send(conv, ev("taskFile", JSONObject().put("id", newID()).put("taskID", taskID).put("kind", "link").put("url", url).put("title", title).put("deleted", false)))
+    send(conv, ev("taskFile", JSONObject().put("id", newID()).put("taskID", taskID).put("kind", "link").put("url", url).put("title", title).put("deleted", false)), loud = true)
 
 fun Sync.askApproval(conv: String, title: String, details: String, amount: Double?, approvers: List<String>, taskID: String? = null) {
     val p = JSONObject().put("id", newID()).put("messageID", newID()).put("title", title).put("details", details).put("approvers", JSONArray(approvers)).put("attachments", JSONArray())
@@ -327,6 +327,21 @@ object Reminders {
             if (at in now..horizon) out += Triple(at, if (r.isIn) "Money to receive today" else "Payment due today", "${money(r.amount)} — ${r.d.optString("title").ifEmpty { r.s("category") }}") }
         store.miscList("soc").filter { !it.deleted && it.s("kind") == "bill" && it.status == "due" }.forEach { b -> val at = AttData.date(AttData.key(SwiftDate.toMillis(b.d.optDouble("due")))) + 9 * 3_600_000L
             if (at in now..horizon) out += Triple(at, "🧾 ${b.d.optString("title")}", money(b.d.optDouble("amount"))) }
+        // Dated records with a status (hearings, appointments, classes, sessions, visits): evening before, morning of, 1 hour before (same as iPhone).
+        store.bizList().filter { !it.deleted }.forEach { r ->
+            val kind = BizSpecs.spec(r.module)?.kind(r.kind) ?: return@forEach
+            if (kind.statuses.isEmpty() || r.status in kind.doneStatuses) return@forEach
+            val d = r.date ?: return@forEach
+            if (d <= now) return@forEach
+            val what = r.title.ifEmpty { kind.label }
+            val dc = Calendar.getInstance().apply { timeInMillis = d }
+            val hm = String.format("%d:%02d", dc.get(Calendar.HOUR).let { if (it == 0) 12 else it }, dc.get(Calendar.MINUTE)) + if (dc.get(Calendar.AM_PM) == 0) " am" else " pm"
+            val dayStart = Calendar.getInstance().apply { timeInMillis = d; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+            val eve = dayStart - 5 * 3_600_000L; val morning = dayStart + 8 * 3_600_000L; val hour = d - 3_600_000L
+            if (eve in now..horizon) out += Triple(eve, "${kind.label} ${tr("tomorrow")} $hm", what)
+            if (morning in now..horizon && morning < hour) out += Triple(morning, "${kind.label} ${tr("today")} $hm", what)
+            if (hour in now..horizon) out += Triple(hour, "${kind.label} ${tr("in 1 hour")}", what)
+        }
         // Events and meetings: one hour before.
         store.miscList("event").filter { !it.deleted }.forEach { e -> val at = SwiftDate.toMillis(e.p.optDouble("start")) - 3_600_000L; if (at in now..horizon) out += Triple(at, "🎉 In 1 hour: ${e.s("title")}", e.s("place")) }
         store.miscList("meet").filter { !it.deleted && it.s("status") == "scheduled" }.forEach { e -> val at = SwiftDate.toMillis(e.p.optDouble("start")) - 900_000L; if (at in now..horizon) out += Triple(at, "📅 In 15 min: ${e.s("title")}", if (e.p.optBoolean("online")) e.s("link") else e.s("place")) }

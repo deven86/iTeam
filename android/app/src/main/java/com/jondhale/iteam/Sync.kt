@@ -377,7 +377,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
 
     fun deleteTask(id: String) {
         val conv = store.task(id)?.conv ?: return
-        send(conv, evNamed("taskDelete", JSONObject().put("id", id)))
+        send(conv, evNamed("taskDelete", JSONObject().put("id", id)), loud = store.task(id)?.assignees?.any { it != me } == true)
     }
 
     // MARK: X and O

@@ -579,14 +579,14 @@ extension SyncEngine {
     }
 
     func deleteTask(_ t: TaskItem) {
-        send(.taskDelete(id: t.id), taskConv: t, loud: false)
+        send(.taskDelete(id: t.id), taskConv: t, loud: !t.assignees.filter { $0 != me }.isEmpty)
     }
 
     func addChecklistItem(_ title: String, to taskID: String, position: Double, assignee: String = "") {
         guard let t = task(taskID) else { return }
         let c = ChecklistPayload(id: UUID().uuidString, taskID: taskID, title: title, done: false, position: position, deleted: false, at: .now,
                                  assignee: assignee.isEmpty ? nil : assignee)
-        send(.checklist(c), taskConv: t, loud: false)
+        send(.checklist(c), taskConv: t, loud: !assignee.isEmpty && assignee != me)
     }
 
     func updateChecklistItem(_ item: ChecklistItem, title: String? = nil, done: Bool? = nil, deleted: Bool = false) {
@@ -621,7 +621,7 @@ extension SyncEngine {
 
     func addTaskFile(_ t: TaskItem, kind: String, title: String, attachment: AttachmentRef? = nil, url: String? = nil, uploads: [String: String] = [:]) {
         let f = TaskFilePayload(id: UUID().uuidString, taskID: t.id, kind: kind, attachment: attachment, url: url, title: title, deleted: false)
-        send(.taskFile(f), taskConv: t, loud: false, uploads: uploads)
+        send(.taskFile(f), taskConv: t, loud: true, uploads: uploads)
     }
 
     func removeTaskFile(_ file: TaskFile) {

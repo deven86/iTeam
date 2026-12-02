@@ -67,6 +67,7 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
             }
             item { StatRow(Triple("Open", "${mine.size}", null), Triple("Overdue", "${overdue.size}", null), Triple("To accept", "${toAccept.size}", { filter = 2 })) }
             item { MyBadgeCard(app.store) { open(Page.Rewards) } }
+            item { ModuleBadgesCard(app.store) }
             item {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip({ open(Page.Meetings) }, { Text(tr("Meetings")) }, leadingIcon = { Icon(Icons.Default.Groups, null, Modifier.size(18.dp)) })

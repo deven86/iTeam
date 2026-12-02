@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -179,6 +180,40 @@ fun MyBadgeCard(store: Store, openRewards: (() -> Unit)? = null) {
                 }
                 cur?.let { Text(TaskBadges.tier(it.tier).motto, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
+            }
+        }
+    }
+}
+
+/** Module badges (same rule as iPhone): records I own whose status reached "done" in a module — hearings held, classes taken,
+ *  visits closed — not money entries, not backdated (date no more than 2 days before it was entered). */
+object ModuleBadges {
+    data class Row(val module: String, val title: String, val count: Int)
+    fun rows(store: Store): List<Row> {
+        val recs = store.bizList().filter { !it.deleted && it.owner == store.me }
+        return BizSpecs.all.mapNotNull { spec ->
+            val kinds = spec.children.filter { it.sign == 0 && it.doneStatuses.isNotEmpty() }.associateBy { it.id }
+            if (kinds.isEmpty()) return@mapNotNull null
+            val n = recs.count { r -> r.module == spec.module && kinds[r.kind]?.doneStatuses?.contains(r.status) == true &&
+                (r.date ?: r.created) >= r.created - 2 * 86_400_000L }
+            if (n == 0) null else Row(spec.module, spec.title, n)
+        }.sortedByDescending { it.count }
+    }
+}
+
+@Composable
+fun ModuleBadgesCard(store: Store) {
+    val rows = remember { ModuleBadges.rows(store) }
+    if (rows.isEmpty()) return
+    Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(14.dp)) {
+            Text(tr("Module badges"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            rows.forEach { r ->
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BadgeMedal(TaskBadges.level(r.count), 24); Spacer(Modifier.width(10.dp))
+                    Text(r.title, Modifier.weight(1f)); Text("${r.count} " + tr("done"), style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     }

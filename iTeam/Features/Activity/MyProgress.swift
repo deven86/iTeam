@@ -199,6 +199,7 @@ struct MyProgressView: View {
                     }
                 }
             }
+            ModuleBadgesSection(me: engine.me)
             if let next = Badges.all.first(where: { let v = $0.value(s); return v.0 < v.1 }) {
                 Section("Next milestone") {
                     let v = next.value(s)

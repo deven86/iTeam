@@ -49,6 +49,8 @@ object CrashReport {
             var newest = last
             am.getHistoricalProcessExitReasons(null, 0, 10).filter { it.timestamp > last }.forEach { x ->
                 newest = maxOf(newest, x.timestamp)
+                // Android closing iTeam in the background to free memory is normal — report it only if it happened on screen.
+                if (x.reason == ApplicationExitInfo.REASON_LOW_MEMORY && x.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return@forEach
                 val (kind, grade) = when (x.reason) {
                     ApplicationExitInfo.REASON_LOW_MEMORY -> "Closed: low memory" to "High"
                     ApplicationExitInfo.REASON_ANR -> "Frozen screen (ANR), closed" to "High"

@@ -106,6 +106,18 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { finish(E2E.b64(out.toByteArray()), loc) }
         }
     }
+    // Selfie: the app declares CAMERA, so Android refuses the camera unless that permission is granted (crashed on Samsung).
+    var afterCam by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val camPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        val next = afterCam; afterCam = null
+        if (ok) next?.invoke() else { app.toast = tr("Allow the camera for iTeam to take the punch selfie."); pending = null }
+    }
+    fun takeSelfie() {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(ctxS, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted) { afterCam = { takeSelfie() }; camPerm.launch(android.Manifest.permission.CAMERA); return }
+        runCatching { selfie.launch(androidx.core.content.FileProvider.getUriForFile(ctxS, ctxS.packageName + ".files", selfieFile)) }
+            .onFailure { app.toast = tr("Couldn't open the camera."); pending = null }
+    }
     val scanQR = androidx.activity.compose.rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { r ->
         val (_, comp) = pending ?: return@rememberLauncherForActivityResult
         val code = r.contents ?: run { pending = null; return@rememberLauncherForActivityResult }
@@ -116,7 +128,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             "daily" -> if (!isDaily) { app.toast = "Scan today's printed QR"; pending = null; return@rememberLauncherForActivityResult }
         }
         scanned = code
-        if (comp.d.optBoolean("needPhoto")) selfie.launch(androidx.core.content.FileProvider.getUriForFile(ctxS, ctxS.packageName + ".files", selfieFile)) else finish("")
+        if (comp.d.optBoolean("needPhoto")) takeSelfie() else finish("")
     }
     fun startPunch(m: Rec, comp: Rec) {
         pending = m to comp; scanned = ""
@@ -130,7 +142,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         }
         when {
             comp.d.optBoolean("needQR") -> scanQR.launch(com.journeyapps.barcodescanner.ScanOptions().setPrompt("Scan the office attendance QR").setBeepEnabled(false).setOrientationLocked(false))
-            comp.d.optBoolean("needPhoto") -> selfie.launch(androidx.core.content.FileProvider.getUriForFile(ctxS, ctxS.packageName + ".files", selfieFile))
+            comp.d.optBoolean("needPhoto") -> takeSelfie()
             else -> finish("")
         }
     }

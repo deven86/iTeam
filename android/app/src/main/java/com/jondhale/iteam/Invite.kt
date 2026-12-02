@@ -1,5 +1,6 @@
 package com.jondhale.iteam
 
+import androidx.compose.ui.graphics.asImageBitmap
 import android.content.Intent
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -83,7 +84,10 @@ fun InvitePopup(app: AppState, onClose: () -> Unit) {
         Card(Modifier.fillMaxWidth(0.92f), shape = RoundedCornerShape(32.dp)) {
             Box {
                 Column(Modifier.padding(22.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    androidx.compose.foundation.Image(painterResource(R.mipmap.ic_app), null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+                    // The launcher icon is an adaptive icon (XML), which painterResource can't draw on some phones (crashed on Android 12).
+                    val ctxI = androidx.compose.ui.platform.LocalContext.current
+                    val icon = remember { runCatching { androidx.core.content.ContextCompat.getDrawable(ctxI, R.mipmap.ic_app)?.let { androidx.core.graphics.drawable.toBitmap(it, 192, 192).asImageBitmap() } }.getOrNull() }
+                    if (icon != null) androidx.compose.foundation.Image(icon, null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
                     Spacer(Modifier.height(12.dp))
                     Text(tr("Recommend iTeam to family & friends"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Text(tr("…and win rewards 🎁"), Modifier.padding(top = 4.dp), fontWeight = FontWeight.Black, fontSize = 19.sp,

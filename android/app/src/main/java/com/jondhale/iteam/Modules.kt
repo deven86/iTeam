@@ -207,7 +207,13 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
             }
             if (spec.parent != null) {
                 item { SectionHeader(spec.parent.plural) }
-                if (parents.isEmpty()) item { Empty("No ${spec.parent.plural.lowercase()} yet. Tap New to add one.") }
+                if (parents.isEmpty()) item {
+                    Column {
+                        Empty("No ${spec.parent.plural.lowercase()} yet. Tap New to add one.")
+                        val sc = rememberCoroutineScope()
+                        OutlinedButton({ app.run(sc) { BizDemo.create(app.sync, spec) } }, Modifier.padding(horizontal = 16.dp)) { Text(tr("Try a demo")) }
+                    }
+                }
                 items(parents.sortedBy { it.title.lowercase() }, key = { it.id }) { p ->
                     val bal = Biz.balance(spec, mine.filter { it.parentID == p.id })
                     val kidsOf = mine.count { it.parentID == p.id }
@@ -502,4 +508,20 @@ object BizRole {
         "legal" to ("Advocate" to "Client"), "clinic" to ("Doctor / clinic" to "Patient"), "tuition" to ("Teacher / classes" to "Student / parent"),
         "rent" to ("Landlord" to "Tenant"), "khata" to ("Shop owner" to "Customer"), "admissions" to ("School / college" to "Parent / student"),
         "vendors" to ("Buyer company" to "Vendor"), "procurement" to ("Buyer company" to "Vendor"), "grievance" to ("Admin" to "Member raising it"))
+}
+
+/** "Try a demo": one sample record with a couple of entries, kept on this phone (Notes to self) — delete it any time. */
+object BizDemo {
+    fun create(sync: Sync, spec: BizSpec) {
+        val parentKind = spec.parent ?: return
+        val p = Biz.new(spec.module, parentKind.id).put("title", "Demo — " + parentKind.label).put("subtitle", "Sample to try the module")
+            .put("status", parentKind.statuses.firstOrNull() ?: "")
+        sync.saveBiz(p, "")
+        val day = 86_400.0
+        spec.children.filter { it.sign == 0 }.take(2).forEachIndexed { i, k ->
+            val c = Biz.new(spec.module, k.id, p.getString("id")).put("title", "Sample " + k.label.lowercase())
+                .put("status", k.statuses.firstOrNull() ?: "").put("date", SwiftDate.now() + (i + 1) * 2 * day)
+            sync.saveBiz(c, "")
+        }
+    }
 }

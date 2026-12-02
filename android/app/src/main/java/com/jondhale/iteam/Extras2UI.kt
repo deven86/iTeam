@@ -53,7 +53,7 @@ import java.io.File
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Scr(title: String, onBack: (() -> Unit)?, fab: (@Composable () -> Unit)? = null, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) =
-    Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) },
+    Scaffold(topBar = { PremiumTopBar(title, onBack) },
         floatingActionButton = { fab?.invoke() }) { pad -> LazyColumn(Modifier.padding(pad), content = content) }
 
 @Composable

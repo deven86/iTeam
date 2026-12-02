@@ -445,7 +445,7 @@ fun NewGroupScreen(app: AppState, onBack: () -> Unit, created: (String) -> Unit)
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Scaffold(topBar = {
-        TopAppBar(title = { Text(tr("New group")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
+        PremiumTopBar(tr("New group"), onBack, actions = {
             TextButton({
                 busy = true
                 scope.launch {
@@ -474,7 +474,7 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val me = app.store.me
     Scaffold(topBar = {
-        TopAppBar(title = { Text(conv.title) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
+        PremiumTopBar(conv.title, onBack)
     }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item { Text("${conv.members.size} members · end-to-end encrypted", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
@@ -510,7 +510,7 @@ fun BroadcastScreen(app: AppState, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val max = 200
     Scaffold(topBar = {
-        TopAppBar(title = { Text(tr("Broadcast")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
+        PremiumTopBar(tr("Broadcast"), onBack, actions = {
             TextButton({
                 busy = true
                 val list = picked.take(max).toList()

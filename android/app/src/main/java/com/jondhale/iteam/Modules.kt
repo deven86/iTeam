@@ -86,7 +86,7 @@ fun ModulesHub(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val counts = remember(app.tick) { app.store.bizList().filter { !it.deleted }.groupingBy { it.module }.eachCount() }
     val projects = remember(app.tick) { app.store.buildList().count { it.bkind == "project" && !it.deleted } }
     val shown = remember(app.tick) { visibleModules(app.store) }
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("Modules")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(tr("Modules"), onBack) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
                 Text(tr("All modules are free on Android. They sync with iPhone and iPad through your chats."), Modifier.padding(16.dp),

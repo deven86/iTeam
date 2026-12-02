@@ -133,7 +133,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             else -> finish("")
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("Attendance")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) },
+    Scaffold(topBar = { PremiumTopBar(tr("Attendance"), onBack) },
         floatingActionButton = { Column(horizontalAlignment = Alignment.End) {
             if (archivedMine.isNotEmpty()) SmallFloatingActionButton({ showArchived = true }) { Icon(Icons.Default.Archive, "Archived companies") }
             ExtendedFloatingActionButton(onClick = { newCompany = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New company")) }) } }) { pad ->
@@ -473,9 +473,8 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     val moduleLines = remember(app.tick) { moduleMoney(app) }
     var emi by remember { mutableStateOf(false) }
     if (emi) EMICalculator(app, if (isOwner) book else null) { emi = false }
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("Finance")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
-        actions = { IconButton({ emi = true }) { Icon(Icons.Default.Percent, tr("Loan & EMI calculator")) }
-            PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }) { ReportText.finance(app, book) } }) },
+    Scaffold(topBar = { PremiumTopBar(tr("Finance"), onBack) { IconButton({ emi = true }) { Icon(Icons.Default.Percent, tr("Loan & EMI calculator")) }
+            PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }) { ReportText.finance(app, book) } } },
         floatingActionButton = { Row {
             ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.ArrowDownward, null) }, text = { Text(tr("Income")) }, containerColor = Color(0xFFD7F5DD))
             Spacer(Modifier.width(8.dp))

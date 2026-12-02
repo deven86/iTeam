@@ -45,7 +45,7 @@ fun RoomsTab(app: AppState, open: (Page) -> Unit) {
     }
     val mine = remember(app.tick) { app.rooms.joinedRooms() }
     val threads = remember(app.tick) { app.rooms.threads() }
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("Rooms"), fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(tr("Rooms"), null) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item { Text(tr("Meet people under a room name. Private chats are end-to-end encrypted; real contacts are shared only when both tap Reveal."),
                 Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -248,7 +248,7 @@ fun NearbyScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
         }
     }
     val until = remember(app.tick, setup) { app.nearby.until }
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("Nearby")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(tr("Nearby"), onBack) }) { pad ->
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp)) {
             item {
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -343,7 +343,7 @@ fun NearbySetupDialog(app: AppState, onDone: () -> Unit, withLocation: (() -> Un
 @Composable
 fun MoreTab(app: AppState, open: (Page) -> Unit) {
     var invite by remember { mutableStateOf(false) }
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("More"), fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(tr("More"), null) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
                 ListItem(modifier = Modifier.clickable { open(Page.Profile) }, leadingContent = { Avatar(app.store.myName, 52) },
@@ -369,7 +369,7 @@ fun MoreTab(app: AppState, open: (Page) -> Unit) {
 fun ProfileScreen(app: AppState, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(app.store.myName) }
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("Profile")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(tr("Profile"), onBack) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp)) {
             OutlinedTextField(name, { name = it }, label = { Text(tr("Your name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Button({ app.run(scope) { app.sync.rename(name); app.toast = "Saved" } }, enabled = name.isNotBlank() && name != app.store.myName, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Save")) }

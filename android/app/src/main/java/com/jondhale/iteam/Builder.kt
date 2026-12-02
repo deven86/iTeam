@@ -76,8 +76,7 @@ fun BuilderHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         r.contents?.removePrefix("iteam-build:")?.let { id -> if (app.store.buildRec(id) != null) open(Page.BuildRec(id)) else app.toast = "Not found on this phone" }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text(tr("Builder & Infra")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
-            actions = {
+        PremiumTopBar(tr("Builder & Infra"), onBack, actions = {
                 IconButton({ scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan a stock / machine / asset QR").setBeepEnabled(false)) }) { Icon(Icons.Default.QrCodeScanner, "Scan") }
                 IconButton({ open(Page.FSI) }) { Icon(Icons.Default.Calculate, "FSI calculator") }
             })
@@ -167,8 +166,7 @@ fun BuildProjectScreen(app: AppState, id: String, onBack: () -> Unit, open: (Pag
     val units = all.filter { it.bkind == "unit" }
     val received = all.filter { it.bkind == "payment" && it.status != "Bounced" && app.store.buildRec(it.s("parentID"))?.bkind == "sale" }.sumOf { it.fnum("amount") }
     Scaffold(topBar = {
-        TopAppBar(title = { Text(p.btitle, maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
-            actions = {
+        TopAppBar(title = { Text(p.btitle, maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }, actions = {
                 p.d.optString("convID").takeIf { it.isNotEmpty() && app.store.conv(it) != null }?.let { c -> IconButton({ open(Page.Chat(c)) }) { Icon(Icons.Default.Chat, "Project chat") } }
                 PdfButton("Builder & Infra", p.btitle, charts = { ModuleCharts.build(app, p.id) }) { ReportText.build(app, p.id) }
                 if (admin) IconButton({ editing = true }) { Icon(Icons.Default.Edit, "Edit") }
@@ -504,7 +502,7 @@ fun FSIScreen(onBack: () -> Unit) {
     val toSqm = if (sqft) 1 / 10.7639 else 1.0
     val unit = if (sqft) "sq ft" else "m²"
     val back = 1 / toSqm
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("FSI calculator")) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(tr("FSI calculator"), onBack) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
             Row { FilterChip(!world, { world = false }, { Text(tr("Maharashtra UDCPR")) }); Spacer(Modifier.width(6.dp)); FilterChip(world, { world = true }, { Text(tr("Any country")) }) }
             Row { FilterChip(!sqft, { sqft = false }, { Text(tr("Square metres")) }); Spacer(Modifier.width(6.dp)); FilterChip(sqft, { sqft = true }, { Text(tr("Square feet")) }) }

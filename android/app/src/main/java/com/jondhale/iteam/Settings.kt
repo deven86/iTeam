@@ -145,7 +145,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
         }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ deleteAcc = false }) { Text(tr("Cancel")) } })
     val store = app.store
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("Settings"), fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(tr("Settings"), null) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
                 ListItem(modifier = Modifier.clickable { open(Page.Profile) }, leadingContent = { Avatar(store.myName, 56, photo = store.pref("photo")) },
@@ -244,7 +244,7 @@ private fun modeName(m: String) = when (m) { "light" -> "Light"; "dark" -> "Dark
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Back(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(title, onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), content = content)
     }
 }
@@ -500,7 +500,7 @@ fun BackupScreen(app: AppState, onBack: () -> Unit) {
             busy = null
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("Backup & restore")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(tr("Backup & restore"), onBack) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(tr("Your chats, tasks, files and keys in one encrypted file. Save it to Google Drive, OneDrive, Dropbox or your phone — you choose on the next screen."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

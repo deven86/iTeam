@@ -42,7 +42,7 @@ import java.io.File
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun XScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
-    Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(title, onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), content = content)
     }
 

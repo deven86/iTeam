@@ -194,7 +194,12 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
         return
     }
     var mustUpdate by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppVersion.newer(); runCatching { app.rooms.loadBans() } }; mustUpdate = AppVersion.mustUpdate }
+    val ctxP = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppVersion.newer(); runCatching { app.rooms.loadBans() } }
+        mustUpdate = AppVersion.mustUpdate
+        if (mustUpdate) PlayUpdate.start(ctxP)   // Play installs: Google's full-screen update straight away
+    }
     if (mustUpdate) {
         val ctxU = androidx.compose.ui.platform.LocalContext.current
         Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -203,7 +208,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
             Spacer(Modifier.height(8.dp))
             Text(tr("This version is too old to keep chatting safely. Your chats stay after updating."))
             Spacer(Modifier.height(16.dp))
-            Button({ ctxU.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(AppVersion.updateUrl))) }) { Text(tr(if (BuildConfig.PLAY) "Update on Google Play" else "Download the update")) }
+            Button({ if (!PlayUpdate.start(ctxU)) ctxU.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(AppVersion.updateUrl))) }) { Text(tr(if (BuildConfig.PLAY) "Update on Google Play" else "Download the update")) }
         }
         return
     }

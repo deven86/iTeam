@@ -327,6 +327,19 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         listOf("status")
     }.also { if (status == "done") spawnNext(id) }
 
+    /** "Everyone must finish" tasks: when every assignee finished their part, the task is done (same rule as iPhone; repairs stuck ones). */
+    fun settleGroupTasks() {
+        for (t in store.tasks.values) {
+            if (t.deleted || t.p.optString("policy") != "all" || t.status == "done") continue
+            val people = t.assignees; if (people.isEmpty() || !people.all { t.doneBy.containsKey(it) }) continue
+            val last = people.mapNotNull { t.doneBy[it] }.maxOrNull() ?: SwiftDate.now()
+            t.p.put("status", "done").put("completedAt", last).put("completedBy", people.maxByOrNull { t.doneBy[it] ?: 0.0 })
+            val st = t.p.optJSONObject("stamps") ?: JSONObject()
+            st.put("status", maxOf(st.optDouble("status", 0.0), last)); t.p.put("stamps", st)
+            t.updated = System.currentTimeMillis()
+        }
+    }
+
     /** Recurring task finished → the person who finished it creates the next one (same as iPhone). */
     private fun spawnNext(id: String) {
         val t = store.task(id) ?: return
@@ -353,7 +366,8 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
 
     fun taskPart(id: String, done: Boolean) {
         val conv = store.task(id)?.conv ?: return
-        send(conv, evNamed("taskPart", JSONObject().put("taskID", id).put("done", done)))
+        send(conv, evNamed("taskPart", JSONObject().put("taskID", id).put("done", done)), loud = done)
+        synchronized(store) { settleGroupTasks(); store.save() }
     }
 
     fun comment(id: String, text: String) {
@@ -406,6 +420,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             val ok = runCatching { process(inc, notices) }.getOrDefault(true)
             if (!ok && System.currentTimeMillis() - inc.created < 7L * 86_400_000) store.pending += inc
         }
+        settleGroupTasks()
         store.save()
         changed = true
         return notices

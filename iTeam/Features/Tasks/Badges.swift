@@ -202,7 +202,9 @@ struct GroupTaskRanks: View {
     var body: some View {
         let rows = conv.members.map { ($0.id, TaskBadges.completed(by: $0.id, in: ctx, conv: conv.id)) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
         if !rows.isEmpty {
-            let total = rows.reduce(0) { $0 + $1.1 }
+            // The group earns one per task completed in it; each member earns one for every task they finished.
+            let total = ((try? ctx.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.completedAt != nil && !$0.deleted }))) ?? [])
+                .filter { $0.convID == conv.id }.count
             Section {
                 HStack(spacing: 12) {
                     BadgeView(level: TaskBadges.level(for: total), size: 40)

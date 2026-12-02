@@ -555,7 +555,27 @@ extension SyncEngine {
 
     /// For "everyone must finish" tasks: mark my own part.
     func setMyPart(_ t: TaskItem, done: Bool) {
-        send(.taskPart(taskID: t.id, done: done), taskConv: t, loud: false)
+        // Loud: the creator (and others) should know someone finished their part — and when the last one does, the task is done.
+        send(.taskPart(taskID: t.id, done: done), taskConv: t, loud: done)
+    }
+
+    /// "Completes when everyone has finished" tasks: if every assignee's part is done, the task is done (and moves to Completed).
+    /// Each phone settles this itself from the same data, so no extra event is needed; also repairs tasks stuck before this fix.
+    func settleGroupTasks() {
+        let all = (try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { !$0.deleted }))) ?? []
+        var changed = false
+        for t in all where t.policy == .all && !t.assignees.isEmpty {
+            let parts = t.doneBy
+            let allDone = t.assignees.allSatisfy { parts[$0] != nil }
+            let last = t.assignees.compactMap { parts[$0] }.max() ?? .now
+            if allDone && !t.isDone {
+                t.status = .done; t.completedAt = last
+                t.completedBy = t.assignees.max { (parts[$0] ?? .distantPast) < (parts[$1] ?? .distantPast) }
+                var st = t.stamps; st["status"] = max(st["status"] ?? .distantPast, last); t.stamps = st
+                t.updatedAt = .now; changed = true
+            }
+        }
+        if changed { try? context.save() }
     }
 
     func deleteTask(_ t: TaskItem) {

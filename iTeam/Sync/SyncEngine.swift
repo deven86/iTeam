@@ -164,6 +164,7 @@ final class SyncEngine: ObservableObject {
                 try await flush()
                 try await receive()
                 try await sendReceipts()
+                settleGroupTasks()
                 await cleanupIfDue()
                 MagicMoments.tick(self)
                 await touchLastSeen()

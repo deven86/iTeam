@@ -524,3 +524,43 @@ final class ModuleRegistry: ObservableObject {
         UserDefaults.standard.set(enabled, forKey: "modules.enabled")
     }
 }
+
+/// Counts which modules this person opens (last 14 days, on this iPhone only) and — if allowed — fills the bar's module
+/// slots with the most used ones, at most once a day so the bar doesn't jump around. Settings → Bottom bar can turn it off.
+enum BarUsage {
+    private static let key = "bar.usage.v1"
+    static var auto: Bool {
+        get { UserDefaults.standard.object(forKey: "bar.auto") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "bar.auto") }
+    }
+    private static var today: Int { Int(Date.now.timeIntervalSince1970 / 86_400) }
+    static func record(_ t: Router.TabID) {
+        guard ![.chats, .hub, .settings].contains(t) else { return }
+        var all = UserDefaults.standard.dictionary(forKey: key) as? [String: [String: Int]] ?? [:]
+        var d = all[String(today)] ?? [:]
+        d[t.rawValue, default: 0] += 1
+        all[String(today)] = d
+        all = all.filter { (Int($0.key) ?? 0) >= today - 14 }
+        UserDefaults.standard.set(all, forKey: key)
+    }
+    static func counts() -> [String: Int] {
+        let all = UserDefaults.standard.dictionary(forKey: key) as? [String: [String: Int]] ?? [:]
+        var out: [String: Int] = [:]
+        for (_, d) in all { for (k, v) in d { out[k, default: 0] += v } }
+        return out
+    }
+    /// A manual change today counts as today's arrangement.
+    static func markManual() { UserDefaults.standard.set(today, forKey: "bar.autoDay") }
+    @MainActor static func arrange(_ modules: ModuleRegistry, available: [Router.TabID]) {
+        guard auto, UserDefaults.standard.integer(forKey: "bar.autoDay") != today else { return }
+        UserDefaults.standard.set(today, forKey: "bar.autoDay")
+        let c = counts()
+        let top = c.filter { $0.value >= 3 }.sorted { $0.value > $1.value }
+            .compactMap { Router.TabID(rawValue: $0.key) }.filter(available.contains).prefix(ModuleRegistry.maxPinned)
+        guard !top.isEmpty else { return }
+        let current = modules.barTabs(available: available)
+        var next = Array(top)
+        for t in current where next.count < ModuleRegistry.maxPinned && !next.contains(t) { next.append(t) }
+        if Set(next) != Set(current) { modules.setPins(next) }
+    }
+}

@@ -116,15 +116,15 @@ final class Router: ObservableObject {
     static let shared = Router()
     enum TabID: String, Hashable { case chats, views, rooms, doctor, safety, events, khata, tuition, rent, legal, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm, survey, crm, society, build, stock, meetings, attendance, finance, tasks, care, gym, mind, activity, hub, settings }
 
-    @Published var tab: TabID = .chats
+    @Published var tab: TabID = .chats { didSet { if tab != oldValue { BarUsage.record(tab) } } }
     /// Module tabs currently in the bottom bar (set by RootView). Others open inside the Modules hub.
     @Published var barTabs: [TabID] = [.tasks, .activity]
     /// Every module tab the user can open right now (set by RootView).
     @Published var availableTabs: [TabID] = [.tasks, .activity]
     /// The module shown inside the Modules hub, if any.
-    @Published var hubOpen: TabID?
+    @Published var hubOpen: TabID? { didSet { if let m = hubOpen { BarUsage.record(m) } } }
     /// A module that isn't in the bottom bar, opened as a sheet (from Settings → Modules or a notification).
-    @Published var moduleSheet: TabID?
+    @Published var moduleSheet: TabID? { didSet { if let m = moduleSheet { BarUsage.record(m) } } }
     @Published var openConversation: String?
     /// An exact item to open on top of everything (from a notification or Activity).
     @Published var openItem: OpenItem?

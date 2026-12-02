@@ -402,12 +402,15 @@ fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
 fun BottomBarScreen(app: AppState, onBack: () -> Unit) {
     var pinned by remember { mutableStateOf(app.store.prefList("pinned", listOf("tasks", "views"))) }
     Back(tr("Bottom bar"), onBack) {
+        var auto by remember { mutableStateOf(app.store.prefBool("bar.auto", true)) }
+        ListItem(headlineContent = { Text(tr("Arrange by my usage")) }, supportingContent = { Text(tr("The two slots fill with the modules you open most (checked once a day).")) },
+            trailingContent = { Switch(auto, { auto = it; app.store.setPref("bar.auto", it) }) })
         Text(tr("Chats · two of your choice · Modules · Settings. Pick two:"), style = MaterialTheme.typography.bodyMedium)
         tabOptions.forEach { t ->
             val on = t.id in pinned
             ListItem(modifier = Modifier.clickable {
                 pinned = if (on) pinned - t.id else (pinned + t.id).takeLast(2)
-                app.store.setPref("pinned", pinned); app.changed()
+                app.store.setPref("pinned", pinned); app.store.setPref("bar.autoDay", (System.currentTimeMillis() / 86_400_000L).toString()); app.changed()
             }, leadingContent = { Icon(t.icon, null) }, headlineContent = { Text(t.title) },
                 trailingContent = { if (on) Text("${pinned.indexOf(t.id) + 1}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) })
         }

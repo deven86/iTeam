@@ -316,7 +316,13 @@ sealed class Page {
 fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pastedInvite: MutableState<String?>) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val stack = remember { mutableStateListOf<Page>() }
-    fun push(p: Page) { CrashReport.crumb(p.toString().take(60)); stack.add(p) }
+    fun push(p: Page) {
+        CrashReport.crumb(p.toString().take(60)); stack.add(p)
+        when (p) { Page.TasksPage -> "tasks"; Page.Views -> "views"; Page.Meetings -> "meetings"; Page.Wallet -> "wallet"; Page.Events -> "events"
+            Page.Safety -> "safety"; Page.Care -> "care"; Page.RoomsPage -> "rooms"; Page.Builder -> "build"; Page.Attendance -> "attendance"
+            Page.Finance -> "finance"; Page.CRM -> "crm"; Page.Societies -> "society"; Page.Gym -> "gym"; Page.Nearby -> "nearby"; Page.MyDay -> "myday"; else -> null
+        }?.let { Usage.record(app.store, it) }
+    }
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.size - 1) }
 
     LaunchedEffect(openConv.value) { openConv.value?.let { if (app.store.conv(it) != null) { stack.clear(); stack.add(Page.Chat(it)) }; openConv.value = null } }
@@ -384,6 +390,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             if ("rooms" in p) app.store.setPref("pinned", p.map { if (it == "rooms") (if ("views" in p) "events" else "views") else it })
             app.store.setPref("roomsMoved", true); app.changed()
         }
+        if (Usage.autoArrange(app.store)) app.changed()
     }
     val pinned = remember(app.tick) { app.store.prefList("pinned", listOf("tasks", "views")).mapNotNull { id -> tabOptions.firstOrNull { it.id == id } } }
     val tabs = listOf(TabOption("chats", "Chats", Icons.Default.Chat)) + pinned + listOf(TabOption("modules", "Modules", Icons.Default.GridView), TabOption("settings", "Settings", Icons.Default.Settings))
@@ -399,7 +406,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
                 windowInsets = WindowInsets(0, 0, 0, 0)) {
                 val unread = remember(app.tick) { app.store.unreadTotal() }
                 tabs.forEachIndexed { i, t ->
-                    NavigationBarItem(tab == i, { tab = i }, {
+                    NavigationBarItem(tab == i, { tab = i; Usage.record(app.store, t.id) }, {
                         if (t.id == "chats") BadgedBox({ if (unread > 0) Badge(containerColor = Brand) { Text("$unread", color = Color.White) } }) { Icon(t.icon, null) } else Icon(t.icon, null)
                     }, label = { Text(t.title, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = Brand, indicatorColor = Color.Transparent,

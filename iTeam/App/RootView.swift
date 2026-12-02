@@ -249,7 +249,7 @@ struct RootView: View {
 
     private func decorated<V: View>(_ v: V) -> some View {
         v
-            .onAppear { router.barTabs = inBar; router.availableTabs = available }
+            .onAppear { router.barTabs = inBar; router.availableTabs = available; BarUsage.arrange(modules, available: available) }
             .onChange(of: available) { _, a in router.availableTabs = a }
             .onChange(of: inBar) { _, bar in
                 router.barTabs = bar
@@ -526,6 +526,11 @@ struct BottomBarSettingsView: View {
             } footer: {
                 Text("iPhone shows five tabs: Chats, three modules you pick, and Settings. Every other module opens from Settings → Modules, so adding more modules never crowds the bar. On iPad every module is listed in the sidebar.")
             }
+            Section {
+                Toggle("Arrange by my usage", isOn: Binding(get: { BarUsage.auto }, set: { BarUsage.auto = $0 }))
+            } footer: {
+                Text("The module slots fill with the modules you open most (checked once a day). Turn off to keep your own choice.")
+            }
             .lookRows()
         }
         .listStyle(.insetGrouped)
@@ -544,6 +549,7 @@ struct BottomBarSettingsView: View {
             if next.count > ModuleRegistry.maxPinned { next.removeFirst() }
         }
         modules.setPins(next)
+        BarUsage.markManual()
     }
 }
 

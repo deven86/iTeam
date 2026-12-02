@@ -17,6 +17,12 @@ for s in subs:
     print("=" * 60); print(a.get("createdDate"), a.get("deviceModel"), a.get("osVersion"), "build", a.get("buildBundleId"), a.get("comment"))
     log = get(f"/v1/betaFeedbackCrashSubmissions/{s['id']}/crashLog").get("data", {}).get("attributes", {}).get("logText", "")
     lines = log.splitlines()
+    for l in lines[:40]:
+        if l.startswith(("Version", "Code Type", "OS Version", "Date/Time", "Launch Time", "Incident")): print(l)
+    app_frames = [l for l in lines if " iTeam " in l or "\tiTeam" in l or l.split()[1:2] == ["iTeam"]]
+    if app_frames: print("APP FRAMES:"); print("\n".join(app_frames[:25]))
+    for l in lines:
+        if "breadcrumb" in l.lower() or "📈" in l: print(l)
     for i, l in enumerate(lines):
         if l.startswith(("Exception Type", "Exception Reason", "Termination Reason", "Crashed Thread")) or "Triggered by Thread" in l: print(l)
     for i, l in enumerate(lines):

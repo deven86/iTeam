@@ -20,7 +20,7 @@ object ModuleLinks {
     fun idOf(p: Page): String? = when (p) {
         Page.TasksPage -> "tasks"; Page.Attendance -> "attendance"; Page.Finance -> "finance"; Page.CRM -> "crm"; Page.Societies -> "society"
         Page.Gym -> "gym"; Page.Care -> "care"; Page.Doctor -> "doctor"; Page.Events -> "events"; Page.Meetings -> "meetings"; Page.Builder -> "build"
-        Page.Survey -> "survey"; is Page.BizModule -> p.module; else -> null
+        Page.Survey -> "survey"; Page.Stock -> "stock"; is Page.BizModule -> p.module; else -> null
     }
     fun links(id: String): List<String> = when (id) {
         "tasks" -> listOf("finance", "meetings", "attendance")
@@ -38,7 +38,8 @@ object ModuleLinks {
         "finance" -> listOf("bills", "tasks", "attendance")
         "crm" -> listOf("finance", "tasks", "meetings")
         "society" -> listOf("bills", "finance", "attendance", "meetings")
-        "build" -> listOf("finance", "attendance", "tasks")
+        "build" -> listOf("finance", "attendance", "tasks", "stock")
+        "stock" -> listOf("finance", "build")
         "care" -> listOf("doctor", "gym", "bills")
         "events" -> listOf("finance", "meetings")
         "meetings", "survey", "grievance" -> listOf("tasks")
@@ -50,7 +51,7 @@ object ModuleLinks {
     fun page(id: String): Page? = when (id) {
         "tasks" -> Page.TasksPage; "attendance" -> Page.Attendance; "finance" -> Page.Finance; "crm" -> Page.CRM; "society" -> Page.Societies
         "gym" -> Page.Gym; "care" -> Page.Care; "doctor" -> Page.Doctor; "events" -> Page.Events; "meetings" -> Page.Meetings; "build" -> Page.Builder
-        "survey" -> Page.Survey
+        "survey" -> Page.Survey; "stock" -> Page.Stock
         else -> if (BizSpecs.spec(id) != null) Page.BizModule(id) else null
     }
     fun title(id: String): String = BizSpecs.spec(id)?.title ?: tabOptions.firstOrNull { it.id == id }?.title?.let { tr(it) } ?: when (id) {

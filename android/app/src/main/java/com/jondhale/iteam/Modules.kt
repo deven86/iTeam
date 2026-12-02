@@ -113,6 +113,7 @@ fun ModulesHub(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 if ("gym" in shown) ModuleTile(tr("Gym & Training"), "Sessions, memberships, payments", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.FitnessCenter) { open(Page.Gym) }
                 if ("build" in shown) ModuleTile(tr("Builder & Infra"), if (projects > 0) "$projects projects" else "Projects, units, sales, stock, approvals, FSI",
                     listOf(Color(0xFFF7971E), Color(0xFF8E2DE2)), moduleIcon("build")) { open(Page.Builder) }
+                ModuleTile(tr("Stock & Inventory"), "Items, QR stickers, receive / issue, low stock", listOf(Color(0xFF1D976C), Color(0xFF93F9B9)), Icons.Default.Inventory2) { open(Page.Stock) }
             }
             items(BizSpecs.all.filter { it.module in shown }, key = { it.module }) { s ->
                 val n = counts[s.module] ?: 0

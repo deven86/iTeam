@@ -279,6 +279,7 @@ sealed class Page {
     data class BizModule(val module: String) : Page()
     data class BizParent(val module: String, val id: String) : Page()
     object Builder : Page()
+    object Stock : Page()
     data class BuildProject(val id: String) : Page()
     data class BuildRec(val id: String) : Page()
     object FSI : Page()
@@ -325,7 +326,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         CrashReport.crumb(p.toString().take(60)); stack.add(p)
         when (p) { Page.TasksPage -> "tasks"; Page.Views -> "views"; Page.Meetings -> "meetings"; Page.Wallet -> "wallet"; Page.Events -> "events"
             Page.Safety -> "safety"; Page.Care -> "care"; Page.RoomsPage -> "rooms"; Page.Builder -> "build"; Page.Attendance -> "attendance"
-            Page.Finance -> "finance"; Page.CRM -> "crm"; Page.Societies -> "society"; Page.Gym -> "gym"; Page.Nearby -> "nearby"; Page.MyDay -> "myday"; else -> null
+            Page.Finance -> "finance"; Page.CRM -> "crm"; Page.Societies -> "society"; Page.Gym -> "gym"; Page.Nearby -> "nearby"; Page.MyDay -> "myday"; Page.Stock -> "stock"; else -> null
         }?.let { Usage.record(app.store, it) }
     }
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.size - 1) }
@@ -384,6 +385,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             is Page.BizModule -> BizModuleScreen(app, top.module, onBack = { pop() }, open = { push(it) })
             is Page.BizParent -> BizParentScreen(app, top.module, top.id, onBack = { pop() })
             Page.Builder -> BuilderHome(app, onBack = { pop() }, open = { push(it) })
+            Page.Stock -> StockHome(app, onBack = { pop() }, open = { push(it) })
             is Page.BuildProject -> BuildProjectScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             is Page.BuildRec -> BuildRecScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             Page.FSI -> FSIScreen(onBack = { pop() })
@@ -436,6 +438,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
                 "rooms" -> RoomsTab(app, open = go)
                 "nearby" -> NearbyScreen(app, onBack = { tab = 0 }, open = go)
                 "build" -> BuilderHome(app, onBack = null, open = go)
+                "stock" -> StockHome(app, onBack = null, open = go)
                 "attendance" -> AttendanceHome(app, onBack = null, open = go)
                 "finance" -> FinanceHome(app, onBack = null)
                 "crm" -> CRMHome(app, onBack = null, open = go)

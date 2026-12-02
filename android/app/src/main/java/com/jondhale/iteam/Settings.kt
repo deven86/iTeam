@@ -104,6 +104,7 @@ val tabOptions: List<TabOption> get() = listOf(
     TabOption("care", "Care", Icons.Default.MedicalServices),
     TabOption("rooms", "Rooms", Icons.Default.Forum),
     TabOption("build", "Builder", Icons.Default.Apartment),
+    TabOption("stock", "Stock", Icons.Default.Inventory2),
     TabOption("attendance", "Attendance", Icons.Default.Fingerprint),
     TabOption("finance", "Finance", Icons.Default.AccountBalanceWallet),
     TabOption("crm", "CRM", Icons.Default.Handshake),

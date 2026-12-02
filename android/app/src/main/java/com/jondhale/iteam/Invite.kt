@@ -86,7 +86,7 @@ fun InvitePopup(app: AppState, onClose: () -> Unit) {
                 Column(Modifier.padding(22.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     // The launcher icon is an adaptive icon (XML), which painterResource can't draw on some phones (crashed on Android 12).
                     val ctxI = androidx.compose.ui.platform.LocalContext.current
-                    val icon = remember { runCatching { androidx.core.content.ContextCompat.getDrawable(ctxI, R.mipmap.ic_app)?.let { androidx.core.graphics.drawable.toBitmap(it, 192, 192).asImageBitmap() } }.getOrNull() }
+                    val icon = remember { runCatching { androidx.core.content.ContextCompat.getDrawable(ctxI, R.mipmap.ic_app)?.let { android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888).also { b -> val cv = android.graphics.Canvas(b); it.setBounds(0, 0, 192, 192); it.draw(cv) }.asImageBitmap() } }.getOrNull() }
                     if (icon != null) androidx.compose.foundation.Image(icon, null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
                     Spacer(Modifier.height(12.dp))
                     Text(tr("Recommend iTeam to family & friends"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)

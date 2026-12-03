@@ -352,12 +352,12 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
             }
             items(c.roles()) { r ->
                 val name = r.optString("userID").takeIf { it.isNotEmpty() }?.let { app.store.name(it) } ?: r.optString("name")
-                ListItem(modifier = Modifier.clickable(enabled = canEdit) { editRole = r }, headlineContent = { Text(name) },
+                PersonThemed(app, r.optString("userID")) { ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), modifier = Modifier.clickable(enabled = canEdit) { editRole = r }, headlineContent = { Text(name) },
                     supportingContent = {
                         val st = remember(app.tick, r.toString()) { app.sync.roleState(r, id) }
                         Text(r.optString("title") + (if (r.optString("userID").isEmpty()) " · " + tr("not on iTeam") else "") +
                             (if (st == "waiting") " · " + tr("Invited — waiting for them to accept") else if (st == "declined") " · " + tr("Declined") else ""))
-                    })
+                    }) }
             }
             item {
                 SectionTitle(tr("Connected modules"))

@@ -422,7 +422,7 @@ struct AttMemberRow: View {
             AvatarView(name: name, imageData: m.photo, size: 38)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
-                    Text(name).font(.subheadline.weight(.semibold))
+                    Text(name).font(.subheadline.weight(.semibold)).personTheme(m.userID)
                     if member.status == "admin" { Image(systemName: "star.fill").font(.caption2).foregroundStyle(.orange) }
                     if !m.isUser { Image(systemName: "person.crop.square").font(.caption2).foregroundStyle(.secondary) }
                 }

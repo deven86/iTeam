@@ -151,7 +151,7 @@ struct KioskProView: View {
                     Button { tap(m) } label: {
                         VStack(spacing: 6) {
                             AvatarView(name: name(m), imageData: m.member.photo, size: 64)
-                            Text(name(m)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
+                            Text(name(m)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1).personTheme(m.member.userID)
                         }
                         .frame(maxWidth: .infinity).padding(10).lookCard(padding: 4)
                     }

@@ -167,7 +167,7 @@ struct CompanyProfileView: View {
                     HStack {
                         AvatarView(name: display(r), imageData: nil, size: 34)
                         VStack(alignment: .leading) {
-                            Text(display(r)).foregroundStyle(Color.primary)
+                            Text(display(r)).foregroundStyle(Color.primary).personTheme(r.userID)
                             Text(r.title + (r.userID.isEmpty ? " · not on iTeam" : "")).font(.caption).foregroundStyle(.secondary)
                             let st = engine.roleState(r, company: companyID)
                             if !st.isEmpty { Text(st == "waiting" ? "Invited — waiting for them to accept" : "Declined").font(.caption2.bold()).foregroundStyle(st == "waiting" ? .orange : .red) }

@@ -384,6 +384,7 @@ struct ChatView: View {
                 }
                 Text(subtitle(conv)).font(.caption2).foregroundStyle(look.textSecondary).lineLimit(1)
             }
+            .personTheme(conv.isGroup ? nil : conv.peerID)
         }
     }
 

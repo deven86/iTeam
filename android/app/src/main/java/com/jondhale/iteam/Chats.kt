@@ -521,8 +521,8 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
         LazyColumn(Modifier.padding(pad)) {
             item { Text("${conv.members.size} members · end-to-end encrypted", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
             items(conv.members) { m ->
-                ListItem(leadingContent = { Avatar(app.store.name(m), 40, photo = app.store.photoOf(m)) }, headlineContent = { Text(if (m == me) "You" else app.store.name(m)) },
-                    trailingContent = { Text(if (m == conv.owner) "Owner" else if (m in conv.admins) "Admin" else "", style = MaterialTheme.typography.labelSmall) })
+                PersonThemed(app, m) { ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), leadingContent = { Avatar(app.store.name(m), 40, photo = app.store.photoOf(m)) }, headlineContent = { Text(if (m == me) "You" else app.store.name(m)) },
+                    trailingContent = { Text(if (m == conv.owner) "Owner" else if (m in conv.admins) "Admin" else "", style = MaterialTheme.typography.labelSmall) }) }
             }
             item {
                 if (conv.canManage(me) && !conv.left) TextButton({ picked.clear(); adding = true }, Modifier.padding(8.dp)) { Icon(Icons.Default.PersonAdd, null); Spacer(Modifier.width(8.dp)); Text(tr("Add members")) }

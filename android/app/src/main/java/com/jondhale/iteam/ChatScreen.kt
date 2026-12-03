@@ -147,6 +147,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
     val online = peerSeen > 0 && System.currentTimeMillis() - peerSeen < 180_000
     Scaffold(topBar = {
         TopAppBar(title = {
+            PersonThemed(app, if (conv.isGroup) null else app.sync.peerOf(convID)) {
             Column(Modifier.clickable(enabled = conv.isGroup) { open(Page.GroupInfo(convID)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(conv.title, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
@@ -161,6 +162,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                         else -> "🔒 End-to-end encrypted"
                     }, style = MaterialTheme.typography.labelSmall)
                 }
+            }
             }
         }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
             IconButton({ newTask = true }) { Icon(Icons.Default.AddTask, "New task") }

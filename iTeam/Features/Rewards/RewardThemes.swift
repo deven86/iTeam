@@ -427,6 +427,26 @@ struct ThemeCardBackdrop: View {
 /// The full row background for a themed chat card: the look's normal row fill with the scene on the right.
 /// Used as `listRowBackground`, so it reaches the card's right edge and the grouped list clips it to the
 /// card's rounded corners (first and last rows curve with the card).
+/// A person's chosen chat-box theme behind their name, anywhere in the app (lists, headers, tiles). Static, so lists stay fast.
+struct PersonTheme: ViewModifier {
+    let userID: String?
+    @ObservedObject private var rewards = Rewards.shared
+    @EnvironmentObject private var engine: SyncEngine
+    func body(content: Content) -> some View {
+        let id: Int = {
+            guard let u = userID, !u.isEmpty else { return 0 }
+            return u == engine.me ? rewards.chosen : rewards.theme(for: u)
+        }()
+        if id > 0 {
+            content.background { ThemeCardBackdrop(themeID: id).opacity(0.85).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).padding(.horizontal, -8).padding(.vertical, -4) }
+        } else { content }
+    }
+}
+extension View {
+    /// Shows this person's chat-box theme behind the view (nothing if they have none).
+    func personTheme(_ userID: String?) -> some View { modifier(PersonTheme(userID: userID)) }
+}
+
 struct ThemeRowBackground: View {
     let themeID: Int
     @Environment(\.look) private var look

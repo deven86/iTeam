@@ -498,3 +498,14 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
         }
     }
 }
+
+
+/** A person's chosen chat-box theme behind their name, anywhere in the app (lists, headers, tiles). Nothing if they have none. */
+@Composable
+fun PersonThemed(app: AppState, user: String?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val th = if (user.isNullOrEmpty()) 0 else if (user == app.sync.me) (app.store.pref("rewards.theme", "0").toIntOrNull() ?: 0) else Rewards.themeFor(user)
+    Box(modifier) {
+        if (th > 0) ThemeCardBackdrop(th, Modifier.matchParentSize())
+        content()
+    }
+}

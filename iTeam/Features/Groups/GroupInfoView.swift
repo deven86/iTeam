@@ -87,7 +87,7 @@ struct GroupInfoView: View {
                     Button { showAdd = true } label: { Label("Add members", systemImage: "person.badge.plus") }
                 }
                 ForEach(conv.members.sorted { roleOrder($0.role) < roleOrder($1.role) }) { m in
-                    memberRow(m)
+                    memberRow(m).personTheme(m.id)
                 }
             }
             .lookRows()
@@ -256,7 +256,7 @@ struct ContactInfoView: View {
             Section {
                 VStack(spacing: 10) {
                     AvatarView(name: conv.title, imageData: contact?.avatar, size: 96)
-                    Text(contact?.name ?? conv.title).font(.title2.bold())
+                    Text(contact?.name ?? conv.title).font(.title2.bold()).padding(.horizontal, 14).padding(.vertical, 4).personTheme(conv.peerID)
                     if contact?.verified == true {
                         Label("Verified by QR code", systemImage: "checkmark.shield.fill").font(.caption).foregroundStyle(look.success)
                     } else {

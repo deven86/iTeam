@@ -1,6 +1,9 @@
 New in this update
 
 NEW
+• Approve right from the notification: a new requirement or a payment waiting for you has an “Approve ✓” button
+• Your theme now also shows on task names, post authors and group chat names
+• Kiosk devices back up every day while the kiosk is open
 • Your chat-box theme now shows behind your name across the app — chat header, groups, contacts, attendance and company roles
 • Fill by voice in Marathi, Hindi or English: say “50 bags cement” to raise a stock requirement
 • Share the full audit trail of a requirement — who did each step and when

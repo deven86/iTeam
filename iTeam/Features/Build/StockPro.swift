@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 // MARK: - 📦 Stock Pro: requirements with a full trail
 //
@@ -535,5 +536,37 @@ struct ReqInboxSection: View {
                 }
             } header: { Text("\(title) · \(mine.count)") }
         }
+    }
+}
+
+// MARK: - One-tap Approve from the alert
+//
+// A new requirement or a payment waiting for approval arrives with "Approve ✓" on the alert (Face ID first).
+// It approves only what needs no form: a requirement at the Procurement step, a pending payment in a book I own.
+// Anything else (or if I'm not the right person) opens the app at that screen instead.
+@MainActor
+enum QuickApprove {
+    static func run(_ link: String, engine: SyncEngine) async {
+        let parts = link.replacingOccurrences(of: "iteam://approve/", with: "").split(separator: "/").map(String.init)
+        guard parts.count == 2 else { return }
+        await engine.sync()
+        var done = false
+        if parts[0] == "req", let r = engine.bRecord(parts[1]), ReqFlow.isOpen(r), ReqFlow.index(r.status) == 0, engine.reqCanAct(r) {
+            var d = r.d; d["pnote"] = "Approved from the notification"
+            engine.reqAdvance(r, data: d)
+            done = true
+        } else if parts[0] == "fin", let ctx = engine.context {
+            let id = parts[1]
+            if let r = try? ctx.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.id == id })).first, r.status == "pending",
+               r.book == "personal" || engine.attRecord(r.book)?.company.ownerID == engine.me {
+                engine.finDecide(r, approve: true, note: "Approved from the notification")
+                done = true
+            }
+        }
+        let c = UNMutableNotificationContent()
+        c.title = done ? "Approved ✓" : "Open iTeam to finish"
+        c.body = done ? "Saved and sent to the team." : "This step needs details or another person — tap to open it."
+        if !done { c.userInfo = ["link": link] }
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "qa_" + UUID().uuidString, content: c, trigger: nil))
     }
 }

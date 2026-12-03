@@ -40,7 +40,7 @@ class PollWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 }
 
 object Notify {
-    private const val CH = "messages"
+    const val CH = "messages"
     var foregroundConv: String? = null
 
     /** Once every 12 hours at most: "sign in again", because messages are paused until then. */
@@ -96,9 +96,15 @@ object Notify {
         for (n in notices.filter { !inFront || it.conv != foregroundConv }.takeLast(5)) {
             val open = PendingIntent.getActivity(ctx, n.conv.hashCode(), Intent(ctx, MainActivity::class.java).putExtra("conv", n.conv),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            val note = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle(n.title)
-                .setContentText(n.text).setStyle(NotificationCompat.BigTextStyle().bigText(n.text)).setAutoCancel(true).setContentIntent(open).build()
-            NotificationManagerCompat.from(ctx).notify(n.conv.hashCode(), note)
+            val b = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle(n.title)
+                .setContentText(n.text).setStyle(NotificationCompat.BigTextStyle().bigText(n.text)).setAutoCancel(true).setContentIntent(open)
+            val id = if (n.link != null) n.link.hashCode() else n.conv.hashCode()
+            if (n.link != null) {
+                val pi = PendingIntent.getBroadcast(ctx, n.link.hashCode(), Intent(ctx, QuickApproveReceiver::class.java).putExtra("link", n.link).putExtra("nid", id),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                b.addAction(NotificationCompat.Action.Builder(0, tr("Approve ✓"), pi).setAuthenticationRequired(true).build())
+            }
+            NotificationManagerCompat.from(ctx).notify(id, b.build())
         }
     }
 }

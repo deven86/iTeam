@@ -190,8 +190,8 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Avatar(app.store.name(t.createdBy), 26, photo = app.store.photoOf(t.createdBy))
                         Spacer(Modifier.width(8.dp))
-                        Text(tr("Created by") + " " + (if (t.createdBy == me) tr("you") else app.store.name(t.createdBy)) +
-                            (t.conv?.let { " · " + (app.store.conv(it)?.title ?: "") } ?: ""), color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall)
+                        PersonThemed(app, t.createdBy) { Text(tr("Created by") + " " + (if (t.createdBy == me) tr("you") else app.store.name(t.createdBy)) +
+                            (t.conv?.let { " · " + (app.store.conv(it)?.title ?: "") } ?: ""), color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) }
                     }
                 }
             }
@@ -256,7 +256,7 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (u == me) tr("You") else app.store.name(u), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                PersonThemed(app, u) { Text(if (u == me) tr("You") else app.store.name(u), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) }
                                 Spacer(Modifier.width(4.dp)); NameMedal(badgeCounts, u)
                             }
                             val lv = TaskBadges.level(n); val nx = TaskBadges.next(n)

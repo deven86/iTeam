@@ -89,7 +89,7 @@ fun ViewsScreen(app: AppState, onBack: (() -> Unit)?) {
                 Column(Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Avatar(app.store.name(r.owner), 36, photo = app.store.photoOf(r.owner)); Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) { Text(app.store.name(r.owner), fontWeight = FontWeight.SemiBold); Text((if (r.p.optBoolean("status")) "mini · " else "") + time(r.created), style = MaterialTheme.typography.labelSmall) }
+                        Column(Modifier.weight(1f)) { PersonThemed(app, r.owner) { Text(app.store.name(r.owner), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)) }; Text((if (r.p.optBoolean("status")) "mini · " else "") + time(r.created), style = MaterialTheme.typography.labelSmall) }
                         if (r.owner == app.store.me) IconButton({ app.run(scope) { app.sync.deletePost(r) } }) { Icon(Icons.Default.Delete, "Delete") }
                     }
                     if (r.s("text").isNotEmpty()) Text(r.s("text"), Modifier.padding(top = 6.dp))

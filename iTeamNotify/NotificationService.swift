@@ -64,7 +64,10 @@ final class NotificationService: UNNotificationServiceExtension {
             content.title = hint.n
         }
         content.body = AppGroup.showPreviews ? hint.b : "New message"
-        if let link = hint.l { var i = content.userInfo; i["link"] = link; content.userInfo = i }
+        if let link = hint.l {
+            var i = content.userInfo; i["link"] = link; content.userInfo = i
+            if link.hasPrefix("iteam://approve/") { content.categoryIdentifier = "APPROVE" }
+        }
         // Types switched off in Settings → Notifications arrive silently, with nothing to show.
         if let k = hint.k, AppGroup.mutedKinds.contains(k) {
             content.title = ""; content.subtitle = ""; content.body = ""

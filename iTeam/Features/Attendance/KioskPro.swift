@@ -36,6 +36,7 @@ struct KioskProView: View {
     @State private var actOn: BuildRecord?
     @State private var showTrack = false
     @State private var voiceType: String?
+    @State private var lastBackupCheck = Date.distantPast
     @State private var setPinFor: AttRecord?
     @State private var newPin = ""
     private let cols = [GridItem(.adaptive(minimum: 120), spacing: 14)]
@@ -116,6 +117,9 @@ struct KioskProView: View {
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { _ in
             if member != nil, raiseIn == nil, actOn == nil, voiceType == nil, Date.now.timeIntervalSince(lastTouch) > 45 { logout() }
+            // A kiosk stays open all day and never goes to the background, so its daily backup runs from here
+            // (the whole app: every company, module, chat and document on this device).
+            if member == nil, Date.now.timeIntervalSince(lastBackupCheck) > 1800 { lastBackupCheck = .now; Backup.shared.runIfDue() }
         }
     }
 

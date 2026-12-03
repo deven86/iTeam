@@ -13,6 +13,8 @@ final class Reminders {
     static let categoryID = "TASK_DUE"
     static let doneAction = "TASK_DONE"
     static let snoozeAction = "TASK_SNOOZE"
+    static let approveAction = "QUICK_APPROVE"
+    static let openAction = "QUICK_OPEN"
     private let limit = 60
 
     func registerCategories() {
@@ -22,7 +24,11 @@ final class Reminders {
         let taken = UNNotificationAction(identifier: Self.takenAction, title: "Taken ✓", options: [])
         let skip = UNNotificationAction(identifier: Self.skipAction, title: "Skip", options: [.destructive])
         let dose = UNNotificationCategory(identifier: Self.doseCategoryID, actions: [taken, skip], intentIdentifiers: [], options: [])
-        center.setNotificationCategories([cat, dose])
+        let approve = UNNotificationCategory(identifier: "APPROVE", actions: [
+            UNNotificationAction(identifier: Self.approveAction, title: "Approve ✓", options: [.authenticationRequired]),
+            UNNotificationAction(identifier: Self.openAction, title: "Open", options: [.foreground]),
+        ], intentIdentifiers: [])
+        center.setNotificationCategories([cat, dose, approve])
     }
 
     func requestAuthorization() async -> Bool {

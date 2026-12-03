@@ -49,6 +49,7 @@ struct MessageBubble: View {
                     if showSender {
                         Text(engine.name(of: message.senderID)).font(.caption.bold())
                             .foregroundStyle(AvatarView.colors(for: engine.name(of: message.senderID)).first ?? look.accent)
+                            .personTheme(message.senderID)
                             .padding(.horizontal, 12)
                     }
                     bubble

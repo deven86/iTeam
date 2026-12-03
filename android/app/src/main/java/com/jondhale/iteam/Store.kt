@@ -145,6 +145,8 @@ class Store private constructor(private val ctx: Context) {
     var since: Long = 0
     /** Envelopes whose group key hasn't arrived yet. */
     val pending = mutableListOf<CloudKit.Incoming>()
+    /** Changes saved on this phone while offline: envelope operations waiting to send (file blobs wait in files/outbox). */
+    val outbox = mutableListOf<JSONObject>()
     /** Rooms state (personas, joined rooms, private threads) as JSON — see Rooms.kt. */
     var rooms: JSONObject = JSONObject()
     /** My details and app settings (name parts, age, sex, mobile, email, photo, about, privacy, look, bottom bar, modules). */
@@ -181,6 +183,7 @@ class Store private constructor(private val ctx: Context) {
             games[g.getString("id")] = Game(g.getString("id"), g.getString("c"), g.getString("x"), g.getString("o"), g.getString("b"), g.getString("s"),
                 g.optString("w"), g.optString("by"), g.optDouble("up", 0.0))
         }
+        outbox.clear(); o.optJSONArray("outbox")?.forEachObj { outbox += it }
         o.optJSONArray("pending")?.forEachObj { p ->
             pending += CloudKit.Incoming(p.getString("n"), p.getString("f"), p.getString("cr"), p.getString("c"), p.getInt("k"), E2E.unb64(p.getString("b")), p.getLong("at"))
         }
@@ -218,6 +221,7 @@ class Store private constructor(private val ctx: Context) {
         o.put("games", JSONArray(games.values.map { g ->
             JSONObject().put("id", g.id).put("c", g.conv).put("x", g.x).put("o", g.o).put("b", g.board).put("s", g.status).put("w", g.winner).put("by", g.createdBy).put("up", g.updated)
         }))
+        o.put("outbox", JSONArray(outbox.takeLast(3000)))
         o.put("pending", JSONArray(pending.takeLast(500).map { JSONObject().put("n", it.name).put("f", it.from).put("cr", it.creator).put("c", it.conv).put("k", it.kind).put("b", E2E.b64(it.body)).put("at", it.created) }))
         o.put("rooms", rooms)
         o.put("prefs", prefs)

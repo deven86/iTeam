@@ -247,8 +247,11 @@ struct CompanyProfileView: View {
                 })) { Label(m.title, systemImage: m.icon) }
             }
             Button { kiosk = true } label: { Label("Start Kiosk Pro on this device", systemImage: "rectangle.portrait.and.arrow.right").bold() }
-            Toggle(isOn: Binding(get: { kioskLock == companyID }, set: { kioskLock = $0 ? companyID : "" })) {
-                VStack(alignment: .leading) { Text("Dedicated kiosk device"); Text("This phone / iPad always opens straight into the kiosk, even after a restart. Leaving it needs your Face ID or passcode.").font(.caption).foregroundStyle(.secondary) }
+            Toggle(isOn: Binding(get: { kioskLock == companyID }, set: { on in kioskLock = on ? companyID : ""; if on { Backup.shared.auto = true } })) {
+                VStack(alignment: .leading) {
+                    Text("Dedicated kiosk device")
+                    Text("This phone / iPad always opens straight into the kiosk, even after a restart. Leaving it needs your Face ID or passcode. Daily backup is switched on: it keeps everything on this device — all companies, modules, chats and documents — and runs while the kiosk is open.").font(.caption).foregroundStyle(.secondary)
+                }
             }
         } header: { Text("Kiosk Pro") } footer: {
             Text("A shared phone or iPad for staff: they tap their name, enter their 6-digit kiosk PIN (set in Attendance → person), use only the modules switched on here, and are logged out after 45 seconds. Exiting the kiosk needs your Face ID.")

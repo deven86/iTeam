@@ -128,7 +128,7 @@ struct TaskDetailView: View {
                     }
                     FlowChips(task: t, checklistDone: checklist.filter(\.done).count, checklistTotal: checklist.count, comments: comments.count)
                     Text("Created by \(engine.name(of: t.createdBy)) · \(t.createdAt.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.caption).foregroundStyle(look.textSecondary)
+                        .font(.caption).foregroundStyle(look.textSecondary).personTheme(t.createdBy)
                     TaskMeetingsRow(task: t)
                     if t.isDone, let by = t.completedBy, let at = t.completedAt {
                         Label("Completed by \(engine.name(of: by)) · \(at.formatted(date: .abbreviated, time: .shortened))", systemImage: "checkmark.seal.fill")
@@ -386,7 +386,7 @@ struct TaskDetailView: View {
                 ForEach(t.assignees, id: \.self) { id in
                     HStack {
                         AvatarView(name: engine.name(of: id), imageData: id == engine.me ? engine.myAvatar : engine.contact(id)?.avatar, size: 28)
-                        Text(id == engine.me ? "Me" : engine.name(of: id))
+                        Text(id == engine.me ? "Me" : engine.name(of: id)).personTheme(id)
                         Spacer()
                         Button(role: .destructive) {
                             Haptics.tap()

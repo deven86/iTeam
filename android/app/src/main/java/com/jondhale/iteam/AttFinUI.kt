@@ -386,7 +386,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 val waiting = m.d.optString("userID").isNotEmpty() && !m.d.has("accepted")
                 ListItem(modifier = Modifier.clickable { detailFor = m },
                     leadingContent = { Avatar(m.memberName.ifEmpty { "?" }, 40, photo = app.store.photoOf(m.d.optString("userID"))) },
-                    headlineContent = { Text(m.memberName + if (m.status == "admin") " ⭐" else "") },
+                    headlineContent = { PersonThemed(app, m.d.optString("userID")) { Text(m.memberName + if (m.status == "admin") " ⭐" else "", Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) } },
                     supportingContent = { Text(when { waiting -> "Invitation sent"; m.d.has("accepted") && !m.d.optBoolean("accepted") && m.d.optString("userID").isNotEmpty() -> "Declined"
                         else -> listOfNotNull(e?.optDoubleOrNull("inAt")?.let { "In ${time(SwiftDate.toMillis(it))}" }, e?.optDoubleOrNull("outAt")?.let { "Out ${time(SwiftDate.toMillis(it))}" }).joinToString(" · ") }) },
                     trailingContent = { Box(Modifier.background(Color(AttData.color(st)), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) { Text(AttData.code(st), color = Color.White, fontWeight = FontWeight.Bold) } })
@@ -655,7 +655,7 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                         Avatar(m.memberName.ifEmpty { "?" }, 44, photo = app.store.photoOf(m.d.optString("userID")))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(m.memberName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            PersonThemed(app, m.d.optString("userID")) { Text(m.memberName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) }
                             Text(if (m.status == "admin") "Admin" else "Employee", style = MaterialTheme.typography.bodySmall)
                         }
                         TextButton(onMark) { Text(tr("Mark today")) }

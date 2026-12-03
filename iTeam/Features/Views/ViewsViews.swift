@@ -148,7 +148,7 @@ struct PostCard: View {
                 AvatarView(name: engine.name(of: post.author),
                            imageData: post.author == engine.me ? engine.myAvatar : engine.contact(post.author)?.avatar, size: 40)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(post.author == engine.me ? "You" : engine.name(of: post.author)).font(.headline)
+                    Text(post.author == engine.me ? "You" : engine.name(of: post.author)).font(.headline).personTheme(post.author)
                     Text(post.createdAt.formatted(.relative(presentation: .named))).font(.caption).foregroundStyle(look.textSecondary)
                 }
                 Spacer()

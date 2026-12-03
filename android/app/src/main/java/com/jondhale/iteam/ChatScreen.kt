@@ -371,7 +371,7 @@ fun Bubble(app: AppState, m: Msg, conv: Conv, all: List<Msg>, onLong: () -> Unit
             .combinedClickable(onClick = {}, onLongClick = onLong)
             .padding(horizontal = 12.dp, vertical = 8.dp)) {
             val fg = bubbleText(app, mine)
-            if (conv.isGroup && !mine) Text(app.store.name(m.from), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Teal)
+            if (conv.isGroup && !mine) PersonThemed(app, m.from) { Text(app.store.name(m.from), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Teal, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)) }
             m.replyTo?.let { rid ->
                 all.firstOrNull { it.id == rid }?.let { r ->
                     Column(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.12f)).padding(6.dp)) {

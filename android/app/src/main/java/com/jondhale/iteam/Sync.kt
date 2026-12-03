@@ -19,7 +19,8 @@ fun evNamed(case: String, values: JSONObject) = JSONObject().put(case, values)
 fun newID() = UUID.randomUUID().toString().uppercase()
 
 class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(store)) {
-    data class Notice(val conv: String, val title: String, val text: String)
+    /** link: "req/<id>" or "fin/<id>" when the alert can carry a one-tap Approve. */
+    data class Notice(val conv: String, val title: String, val text: String, val link: String? = null)
 
     val me get() = store.me
     val cloudKit get() = cloud
@@ -162,11 +163,25 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             } else null
             Triple(sealedBody, h, conv.members.filter { it != me })
         }
-        files.forEach { (name, bytes) -> cloud.uploadBlob(name, bytes) }
+        // Offline: the change is saved on this phone and sent automatically when the network is back.
+        var offline = false
+        val obDir = java.io.File(store.dir, "outbox")
+        files.forEach { (name, bytes) ->
+            if (offline) { obDir.mkdirs(); java.io.File(obDir, name).writeBytes(bytes); return@forEach }
+            try { cloud.uploadBlob(name, bytes) } catch (e: java.io.IOException) { offline = true; obDir.mkdirs(); java.io.File(obDir, name).writeBytes(bytes) }
+        }
+        if (offline && to.isNotEmpty()) {
+            synchronized(store) { to.forEach { store.outbox += cloud.envelope(it, me, convID, 0, loud, sealed, hint) }; apply(event, me, convID, mutableListOf()); store.save() }
+            return
+        }
         // A group where one member can't be reached used to throw before saving my own copy, so the sender
         // never saw their message (and kept resending it). Now: delivered to anyone → shown in my chat.
         var partial: PartialDelivery? = null
-        if (to.isNotEmpty()) try { cloud.modify(to.map { cloud.envelope(it, me, convID, 0, loud, sealed, hint) }) } catch (e: PartialDelivery) { partial = e }
+        val ops = to.map { cloud.envelope(it, me, convID, 0, loud, sealed, hint) }
+        if (ops.isNotEmpty()) try { cloud.modify(ops) } catch (e: PartialDelivery) { partial = e } catch (e: java.io.IOException) {
+            synchronized(store) { store.outbox += ops; apply(event, me, convID, mutableListOf()); store.save() }
+            return
+        }
         synchronized(store) {
             apply(event, me, convID, mutableListOf())
             store.save()
@@ -401,7 +416,23 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     var changed = false
         private set
 
+    /** Sends what was saved while offline (files first, then the messages), oldest first. */
+    fun flushOutbox() {
+        val obDir = java.io.File(store.dir, "outbox")
+        obDir.listFiles()?.sortedBy { it.lastModified() }?.forEach { f ->
+            cloud.uploadBlob(f.name, f.readBytes())
+            f.renameTo(java.io.File(store.dir, "outbox-sent.tmp"))
+        }
+        while (true) {
+            val batch = synchronized(store) { store.outbox.take(200).toList() }
+            if (batch.isEmpty()) return
+            try { cloud.modify(batch) } catch (e: PartialDelivery) { /* someone can't be reached: don't block the rest */ }
+            synchronized(store) { repeat(batch.size) { if (store.outbox.isNotEmpty()) store.outbox.removeAt(0) }; store.save() }
+        }
+    }
+
     fun poll(): List<Notice> {
+        runCatching { flushOutbox() }
         // Network first, outside the lock, so the screen never waits on it.
         val fresh = cloud.inbox(me, store.since)
         return synchronized(store) { pollLocked(fresh) }
@@ -459,13 +490,21 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         val at = SwiftDate.toMillis(atSwift)
         val conv = ensureConv(convID, from)
         val who = if (from == me) "You" else store.name(from)
+        val quick: String? = runCatching {
+            val items = p?.optJSONArray("items")
+            when (case) {
+                "build" -> (0 until (items?.length() ?: 0)).map { items!!.getJSONObject(it) }.firstOrNull { it.optString("kind") == "req" }?.let { "req/" + it.optString("id") }
+                "finance" -> (0 until (items?.length() ?: 0)).map { items!!.getJSONObject(it) }.firstOrNull { it.optString("status") == "pending" }?.let { "fin/" + it.optString("id") }
+                else -> null
+            }
+        }.getOrNull()
         fun line(text: String, system: Boolean, id: String = newID(), atts: List<Att> = emptyList(), replyTo: String? = null, card: String? = null, notify: Boolean = true) {
             if (store.msgs.any { it.id == id }) return
             store.msgs += Msg(id, convID, from, text, at, system, atts = atts, replyTo = replyTo, card = card)
             conv.updated = maxOf(conv.updated, at)
             if (from != me && notify) {
                 conv.unread += 1
-                notices += Notice(convID, if (conv.isGroup) "${store.name(from)} · ${conv.title}" else store.name(from), text)
+                notices += Notice(convID, if (conv.isGroup) "${store.name(from)} · ${conv.title}" else store.name(from), text, quick)
             }
         }
         // Blocked people: their messages are dropped (they aren't told).

@@ -242,7 +242,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
         }
     }
 
-    val status = StatusInfo(null, error, store.lastSync) { url -> app.signIn(url) }
+    val status = StatusInfo(null, error, store.lastSync, { url -> app.signIn(url) }, waiting = remember(app.tick, error) { store.outbox.size + (java.io.File(store.dir, "outbox").list()?.size ?: 0) })
     Column(Modifier.fillMaxSize()) {
         app.reconnect?.let { r ->
             Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
@@ -470,7 +470,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
     }
 }
 
-class StatusInfo(val reconnect: String?, val error: String?, val lastSync: Long, val signIn: (String) -> Unit)
+class StatusInfo(val reconnect: String?, val error: String?, val lastSync: Long, val signIn: (String) -> Unit, val waiting: Int = 0)
 
 @Composable
 fun StatusBar(s: StatusInfo) {
@@ -480,6 +480,10 @@ fun StatusBar(s: StatusInfo) {
                 Text(tr("iCloud sign-in expired — new messages are paused."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 TextButton({ s.signIn(s.reconnect) }) { Text(tr("Reconnect")) }
             }
+        }
+        s.waiting > 0 -> Surface(color = Color(0xFFF57C00), modifier = Modifier.fillMaxWidth()) {
+            Text("⏳ " + tr("Saved on this phone") + " · ${s.waiting} " + tr("waiting to send"), color = Color.White, style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         }
         s.error != null -> Text("Offline — retrying: ${s.error}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))

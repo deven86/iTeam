@@ -140,6 +140,11 @@ final class Router: ObservableObject {
 
     func handle(_ url: URL) {
         // Widgets and Live Activities: iteam://open/<tab>, iteam://task/<id>
+        if url.scheme == "iteam", url.host == "approve" {
+            let parts = url.pathComponents.filter { $0 != "/" }
+            if parts.first == "req" { go(.stock) } else { go(.finance) }
+            return
+        }
         if url.scheme == "iteam", url.host == "open" || url.host == "task" {
             let arg = url.pathComponents.dropFirst().first ?? ""
             if url.host == "task" { show(task: arg); return }
@@ -277,7 +282,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                     default: Router.shared.show(care: profileID)
                     }
                 }
-            } else if let link = info["link"] as? String, let url = URL(string: link), action == UNNotificationDefaultActionIdentifier {
+            } else if let link = info["link"] as? String, link.hasPrefix("iteam://approve/"), action == Reminders.approveAction {
+                Task { @MainActor in await QuickApprove.run(link, engine: engine) }
+            } else if let link = info["link"] as? String, let url = URL(string: link), action == UNNotificationDefaultActionIdentifier || action == Reminders.openAction {
                 Router.shared.handle(url)
             } else if let kind = info["myday"] as? String {
                 Router.shared.openMyDay = kind

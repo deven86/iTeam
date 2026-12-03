@@ -54,7 +54,9 @@ enum NotifyRoute {
         case .gymSession(let p): return ("gym", "iteam://item/gym/\(p.memberID)")
         case .gymPayment(let p): return ("gym", "iteam://item/gym/\(p.memberID)")
         case .society: return ("society", "iteam://open/society")
-        case .build: return ("build", "iteam://open/build")
+        case .build(let p):
+            if let r = p.items.first(where: { $0.kind == "req" }) { return ("build", "iteam://approve/req/\(r.id)") }
+            return ("build", "iteam://open/build")
         case .crmGroup: return ("crm", "iteam://open/crm")
         case .crmLead(let p): return ("crm", "iteam://item/crm/\(p.id)")
         case .crmActivity(let p): return ("crm", "iteam://item/crm/\(p.leadID)")
@@ -69,7 +71,9 @@ enum NotifyRoute {
         case .meetingVote(let id, _, _), .meetingAttend(let id): return ("meetings", "iteam://item/meeting/\(id)")
         case .attendance: return ("attendance", "iteam://open/attendance")
         case .game(let p): return ("games", "iteam://item/game/\(p.id)")
-        case .finance: return ("finance", "iteam://open/finance")
+        case .finance(let p):
+            if let r = p.items.first(where: { $0.status == "pending" }) { return ("finance", "iteam://approve/fin/\(r.id)") }
+            return ("finance", "iteam://open/finance")
         case .album: return ("events", nil)
         case .survey: return ("surveys", "iteam://open/survey")
         case .doc: return ("documents", nil)

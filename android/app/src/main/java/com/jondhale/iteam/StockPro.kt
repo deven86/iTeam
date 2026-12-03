@@ -440,7 +440,9 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     var locked by remember { mutableStateOf(app.store.pref("kiosk.lock") == id) }
-                    Column(Modifier.weight(1f)) { Text(tr("Dedicated kiosk device")); Text(tr("This phone always opens straight into the kiosk, even after a restart."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Column(Modifier.weight(1f)) { Text(tr("Dedicated kiosk device")); Text(tr("This phone always opens straight into the kiosk, even after a restart.") + " " +
+                        (if (app.store.secret("backup.uri") == null) tr("Set up daily backup in Settings → Backup so everything on this device (all companies, modules and chats) is kept safe.") else tr("Daily backup is on for everything on this device.")),
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Switch(locked, { on -> locked = on; app.store.setPref("kiosk.lock", if (on) id else null); if (on) open(Page.Kiosk(id)) })
                 }
                 Button({ open(Page.Kiosk(id)) }, Modifier.padding(vertical = 8.dp)) { Text(tr("Start Kiosk Pro on this device")) }
@@ -621,7 +623,7 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
                                 else -> { pin = ""; pinFor = mm }
                             }
                         }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Avatar(mName(app, mm), 56); Text(mName(app, mm), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Avatar(mName(app, mm), 56); PersonThemed(app, mm.d.optString("userID")) { Text(mName(app, mm), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) }
                         }
                     }
                 }

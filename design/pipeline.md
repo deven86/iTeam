@@ -454,3 +454,28 @@ Afternoon batch plus:
 - Premium animated themes sold as paid (needs the 12 in-app purchases attached by hand on the App Store version page first; Android sideload has no billing).
 - Offline "sent / waiting" state, voice entry (Marathi / Hindi), one-tap approve from the notification, audit-trail PDF per requirement / case / payment.
 - 1 badge point per completed step, "My kiosk PIN" in Settings.
+
+## Asked 3 Dec 2026 (late night) — pipeline only, build later
+
+### Chat-box theme everywhere the name shows
+- The chosen / bought chat-box theme is drawn only on the chat card today. Show it wherever the user's name appears: chat list row, chat header, contact page, group member lists, mentions, Views / posts author line, task assignee chips, attendance and company role rows, kiosk name tiles.
+- Needs: the theme id already travels with the profile (check Android), one shared `NameBadge` component on each platform, static (not animated) in lists for speed, animated only on the profile and chat header.
+
+### Shop POS — corporate / supermarket style (iPhone + Android)
+- If the Shop module is on and connected to a Stock Pro store, that store's stock shows in the POS.
+- Billing counter: scan the item QR / barcode → adds to the bill; quantity, discount, hold bill, return, reprint; cash / card / UPI / credit (khata).
+- Custom charges per company, used worldwide: any number of named taxes and charges, each a % or fixed amount, per item or on the bill, inclusive or exclusive (GST, VAT, sales tax, service charge, packing…). No tax is hard-coded.
+- A sale reduces stock; low stock raises a requirement → procurement → vendor → accounts → delivery → stock (the Stock Pro flow).
+- Every sale, refund and charge lands in the company's Finance (Accounts); day-end closing and cashier-wise report; all under the company.
+- Bulk orders everywhere: one order with many items (requirement, procurement, vendor order, delivery, POS bill) = a bulk order with item lines; each line can be delivered / checked separately.
+
+### Advance payment, cancellation and refund in every flow — DISCUSS FIRST, not designed yet
+- Can happen at any stage of any module's process (stock, procurement, POS, legal fees, builder, rent, tuition, clinic…).
+
+### Paid for everyone except owner, family and friends
+- Blue tick (iTeam Plus ✓ — a supporter badge, never called "verified") and custom company logo in Settings: monthly subscription.
+- Chat-box themes paid again (Simple ₹49 / Premium ₹99 / Diamond ₹499), must pass App Review and go live. Needs: the 12 in-app purchases attached by hand on the App Store version page with a review screenshot, `ThemeSale.on = true`, restore purchases button, and a free-grant list for owner / family / friends (must be done with Apple offer codes or the owner's own grant from the Owner panel — not custom coupon codes).
+- Android: Play Billing only after the Play Store listing is live; the sideload app cannot take payments.
+
+### Crush module
+- Still "Coming soon" on both platforms (also Team Workspace, Files & Knowledge, AI Assistant, Calls, Web). Build on both together.

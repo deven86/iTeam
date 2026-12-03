@@ -53,6 +53,51 @@
   - Shows the EMI, total interest and total payment, with a principal-vs-interest pie and a month-by-month schedule.
   - Share or export as a branded PDF. "Add EMIs to Bills & Renewals" sets up a monthly reminder and the Finance entries.
 
+## Library module: corporate-grade, with QR and e-library (iPhone/iPad + Android). Asked 3 Dec 2026
+Professional module (free first year). For schools, colleges, trusts, offices and housing societies. Works for one person too ("My books").
+
+**Connected to (no duplicate data):**
+- **Company:** the library belongs to a company (school/college/trust). Staff, roles and branches come from the shared company. Kiosk can run it.
+- **Admissions:** a student marked "Admitted" becomes a library member automatically (card number, class, validity = course duration). Leaving or TC → membership closed, pending books flagged before clearance ("No dues" certificate).
+- **Finance:** membership fee, late fines, lost-book charges, book purchases → company Finance (income/expense, tagged Library). Fine waivers need approval (core Approvals).
+- **Tasks:** overdue follow-ups, stock-taking, cataloguing new arrivals, binding/repair become company tasks assigned to library staff.
+- **Procurement / Stock:** book purchase requests → Procurement; received books → catalogue (accession numbers) instead of general stock.
+- **Attendance:** library visit log (in/out by QR) for students and staff.
+- **People:** members can be existing iTeam users (they see their own loans, due dates, fines, reservations and e-books — "Managed by X") or people without iTeam (name, phone, class, photo, card only).
+
+**Catalogue (high-end):**
+- Books, journals, magazines, newspapers, theses, CDs/DVDs, maps, reference (not for loan), rare/archive.
+- Fields: accession no., title, author(s), publisher, edition, year, ISBN/ISSN, subject, language, pages, price, vendor, bill no., call number (DDC / custom), rack/shelf/row, copies, condition, cover photo.
+- **Add by scanning the ISBN barcode** (camera); details filled from the book's barcode data where available, else typed. Bulk import from Excel/CSV.
+- Each copy gets its own **QR/barcode label** (printable sheet: A4 labels with accession no. + title + library name).
+- Search by anything; filters by subject, author, shelf, availability. "Where is it?" shows rack/shelf.
+
+**Members:**
+- Types: student, teacher, staff, guest, family member of staff; each type has its own rules (max books, loan days, fine per day, renewals allowed).
+- **Digital library card** with QR in the member's iTeam app (and printable PVC/paper card for non-iTeam users).
+
+**Circulation with QR (fast counter mode):**
+- Issue: scan member card → scan book QR(s) → done (due date auto). Return: scan book → fine calculated → pay/waive → done.
+- Renew (from the member's phone too, if rules allow), reserve/hold queue ("notify me when back"), inter-branch transfer.
+- Self-service on a **Kiosk**: member scans own card + book; staff approves returns.
+- Reminders: 2 days before due, on due date, overdue daily (quiet), and to the class teacher/parent for students if the owner turns it on.
+
+**E-library:**
+- Upload PDFs/ePubs, audio books and video lectures, or add links. Access by member type/class/department.
+- In-app reader (PDF/ePub) with bookmarks and highlights; **no download/share** option for protected titles (view-only, watermark with member name), per title.
+- Concurrent-reader limit per title (digital "copies") for licensed e-books; usage counts per title.
+- Question papers, syllabus, notes sections for schools/colleges.
+- Files are end-to-end encrypted like all iTeam files and kept permanently on the library owner's devices (like the case-file rule), so the 45-day relay limit does not apply.
+
+**Reports & dashboard:**
+- Tiles: books issued today, overdue, fines due, new arrivals. Lists: overdue by class, most-read, never-issued, lost/damaged, member activity, e-book usage.
+- Stock verification (annual): scan every shelf with the phone → missing/misplaced report.
+- PDFs with charts (issues per month line, subject pie, overdue by class bar). Accession register export (CSV/Excel). "No dues" certificate PDF.
+
+**Security & roles:** Librarian (full), assistant (issue/return only), teacher (view + recommend), member (own records). Every action in the change log.
+
+**Build order:** (1) catalogue + QR labels + members + issue/return, (2) Admissions + Finance + Tasks links, (3) reservations, reminders, kiosk, (4) e-library reader with protection, (5) stock verification and reports.
+
 ## Kiosk mode: a shared company device (iPhone/iPad + Android). Asked 3 Dec 2026
 Today: only an Attendance kiosk exists, and it runs inside the owner's or admin's own app with an optional PIN. This replaces it with a proper kiosk device for all modules.
 

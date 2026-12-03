@@ -1,6 +1,12 @@
 New in this update
 
 NEW
+• Grievances & feedback for every company — from the kiosk or the company profile, with status and reply
+• Roles by invitation: a role starts when the person accepts
+• Legal: mark a hearing done and the next date is created with the last outcome
+• Comments at the bottom of every record (matters, customers, tenants, patients…)
+• Daily digest every morning (switch it off in Settings)
+• Faster scrolling in chats and lists
 • Stock Pro: raise a requirement with its own QR and follow it through procurement, vendor, accounts and delivery — see exactly where it is waiting, send follow-ups, and earn points for every step
 • Companies: company profile with logo, people and roles (CEO, accounts, stockist, librarian…), connected modules and one combined report
 • Kiosk Pro: a shared company phone or iPad — staff log in with their PIN to punch in, raise requirements and do their steps

@@ -1,0 +1,46 @@
+name: App Store status
+
+# Read-only: App Store versions, their review state, attached builds, latest TestFlight builds and review submissions.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+    steps:
+      - name: Status
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 - <<'PY'
+          import os, time, base64, jwt, requests
+          raw = os.environ["P8"]
+          key = raw if "BEGIN PRIVATE KEY" in raw else base64.b64decode("".join(raw.split())).decode()
+          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1100, "aud": "appstoreconnect-v1"},
+                           key, algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          H = {"Authorization": "Bearer " + tok}
+          B = "https://api.appstoreconnect.apple.com/v1"
+          def get(u, **p):
+              r = requests.get(u if u.startswith("http") else B + u, headers=H, params=p)
+              if not r.ok: print("ERR", u, r.status_code, r.text[:300]); return {"data": [], "included": []}
+              return r.json()
+          app = get("/apps", **{"filter[bundleId]": "com.jondhale.iteam"})["data"][0]["id"]
+          print("== App Store versions ==")
+          vs = get(f"/apps/{app}/appStoreVersions", limit=10, include="build")
+          builds = {b["id"]: b["attributes"].get("version") for b in vs.get("included", []) if b["type"] == "builds"}
+          for v in vs["data"]:
+              a = v["attributes"]; rel = v.get("relationships", {}).get("build", {}).get("data")
+              print(f"{a['platform']} {a['versionString']}: state={a.get('appStoreState')} / {a.get('appVersionState')} build={builds.get(rel['id']) if rel else None} created={a.get('createdDate')}")
+          print("== Review submissions ==")
+          for s in get("/reviewSubmissions", **{"filter[app]": app, "limit": 10})["data"]:
+              a = s["attributes"]; print(f"{a.get('platform')} state={a.get('state')} submitted={a.get('submittedDate')}")
+          print("== Latest builds ==")
+          for b in get("/builds", **{"filter[app]": app, "sort": "-uploadedDate", "limit": 6, "include": "preReleaseVersion,buildBetaDetail"})["data"]:
+              a = b["attributes"]; print(f"build {a.get('version')} uploaded={a.get('uploadedDate')} processing={a.get('processingState')} expired={a.get('expired')}")
+          PY

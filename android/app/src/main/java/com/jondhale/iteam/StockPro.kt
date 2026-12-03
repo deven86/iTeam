@@ -530,3 +530,22 @@ private fun KTile(title: String, onClick: () -> Unit) {
         Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
+
+/** Stock requirements waiting at given stages — shown in Procurement (0), Vendors (1, 3) and Finance (2). */
+@Composable
+fun ReqInbox(app: AppState, stages: List<Int>, title: String, open: ((Page) -> Unit)? = null) {
+    val reqs = remember(app.tick) { app.store.buildList().filter { it.bkind == "req" && !it.deleted && ReqFlow.isOpen(it) && ReqFlow.index(it.status) in stages }.sortedByDescending { it.created } }
+    if (reqs.isEmpty()) return
+    var act by remember { mutableStateOf<Rec?>(null) }
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .5f)).padding(14.dp)) {
+        Text(tr(title) + " · ${reqs.size}", fontWeight = FontWeight.Bold)
+        reqs.take(30).forEach { r ->
+            Column(Modifier.fillMaxWidth().padding(top = 10.dp).clickable { if (open != null) open(Page.Req(r.id)) else if (app.sync.reqCanAct(r)) act = r }) {
+                Row { Text(r.btitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); Text("${r.f("qty")} ${r.f("unit")}", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Text("${app.store.buildRec(r.projectID)?.btitle ?: "Store"} · raised by ${r.f("an_r")}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ReqTracker(r, app, compact = true)
+            }
+        }
+    }
+    act?.let { r -> ReqActDialog(app, r) { act = null } }
+}

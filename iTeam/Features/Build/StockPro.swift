@@ -466,3 +466,35 @@ struct StockPointsSection: View {
         }
     }
 }
+
+/// Stock requirements waiting at given stages, shown inside Procurement (stage 0), Vendors (1, 3) and Finance (2),
+/// so each team sees the requirement the moment it reaches them. Tap to open and act.
+struct ReqInboxSection: View {
+    let stages: [Int]
+    let title: String
+    @EnvironmentObject var engine: SyncEngine
+    @Query(filter: #Predicate<BuildRecord> { $0.kind == "req" && !$0.deleted }, sort: \BuildRecord.createdAt, order: .reverse) private var reqs: [BuildRecord]
+
+    var body: some View {
+        let mine = reqs.filter { r in
+            ReqFlow.isOpen(r) && stages.contains(ReqFlow.index(r.status))
+        }
+        if !mine.isEmpty {
+            Section {
+                ForEach(mine.prefix(30)) { r in
+                    NavigationLink { ReqDetailView(r: r) } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(r.title).font(.subheadline.weight(.semibold))
+                                Spacer()
+                                Text("\(r.f("qty")) \(r.f("unit"))").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Text("\(engine.bRecord(r.projectID)?.title ?? "Store") · raised by \(r.f("an_r"))").font(.caption).foregroundStyle(.secondary)
+                            ReqTracker(r: r, compact: true)
+                        }
+                    }
+                }
+            } header: { Text("\(title) · \(mine.count)") }
+        }
+    }
+}

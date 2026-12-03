@@ -38,6 +38,7 @@ struct FinanceHomeView: View {
         let expense = paid.filter { !$0.isIn }.reduce(0) { $0 + $1.amount }
         NavigationStack {
             List {
+                ReqInboxSection(stages: [2], title: "Stock requirements to pay")
                 Section {
                     AttMonthPicker(month: $month)
                     HStack(spacing: 8) {

@@ -264,6 +264,8 @@ struct BizHomeView: View {
                 }
                 if role == "client" && !shared.isEmpty { sharedSection }
                 stats.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                if spec.module == "procurement" { ReqInboxSection(stages: [0], title: "Stock requirements to approve") }
+                if spec.module == "vendors" { ReqInboxSection(stages: [1, 3], title: "Stock requirements: vendor & delivery") }
                 if !upcoming.isEmpty {
                     Section("Next 7 days") { ForEach(upcoming.prefix(8)) { r in BizRow(record: r, spec: spec, showParent: true) } }.lookRows()
                 }

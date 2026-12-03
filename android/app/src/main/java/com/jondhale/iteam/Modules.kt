@@ -155,6 +155,8 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") })
         }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
+            if (module == "procurement") item { ReqInbox(app, listOf(0), "Stock requirements to approve", open) }
+            if (module == "vendors") item { ReqInbox(app, listOf(1, 3), "Stock requirements: vendor & delivery", open) }
             if (words != null) item {
                 // "Who are you here?" — both-sides modules (advocate / client, landlord / tenant…). Change any time.
                 Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {

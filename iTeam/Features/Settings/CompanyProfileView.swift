@@ -71,9 +71,10 @@ struct CompanyLogo: View {
 struct CompanyProfileView: View {
     let companyID: String
     @EnvironmentObject var engine: SyncEngine
+    // Only the company and its people — never the attendance entries (thousands, with photos), which froze this screen.
     @Query private var att: [AttRecord]
-    @Query(filter: #Predicate<BuildRecord> { !$0.deleted }) private var build: [BuildRecord]
-    @Query(filter: #Predicate<FinRecord> { !$0.deleted }) private var fin: [FinRecord]
+    @Query private var build: [BuildRecord]
+    @Query private var fin: [FinRecord]
     @Query(filter: #Predicate<BizRecord> { !$0.deleted && $0.module == "admissions" }) private var admissions: [BizRecord]
     @State private var editRole: CompanyRole?
     @State private var logoItem: PhotosPickerItem?
@@ -82,10 +83,13 @@ struct CompanyProfileView: View {
 
     init(companyID: String) {
         self.companyID = companyID
-        _att = Query(filter: #Predicate<AttRecord> { $0.companyID == companyID && !$0.deleted })
+        _att = Query(filter: #Predicate<AttRecord> { $0.companyID == companyID && !$0.deleted && ($0.kind == "company" || $0.kind == "member") })
+        _build = Query(filter: #Predicate<BuildRecord> { $0.companyID == companyID && !$0.deleted && ($0.kind == "store" || $0.kind == "req" || $0.kind == "project") })
+        let start = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
+        _fin = Query(filter: #Predicate<FinRecord> { $0.book == companyID && !$0.deleted && $0.date >= start })
     }
 
-    private var rec: AttRecord? { att.first { $0.kind == "company" && $0.id == companyID } }
+    private var rec: AttRecord? { att.first { $0.kind == "company" } }
     private var c: AttCompanyData { rec?.company ?? AttCompanyData() }
     private var canEdit: Bool { c.isStaff(engine.me) }
 
@@ -153,10 +157,7 @@ struct CompanyProfileView: View {
 
     private var stores: [BuildRecord] { build.filter { $0.kind == "store" && $0.companyID == companyID } }
     private var reqs: [BuildRecord] { build.filter { $0.kind == "req" && $0.companyID == companyID } }
-    private var monthFin: [FinRecord] {
-        let start = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
-        return fin.filter { $0.book == companyID && $0.date >= start }
-    }
+    private var monthFin: [FinRecord] { fin }
 
     private var modulesSection: some View {
         Section("Connected modules") {

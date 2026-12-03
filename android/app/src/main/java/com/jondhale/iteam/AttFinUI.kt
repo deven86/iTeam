@@ -481,6 +481,7 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
             ExtendedFloatingActionButton(onClick = { adding = false }, icon = { Icon(Icons.Default.ArrowUpward, null) }, text = { Text(tr("Expense")) }, containerColor = Color(0xFFFFDDD9))
         } }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
+            item { ReqInbox(app, listOf(2), "Stock requirements to pay") }
             item {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
                     books.forEach { (id, name) -> FilterChip(book == id, { book = id }, label = { Text(name) }, modifier = Modifier.padding(end = 6.dp)) }

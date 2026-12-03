@@ -10,6 +10,16 @@
   - Sync works through a new `caseComment` event in the case's chat, end-to-end encrypted like everything else. Android must decode it from day one.
   - Comments also go into the case **PDF export** as a "Discussion" section (Team-only comments are left out of the client copy) and into the change log. The badges count comments.
   - Later: use the same comment thread for other BizRecord modules (Clinic patients, CRM leads, Tuition students).
+- **Legal: case expenses, separate from advocate fees (iPhone + Android).** Asked 3 Dec 2026.
+  - Every case gets an **Expenses** section next to Fees.
+  - **Types:** court fee stamps, filing and process fees, typing and xerox, certified copies, notary and affidavit, travel, courier and postage, clerk charges, counsel or senior advocate fees, other (custom).
+  - Each expense has: date, type, amount, paid by (advocate / client / firm), payment mode, receipt photo (filed into the case Documents under "Fees & receipts"), and note.
+  - "Recoverable from client" toggle (default on). The case shows **Fees due + Expenses to recover = Total due from client**, and what has been received against each.
+  - Case summary card shows Fees, Expenses, Received and Balance. The Legal dashboard adds a tile, "Expenses to recover".
+  - Every expense is written into core **Finance** (Personal or the chosen firm/company), tagged with the case. Client reimbursements are recorded as income.
+  - The client sees only expenses marked recoverable, in their "Managed by X" view.
+  - Case PDF and the client statement PDF list fees and expenses separately, with a pie of expense types.
+  - Sync works through the existing BizRecord child-kind (new `expense` kind in the Legal BizSpec), so it's added on iPhone and Android together.
 - **Group task "everyone finishes" mode doesn't complete the task** (screen recording, 2 Dec 2026).
   - Example: "iTeam Mobile Application implementation". Status shows "2 of 2 finished" (Me + Nilesh Badwar) and the checklist is 5/5, but the task stays open.
   - The status ring stays empty, the task still shows under Group tasks / VJCOP – FAMILY, and it isn't listed under Completed.

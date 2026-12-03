@@ -377,6 +377,28 @@ object Reminders {
         // Magic moments arriving.
         store.msgs.filter { it.showAt != null && it.showAt > now && it.from != me }.forEach { out += Triple(it.showAt!!, "✨ ${store.name(it.from)}", it.text.ifEmpty { "Sent you a Magic moment" }) }
 
+        // Daily digest at 8 am: what is stuck, pending or waiting for me (Settings → Daily digest).
+        if (store.prefBool("digest", true)) runCatching {
+            val att = store.attList().filter { !it.deleted }
+            val mine = att.filter { it.ak == "company" && (it.d.optString("ownerID") == me || it.d.optJSONArray("admins")?.strings()?.contains(me) == true) }.map { it.id }.toSet()
+            val reqs = store.buildList().filter { it.bkind == "req" && !it.deleted && ReqFlow.isOpen(it) }
+            val lines = mutableListOf<String>()
+            val forMe = reqs.count { r -> val i = ReqFlow.index(r.status); r.f("o_$i") == me || att.firstOrNull { it.id == r.companyID }?.d?.roles()?.any { it.optString("userID") == me && it.optString("title") == ReqFlow.roleFor.getOrNull(i) } == true }
+            if (forMe > 0) lines += "$forMe requirement step(s) waiting for you"
+            val stuck = reqs.count { ReqFlow.waitingDays(it) >= 2 }
+            if (stuck > 0) lines += "$stuck requirement(s) stuck 2+ days"
+            val approvals = store.finList().count { !it.deleted && it.status == "pending" }
+            if (approvals > 0) lines += "$approvals payment approval(s) pending"
+            val voices = att.count { it.ak == "voice" && it.status == "Open" && it.d.optString("type") != "feedback" && it.s("companyID") in mine }
+            if (voices > 0) lines += "$voices open grievance(s)"
+            val leaves = att.count { it.ak == "leave" && it.status == "pending" && it.s("companyID") in mine }
+            if (leaves > 0) lines += "$leaves leave request(s) to decide"
+            if (lines.isNotEmpty()) {
+                val eight = day0 + 8 * 3_600_000L
+                out += Triple(if (eight > now) eight else eight + 86_400_000L, "Your day on iTeam", lines.joinToString(" · "))
+            }
+        }
+
         cancelAll(ctx, store)
         val am = ctx.getSystemService(AlarmManager::class.java)
         val list = out.sortedBy { it.first }.take(MAX)

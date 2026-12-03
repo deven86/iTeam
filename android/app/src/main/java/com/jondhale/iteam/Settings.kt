@@ -353,6 +353,8 @@ fun PrivacyScreen(app: AppState, onBack: () -> Unit) {
         Toggle(tr("Send crash reports"), "Helps us fix the app. No messages are included.", crashes) { crashes = it; CrashReport.enabled = it }
         var rem by remember { mutableStateOf(s.prefBool("reminders", true)) }
         val ctx = androidx.compose.ui.platform.LocalContext.current
+        var digest by remember { mutableStateOf(s.prefBool("digest", true)) }
+        Toggle(tr("Daily digest at 8 am"), "One morning alert: what is stuck, due, pending or waiting for you.", digest) { digest = it; s.setPref("digest", it); runCatching { Reminders.reschedule(ctx) } }
         Toggle(tr("Reminders on this phone"), "Medicines, punch-in, bills, events, meetings, tasks", rem) { rem = it; s.setPref("reminders", it); Reminders.reschedule(ctx) }
         var lock by remember { mutableStateOf(s.prefBool("appLock", false)) }
         Toggle(tr("Lock with fingerprint / face / PIN"), "Asks when you open iTeam after 30 seconds away", lock) { lock = it; s.setPref("appLock", it) }

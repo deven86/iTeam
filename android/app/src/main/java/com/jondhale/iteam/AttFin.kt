@@ -153,6 +153,36 @@ fun Sync.attSaveCompany(rec: Rec, d: JSONObject, deleted: Boolean = false) {
     }
 }
 
+/** Files a grievance / complaint or feedback in a company. It reaches the owner and admins only. */
+fun Sync.voiceFile(company: Rec, type: String, text: String, about: String, rating: Int?, name: String, userID: String, via: String) {
+    val d = JSONObject().put("type", type).put("text", text).put("about", about).put("name", name).put("userID", userID).put("via", via).put("reply", "").put("handledBy", "")
+    if (rating != null) d.put("rating", rating)
+    val label = if (type == "feedback") "feedback" else "grievance"
+    attSend(listOf(attItem("attv_" + newID(), "voice", company.id, status = "Open", data = d, by = me)), company.d, loud = true, preview = "📣 New $label in “${company.d.optString("name")}”")
+}
+fun Sync.voiceUpdate(r: Rec, status: String, reply: String) {
+    val comp = store.attRec(r.s("companyID")) ?: return
+    val d = JSONObject(r.d.toString()).put("reply", reply).put("handledBy", store.myName)
+    attSend(listOf(attItem(r.id, "voice", comp.id, status = status, data = d, by = me)), comp.d)
+}
+
+/** A role given to an iTeam user is an invitation. "" = accepted (or not an iTeam user), "waiting", "declined". */
+fun Sync.roleState(role: JSONObject, company: String): String {
+    val u = role.optString("userID"); val c = store.attRec(company)?.d ?: return ""
+    if (u.isEmpty() || isStaff(c, u)) return ""
+    val m = attAll("member", company).firstOrNull { !it.deleted && it.d.optString("userID") == u } ?: return ""
+    return if (!m.d.has("accepted") || m.d.isNull("accepted")) "waiting" else if (m.d.optBoolean("accepted")) "" else "declined"
+}
+fun Sync.roleInvite(role: JSONObject, company: Rec) {
+    val u = role.optString("userID")
+    if (u.isEmpty() || u == me || isStaff(company.d, u)) return
+    if (attAll("member", company.id).none { !it.deleted && it.d.optString("userID") == u }) {
+        val parts = role.optString("name").trim().split(" ", limit = 2)
+        attSaveMember(company, null, AttData.member(u, parts.firstOrNull().orEmpty(), parts.getOrNull(1).orEmpty(), "").put("designation", role.optString("title")))
+    }
+    if (store.contacts[u] != null) runCatching { sendText(ensureDirect(u), "🏢 You're invited as ${role.optString("title")} in “${company.d.optString("name")}”. Open Attendance and tap Accept to start.") }
+}
+
 fun Sync.attSaveMember(company: Rec, existing: Rec?, d: JSONObject) {
     val c = company.d
     val id = existing?.id ?: ("attm_" + newID())
@@ -409,6 +439,11 @@ private fun Sync.attWrite(it: JSONObject, existing: Rec?, from: String, eventAt:
             c ?: return null
             if (from != c.optString("ownerID") && (c.optJSONArray("admins")?.strings()?.contains(from) != true || existing != null || status != "pending")) return null
         }
+        "voice" -> {
+            // Anyone connected to the company files one; only the owner and admins change its status or reply.
+            c ?: return null
+            if (!isStaff(c, from) && (existing != null || deleted)) return null
+        }
         else -> return null
     }
     val p = JSONObject().put("id", it.optString("id")).put("kind", kind).put("companyID", if (kind == "company") it.optString("id") else it.optString("companyID"))
@@ -440,6 +475,8 @@ private fun Sync.attLine(r: Rec, isNew: Boolean, oldStatus: String?, oldEntry: J
     }
     if (r.deleted) return ""
     return when (r.ak) {
+        "voice" -> { val l = if (r.d.optString("type") == "feedback") "feedback" else "grievance"
+            if (isNew) "📣 New $l in “$name”" + r.d.optString("name").let { n -> if (n.isEmpty()) "" else " from $n" } else "📣 $who marked a $l ${r.status.lowercase()}" }
         "company" -> if (isNew) "🏢 $who set up attendance for “$name”" else "🏢 $who updated the attendance settings of “$name”"
         "member" -> {
             val u = r.d.optString("userID")

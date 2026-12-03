@@ -49,7 +49,7 @@ object ReqFlow {
 }
 
 val companyRolePresets = listOf("CEO", "Owner", "Director", "Manager", "Accounts officer", "Stockist", "Procurement officer", "Vendor & supply manager",
-    "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker")
+    "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer")
 
 fun JSONObject.roles(): List<JSONObject> = optJSONArray("roles")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
 
@@ -60,7 +60,8 @@ fun Sync.reqOwner(r: Rec): String {
     val i = ReqFlow.index(r.status)
     r.f("o_$i").takeIf { it.isNotEmpty() }?.let { return it }
     val role = ReqFlow.roleFor.getOrNull(i) ?: return ""
-    return attCompany(r.companyID)?.roles()?.firstOrNull { it.optString("title") == role && it.optString("userID").isNotEmpty() }?.optString("userID").orEmpty()
+    // A role counts only once the person has accepted it.
+    return attCompany(r.companyID)?.roles()?.firstOrNull { it.optString("title") == role && it.optString("userID").isNotEmpty() && roleState(it, r.companyID).isEmpty() }?.optString("userID").orEmpty()
 }
 fun Sync.reqCanAct(r: Rec): Boolean {
     if (!ReqFlow.isOpen(r)) return false
@@ -342,7 +343,7 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
     val members = remember(app.tick) { app.sync.attAll("member", id).filter { !it.deleted } }
     var editRole by remember { mutableStateOf<JSONObject?>(null) }
     fun save(d: JSONObject) { app.bg { app.sync.attSaveCompany(rec, d) } }
-    val mods = c.optJSONArray("kioskModules")?.strings() ?: listOf("attendance", "stockreq", "track")
+    val mods = c.optJSONArray("kioskModules")?.strings() ?: listOf("attendance", "stockreq", "track", "grievance", "feedback")
     Scaffold(topBar = { PremiumTopBar(c.optString("name"), onBack) }) { pad ->
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp)) {
             item {
@@ -352,7 +353,11 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
             items(c.roles()) { r ->
                 val name = r.optString("userID").takeIf { it.isNotEmpty() }?.let { app.store.name(it) } ?: r.optString("name")
                 ListItem(modifier = Modifier.clickable(enabled = canEdit) { editRole = r }, headlineContent = { Text(name) },
-                    supportingContent = { Text(r.optString("title") + if (r.optString("userID").isEmpty()) " · " + tr("not on iTeam") else "") })
+                    supportingContent = {
+                        val st = remember(app.tick, r.toString()) { app.sync.roleState(r, id) }
+                        Text(r.optString("title") + (if (r.optString("userID").isEmpty()) " · " + tr("not on iTeam") else "") +
+                            (if (st == "waiting") " · " + tr("Invited — waiting for them to accept") else if (st == "declined") " · " + tr("Declined") else ""))
+                    })
             }
             item {
                 SectionTitle(tr("Connected modules"))
@@ -376,6 +381,7 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
                     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), tr("Company report")))
                 }, Modifier.padding(vertical = 8.dp)) { Text(tr("Share company report")) }
             }
+            item { VoiceSection(app, rec, canEdit) }
             if (canEdit) item {
                 SectionTitle(tr("Kiosk Pro"))
                 kioskModules.forEach { (mid, title) ->
@@ -413,8 +419,11 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
                 list += JSONObject().put("id", r.optString("id").ifEmpty { newID() }).put("title", title.trim()).put("userID", user)
                     .put("name", if (user.isEmpty()) name.trim() else app.store.contacts[user]?.name ?: name).put("phone", phone)
                 val nd = JSONObject(c.toString()).put("roles", JSONArray(list)); val u = user; val joins = u.isNotEmpty() && title in ReqFlow.roleFor
+                val invited = list.last()
                 app.bg {
                     app.sync.attSaveCompany(rec, nd)
+                    // An iTeam user gets an invitation; the role starts when they accept.
+                    app.sync.roleInvite(invited, rec)
                     if (joins) stores.filter { it.ownerID == me && u !in it.team }.forEach { s ->
                         val sd = JSONObject(s.d.toString()); sd.put("team", JSONArray(s.team + u)); app.sync.bSave("store", s, s.companyID, "", "", s.status, sd)
                     }
@@ -430,7 +439,80 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
     }
 }
 
-val kioskModules = listOf("attendance" to "Punch in / out", "stockreq" to "Raise stock requirement", "stockcheck" to "My requirement steps", "track" to "Track my requirements")
+val kioskModules = listOf("attendance" to "Punch in / out", "stockreq" to "Raise stock requirement", "stockcheck" to "My requirement steps", "track" to "Track my requirements",
+    "grievance" to "File a grievance / complaint", "feedback" to "Give feedback")
+
+val voiceTopics = listOf("Work / tasks", "Payment / salary", "Behaviour", "Safety", "Facilities", "Process", "Other")
+val voiceStatuses = listOf("Open", "Under review", "Resolved", "Closed")
+
+/** The grievance / feedback form: used in the kiosk (name pre-filled) and the company profile. */
+@Composable
+fun VoiceDialog(app: AppState, company: Rec, type: String, name: String, userID: String, via: String, close: () -> Unit, done: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    var about by remember { mutableStateOf(voiceTopics[0]) }
+    var rating by remember { mutableIntStateOf(5) }
+    var anon by remember { mutableStateOf(false) }
+    val fb = type == "feedback"
+    AlertDialog(close, title = { Text(tr(if (fb) "Give feedback" else "File a grievance / complaint")) }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            if (fb) Row { (1..5).forEach { i -> Text(if (i <= rating) "★" else "☆", fontSize = 34.sp, color = Color(0xFFFFB300), modifier = Modifier.clickable { rating = i }.padding(end = 6.dp)) } }
+            else Row(Modifier.horizontalScrollSafe()) { voiceTopics.forEach { t -> FilterChip(about == t, { about = t }, { Text(tr(t)) }, Modifier.padding(end = 6.dp)) } }
+            OutlinedTextField(text, { text = it }, label = { Text(tr(if (fb) "Your feedback" else "What happened, and what would fix it")) }, minLines = 4, modifier = Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(anon, { anon = it }); Text(tr("Don't show my name")) }
+            Text(tr("It goes only to the owner and admins."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }, confirmButton = {
+        TextButton({
+            val t = text.trim(); val a = if (fb) "" else about; val rt = if (fb) rating else null; val n = if (anon) "" else name; val u = if (anon) "" else userID
+            app.bg { app.sync.voiceFile(company, type, t, a, rt, n, u, via) }
+            close(); done(tr(if (fb) "Thank you — feedback sent" else "Grievance filed — the company will look into it"))
+        }, enabled = text.isNotBlank()) { Text(tr("Send")) }
+    }, dismissButton = { TextButton(close) { Text(tr("Cancel")) } })
+}
+
+/** In the company profile: buttons to file, and (owner and admins) the company's own list with status and reply. */
+@Composable
+fun VoiceSection(app: AppState, company: Rec, staff: Boolean) {
+    val ctx = LocalContext.current
+    val items = remember(app.tick) { app.sync.attAll("voice", company.id).filter { !it.deleted }.sortedByDescending { it.created } }
+    var filing by remember { mutableStateOf<String?>(null) }
+    var open by remember { mutableStateOf<Rec?>(null) }
+    Column {
+        SectionTitle(tr("Grievances & feedback"))
+        Row {
+            OutlinedButton({ filing = "grievance" }, Modifier.padding(end = 8.dp)) { Text(tr("File a grievance")) }
+            OutlinedButton({ filing = "feedback" }) { Text(tr("Give feedback")) }
+        }
+        if (staff) {
+            val openCount = items.count { it.d.optString("type") != "feedback" && it.status in listOf("Open", "Under review") }
+            val stars = items.filter { it.d.has("rating") }.map { it.d.optInt("rating") }
+            if (items.isNotEmpty()) Text("$openCount open" + (if (stars.isEmpty()) "" else " · feedback ${"%.1f".format(stars.average())}★ from ${stars.size}"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            items.take(30).forEach { r ->
+                val fb = r.d.optString("type") == "feedback"
+                Column(Modifier.fillMaxWidth().clickable { open = r }.padding(vertical = 6.dp)) {
+                    Text((if (fb) "⭐ " else "❗ ") + r.d.optString("text"), maxLines = 2)
+                    Text(listOf(if (fb) "Feedback" else "Grievance", if (fb) "${r.d.optInt("rating")}★" else r.d.optString("about"), r.d.optString("name").ifEmpty { "Anonymous" }, dateText(r.created), if (fb) "" else r.status)
+                        .filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Text(tr("Only the owner and admins see these. Make your Grievance / complaint officer an admin in Attendance so they receive them too."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    filing?.let { t -> VoiceDialog(app, company, t, app.store.myName, app.sync.me, "app", { filing = null }) { msg -> android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_LONG).show() } }
+    open?.let { r ->
+        var status by remember(r.id) { mutableStateOf(r.status.ifEmpty { "Open" }) }
+        var reply by remember(r.id) { mutableStateOf(r.d.optString("reply")) }
+        AlertDialog({ open = null }, title = { Text(tr(if (r.d.optString("type") == "feedback") "Feedback" else "Grievance")) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(r.d.optString("text"))
+                Text(tr("From") + ": " + r.d.optString("name").ifEmpty { "Anonymous" } + (if (r.d.optString("via") == "kiosk") " · kiosk" else ""), fontSize = 12.sp)
+                Row(Modifier.horizontalScrollSafe()) { voiceStatuses.forEach { st -> FilterChip(status == st, { status = st }, { Text(tr(st)) }, Modifier.padding(end = 6.dp)) } }
+                OutlinedTextField(reply, { reply = it }, label = { Text(tr("Reply / resolution")) }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            }
+        }, confirmButton = { TextButton({ val st = status; val rp = reply; app.bg { app.sync.voiceUpdate(r, st, rp) }; open = null }) { Text(tr("Save")) } },
+            dismissButton = { TextButton({ open = null }) { Text(tr("Close")) } })
+    }
+}
 
 fun kioskPinHash(pin: String) = if (pin.isEmpty()) "" else MessageDigest.getInstance("SHA-256").digest(("att.pin.$pin").toByteArray()).joinToString("") { "%02x".format(it) }
 
@@ -441,7 +523,7 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
     val c = rec.d
     val members = remember(app.tick) { app.sync.attAll("member", companyID).filter { !it.deleted }.sortedBy { mName(app, it) } }
     val stores = remember(app.tick) { app.store.buildList().filter { it.bkind == "store" && !it.deleted && it.companyID == companyID } }
-    val mods = c.optJSONArray("kioskModules")?.strings() ?: listOf("attendance", "stockreq", "track")
+    val mods = c.optJSONArray("kioskModules")?.strings() ?: listOf("attendance", "stockreq", "track", "grievance", "feedback")
     var member by remember { mutableStateOf<Rec?>(null) }
     var pinFor by remember { mutableStateOf<Rec?>(null) }
     var pin by remember { mutableStateOf("") }
@@ -450,6 +532,7 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
     var banner by remember { mutableStateOf<String?>(null) }
     var raiseIn by remember { mutableStateOf<Rec?>(null) }
     var actOn by remember { mutableStateOf<Rec?>(null) }
+    var voiceType by remember { mutableStateOf<String?>(null) }
     var exit by remember { mutableStateOf(false) }
     var setPinFor by remember { mutableStateOf<Rec?>(null) }
     var newPin by remember { mutableStateOf("") }
@@ -466,7 +549,7 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
     }
     fun logout() { member = null; pin = "" }
     fun done(s: String) { banner = s; logout() }
-    LaunchedEffect(member) { while (member != null) { delay(5000); if (raiseIn == null && actOn == null && System.currentTimeMillis() - last > 45_000) logout() } }
+    LaunchedEffect(member) { while (member != null) { delay(5000); if (raiseIn == null && actOn == null && voiceType == null && System.currentTimeMillis() - last > 45_000) logout() } }
     LaunchedEffect(banner) { if (banner != null) { delay(3000); banner = null } }
     androidx.activity.compose.BackHandler { exit = true }
     Scaffold(topBar = { PremiumTopBar(c.optString("name") + " · Kiosk", { exit = true }) }) { pad ->
@@ -502,6 +585,8 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
                 LazyColumn {
                     if ("attendance" in mods) item { KTile("🕘 " + tr("Punch in / out")) { val nm = mName(app, m); app.bg { app.sync.attPunch(m, rec) }; done("$nm — " + tr("punch recorded")) } }
                     if ("stockreq" in mods) items(stores) { s -> KTile("🛒 " + tr("Requirement") + " · " + s.btitle) { last = System.currentTimeMillis(); raiseIn = s } }
+                    if ("grievance" in mods) item { KTile("❗ " + tr("Grievance / complaint")) { last = System.currentTimeMillis(); voiceType = "grievance" } }
+                    if ("feedback" in mods) item { KTile("⭐ " + tr("Give feedback")) { last = System.currentTimeMillis(); voiceType = "feedback" } }
                     if ("stockcheck" in mods && steps.isNotEmpty()) {
                         item { Text(tr("Waiting for you"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp)) }
                         items(steps) { r -> Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { actOn = r }) { Text("${r.btitle} · ${r.f("qty")} ${r.f("unit")} — ${r.status}", fontWeight = FontWeight.SemiBold); ReqTracker(r, app, true) } }
@@ -538,6 +623,7 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
             }, enabled = newPin.length == 6) { Text(tr("Save")) }
         }, dismissButton = { TextButton({ setPinFor = null }) { Text(tr("Cancel")) } })
     }
+    voiceType?.let { t -> member?.let { mm -> VoiceDialog(app, rec, t, mName(app, mm), mm.d.optString("userID"), "kiosk", { voiceType = null }) { msg -> done(msg) } } }
     raiseIn?.let { s -> ReqRaiseDialog(app, s, member?.let { mActor(it) }, member?.let { mName(app, it) + " (via kiosk)" }) { raiseIn = null; done(tr("Requirement raised")) } }
     actOn?.let { r -> ReqActDialog(app, r, member?.let { mActor(it) }, member?.let { mName(app, it) + " (via kiosk)" }) { actOn = null; done(tr("Step done — thank you")) } }
     val activity = LocalContext.current as? androidx.fragment.app.FragmentActivity

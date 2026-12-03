@@ -438,3 +438,19 @@ Afternoon batch plus:
 5. Business Tasks Pro on Android (reports, approvals dashboard).
 6. Stickers and the GIF picker, gate kiosk mode, Now Playing, widgets.
 7. Team Workspace, Files & Knowledge, AI Assistant (with AI Control), Calls, Web, Crush: new on both platforms.
+
+## Done 3 Dec 2026 (night) — iPhone + Android
+- Company roles by invitation (role starts when the person accepts; shows Waiting / Declined).
+- Grievance / complaint and Feedback per company: kiosk tiles + company profile; owner/admin list with status and reply; role "Grievance / complaint officer".
+- Legal: marking a hearing Done / Adjourned offers the next date and creates the next hearing with the last outcome.
+- Comments section at the bottom of every record module (Legal, Khata, Rent, Tuition, Clinic, Vendors, Procurement, Admissions…).
+- Daily digest at 8 am with a Settings switch.
+- Speed: cached decoding for Stock/Builder/Finance/Attendance lists, lighter chat list, Android avatar cache.
+
+## Still to do (next rounds)
+- Grievance officer who is not an admin should receive grievances (owner's phone passes them on); employees filing from their own Attendance screen.
+- Legal fees: stage trail Raised → Accounts → Received (fees already show in Finance automatically). Builder payments already land in Finance.
+- Comments inside Stock Pro requirements, Builder records, Finance, Attendance, CRM, Society (not record-engine modules).
+- Premium animated themes sold as paid (needs the 12 in-app purchases attached by hand on the App Store version page first; Android sideload has no billing).
+- Offline "sent / waiting" state, voice entry (Marathi / Hindi), one-tap approve from the notification, audit-trail PDF per requirement / case / payment.
+- 1 badge point per completed step, "My kiosk PIN" in Settings.

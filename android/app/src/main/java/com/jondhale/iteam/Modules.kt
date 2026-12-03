@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -417,10 +418,22 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
     var subject by remember { mutableStateOf(p0.optString("subjectID")) }
     var pickDate by remember { mutableStateOf<BK?>(null) }
     var pickPerson by remember { mutableStateOf(false) }
+    // Legal: marking a hearing Done / Adjourned offers the next date and adds the next hearing with the last outcome.
+    var nextDays by remember { mutableIntStateOf(14) }
+    val wasClosed = existing?.status in listOf("Done", "Adjourned")
+    val hearingDone = spec.module == "legal" && kind.id == "hearing" && values[BK.status] in listOf("Done", "Adjourned") && !wasClosed
     val scope = rememberCoroutineScope()
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + kind.label.lowercase()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (hearingDone) {
+                    Text(tr("Next hearing"), fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        listOf(0 to "None", 7 to "+7 days", 14 to "+14 days", 21 to "+21 days", 30 to "+30 days", 60 to "+60 days").forEach { (d, l) ->
+                            FilterChip(nextDays == d, { nextDays = d }, { Text(tr(l)) }, Modifier.padding(end = 6.dp)) }
+                    }
+                    if (nextDays > 0) Text(dateText(System.currentTimeMillis() + nextDays * 86_400_000L) + " — " + tr("you can change the exact date in the new hearing"), fontSize = 12.sp)
+                }
                 kind.fields.forEach { f ->
                     when (f.key) {
                         BK.date, BK.due -> TextButton({ pickDate = f.key }) {
@@ -464,7 +477,10 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 val conv: String
                 if (parent != null) { p.put("subjectID", parent.subjectID); conv = parent.conv }
                 else { p.put("subjectID", subject); conv = if (subject.isNotEmpty()) app.sync.directID(app.store.me, subject) else existing?.conv ?: "" }
-                app.run(scope) { app.sync.saveBiz(p, conv) }
+                val next = if (hearingDone && nextDays > 0) Biz.new(spec.module, kind.id, p.optString("parentID")).put("subjectID", p.optString("subjectID"))
+                    .put("title", p.optString("title")).put("status", "Upcoming").put("date", SwiftDate.from(System.currentTimeMillis() + nextDays * 86_400_000L))
+                    .put("notes", "Last hearing " + (dates[BK.date]?.let { dateText(it) } ?: "") + " (" + (values[BK.status] ?: "") + ")" + (values[BK.notes].orEmpty().trim().let { if (it.isEmpty()) "" else ": $it" })) else null
+                app.run(scope) { app.sync.saveBiz(p, conv); if (next != null) app.sync.saveBiz(next, conv) }
                 onDone()
             }, enabled = kind.fields.none { it.key == BK.title } || !values[BK.title].isNullOrBlank() || !values[BK.amount].isNullOrBlank()) { Text(tr("Save")) }
         },

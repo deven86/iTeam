@@ -19,7 +19,10 @@ class BizKind(val id: String, label: String, plural: String, val icon: String, v
 }
 
 class BizSpec(val module: String, val tab: String, title: String, val icon: String, val colors: List<Long>, val parent: BizKind?,
-                   val children: List<BizKind>, balanceLabel: String, clientWord: String, val paid: Boolean = true) {
+                   children: List<BizKind>, balanceLabel: String, clientWord: String, val paid: Boolean = true) {
+    /** Every module with a parent record gets Comments as its last section (owner, team and the linked client can comment). */
+    val children: List<BizKind> = if (parent == null) children else children + BizKind(id = "comment", label = "Comment", plural = "Comments", icon = "bubble.left.and.bubble.right",
+        fields = listOf(BF(key = BK.title, label = "Comment"), BF(key = BK.date, label = "Date")), clientCanAdd = true)
     private val enTitle = title; private val enBalance = balanceLabel; private val enClient = clientWord
     val title: String get() = tr(enTitle)
     val balanceLabel: String get() = tr(enBalance)

@@ -24,6 +24,8 @@ struct RootView: View {
     private var rxToReview: [Prescription] { waitingRx.filter { $0.patientID == engine.me } }
     @Query(filter: #Predicate<InviteEvent> { !$0.deleted }) private var invites: [InviteEvent]
     @AppStorage("onboard.tour.done") private var tourDone = false
+    /// Dedicated kiosk device: the app always opens straight into this company's kiosk (set in the company profile).
+    @AppStorage("kiosk.lock") private var kioskLock = ""
     @Query(filter: #Predicate<SurveyRecord> { $0.kind == "survey" && !$0.deleted }) private var surveyRecs: [SurveyRecord]
     /// People asked to answer a survey see the Survey tab free.
     private var surveysShared: Bool { surveyRecs.contains { $0.ownerID != engine.me } }
@@ -112,6 +114,8 @@ struct RootView: View {
             OnboardingView()
         } else {
             decorated(tabView)
+                .overlay(alignment: .top) { WaitingBar() }
+                .fullScreenCover(isPresented: Binding(get: { !kioskLock.isEmpty }, set: { if !$0 { kioskLock = "" } })) { KioskProView(companyIDs: [kioskLock]) }
         }
     }
 

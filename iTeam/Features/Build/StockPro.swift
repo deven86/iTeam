@@ -267,6 +267,14 @@ struct ReqRaiseView: View {
         let items = materials.filter { $0.projectID == store.id }.sorted { $0.title < $1.title }
         NavigationStack {
             Form {
+                Section {
+                    VoiceEntryRow { said in
+                        let p = VoiceParse.requirement(said)
+                        if let m = items.first(where: { !p.name.isEmpty && $0.title.localizedCaseInsensitiveContains(p.name) }) { itemID = m.id } else if !p.name.isEmpty { itemID = ""; name = p.name }
+                        if !p.qty.isEmpty { qty = p.qty }
+                        if !p.unit.isEmpty { unit = p.unit }
+                    }
+                }
                 Section("Item") {
                     Picker("From stock list", selection: $itemID) {
                         Text("New item").tag("")
@@ -367,12 +375,30 @@ struct ReqDetailView: View {
         .navigationTitle("Requirement")
         .navigationBarTitleDisplayMode(.inline)
         .lookScreen()
+        .toolbar { ToolbarItem(placement: .primaryAction) { ShareMenu(title: "Audit trail \(r.f("code"))", text: { auditText }, label: "Audit trail", module: "Stock Pro") } }
         .sheet(isPresented: $act) { ReqActView(r: r) }
         .alert("Cancel requirement?", isPresented: $cancel) {
             TextField("Reason", text: $reason)
             Button("Cancel it", role: .destructive) { engine.reqCancel(r, reason: reason) }
             Button("Keep", role: .cancel) {}
         }
+    }
+
+    /// Who did what and when, for audits and disputes (share as text or PDF).
+    private var auditText: String {
+        var t = ["Audit trail — requirement \(r.f("code"))", "\(r.title) · \(r.f("qty")) \(r.f("unit")) · \(r.f("priority").isEmpty ? "Normal" : r.f("priority"))",
+                 "Company: \(engine.attRecord(r.companyID)?.company.name ?? "—") · Store: \(engine.bRecord(r.projectID)?.title ?? "—")", "Status: \(r.status)", ""]
+        for (title, key) in [("Raised", "r")] + ReqFlow.stages.enumerated().map({ ($0.element, "\($0.offset)") }) {
+            if let at = BuildData.date(r.f("t_\(key)")) { t.append("✓ \(title) — \(r.f("an_\(key)")) — \(at.formatted(date: .abbreviated, time: .shortened))") }
+            else { t.append("○ \(title) — pending") }
+        }
+        t.append("")
+        for (k, v) in [("Vendor", r.f("vendor")), ("Rate", r.f("rate")), ("Amount", r.f("amount")), ("PO no.", r.f("po")), ("Payment", [r.f("mode"), r.f("ref")].filter { !$0.isEmpty }.joined(separator: " · ")),
+                       ("Challan / invoice", r.f("challan")), ("Received", r.f("recvQty")), ("Follow-ups sent", r.f("fu")), ("Cancelled by", r.f("cancelledBy")), ("Cancel reason", r.f("cancelReason")), ("Notes", r.f("notes"))] where !v.isEmpty {
+            t.append("\(k): \(v)")
+        }
+        t.append(""); t.append("Generated \(Date.now.formatted(date: .abbreviated, time: .shortened)) by \(engine.myName)")
+        return t.joined(separator: "\n")
     }
 
     private func actionTitle(_ i: Int) -> String {

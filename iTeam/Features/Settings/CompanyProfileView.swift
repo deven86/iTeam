@@ -102,6 +102,7 @@ struct CompanyProfileView: View {
     @State private var editRole: CompanyRole?
     @State private var logoItem: PhotosPickerItem?
     @State private var kiosk = false
+    @AppStorage("kiosk.lock") private var kioskLock = ""
     @State private var tick = 0
 
     init(companyID: String) {
@@ -151,7 +152,11 @@ struct CompanyProfileView: View {
                     Text(c.name).font(.title2.bold())
                     Text("Owner: \(engine.name(of: c.ownerID))").font(.caption).foregroundStyle(.secondary)
                     if canEdit {
-                        PhotosPicker(selection: $logoItem, matching: .images) { Text("Change logo").font(.caption.bold()) }
+                        if Store.shared.hasExtras || Store.shared.hasPlus {
+                            PhotosPicker(selection: $logoItem, matching: .images) { Text("Change logo").font(.caption.bold()) }
+                        } else {
+                            NavigationLink { PlusView() } label: { Label("Custom logo — iTeam Plus", systemImage: "lock.fill").font(.caption.bold()) }
+                        }
                     }
                 }
             }
@@ -242,6 +247,9 @@ struct CompanyProfileView: View {
                 })) { Label(m.title, systemImage: m.icon) }
             }
             Button { kiosk = true } label: { Label("Start Kiosk Pro on this device", systemImage: "rectangle.portrait.and.arrow.right").bold() }
+            Toggle(isOn: Binding(get: { kioskLock == companyID }, set: { kioskLock = $0 ? companyID : "" })) {
+                VStack(alignment: .leading) { Text("Dedicated kiosk device"); Text("This phone / iPad always opens straight into the kiosk, even after a restart. Leaving it needs your Face ID or passcode.").font(.caption).foregroundStyle(.secondary) }
+            }
         } header: { Text("Kiosk Pro") } footer: {
             Text("A shared phone or iPad for staff: they tap their name, enter their 6-digit kiosk PIN (set in Attendance → person), use only the modules switched on here, and are logged out after 45 seconds. Exiting the kiosk needs your Face ID.")
         }

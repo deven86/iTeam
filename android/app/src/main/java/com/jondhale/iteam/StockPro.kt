@@ -51,6 +51,22 @@ object ReqFlow {
 val companyRolePresets = listOf("CEO", "Owner", "Director", "Manager", "Accounts officer", "Stockist", "Procurement officer", "Vendor & supply manager",
     "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer")
 
+private val voiceUnits = setOf("bag", "bags", "kg", "kilo", "kilos", "gram", "grams", "litre", "litres", "liter", "liters", "nos", "piece", "pieces", "box", "boxes", "packet", "packets",
+    "ton", "tons", "tonne", "metre", "meter", "meters", "feet", "foot", "dozen", "bundle", "bundles", "roll", "rolls", "bottle", "bottles", "truck", "brass",
+    "पोती", "पोते", "बॅग", "बैग", "किलो", "लिटर", "लीटर", "नग", "डझन", "दर्जन", "पेटी", "बॉक्स", "पाकीट", "पैकेट", "टन", "मीटर", "फूट", "बंडल", "बाटली", "बोतल", "ब्रास")
+private val voiceDrop = setOf("of", "need", "needed", "want", "please", "require", "required", "received", "हवे", "हवी", "हवा", "पाहिजे", "चाहिए", "चाहिये")
+
+/** "50 bags cement" / "सिमेंट 50 पोती" → (item, quantity, unit). */
+fun voiceRequirement(text: String): Triple<String, String, String> {
+    val clean = text.map { c -> if (c in '०'..'९') ('0' + (c - '०')) else c }.joinToString("")
+    val words = clean.split(" ").filter { it.isNotBlank() }.toMutableList()
+    var qty = ""; var unit = ""
+    words.indexOfFirst { it.replace(",", "").toDoubleOrNull() != null }.takeIf { it >= 0 }?.let { qty = words[it].replace(",", ""); words.removeAt(it) }
+    words.indexOfFirst { it.lowercase() in voiceUnits }.takeIf { it >= 0 }?.let { unit = words[it].lowercase(); words.removeAt(it) }
+    val name = words.filter { it.lowercase() !in voiceDrop }.joinToString(" ").replaceFirstChar { it.uppercase() }
+    return Triple(name, qty, unit)
+}
+
 fun JSONObject.roles(): List<JSONObject> = optJSONArray("roles")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
 
 private fun JSONObject.fset(k: String, v: String): JSONObject { if (!has("f")) put("f", JSONObject()); getJSONObject("f").put(k, v); return this }
@@ -199,8 +215,24 @@ fun ReqRaiseDialog(app: AppState, store0: Rec, actor: String? = null, actorName:
     var itemID by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }; var unit by remember { mutableStateOf("") }; var qty by remember { mutableStateOf("") }
     var priority by remember { mutableStateOf("Normal") }; var notes by remember { mutableStateOf("") }
+    // Voice entry: "50 bags cement" fills quantity, unit and item (Marathi, Hindi or English — the phone's own speech recognition).
+    val voice = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
+        val said = res.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        if (said.isNotEmpty()) {
+            val (n, q, u) = voiceRequirement(said)
+            val m = items.firstOrNull { n.isNotEmpty() && it.btitle.contains(n, ignoreCase = true) }
+            if (m != null) itemID = m.id else if (n.isNotEmpty()) { itemID = ""; name = n }
+            if (q.isNotEmpty()) qty = q
+            if (u.isNotEmpty()) unit = u
+        }
+    }
     AlertDialog(onDismissRequest = onDone, title = { Text(tr("Raise requirement")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            OutlinedButton({
+                runCatching { voice.launch(Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "50 bags cement")) }
+            }) { Text("🎙 " + tr("Fill by voice")) }
             Text(tr("From stock list"), fontWeight = FontWeight.SemiBold)
             Row(Modifier.horizontalScrollSafe()) {
                 FilterChip(itemID.isEmpty(), { itemID = "" }, { Text(tr("New item")) }, Modifier.padding(end = 6.dp))
@@ -274,6 +306,22 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
                     QrImage("iteam:req:${r.id}", 84)
                 }
                 Spacer(Modifier.height(12.dp)); ReqTracker(r, app)
+                val ctxA = LocalContext.current
+                TextButton({
+                    val t = buildString {
+                        appendLine("Audit trail — requirement ${r.f("code")}"); appendLine("${r.btitle} · ${r.f("qty")} ${r.f("unit")} · ${r.f("priority").ifEmpty { "Normal" }}")
+                        appendLine("Company: ${app.sync.attCompany(r.companyID)?.optString("name") ?: "—"} · Store: ${app.store.buildRec(r.projectID)?.btitle ?: "—"}"); appendLine("Status: ${r.status}"); appendLine()
+                        (listOf("Raised" to "r") + ReqFlow.stages.mapIndexed { i, s -> s to "$i" }).forEach { (title, k) ->
+                            val at = r.f("t_$k")
+                            appendLine(if (at.isEmpty()) "○ $title — pending" else "✓ $title — ${r.f("an_$k")} — $at")
+                        }
+                        appendLine()
+                        listOf("Vendor" to "vendor", "Rate" to "rate", "Amount" to "amount", "PO no." to "po", "Payment mode" to "mode", "Payment ref" to "ref", "Challan / invoice" to "challan", "Received" to "recvQty",
+                            "Follow-ups sent" to "fu", "Cancelled by" to "cancelledBy", "Cancel reason" to "cancelReason", "Notes" to "notes").forEach { (l, k) -> if (r.f(k).isNotEmpty()) appendLine("$l: ${r.f(k)}") }
+                        appendLine(); append("Generated ${dateText(System.currentTimeMillis())} by ${app.store.myName}")
+                    }
+                    ctxA.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), tr("Audit trail")))
+                }) { Text("📄 " + tr("Share audit trail")) }
             }
             if (ReqFlow.isOpen(r)) item {
                 Row(Modifier.padding(vertical = 12.dp)) {
@@ -389,6 +437,11 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
                         Text(tr(title), Modifier.weight(1f))
                         Switch(mid in mods, { on -> val l = mods.toMutableList(); if (on) { if (mid !in l) l += mid } else l -= mid; save(JSONObject(c.toString()).put("kioskModules", JSONArray(l))) })
                     }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    var locked by remember { mutableStateOf(app.store.pref("kiosk.lock") == id) }
+                    Column(Modifier.weight(1f)) { Text(tr("Dedicated kiosk device")); Text(tr("This phone always opens straight into the kiosk, even after a restart."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Switch(locked, { on -> locked = on; app.store.setPref("kiosk.lock", if (on) id else null); if (on) open(Page.Kiosk(id)) })
                 }
                 Button({ open(Page.Kiosk(id)) }, Modifier.padding(vertical = 8.dp)) { Text(tr("Start Kiosk Pro on this device")) }
                 Text(tr("Staff tap their name, enter their kiosk PIN (set in Attendance → person) and see only these modules. Logged out after 45 seconds."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -51,6 +51,7 @@ struct PlusView: View {
             }
             Section("What you get") {
                 Label("Blue ✓ next to your name in chats, groups, Rooms and Views", systemImage: "checkmark.seal.fill")
+                Label("Your own company logo on PDFs and in the company profile", systemImage: "building.2.crop.circle")
                 Label("Supports a private app with no ads and no data selling", systemImage: "heart.fill")
                 Label("Cancel anytime in your Apple ID subscriptions", systemImage: "arrow.uturn.backward.circle")
             }

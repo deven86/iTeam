@@ -325,7 +325,10 @@ sealed class Page {
 @Composable
 fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pastedInvite: MutableState<String?>) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val stack = remember { mutableStateListOf<Page>() }
+    val stack = remember { mutableStateListOf<Page>().apply {
+        // Dedicated kiosk device: open straight into the company's kiosk.
+        app.store.pref("kiosk.lock").takeIf { it.isNotEmpty() && app.store.attRec(it) != null }?.let { add(Page.Kiosk(it)) }
+    } }
     fun push(p: Page) {
         CrashReport.crumb(p.toString().take(60)); stack.add(p)
         when (p) { Page.TasksPage -> "tasks"; Page.Views -> "views"; Page.Meetings -> "meetings"; Page.Wallet -> "wallet"; Page.Events -> "events"
@@ -393,7 +396,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             is Page.Req -> ReqScreen(app, top.id, onBack = { pop() })
             Page.Companies -> CompaniesScreen(app, onBack = { pop() }, open = { push(it) })
             is Page.CompanyProfile -> CompanyProfileScreen(app, top.id, onBack = { pop() }, open = { push(it) })
-            is Page.Kiosk -> KioskScreen(app, top.id, onExit = { pop() })
+            is Page.Kiosk -> KioskScreen(app, top.id, onExit = { app.store.setPref("kiosk.lock", null); pop() })
             is Page.BuildProject -> BuildProjectScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             is Page.BuildRec -> BuildRecScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             Page.FSI -> FSIScreen(onBack = { pop() })

@@ -194,11 +194,13 @@ struct SettingsView: View {
 
                 Section("Privacy & security") {
                     NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised.fingers.spread.fill") }
-                    if store.hasExtras {
+                    if store.hasExtras || store.hasPlus {
                         Toggle(isOn: $attribution) { Label("Add “Made with iTeam” to PDFs & shares", systemImage: "seal") }
                         NavigationLink { CompanyLogoView() } label: { Label("Company logo on PDFs", systemImage: "building.2.crop.circle") }
                     } else {
-                        Label { VStack(alignment: .leading) { Text("“Made with iTeam” on PDFs & shares"); Text("Premium: switching it off and adding your company logo").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "lock.fill") }
+                        NavigationLink { PlusView() } label: {
+                            Label { VStack(alignment: .leading) { Text("Company logo on PDFs"); Text("With iTeam Plus (monthly): your own logo, the blue ✓, and no “Made with iTeam” line").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "lock.fill") }
+                        }
                     }
 
                     NavigationLink { PlusView() } label: {

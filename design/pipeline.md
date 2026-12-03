@@ -53,6 +53,50 @@
   - Shows the EMI, total interest and total payment, with a principal-vs-interest pie and a month-by-month schedule.
   - Share or export as a branded PDF. "Add EMIs to Bills & Renewals" sets up a monthly reminder and the Finance entries.
 
+## Kiosk mode: a shared company device (iPhone/iPad + Android). Asked 3 Dec 2026
+Today: only an Attendance kiosk exists, and it runs inside the owner's or admin's own app with an optional PIN. This replaces it with a proper kiosk device for all modules.
+
+**1. Set up the device (owner, once)**
+- The kiosk device signs in with its **own** account (Apple ID / Google account), never an employee's.
+- "Make this a kiosk" → scan the **company QR** from Owner panel → Kiosk. More than one company: scan each one, or pick several. The kiosk then serves all of them.
+- Scanning only *requests* to join. The owner approves it on their own phone ("Kiosk 'Reception iPad' wants to join Jondhale Builders"), with Face ID. Without approval it gets nothing.
+- The kiosk becomes a **device member** of the company groups it serves, labelled "🖥 Kiosk – Reception". It is never a person, an admin or the owner.
+
+**2. Owner's Kiosk module (new core module for owners/admins)**
+- List of kiosks: name, place, online/last seen, battery, companies, who is logged in now.
+- Per kiosk, per company: tick the modules shown (Attendance, Stock, Finance entry, Tasks, Grievance, Leave, Procurement GRN, Visitors…), and per module what is allowed (e.g. Stock: stock in/out/scan only, no delete; Finance: add expense only).
+- Who may use it: all employees, or chosen people/roles. Working hours (kiosk locked outside them).
+- Remote actions: lock, log out user, rename, **remove kiosk** (rotates group keys so the device gets nothing more), wipe kiosk data.
+- Full audit log: every login, failed PIN, action and logout, with time and a photo option.
+
+**3. Employee use (super easy, big buttons, Hindi/Marathi/English, voice prompts)**
+- Home: company logos → tap your company → tap your photo/name (search by name or scan your ID QR) → enter your **6-digit PIN** (set by the employee on first use from their own phone; the owner can reset it but never sees it).
+- **Second check (owner chooses per company):**
+  - "Phone code": the employee's iTeam app shows a 6-digit code that changes every 30 seconds (like Google Authenticator). Type it on the kiosk. Or tap "Approve" on the phone notification.
+  - "PIN only": for staff without a smartphone, and only for low-risk modules (punch in/out, visitor entry).
+  - Selfie check on login (optional), saved with the action.
+- Then only the modules the owner switched on, as big tiles. Do the work: punch in/out, scan stock QR, stock in/out, raise grievance, apply leave, add expense…
+- **Logout:** a big "Done" button, plus automatic logout after 45 seconds of no touch, after each punch, and when the device sleeps. The next person always starts at the company screen.
+
+**4. Security: no extra power through the kiosk**
+- Kiosk rights = (what that employee is allowed in iTeam) ∩ (what the owner switched on for the kiosk). Never more.
+- No chats, no contacts, no Settings, no Owner panel, no exports or PDFs, no delete of other people's items, no admin actions, no seeing other employees' records (only "my attendance", "my grievance", stock counts if the role allows).
+- Actions are recorded as "Rahul (via Kiosk – Reception)". The employee's private keys never leave their phone. The kiosk signs with its own device key, and the record shows both.
+- 5 wrong PINs → that person is locked for 15 minutes and the owner is alerted. 20 failed attempts on a kiosk → kiosk locks until the owner unlocks it.
+- Kiosk app needs a device passcode, uses encrypted storage, and runs pinned: iPad **Guided Access** (owner switches it on; iOS doesn't let apps lock themselves) and Android **screen pinning / lock-task mode**.
+- Grievance on a kiosk: the user can file anonymously; the kiosk never shows earlier grievances.
+
+**5. Kiosk as company backup "server" (optional, owner switch)**
+- Because the kiosk is a member of the company groups, it can keep a **full copy of that company's data** (all group tasks, attendance, stock, finance, procurement, documents, grievances…) on the device, beyond the 45-day relay limit. Its own iCloud / Google backup keeps a copy of that too.
+- **Restore for employees:** someone who deleted the app or lost a phone signs in again → asks "Restore company data" → the owner/admin approves → the kiosk re-sends that company's group history and files to the new phone, end-to-end encrypted to the new device. Only groups the person is still a member of.
+- **Honest limits:**
+  - It can only restore **company group data**. It cannot restore personal or one-to-one chats, or groups it isn't in. Those stay end-to-end encrypted between the people involved, and the person's own iCloud/Google backup is still needed.
+  - The kiosk must be switched on, charged and online to serve a restore.
+  - A kiosk holding everything is valuable to a thief, hence passcode, encryption, Find My / Find My Device, and "Remove kiosk" in the owner panel.
+- Optional extra: two kiosks per company mirror each other.
+
+**Build order:** (1) kiosk setup and owner approval, (2) Kiosk module with module picker, (3) login with PIN + phone code + auto-logout, (4) Attendance and Stock on kiosk, (5) other modules one by one, (6) backup server and restore.
+
 ## Pipeline
 - **AI Control.** Order: settings first (what access, and how far), then tasks and follow-ups, then auto-reply, then the modules. Maximum is full access, apart from changing personal details.
 - **Receipt / voucher generator** in every module.

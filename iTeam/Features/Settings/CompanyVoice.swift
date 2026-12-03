@@ -167,7 +167,8 @@ enum DailyDigest {
     static var on: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
 
     static func lines(_ engine: SyncEngine) -> [String] {
-        let ctx = engine.context, me = engine.me
+        guard let ctx = engine.context else { return [] }
+        let me = engine.me
         var out: [String] = []
         let companies = ((try? ctx.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? []).filter { $0.company.isStaff(me) }
         let ids = Set(companies.map(\.id))

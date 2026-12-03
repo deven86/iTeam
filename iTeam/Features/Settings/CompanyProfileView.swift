@@ -172,7 +172,7 @@ struct CompanyProfileView: View {
                     HStack {
                         AvatarView(name: display(r), imageData: nil, size: 34)
                         VStack(alignment: .leading) {
-                            Text(display(r)).foregroundStyle(Color.primary).personTheme(r.userID)
+                            Text(display(r)).foregroundStyle(Color.primary)
                             Text(r.title + (r.userID.isEmpty ? " · not on iTeam" : "")).font(.caption).foregroundStyle(.secondary)
                             let st = engine.roleState(r, company: companyID)
                             if !st.isEmpty { Text(st == "waiting" ? "Invited — waiting for them to accept" : "Declined").font(.caption2.bold()).foregroundStyle(st == "waiting" ? .orange : .red) }
@@ -180,6 +180,7 @@ struct CompanyProfileView: View {
                     }
                 }
                 .disabled(!canEdit)
+                .personRow(r.userID)
             }
             if canEdit { Button { editRole = CompanyRole() } label: { Label("Assign a role", systemImage: "person.badge.plus") } }
         } header: { Text("People & roles") } footer: {

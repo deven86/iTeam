@@ -23,6 +23,7 @@ struct KioskProView: View {
 
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("kiosk.lock") private var kioskLock = ""
     @Query private var att: [AttRecord]
     @Query(filter: #Predicate<BuildRecord> { !$0.deleted && ($0.kind == "store" || $0.kind == "req") }) private var build: [BuildRecord]
     @State private var companyID = ""
@@ -74,7 +75,7 @@ struct KioskProView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Exit kiosk") { Task { if await DeviceAuth.check("Exit Kiosk Pro") { dismiss() } } }
+                    Button("Exit kiosk") { Task { if await DeviceAuth.check("Exit Kiosk Pro") { kioskLock = ""; dismiss() } } }
                 }
                 if member == nil, companies.count > 1, !companyID.isEmpty {
                     ToolbarItem(placement: .primaryAction) { Button("Companies") { companyID = "" } }
@@ -155,9 +156,9 @@ struct KioskProView: View {
                     Button { tap(m) } label: {
                         VStack(spacing: 6) {
                             AvatarView(name: name(m), imageData: m.member.photo, size: 64)
-                            Text(name(m)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1).personTheme(m.member.userID)
+                            Text(name(m)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
                         }
-                        .frame(maxWidth: .infinity).padding(10).lookCard(padding: 4)
+                        .frame(maxWidth: .infinity).padding(10).personTheme(m.member.userID).lookCard(padding: 4)
                     }
                     .buttonStyle(PressStyle())
                 }

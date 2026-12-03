@@ -113,9 +113,12 @@ struct RootView: View {
         if !engine.isSetUp {
             OnboardingView()
         } else {
+        } else if !kioskLock.isEmpty {
+            // Dedicated kiosk device: the kiosk is the whole app until the owner exits it.
+            KioskProView(companyIDs: [kioskLock])
+        } else {
             decorated(tabView)
                 .overlay(alignment: .top) { WaitingBar() }
-                .fullScreenCover(isPresented: Binding(get: { !kioskLock.isEmpty }, set: { if !$0 { kioskLock = "" } })) { KioskProView(companyIDs: [kioskLock]) }
         }
     }
 

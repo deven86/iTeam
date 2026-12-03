@@ -395,6 +395,7 @@ struct AttMembersView: View {
                             AttMemberRow(member: m, name: data.name(m, engine), status: m.member.active ? data.status(m, .now) : "none", entry: data.entry(m, .now))
                                 .opacity(m.member.active ? 1 : 0.5)
                         }
+                        .personRow(m.member.userID)
                     }
                 }
                 .lookRows()

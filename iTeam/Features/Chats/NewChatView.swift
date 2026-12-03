@@ -67,7 +67,7 @@ struct NewChatView: View {
                             dismiss()
                             onOpen(conv)
                         } label: {
-                            ContactRow(contact: c)
+                            ContactRow(contact: c).personRow(c.userID)
                         }
                         .buttonStyle(.plain)
                     }
@@ -93,7 +93,7 @@ struct ContactRow: View {
         HStack(spacing: 12) {
             AvatarView(name: contact.name, imageData: contact.avatar, size: 42)
             VStack(alignment: .leading, spacing: 2) {
-                Text(contact.name).font(.body.weight(.medium)).personTheme(contact.userID)
+                Text(contact.name).font(.body.weight(.medium))
                 if contact.verified {
                     Label("Verified by QR", systemImage: "checkmark.shield.fill").font(.caption2).foregroundStyle(look.success)
                 }

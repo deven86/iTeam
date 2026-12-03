@@ -296,6 +296,7 @@ struct AttStaffDashboard: View {
                 NavigationLink { AttMemberDetail(companyID: companyID, memberID: pair.m.id) } label: {
                     AttMemberRow(member: pair.m, name: data.name(pair.m, engine), status: pair.s, entry: data.entry(pair.m, day))
                 }
+                .personRow(pair.m.member.userID)
             }
         }
         .lookRows()
@@ -422,7 +423,7 @@ struct AttMemberRow: View {
             AvatarView(name: name, imageData: m.photo, size: 38)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
-                    Text(name).font(.subheadline.weight(.semibold)).personTheme(m.userID)
+                    Text(name).font(.subheadline.weight(.semibold))
                     if member.status == "admin" { Image(systemName: "star.fill").font(.caption2).foregroundStyle(.orange) }
                     if !m.isUser { Image(systemName: "person.crop.square").font(.caption2).foregroundStyle(.secondary) }
                 }
@@ -698,6 +699,7 @@ struct AttProfileHeader: View {
                         .font(.caption.bold()).foregroundStyle(member.status == "admin" ? .orange : .secondary)
                 }
             }
+            .personRow(m.userID)
             LabeledContent("Duty", value: "\(Att.clock(Att.dutyStart(m, company))) – \(Att.clock(Att.dutyEnd(m, company)))")
             if !m.mobile.isEmpty { LabeledContent("Mobile", value: m.mobile) }
             if !m.email.isEmpty { LabeledContent("Email", value: m.email) }

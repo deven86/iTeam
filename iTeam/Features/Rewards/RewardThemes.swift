@@ -442,9 +442,25 @@ struct PersonTheme: ViewModifier {
         } else { content }
     }
 }
+/// The whole list row (box) gets the person's theme, as on the chat card.
+struct PersonRowTheme: ViewModifier {
+    let userID: String?
+    @ObservedObject private var rewards = Rewards.shared
+    @EnvironmentObject private var engine: SyncEngine
+    func body(content: Content) -> some View {
+        let id: Int = {
+            guard let u = userID, !u.isEmpty else { return 0 }
+            return u == engine.me ? rewards.chosen : rewards.theme(for: u)
+        }()
+        content.listRowBackground(id > 0 ? ThemeRowBackground(themeID: id) : nil)
+    }
+}
+
 extension View {
     /// Shows this person's chat-box theme behind the view (nothing if they have none).
     func personTheme(_ userID: String?) -> some View { modifier(PersonTheme(userID: userID)) }
+    /// Fills the whole list row with this person's chat-box theme.
+    func personRow(_ userID: String?) -> some View { modifier(PersonRowTheme(userID: userID)) }
 }
 
 struct ThemeRowBackground: View {

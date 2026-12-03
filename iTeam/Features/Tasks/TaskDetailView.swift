@@ -386,7 +386,7 @@ struct TaskDetailView: View {
                 ForEach(t.assignees, id: \.self) { id in
                     HStack {
                         AvatarView(name: engine.name(of: id), imageData: id == engine.me ? engine.myAvatar : engine.contact(id)?.avatar, size: 28)
-                        Text(id == engine.me ? "Me" : engine.name(of: id)).personTheme(id)
+                        Text(id == engine.me ? "Me" : engine.name(of: id))
                         Spacer()
                         Button(role: .destructive) {
                             Haptics.tap()
@@ -394,6 +394,7 @@ struct TaskDetailView: View {
                         } label: { Image(systemName: "minus.circle.fill") }
                         .buttonStyle(.borderless)
                     }
+                    .personRow(id)
                 }
                 if !others.isEmpty {
                     Menu {
@@ -430,6 +431,8 @@ struct TaskDetailView: View {
                         Text("Pending").font(.caption).foregroundStyle(look.textSecondary)
                     }
                 }
+                .padding(.vertical, 6).padding(.horizontal, 4)
+                .personTheme(id)
             }
             if t.assignees.contains(engine.me) && !t.isDone {
                 let mine = t.doneBy[engine.me] != nil

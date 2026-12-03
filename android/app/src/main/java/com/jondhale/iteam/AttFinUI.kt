@@ -384,12 +384,12 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 val st = statusOf[m.id] ?: "none"
                 val e = entries[m.id]?.d
                 val waiting = m.d.optString("userID").isNotEmpty() && !m.d.has("accepted")
-                ListItem(modifier = Modifier.clickable { detailFor = m },
+                PersonThemed(app, m.d.optString("userID")) { ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), modifier = Modifier.clickable { detailFor = m },
                     leadingContent = { Avatar(m.memberName.ifEmpty { "?" }, 40, photo = app.store.photoOf(m.d.optString("userID"))) },
-                    headlineContent = { PersonThemed(app, m.d.optString("userID")) { Text(m.memberName + if (m.status == "admin") " ⭐" else "", Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) } },
+                    headlineContent = { Text(m.memberName + if (m.status == "admin") " ⭐" else "") },
                     supportingContent = { Text(when { waiting -> "Invitation sent"; m.d.has("accepted") && !m.d.optBoolean("accepted") && m.d.optString("userID").isNotEmpty() -> "Declined"
                         else -> listOfNotNull(e?.optDoubleOrNull("inAt")?.let { "In ${time(SwiftDate.toMillis(it))}" }, e?.optDoubleOrNull("outAt")?.let { "Out ${time(SwiftDate.toMillis(it))}" }).joinToString(" · ") }) },
-                    trailingContent = { Box(Modifier.background(Color(AttData.color(st)), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) { Text(AttData.code(st), color = Color.White, fontWeight = FontWeight.Bold) } })
+                    trailingContent = { Box(Modifier.background(Color(AttData.color(st)), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) { Text(AttData.code(st), color = Color.White, fontWeight = FontWeight.Bold) } }) }
             }
             item { Spacer(Modifier.height(90.dp)) }
         }
@@ -650,16 +650,16 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             LazyColumn(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp)) {
                 item {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                    PersonThemed(app, m.d.optString("userID")) { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                         IconButton(onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                         Avatar(m.memberName.ifEmpty { "?" }, 44, photo = app.store.photoOf(m.d.optString("userID")))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            PersonThemed(app, m.d.optString("userID")) { Text(m.memberName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) }
+                            Text(m.memberName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(if (m.status == "admin") "Admin" else "Employee", style = MaterialTheme.typography.bodySmall)
                         }
                         TextButton(onMark) { Text(tr("Mark today")) }
-                    }
+                    } }
                 }
                 item { Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { MonthStrip(app, m, c, all) } } }
                 item {

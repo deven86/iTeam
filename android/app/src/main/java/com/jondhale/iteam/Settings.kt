@@ -149,9 +149,9 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
     Scaffold(topBar = { PremiumTopBar(tr("Settings"), null) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
-                ListItem(modifier = Modifier.clickable { open(Page.Profile) }, leadingContent = { Avatar(store.myName, 56, photo = store.pref("photo")) },
+                PersonThemed(app, app.sync.me) { ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), modifier = Modifier.clickable { open(Page.Profile) }, leadingContent = { Avatar(store.myName, 56, photo = store.pref("photo")) },
                     headlineContent = { Text(store.myName, fontWeight = FontWeight.Bold) },
-                    supportingContent = { Text(store.pref("about").ifEmpty { "Name, photo, age, mobile, email" }) })
+                    supportingContent = { Text(store.pref("about").ifEmpty { "Name, photo, age, mobile, email" }) }) }
                 HorizontalDivider()
                 // Invite — at the top so it's easy to find.
                 var invitePop by remember { mutableStateOf(false) }

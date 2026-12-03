@@ -87,7 +87,7 @@ struct GroupInfoView: View {
                     Button { showAdd = true } label: { Label("Add members", systemImage: "person.badge.plus") }
                 }
                 ForEach(conv.members.sorted { roleOrder($0.role) < roleOrder($1.role) }) { m in
-                    memberRow(m).personTheme(m.id)
+                    memberRow(m).personRow(m.id)
                 }
             }
             .lookRows()

@@ -57,6 +57,7 @@ struct SettingsView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .personRow(engine.me)
                     Button { showQR = true } label: { Label("My QR code & invite link", systemImage: "qrcode") }
                 }
                 .lookRows()
@@ -450,6 +451,7 @@ struct ContactsListView: View {
                     let conv = engine.directConversation(with: c)
                     router.show(conversation: conv.id)
                 } label: { ContactRow(contact: c) }
+                .personRow(c.userID)
                 .buttonStyle(.plain)
                 .swipeActions {
                     Button("Remove", role: .destructive) { c.saved = false; engine.save() }
@@ -478,7 +480,7 @@ struct BlockedView: View {
         List {
             ForEach(blocked) { c in
                 HStack {
-                    ContactRow(contact: c)
+                    ContactRow(contact: c).personRow(c.userID)
                     Button("Unblock") { engine.setBlocked(c, false) }.buttonStyle(.glass)
                 }
             }

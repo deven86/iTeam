@@ -1,7 +1,10 @@
 New in this update
 
 NEW
-• Premium chat themes: 12 new themes to buy once and keep forever — Simple, luxury Premium (Black Marble & Gold, Private Jet Sunset, Champagne Toast, Midnight Yacht) and Diamond with sparkle (Emerald, Diamond, Ruby, 24K Gold)
+• Stock Pro: raise a requirement with its own QR and follow it through procurement, vendor, accounts and delivery — see exactly where it is waiting, send follow-ups, and earn points for every step
+• Companies: company profile with logo, people and roles (CEO, accounts, stockist, librarian…), connected modules and one combined report
+• Kiosk Pro: a shared company phone or iPad — staff log in with their PIN to punch in, raise requirements and do their steps
+• 12 new chat themes, free for everyone — including luxury Black Marble & Gold, Private Jet Sunset and sparkling Diamond themes
 • Full Hindi and Marathi
 • Chat card themes now fill the whole card, plus new premium themes: Rainbow, Unicorn, Dinosaurs, Tiger, Elephant, Tiranga, Flying hearts and the new Peacock
 • Happy birthday theme on your card on your birthday (add your birthday in Settings)

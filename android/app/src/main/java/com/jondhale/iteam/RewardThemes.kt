@@ -423,10 +423,10 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                     }
                 }
             }
-            item(span = { GridItemSpan(2) }) { Text(tr("Premium themes"), style = MaterialTheme.typography.titleLarge) }
-            item(span = { GridItemSpan(2) }) { Text(tr("Buy once, yours forever. Everyone sees it on your chat card."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item(span = { GridItemSpan(2) }) { Text(tr(if (PaidThemes.selling) "Premium themes" else "New themes"), style = MaterialTheme.typography.titleLarge) }
+            item(span = { GridItemSpan(2) }) { Text(tr(if (PaidThemes.selling) "Buy once, yours forever. Everyone sees it on your chat card." else "Free for everyone. Tap one to put it on your chat card."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             for (tier in ThemeTier.values()) {
-                item(span = { GridItemSpan(2) }) { Text("${tier.title} · ${tier.price}", fontWeight = FontWeight.Bold, color = if (tier.luxury) Color(0xFFC99A3E) else Color(0xFF2EA06E)) }
+                item(span = { GridItemSpan(2) }) { Text(if (PaidThemes.selling) "${tier.title} · ${tier.price}" else tier.title, fontWeight = FontWeight.Bold, color = if (tier.luxury) Color(0xFFC99A3E) else Color(0xFF2EA06E)) }
                 items(PaidThemes.all.filter { it.tier == tier }, key = { it.id }) { th ->
                     val owned = PaidThemes.owns(store, th)
                     Column(Modifier.clickable {

@@ -1,0 +1,311 @@
+import PhotosUI
+import SwiftData
+import SwiftUI
+
+// MARK: - Company profiles (Settings → Companies)
+//
+// Every company I own, run or hold a role in. The profile has the logo, who does what (CEO, accounts officer,
+// stockist, librarian, engineer, doctor, sales…, on iTeam or not), the modules connected to the company,
+// Kiosk Pro settings and one combined report. Roles drive Stock Pro (who handles each requirement stage).
+
+struct CompaniesView: View {
+    @EnvironmentObject var engine: SyncEngine
+    @Query(filter: #Predicate<AttRecord> { $0.kind == "company" && !$0.deleted }) private var companies: [AttRecord]
+    @State private var newName = ""
+    @State private var adding = false
+
+    private var mine: [AttRecord] {
+        companies.filter { c in
+            c.company.archived != true && (c.company.isStaff(engine.me) || (c.company.roles ?? []).contains { $0.userID == engine.me })
+        }.sorted { $0.company.name < $1.company.name }
+    }
+
+    var body: some View {
+        List {
+            if mine.isEmpty {
+                EmptyStateView(icon: "building.2.fill", title: "No companies yet",
+                               message: "Create a company once — it is shared by Attendance, Stock Pro, Finance, Builder, CRM and the kiosk.")
+            }
+            ForEach(mine) { c in
+                NavigationLink { CompanyProfileView(companyID: c.id) } label: {
+                    HStack(spacing: 12) {
+                        CompanyLogo(id: c.id, size: 44)
+                        VStack(alignment: .leading) {
+                            Text(c.company.name).font(.headline)
+                            Text(myRoles(c)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            Section { Button { adding = true } label: { Label("Create a company", systemImage: "plus") } }
+        }
+        .navigationTitle("Companies")
+        .lookScreen()
+        .alert("New company", isPresented: $adding) {
+            TextField("Company name", text: $newName)
+            Button("Create") { if !newName.trimmingCharacters(in: .whitespaces).isEmpty { _ = engine.attCreateCompany(name: newName.trimmingCharacters(in: .whitespaces)); newName = "" } }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private func myRoles(_ c: AttRecord) -> String {
+        var r = (c.company.roles ?? []).filter { $0.userID == engine.me }.map(\.title)
+        if c.company.ownerID == engine.me { r.insert("Owner", at: 0) } else if c.company.admins.contains(engine.me) { r.insert("Admin", at: 0) }
+        return r.isEmpty ? "Member" : r.joined(separator: " · ")
+    }
+}
+
+struct CompanyLogo: View {
+    let id: String
+    var size: CGFloat = 44
+    var body: some View {
+        if let l = CompanyBrand.logo(id) {
+            Image(uiImage: l).resizable().scaledToFit().frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size * 0.22))
+        } else {
+            RoundedRectangle(cornerRadius: size * 0.22).fill(LinearGradient(colors: [Color(hex: 0x11998E), Color(hex: 0x38EF7D)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: size, height: size).overlay(Image(systemName: "building.2.fill").foregroundStyle(.white))
+        }
+    }
+}
+
+struct CompanyProfileView: View {
+    let companyID: String
+    @EnvironmentObject var engine: SyncEngine
+    @Query private var att: [AttRecord]
+    @Query(filter: #Predicate<BuildRecord> { !$0.deleted }) private var build: [BuildRecord]
+    @Query(filter: #Predicate<FinRecord> { !$0.deleted }) private var fin: [FinRecord]
+    @Query(filter: #Predicate<BizRecord> { !$0.deleted && $0.module == "admissions" }) private var admissions: [BizRecord]
+    @State private var editRole: CompanyRole?
+    @State private var logoItem: PhotosPickerItem?
+    @State private var kiosk = false
+    @State private var tick = 0
+
+    init(companyID: String) {
+        self.companyID = companyID
+        _att = Query(filter: #Predicate<AttRecord> { $0.companyID == companyID && !$0.deleted })
+    }
+
+    private var rec: AttRecord? { att.first { $0.kind == "company" && $0.id == companyID } }
+    private var c: AttCompanyData { rec?.company ?? AttCompanyData() }
+    private var canEdit: Bool { c.isStaff(engine.me) }
+
+    var body: some View {
+        List {
+            header
+            rolesSection
+            modulesSection
+            reportSection
+            if canEdit { kioskSection }
+        }
+        .navigationTitle(c.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .lookScreen()
+        .toolbar { ToolbarItem(placement: .primaryAction) { ShareMenu(title: "\(c.name) report", text: { reportText }, label: "Report", module: "Company") } }
+        .sheet(item: $editRole) { r in RoleEditor(role: r) { saveRole($0, delete: $1) } }
+        .fullScreenCover(isPresented: $kiosk) { KioskProView(companyIDs: [companyID]) }
+        .onChange(of: logoItem) { _, item in
+            Task {
+                if let data = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: data) {
+                    CompanyBrand.set(companyID, image: img, name: c.name); tick += 1
+                }
+            }
+        }
+    }
+
+    // MARK: Sections
+
+    private var header: some View {
+        Section {
+            HStack(spacing: 14) {
+                CompanyLogo(id: companyID, size: 72).id(tick)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(c.name).font(.title2.bold())
+                    Text("Owner: \(engine.name(of: c.ownerID))").font(.caption).foregroundStyle(.secondary)
+                    if canEdit {
+                        PhotosPicker(selection: $logoItem, matching: .images) { Text("Change logo").font(.caption.bold()) }
+                    }
+                }
+            }
+        }
+    }
+
+    private var rolesSection: some View {
+        Section {
+            let roles = (c.roles ?? []).sorted { (CompanyRole.presets.firstIndex(of: $0.title) ?? 99, $0.name) < (CompanyRole.presets.firstIndex(of: $1.title) ?? 99, $1.name) }
+            if roles.isEmpty { Text("No roles yet. Add your CEO, accounts officer, stockist, librarian, engineers, doctors, sales people…").font(.callout).foregroundStyle(.secondary) }
+            ForEach(roles) { r in
+                Button { if canEdit { editRole = r } } label: {
+                    HStack {
+                        AvatarView(name: display(r), imageData: nil, size: 34)
+                        VStack(alignment: .leading) {
+                            Text(display(r)).foregroundStyle(Color.primary)
+                            Text(r.title + (r.userID.isEmpty ? " · not on iTeam" : "")).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .disabled(!canEdit)
+            }
+            if canEdit { Button { editRole = CompanyRole() } label: { Label("Assign a role", systemImage: "person.badge.plus") } }
+        } header: { Text("People & roles") } footer: {
+            Text("People on iTeam see the modules of their role (a stockist sees Stock Pro, accounts sees the payment step). Stock roles are added to the company's store teams automatically.")
+        }
+    }
+
+    private var stores: [BuildRecord] { build.filter { $0.kind == "store" && $0.companyID == companyID } }
+    private var reqs: [BuildRecord] { build.filter { $0.kind == "req" && $0.companyID == companyID } }
+    private var monthFin: [FinRecord] {
+        let start = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
+        return fin.filter { $0.book == companyID && $0.date >= start }
+    }
+
+    private var modulesSection: some View {
+        Section("Connected modules") {
+            let members = att.filter { $0.kind == "member" && !$0.deleted }.count
+            line("person.badge.clock", "Attendance", "\(members) people")
+            line("shippingbox.fill", "Stock Pro", "\(stores.count) stores · \(reqs.filter(ReqFlow.isOpen).count) open requirements")
+            line("indianrupeesign.circle", "Finance", "\(monthFin.count) entries this month")
+            line("building.columns", "Builder & Infra", "\(build.filter { $0.kind == "project" && $0.companyID == companyID }.count) projects")
+            if canEdit {
+                Toggle(isOn: Binding(get: { (c.links ?? []).contains("admissions") }, set: { on in
+                    guard let rec else { return }
+                    var d = c; var l = Set(d.links ?? []); if on { l.insert("admissions") } else { l.remove("admissions") }; d.links = Array(l)
+                    engine.attSaveCompany(rec, d)
+                })) { Label("Admissions linked", systemImage: "graduationcap.circle") }
+            }
+            if (c.links ?? []).contains("admissions") {
+                let mine = admissions.filter { $0.ownerID == c.ownerID && $0.parentID.isEmpty }
+                line("graduationcap.fill", "Admissions", "\(mine.count) applicants · \(mine.filter { $0.status == "Admitted" }.count) admitted")
+            }
+        }
+    }
+
+    private var reportSection: some View {
+        let inc = monthFin.filter { $0.direction == "in" }.reduce(0) { $0 + $1.amount }
+        let out = monthFin.filter { $0.direction == "out" }.reduce(0) { $0 + $1.amount }
+        return Group {
+            Section("This month") {
+                HStack(spacing: 10) {
+                    GymStat(value: Money.format(inc), label: "Income", icon: "arrow.down.circle")
+                    GymStat(value: Money.format(out), label: "Expense", icon: "arrow.up.circle")
+                    GymStat(value: "\(reqs.filter { $0.status == ReqFlow.done }.count)", label: "Delivered", icon: "checkmark.seal")
+                }
+                .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                let stuck = reqs.filter { ReqFlow.isOpen($0) && ReqFlow.waitingDays($0) >= 2 }
+                if !stuck.isEmpty {
+                    ForEach(stuck.prefix(5)) { r in
+                        NavigationLink { ReqDetailView(r: r) } label: {
+                            Label("\(r.title) stuck at \(r.status) · \(ReqFlow.waitingDays(r)) days", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.callout)
+                        }
+                    }
+                }
+            }
+            StockPointsSection(reqs: reqs)
+        }
+    }
+
+    private var kioskSection: some View {
+        Section {
+            let mods = c.kioskModules ?? ["attendance", "stockreq", "track"]
+            ForEach(KioskProView.allModules, id: \.id) { m in
+                Toggle(isOn: Binding(get: { mods.contains(m.id) }, set: { on in
+                    guard let rec else { return }
+                    var d = c; var l = mods; if on { if !l.contains(m.id) { l.append(m.id) } } else { l.removeAll { $0 == m.id } }; d.kioskModules = l
+                    engine.attSaveCompany(rec, d)
+                })) { Label(m.title, systemImage: m.icon) }
+            }
+            Button { kiosk = true } label: { Label("Start Kiosk Pro on this device", systemImage: "rectangle.portrait.and.arrow.right").bold() }
+        } header: { Text("Kiosk Pro") } footer: {
+            Text("A shared phone or iPad for staff: they tap their name, enter their 6-digit kiosk PIN (set in Attendance → person), use only the modules switched on here, and are logged out after 45 seconds. Exiting the kiosk needs your Face ID.")
+        }
+    }
+
+    private func line(_ icon: String, _ title: String, _ detail: String) -> some View {
+        HStack { Label(title, systemImage: icon); Spacer(); Text(detail).font(.caption).foregroundStyle(.secondary) }
+    }
+    private func display(_ r: CompanyRole) -> String { r.userID.isEmpty ? r.name : engine.name(of: r.userID) }
+
+    private var reportText: String {
+        var t = ["\(c.name) — company report (\(Date.now.formatted(date: .abbreviated, time: .omitted)))", ""]
+        t.append("People & roles:")
+        for r in c.roles ?? [] { t.append("• \(r.title): \(display(r))") }
+        t.append("")
+        let inc = monthFin.filter { $0.direction == "in" }.reduce(0) { $0 + $1.amount }
+        let out = monthFin.filter { $0.direction == "out" }.reduce(0) { $0 + $1.amount }
+        t.append("This month: income \(Money.format(inc)), expense \(Money.format(out))")
+        t.append("Attendance: \(att.filter { $0.kind == "member" }.count) people")
+        t.append("Stock Pro: \(stores.count) stores, \(reqs.filter(ReqFlow.isOpen).count) open requirements, \(reqs.filter { $0.status == ReqFlow.done }.count) delivered")
+        for r in reqs.filter(ReqFlow.isOpen) { t.append("  – \(r.f("code")) \(r.title): waiting at \(r.status) for \(ReqFlow.waitingDays(r)) days") }
+        let pts = engine.stockPoints(reqs)
+        if !pts.isEmpty { t.append(""); t.append("Points:"); pts.prefix(10).forEach { t.append("  \($0.name): \($0.points)") } }
+        return t.joined(separator: "\n")
+    }
+
+    // MARK: Saving roles
+
+    private func saveRole(_ r: CompanyRole, delete: Bool) {
+        guard let rec else { return }
+        var d = c
+        var roles = d.roles ?? []
+        roles.removeAll { $0.id == r.id }
+        if !delete { roles.append(r) }
+        d.roles = roles
+        engine.attSaveCompany(rec, d)
+        // Stock roles join the company's store teams so they receive requirements.
+        if !delete, !r.userID.isEmpty, ReqFlow.roleFor.contains(r.title) {
+            for s in stores where s.ownerID == engine.me && !s.d.team.contains(r.userID) {
+                var sd = s.d; sd.team.append(r.userID)
+                engine.bSaveStore(s, company: companyID, data: sd, status: s.status)
+            }
+        }
+        Haptics.success()
+    }
+}
+
+private struct RoleEditor: View {
+    @State var role: CompanyRole
+    let save: (CompanyRole, Bool) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
+    @State private var custom = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Role") {
+                    Picker("Role", selection: Binding(get: { custom || (!role.title.isEmpty && !CompanyRole.presets.contains(role.title)) ? "Custom" : role.title },
+                                                      set: { v in if v == "Custom" { custom = true; role.title = "" } else { custom = false; role.title = v } })) {
+                        Text("Choose…").tag("")
+                        ForEach(CompanyRole.presets, id: \.self) { Text($0).tag($0) }
+                        Text("Custom…").tag("Custom")
+                    }
+                    if custom || (!role.title.isEmpty && !CompanyRole.presets.contains(role.title)) { TextField("Role title", text: $role.title) }
+                }
+                Section("Person") {
+                    Picker("iTeam user", selection: $role.userID) {
+                        Text("Not on iTeam").tag("")
+                        ForEach(contacts) { Text($0.name).tag($0.userID) }
+                    }
+                    if role.userID.isEmpty {
+                        TextField("Name", text: $role.name)
+                        TextField("Phone", text: $role.phone).keyboardType(.phonePad)
+                    }
+                }
+                if !role.name.isEmpty || !role.userID.isEmpty {
+                    Section { Button("Remove this role", role: .destructive) { save(role, true); dismiss() } }
+                }
+            }
+            .navigationTitle("Role")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        if !role.userID.isEmpty { role.name = contacts.first { $0.userID == role.userID }?.name ?? role.name }
+                        save(role, false); dismiss()
+                    }
+                    .disabled(role.title.trimmingCharacters(in: .whitespaces).isEmpty || (role.userID.isEmpty && role.name.trimmingCharacters(in: .whitespaces).isEmpty))
+                }
+            }
+        }
+    }
+}

@@ -29,7 +29,7 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val value = items.sumOf { maxOf(app.sync.bStock(it), 0.0) * it.fnum("rate") }
     var newStore by remember { mutableStateOf(false) }
     var newItem by remember { mutableStateOf(false) }
-    Scaffold(topBar = { PremiumTopBar(tr("Stock & Inventory"), onBack) },
+    Scaffold(topBar = { PremiumTopBar(tr("Stock Pro"), onBack) },
         floatingActionButton = { if (place != null) ExtendedFloatingActionButton(onClick = { newItem = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New item")) }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
@@ -39,6 +39,7 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 }
             }
             item { StatTiles("${items.size}" to "Items", "${low.size}" to "Low stock", money(value) to "Stock value") }
+            if (place != null) item { ReqSection(app, place, open) }
             if (place == null) item { Empty(tr("Add a store (shop, warehouse, office) — or a Builder site — then add items and receive / issue stock.")) }
             if (low.isNotEmpty()) {
                 item { SectionTitle(tr("Re-order now"), low.size) }

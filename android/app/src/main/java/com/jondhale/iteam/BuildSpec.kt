@@ -309,7 +309,13 @@ object BuildKinds {
 
 
 
-    val all = listOf(company, project, building, unit, sale, payment, demand, party, material, move, equipment, log, asset, test, approval, inspection, dispute, progress, land, reward, vault)
+    val req = BKind(id = "req", label = "Requirement", plural = "Requirements", icon = "cart.badge.plus", fields = listOf(
+        F(key = "name", label = "Item needed"), F(key = "qty", label = "Quantity", type = BT.number), F(key = "unit", label = "Unit"),
+        F(key = "priority", label = "Priority", type = BT.choice, options = listOf("Normal", "Urgent", "Critical")),
+        F(key = "needBy", label = "Needed by", type = BT.date), F(key = "vendor", label = "Vendor / supplier"),
+        F(key = "rate", label = "Rate", type = BT.money), F(key = "amount", label = "Amount", type = BT.money), F(key = "notes", label = "Notes", type = BT.long),
+    ), statuses = listOf("Procurement", "Vendor & supply", "Accounts", "Delivery", "Check & add to stock", "Completed", "Cancelled"), operational = true, qr = true)
+    val all = listOf(company, project, building, unit, sale, payment, demand, party, material, move, equipment, log, asset, test, approval, inspection, dispute, progress, land, reward, vault, req)
     fun of(id: String) = all.firstOrNull { it.id == id } ?: progress
     fun adminOnly(kind: String) = !of(kind).operational
     fun isPrivate(kind: String, f: Map<String, String>) = of(kind).privateKind || (kind == "party" && f["role"] in money)

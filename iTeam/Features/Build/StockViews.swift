@@ -59,13 +59,18 @@ struct StockHomeView: View {
                 } else {
                     dashboard
                     placePicker
+                    if let place {
+                        let reqs = recs.filter { $0.kind == "req" && $0.projectID == place.id }.sorted { $0.createdAt > $1.createdAt }
+                        ReqSection(place: place, reqs: reqs)
+                        StockPointsSection(reqs: reqs)
+                    }
                     lowSection
                     itemsSection
                 }
             }
             .listStyle(.insetGrouped)
             .lookScreen()
-            .navigationTitle("Stock & Inventory")
+            .navigationTitle("Stock Pro")
             .searchable(text: $search, prompt: "Item, category, serial")
             .refreshable { await engine.sync() }
             .toolbar { toolbar }

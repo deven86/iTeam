@@ -41,8 +41,10 @@ object PaidThemes {
     )
     fun productID(th: RewardTheme) = th.slug?.let { "com.jondhale.iteam.theme.$it" }
     /** Bought themes (Google Play Billing comes with the Play release; until then owner, family & friends). */
+    /** Selling is off for now: all 12 are free for everyone (same as iPhone's ThemeSale.on = false). */
+    const val selling = false
     fun owns(store: Store, th: RewardTheme): Boolean =
-        Rewards.allUnlocked(store) || store.pref("theme.owned", "").split(',').contains(th.slug)
+        !selling || Rewards.allUnlocked(store) || store.pref("theme.owned", "").split(',').contains(th.slug)
     val gold = listOf(0xFFB8862B, 0xFFF5D78C, 0xFFC99A3E, 0xFFFFF0B8, 0xFFB8862B).map { Color(it) }
 }
 

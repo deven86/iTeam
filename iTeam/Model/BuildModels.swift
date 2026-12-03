@@ -415,7 +415,7 @@ enum BuildKinds {
         .init(key: "manager", label: "Store keeper"),
     ], statuses: ["Active", "Closed"])
 
-    static let all: [BKind] = [store, company, project, building, unit, sale, payment, demand, party, material, move, equipment, log, asset, test, approval, inspection, dispute, progress, land, reward, vault]
+    static let all: [BKind] = [store, company, project, building, unit, sale, payment, demand, party, material, move, equipment, log, asset, test, approval, inspection, dispute, progress, land, reward, vault, req]
     static func of(_ id: String) -> BKind { all.first { $0.id == id } ?? progress }
 
     /// Kinds that only the owner/admins may write.

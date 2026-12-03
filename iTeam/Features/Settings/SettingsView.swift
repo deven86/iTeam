@@ -183,6 +183,10 @@ struct SettingsView: View {
                     .lookRows()
                 }
 
+                Section {
+                    NavigationLink { CompaniesView() } label: { Label("Companies, roles & kiosk", systemImage: "building.2.fill") }
+                } footer: { Text("Company profile with logo, people and roles (CEO, accounts, stockist, librarian…), connected modules, combined report and Kiosk Pro.") }
+
                 Section("Privacy & security") {
                     NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised.fingers.spread.fill") }
                     if store.hasExtras {

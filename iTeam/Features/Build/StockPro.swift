@@ -1,0 +1,468 @@
+import SwiftData
+import SwiftUI
+
+// MARK: - 📦 Stock Pro: requirements with a full trail
+//
+// A stockist raises a requirement (it gets its own QR). It moves through
+// Procurement → Vendor & supply → Accounts → Delivery → Check & add to stock → Completed.
+// Each stage has an owner (from the company's roles, or picked), a follow-up button, and the time it has been
+// waiting there. Accounts' payment lands in company Finance; the stockist's check adds the received quantity to the
+// store's stock. Every finished stage earns points for the person who did it.
+// Stored as Builder records of kind "req" under a store, so it syncs through the store's team chat. Same on Android.
+
+enum ReqFlow {
+    /// Stages after "Raised", in order. `status` of a requirement is the stage it is waiting at.
+    static let stages = ["Procurement", "Vendor & supply", "Accounts", "Delivery", "Check & add to stock"]
+    static let done = "Completed", cancelled = "Cancelled"
+    static let pointsPerStage = 10
+    /// The company role that normally handles each stage.
+    static let roleFor = ["Procurement officer", "Vendor & supply manager", "Accounts officer", "Vendor & supply manager", "Stockist"]
+    static let icons = ["cart", "shippingbox.and.arrow.backward", "indianrupeesign.circle", "truck.box", "checkmark.seal"]
+    static func index(_ status: String) -> Int {
+        if status == done { return stages.count }
+        return stages.firstIndex(of: status) ?? 0
+    }
+    static func isOpen(_ r: BuildRecord) -> Bool { r.status != done && r.status != cancelled }
+    /// Time the requirement reached its current stage.
+    static func since(_ r: BuildRecord) -> Date {
+        let i = index(r.status)
+        let key = i == 0 ? "t_r" : "t_\(i - 1)"
+        return BuildData.date(r.f(key)) ?? r.createdAt
+    }
+    static func waitingDays(_ r: BuildRecord) -> Int { max(0, Calendar.current.dateComponents([.day], from: since(r), to: .now).day ?? 0) }
+}
+
+extension BuildKinds {
+    static let req = BKind(id: "req", label: "Requirement", plural: "Requirements", icon: "cart.badge.plus", fields: [
+        .init(key: "name", label: "Item needed"),
+        .init(key: "qty", label: "Quantity", type: .number),
+        .init(key: "unit", label: "Unit"),
+        .init(key: "priority", label: "Priority", type: .choice, options: ["Normal", "Urgent", "Critical"]),
+        .init(key: "needBy", label: "Needed by", type: .date),
+        .init(key: "vendor", label: "Vendor / supplier"),
+        .init(key: "rate", label: "Rate", type: .money),
+        .init(key: "amount", label: "Amount", type: .money),
+        .init(key: "notes", label: "Notes", type: .long),
+    ], statuses: ReqFlow.stages + [ReqFlow.done, ReqFlow.cancelled], operational: true, qr: true)
+}
+
+@MainActor
+extension SyncEngine {
+    /// The company role holder for a stage, if any is on iTeam.
+    func reqRoleHolder(company: String, stage: Int) -> String {
+        guard stage < ReqFlow.roleFor.count, let c = attRecord(company) else { return "" }
+        let role = ReqFlow.roleFor[stage]
+        return (c.company.roles ?? []).first { $0.title == role && !$0.userID.isEmpty }?.userID ?? ""
+    }
+    func reqOwner(_ r: BuildRecord) -> String {
+        let i = ReqFlow.index(r.status)
+        let picked = r.f("o_\(i)")
+        return picked.isEmpty ? reqRoleHolder(company: r.companyID, stage: i) : picked
+    }
+    func reqCanAct(_ r: BuildRecord) -> Bool {
+        guard ReqFlow.isOpen(r) else { return false }
+        let o = reqOwner(r)
+        return o.isEmpty || o == me || bIsAdmin(bRecord(r.projectID)) || attRecord(r.companyID)?.company.isStaff(me) == true
+    }
+
+    @discardableResult
+    func reqRaise(store: BuildRecord, item: BuildRecord?, data: BuildData, actor: String? = nil, actorName: String? = nil) -> String {
+        var d = data
+        if let item { d["itemID"] = item.id; if d["name"].isEmpty { d["name"] = item.title }; if d["unit"].isEmpty { d["unit"] = item.f("unit") } }
+        d["t_r"] = BuildData.dateString(.now)
+        d["a_r"] = actor ?? me
+        d["an_r"] = actorName ?? myName
+        d["code"] = "REQ-" + String(Int(Date.now.timeIntervalSince1970) % 1_000_000)
+        return bSave(kind: "req", existing: nil, company: store.companyID, project: store.id, status: ReqFlow.stages[0], data: d, loud: true)
+    }
+
+    /// Finishes the current stage (with that stage's details already in `data`) and moves to the next.
+    func reqAdvance(_ r: BuildRecord, data: BuildData, actor: String? = nil, actorName: String? = nil) {
+        let i = ReqFlow.index(r.status)
+        guard i < ReqFlow.stages.count else { return }
+        var d = data
+        d["t_\(i)"] = BuildData.dateString(.now)
+        d["a_\(i)"] = actor ?? me
+        d["an_\(i)"] = actorName ?? myName
+        if i == 2 { d["paid"] = "Yes" }
+        let next = i + 1 < ReqFlow.stages.count ? ReqFlow.stages[i + 1] : ReqFlow.done
+        if i == ReqFlow.stages.count - 1 { reqAddToStock(r, data: d) }
+        bSave(kind: "req", existing: r, company: r.companyID, project: r.projectID, status: next, data: d, loud: true)
+        Haptics.success()
+    }
+
+    func reqCancel(_ r: BuildRecord, reason: String) {
+        var d = r.d
+        d["cancelReason"] = reason
+        d["cancelledBy"] = myName
+        bSave(kind: "req", existing: r, company: r.companyID, project: r.projectID, status: ReqFlow.cancelled, data: d, loud: true)
+    }
+
+    /// The stockist's check: received quantity goes into the store's stock (the item is created if new).
+    private func reqAddToStock(_ r: BuildRecord, data: BuildData) {
+        let qty = data["recvQty"].isEmpty ? data["qty"] : data["recvQty"]
+        guard BuildData.number(qty) > 0 else { return }
+        var itemID = data["itemID"]
+        if itemID.isEmpty || bRecord(itemID) == nil {
+            var m = BuildData()
+            m["name"] = data["name"]; m["unit"] = data["unit"]; m["rate"] = data["rate"]
+            itemID = bSave(kind: "material", existing: nil, company: r.companyID, project: r.projectID, status: "", data: m)
+        }
+        var mv = BuildData()
+        mv["type"] = "Received"; mv["qty"] = qty; mv["rate"] = data["rate"]; mv["date"] = BuildData.dateString(.now)
+        mv["party"] = data["vendor"]; mv["challan"] = data["challan"]
+        mv["title"] = "Requirement \(data["code"])"
+        bSave(kind: "move", existing: nil, company: r.companyID, project: r.projectID, parent: itemID, status: "", data: mv)
+    }
+
+    /// Loud nudge in the store's team chat to whoever holds the stage.
+    func reqFollowUp(_ r: BuildRecord) {
+        let owner = reqOwner(r)
+        let who = owner.isEmpty ? (ReqFlow.roleFor[safe: ReqFlow.index(r.status)] ?? "team") : name(of: owner)
+        let days = ReqFlow.waitingDays(r)
+        if let store = bRecord(r.projectID), let conv = conversation(store.d.convID) {
+            sendText("🔔 Follow-up: requirement \(r.f("code")) “\(r.title)” (\(r.f("qty")) \(r.f("unit"))) is waiting at \(r.status) for \(days == 0 ? "less than a day" : "\(days) day\(days == 1 ? "" : "s")"). \(who), please act.", in: conv)
+        }
+        var d = r.d
+        d["fu"] = String(Int(BuildData.number(d["fu"])) + 1)
+        d["fuAt"] = BuildData.dateString(.now)
+        bSave(kind: "req", existing: r, company: r.companyID, project: r.projectID, status: r.status, data: d)
+        Haptics.big()
+    }
+
+    /// Points per person (user id, or "name:<name>" for people without iTeam) from finished stages.
+    func stockPoints(_ reqs: [BuildRecord]) -> [(id: String, name: String, points: Int)] {
+        var pts: [String: (String, Int)] = [:]
+        for r in reqs where !r.deleted {
+            for k in ["r"] + (0..<ReqFlow.stages.count).map(String.init) {
+                let a = r.f("a_\(k)"); guard !a.isEmpty else { continue }
+                let n = r.f("an_\(k)")
+                let cur = pts[a] ?? (n.isEmpty ? name(of: a) : n, 0)
+                pts[a] = (cur.0, cur.1 + ReqFlow.pointsPerStage)
+            }
+        }
+        return pts.map { ($0.key, $0.value.0, $0.value.1) }.sorted { $0.points > $1.points }
+    }
+}
+
+// MARK: - Views
+
+/// The 0────0────0 trail: done stages green, the stuck one orange with its waiting time.
+struct ReqTracker: View {
+    let r: BuildRecord
+    @EnvironmentObject var engine: SyncEngine
+    var compact = false
+
+    var body: some View {
+        let cur = ReqFlow.index(r.status), cancelled = r.status == ReqFlow.cancelled
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 0) {
+                dot(done: true, current: false, icon: "doc.badge.plus")
+                ForEach(0..<ReqFlow.stages.count, id: \.self) { i in
+                    Rectangle().fill(i <= cur && !cancelled ? Color.green : Color.secondary.opacity(0.3)).frame(height: 3)
+                    dot(done: i < cur, current: i == cur && !cancelled, icon: ReqFlow.icons[i])
+                }
+            }
+            if !compact {
+                HStack(spacing: 0) {
+                    Text("Raised").frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(ReqFlow.stages, id: \.self) { s in Text(s.replacingOccurrences(of: " to stock", with: "")).frame(maxWidth: .infinity) }
+                }
+                .font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.center)
+            }
+            if cancelled {
+                Label("Cancelled: \(r.f("cancelReason"))", systemImage: "xmark.octagon.fill").font(.caption.bold()).foregroundStyle(.red)
+            } else if ReqFlow.isOpen(r) {
+                let days = ReqFlow.waitingDays(r), owner = engine.reqOwner(r)
+                Label("Waiting at \(r.status)\(owner.isEmpty ? "" : " · \(engine.name(of: owner))") · \(days == 0 ? "today" : "\(days) day\(days == 1 ? "" : "s")")",
+                      systemImage: days >= 2 ? "exclamationmark.triangle.fill" : "clock")
+                    .font(.caption.bold()).foregroundStyle(days >= 2 ? .red : .orange)
+            } else {
+                Label("Delivered and added to stock", systemImage: "checkmark.seal.fill").font(.caption.bold()).foregroundStyle(.green)
+            }
+        }
+    }
+
+    private func dot(done: Bool, current: Bool, icon: String) -> some View {
+        ZStack {
+            Circle().fill(done ? Color.green : current ? Color.orange : Color.secondary.opacity(0.25)).frame(width: compact ? 18 : 26, height: compact ? 18 : 26)
+            Image(systemName: done ? "checkmark" : icon).font(.system(size: compact ? 8 : 11, weight: .bold)).foregroundStyle(.white)
+        }
+    }
+}
+
+/// Requirements block inside Stock Pro's home for the selected store.
+struct ReqSection: View {
+    let place: BuildRecord
+    let reqs: [BuildRecord]
+    @EnvironmentObject var engine: SyncEngine
+    @State private var raise = false
+
+    var body: some View {
+        let open = reqs.filter(ReqFlow.isOpen)
+        Section {
+            Button { raise = true } label: { Label("Raise a requirement", systemImage: "plus.circle.fill") }
+            if !open.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(Array(ReqFlow.stages.enumerated()), id: \.offset) { i, s in
+                        let n = open.filter { $0.status == s }.count
+                        VStack(spacing: 2) {
+                            Text("\(n)").font(.headline).foregroundStyle(n > 0 ? Color.orange : .secondary)
+                            Text(s.components(separatedBy: " ").first ?? s).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            ForEach(reqs.prefix(30)) { r in
+                NavigationLink { ReqDetailView(r: r) } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(r.title).font(.subheadline.weight(.semibold))
+                            if r.f("priority") != "Normal" && !r.f("priority").isEmpty {
+                                Text(r.f("priority")).font(.caption2.bold()).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(.red))
+                            }
+                            Spacer()
+                            Text("\(r.f("qty")) \(r.f("unit"))").font(.caption).foregroundStyle(.secondary)
+                        }
+                        ReqTracker(r: r, compact: true)
+                    }
+                }
+            }
+        } header: { Text("Requirements · \(open.count) open") }
+        .sheet(isPresented: $raise) { ReqRaiseView(store: place) }
+    }
+}
+
+struct ReqRaiseView: View {
+    let store: BuildRecord
+    var actor: String? = nil
+    var actorName: String? = nil
+    var onDone: (() -> Void)? = nil
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @Query(filter: #Predicate<BuildRecord> { $0.kind == "material" && !$0.deleted }) private var materials: [BuildRecord]
+    @State private var itemID = ""
+    @State private var name = ""
+    @State private var qty = ""
+    @State private var unit = ""
+    @State private var priority = "Normal"
+    @State private var needBy = Date.now.addingTimeInterval(7 * 86400)
+    @State private var notes = ""
+
+    var body: some View {
+        let items = materials.filter { $0.projectID == store.id }.sorted { $0.title < $1.title }
+        NavigationStack {
+            Form {
+                Section("Item") {
+                    Picker("From stock list", selection: $itemID) {
+                        Text("New item").tag("")
+                        ForEach(items) { m in Text("\(m.title) (\(BuildFmt.fmtQty(engine.bStock(m))) \(m.f("unit")))").tag(m.id) }
+                    }
+                    if itemID.isEmpty { TextField("Item name", text: $name); TextField("Unit (bag, kg, nos…)", text: $unit) }
+                    TextField("Quantity needed", text: $qty).keyboardType(.decimalPad)
+                }
+                Section("Details") {
+                    Picker("Priority", selection: $priority) { ForEach(["Normal", "Urgent", "Critical"], id: \.self) { Text($0) } }
+                    DatePicker("Needed by", selection: $needBy, displayedComponents: .date)
+                    TextField("Notes (size, brand, spec…)", text: $notes, axis: .vertical)
+                }
+                Section {
+                    Text("A QR is created for this requirement. It then goes to Procurement → Vendor & supply → Accounts → Delivery → back to the stockist to check and add to stock. Everyone can see where it is waiting.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Raise requirement")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Raise") {
+                        var d = BuildData()
+                        d["name"] = name.trimmingCharacters(in: .whitespaces); d["qty"] = qty; d["unit"] = unit
+                        d["priority"] = priority; d["needBy"] = BuildData.dateString(needBy); d["notes"] = notes
+                        engine.reqRaise(store: store, item: items.first { $0.id == itemID }, data: d, actor: actor, actorName: actorName)
+                        Haptics.big(); onDone?(); dismiss()
+                    }
+                    .disabled(BuildData.number(qty) <= 0 || (itemID.isEmpty && name.trimmingCharacters(in: .whitespaces).isEmpty))
+                }
+            }
+        }
+    }
+}
+
+struct ReqDetailView: View {
+    let r: BuildRecord
+    @EnvironmentObject var engine: SyncEngine
+    @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
+    @State private var act = false
+    @State private var cancel = false
+    @State private var reason = ""
+
+    var body: some View {
+        let i = ReqFlow.index(r.status)
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(r.title).font(.title3.bold())
+                            Text("\(r.f("qty")) \(r.f("unit")) · \(r.f("priority").isEmpty ? "Normal" : r.f("priority"))").foregroundStyle(.secondary)
+                            Text(r.f("code")).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if let qr = QRCode.image("iteam:req:\(r.id)") {
+                            Image(uiImage: qr).interpolation(.none).resizable().frame(width: 84, height: 84)
+                        }
+                    }
+                    ReqTracker(r: r)
+                }
+            }
+            if ReqFlow.isOpen(r) {
+                Section {
+                    if engine.reqCanAct(r) {
+                        Button { act = true } label: { Label(actionTitle(i), systemImage: ReqFlow.icons[i]).bold() }
+                    }
+                    Button { engine.reqFollowUp(r) } label: {
+                        Label("Follow up\(r.f("fu").isEmpty ? "" : " (\(r.f("fu")) sent)")", systemImage: "bell.badge")
+                    }
+                    if engine.bIsAdmin(engine.bRecord(r.projectID)) || r.f("a_r") == engine.me {
+                        Picker("Who handles \(r.status)", selection: Binding(get: { r.f("o_\(i)") }, set: { v in
+                            var d = r.d; d["o_\(i)"] = v
+                            engine.bSave(kind: "req", existing: r, company: r.companyID, project: r.projectID, status: r.status, data: d)
+                        })) {
+                            Text("By company role").tag("")
+                            ForEach(contacts) { c in Text(c.name).tag(c.userID) }
+                        }
+                        Button("Cancel requirement", role: .destructive) { cancel = true }
+                    }
+                }
+            }
+            Section("Trail") {
+                trail("Raised", key: "r")
+                ForEach(0..<ReqFlow.stages.count, id: \.self) { s in trail(ReqFlow.stages[s], key: "\(s)") }
+            }
+            Section("Details") {
+                row("Needed by", BuildData.date(r.f("needBy"))?.formatted(date: .abbreviated, time: .omitted) ?? "—")
+                row("Vendor", r.f("vendor")); row("Rate", r.f("rate").isEmpty ? "" : Money.format(r.num("rate")))
+                row("Amount", r.f("amount").isEmpty ? "" : Money.format(r.num("amount")))
+                row("PO no.", r.f("po")); row("Payment", [r.f("mode"), r.f("ref")].filter { !$0.isEmpty }.joined(separator: " · "))
+                row("Challan / invoice", r.f("challan")); row("Received", r.f("recvQty").isEmpty ? "" : "\(r.f("recvQty")) \(r.f("unit"))")
+                if !r.f("notes").isEmpty { Text(r.f("notes")).font(.callout) }
+            }
+        }
+        .navigationTitle("Requirement")
+        .navigationBarTitleDisplayMode(.inline)
+        .lookScreen()
+        .sheet(isPresented: $act) { ReqActView(r: r) }
+        .alert("Cancel requirement?", isPresented: $cancel) {
+            TextField("Reason", text: $reason)
+            Button("Cancel it", role: .destructive) { engine.reqCancel(r, reason: reason) }
+            Button("Keep", role: .cancel) {}
+        }
+    }
+
+    private func actionTitle(_ i: Int) -> String {
+        ["Approve for purchase", "Vendor finalised", "Payment done", "Delivered at store", "Check & add to stock"][safe: i] ?? "Next"
+    }
+    @ViewBuilder private func trail(_ title: String, key: String) -> some View {
+        let t = BuildData.date(r.f("t_\(key)"))
+        HStack {
+            Image(systemName: t == nil ? "circle" : "checkmark.circle.fill").foregroundStyle(t == nil ? Color.secondary : .green)
+            VStack(alignment: .leading) {
+                Text(title).font(.subheadline)
+                if let t { Text("\(r.f("an_\(key)")) · \(t.formatted(date: .abbreviated, time: .shortened)) · +\(ReqFlow.pointsPerStage) pts").font(.caption).foregroundStyle(.secondary) }
+            }
+        }
+    }
+    @ViewBuilder private func row(_ k: String, _ v: String) -> some View {
+        if !v.isEmpty { HStack { Text(k).foregroundStyle(.secondary); Spacer(); Text(v) } }
+    }
+}
+
+/// The form for finishing the current stage.
+struct ReqActView: View {
+    let r: BuildRecord
+    var actor: String? = nil
+    var actorName: String? = nil
+    var onDone: (() -> Void)? = nil
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var d = BuildData()
+    @State private var mode = "Bank"
+
+    var body: some View {
+        let i = ReqFlow.index(r.status)
+        NavigationStack {
+            Form {
+                Section { Text(r.title).bold(); Text("\(r.f("qty")) \(r.f("unit"))").foregroundStyle(.secondary) }
+                switch i {
+                case 0:
+                    Section("Procurement") { TextField("PO / indent number (optional)", text: bind("po")); TextField("Note", text: bind("pnote")) }
+                case 1:
+                    Section("Vendor & supply") {
+                        TextField("Vendor / supplier", text: bind("vendor"))
+                        TextField("Rate per \(r.f("unit"))", text: bind("rate")).keyboardType(.decimalPad)
+                        TextField("Expected delivery (days)", text: bind("eta")).keyboardType(.numberPad)
+                    }
+                case 2:
+                    Section("Accounts") {
+                        TextField("Amount paid", text: bind("amount")).keyboardType(.decimalPad)
+                        Picker("Mode", selection: $mode) { ForEach(["Bank", "Cash", "UPI", "Cheque", "RTGS / NEFT", "Credit (pay later)"], id: \.self) { Text($0) } }
+                        TextField("Reference / cheque no.", text: bind("ref"))
+                    }
+                    Section { Text("This payment is added to the company's Finance book as a purchase.").font(.caption).foregroundStyle(.secondary) }
+                case 3:
+                    Section("Delivery") { TextField("Challan / invoice no.", text: bind("challan")); TextField("Vehicle / courier", text: bind("vehicle")) }
+                default:
+                    Section("Check & add to stock") {
+                        TextField("Quantity received in good condition", text: bind("recvQty")).keyboardType(.decimalPad)
+                        TextField("Remarks (short, damaged…)", text: bind("recvNote"))
+                    }
+                    Section { Text("The received quantity is added to this store's stock.").font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+            .navigationTitle(r.status)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        var x = d
+                        if i == 2 { x["mode"] = mode }
+                        if i == 1, x["amount"].isEmpty, BuildData.number(x["rate"]) > 0 { x["amount"] = String(BuildData.number(x["rate"]) * r.num("qty")) }
+                        engine.reqAdvance(r, data: x, actor: actor, actorName: actorName)
+                        onDone?(); dismiss()
+                    }
+                }
+            }
+            .onAppear {
+                d = r.d
+                if i == 2, d["amount"].isEmpty, r.num("rate") > 0 { d["amount"] = String(r.num("rate") * r.num("qty")) }
+                if i == 4, d["recvQty"].isEmpty { d["recvQty"] = r.f("qty") }
+            }
+        }
+    }
+    private func bind(_ k: String) -> Binding<String> { Binding(get: { d[k] }, set: { d[k] = $0 }) }
+}
+
+/// Points leaderboard for requirement work.
+struct StockPointsSection: View {
+    let reqs: [BuildRecord]
+    @EnvironmentObject var engine: SyncEngine
+    var body: some View {
+        let top = engine.stockPoints(reqs).prefix(5)
+        if !top.isEmpty {
+            Section("Points") {
+                ForEach(Array(top.enumerated()), id: \.offset) { n, p in
+                    HStack {
+                        Text(["🥇", "🥈", "🥉", "4.", "5."][n])
+                        Text(p.name)
+                        Spacer()
+                        Text("\(p.points) pts").bold().foregroundStyle(.orange)
+                    }
+                }
+            }
+        }
+    }
+}

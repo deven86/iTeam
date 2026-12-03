@@ -78,6 +78,12 @@ extension EventApplier {
             if isNew { return "📜 \(who) added approval “\(t)” — \(r.status)" }
             return oldStatus != r.status ? (r.status == "Approved" ? "✅ Approved: \(t)" : "📜 \(t): \(r.status)") : nil
         case "progress": return isNew ? "📸 Site report by \(who): \(t)" : nil
+        case "req":
+            if isNew { return "📋 \(who) raised requirement \(r.f("code")): \(r.f("qty")) \(r.f("unit")) \(t) → Procurement" }
+            guard oldStatus != r.status else { return nil }
+            if r.status == ReqFlow.done { return "✅ \(t): checked and added to stock by \(who)" }
+            if r.status == ReqFlow.cancelled { return "❌ Requirement \(t) cancelled by \(who)" }
+            return "📋 \(t): \(oldStatus ?? "") done by \(who) → now at \(r.status)"
         default:
             if isNew { return "\(r.kind == "dispute" ? "⚠️" : "➕") \(who) added \(k.label.lowercased()) “\(t)”" }
             return oldStatus != r.status && !r.status.isEmpty ? "✏️ “\(t)”: \(r.status)" : nil
@@ -216,6 +222,10 @@ extension SyncEngine {
         case "log":
             guard data["paid"] == "Yes" else { break }
             amount = BuildData.number(data["cost"]); cat = "Repairs"; title = "\(parent?.title ?? "Machine"): \(data["title"])"
+        case "req":
+            guard data["paid"] == "Yes", it.status != ReqFlow.cancelled else { amount = 0; break }
+            amount = BuildData.number(data["amount"]); cat = "Purchase"; party = data["vendor"]
+            title = "Stock \(data["code"]): \(data["qty"]) \(data["unit"]) \(data["name"])"
         case "reward":
             amount = BuildData.number(data["amount"]); cat = "Salary & wages"; party = data["name"]; title = "Reward: \(data["reason"])"
         default: return

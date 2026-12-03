@@ -341,8 +341,8 @@ final class ModuleRegistry: ObservableObject {
         note: "Professional module: only the society committee subscriber pays. Flat owners, guards and staff use it free.")
 
     static let stock = ModuleInfo(
-        id: "stock", title: "Stock & Inventory",
-        tagline: "Items with QR stickers, stock in and out, low-stock alerts and transfers between shops, warehouses and sites.",
+        id: "stock", title: "Stock Pro",
+        tagline: "Requirements with QR and a full trail (procurement → vendor → accounts → delivery), stock in and out, low-stock alerts and transfers.",
         icon: "shippingbox.fill", colors: [0x11998E, 0x38EF7D], availability: .included,
         productID: nil, fallbackPrice: "Free",
         problems: ["Nobody knows the real stock until something runs out",

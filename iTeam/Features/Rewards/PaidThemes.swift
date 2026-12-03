@@ -227,6 +227,9 @@ enum LuxPainter {
 
 // MARK: - Buying
 
+/// Selling themes is switched off for now: all 12 are free for everyone. Turn on to sell them with in-app purchases.
+enum ThemeSale { static let on = false }
+
 extension Store {
     /// The price Apple shows for this theme, or the tier's fallback label before the products load.
     func price(for th: RewardTheme) -> String {
@@ -236,6 +239,7 @@ extension Store {
     /// Owns this paid theme: bought (or redeemed with an Apple offer code), the owner, or unlocked for testing in TestFlight.
     func ownsTheme(_ th: RewardTheme) -> Bool {
         guard let id = th.productID else { return false }
+        if !ThemeSale.on { return true }
         return isOwner || active.contains(id) || (isSandbox && testUnlocked.contains(id))
     }
 }
@@ -253,17 +257,18 @@ struct PaidThemesSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Premium themes").font(.title3.bold())
-                Text("Buy once, yours forever — on all your devices. Everyone sees it on your chat card.").font(.caption).foregroundStyle(.secondary)
+                Text(ThemeSale.on ? "Premium themes" : "New themes").font(.title3.bold())
+                Text(ThemeSale.on ? "Buy once, yours forever — on all your devices. Everyone sees it on your chat card."
+                                  : "Free for everyone. Tap one to put it on your chat card.").font(.caption).foregroundStyle(.secondary)
             }
             ForEach(ThemeTier.allCases, id: \.self) { tier in
-                Text("\(tier.title) · \(tier.fallbackPrice)").font(.subheadline.weight(.bold))
+                Text(ThemeSale.on ? "\(tier.title) · \(tier.fallbackPrice)" : tier.title).font(.subheadline.weight(.bold))
                     .foregroundStyle(tier.luxury ? Color(hex: 0xC99A3E) : Color(hex: 0x2EA06E))
                 LazyVGrid(columns: cols, spacing: 12) {
                     ForEach(RewardTheme.paid.filter { $0.tier == tier }) { th in tile(th) }
                 }
             }
-            HStack {
+            if ThemeSale.on { HStack {
                 Button(restoring ? "Restoring…" : "Restore purchases") {
                     restoring = true
                     Task { try? await AppStore.sync(); await store.refresh(); restoring = false }
@@ -271,12 +276,12 @@ struct PaidThemesSection: View {
                 Spacer()
                 Button("Redeem code") { redeem = true }
             }
-            .font(.subheadline)
+            .font(.subheadline) }
             if let e = store.lastError { Text(e).font(.caption).foregroundStyle(.red) }
         }
         .lookCard()
         .offerCodeRedemption(isPresented: $redeem) { _ in Task { await store.refresh() } }
-        .task { await store.loadProducts() }
+        .task { if ThemeSale.on { await store.loadProducts() } }
     }
 
     private func tile(_ th: RewardTheme) -> some View {

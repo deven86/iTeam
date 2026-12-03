@@ -123,7 +123,7 @@ final class Store: ObservableObject {
     }
 
     func loadProducts() async {
-        let list = (try? await Product.products(for: Self.allProducts + RewardTheme.paidProductIDs)) ?? []
+        let list = (try? await Product.products(for: Self.allProducts + (ThemeSale.on ? RewardTheme.paidProductIDs : []))) ?? []
         products = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
     }
 

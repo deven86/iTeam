@@ -68,10 +68,27 @@ struct AttCompanyData: Codable, Equatable {
     var qrMode: String? = nil
     /// Owner archived the company: hidden from lists, no punching; data kept and readable.
     var archived: Bool? = nil
+    /// Company profile: who does what (CEO, accounts officer, stockist, librarian…), on iTeam or not.
+    var roles: [CompanyRole]? = nil
+    /// Kiosk Pro: which modules the shared kiosk shows ("attendance", "stockreq", "stockcheck", "track").
+    var kioskModules: [String]? = nil
+    /// Other modules linked to this company in its profile and report (e.g. "admissions").
+    var links: [String]? = nil
 
     var keepPhotoDays: Int { photoDays ?? 60 }
     var hasOffice: Bool { lat != 0 || lon != 0 }
     func isStaff(_ user: String) -> Bool { user == ownerID || admins.contains(user) }
+}
+
+struct CompanyRole: Codable, Hashable, Identifiable {
+    var id = UUID().uuidString
+    var title = ""
+    /// "" for someone not on iTeam.
+    var userID = ""
+    var name = ""
+    var phone = ""
+    static let presets = ["CEO", "Owner", "Director", "Manager", "Accounts officer", "Stockist", "Procurement officer", "Vendor & supply manager",
+                          "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker"]
 }
 
 struct AttField: Codable, Hashable, Identifiable {

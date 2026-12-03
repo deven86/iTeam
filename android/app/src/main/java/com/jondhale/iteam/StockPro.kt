@@ -1,0 +1,532 @@
+package com.jondhale.iteam
+
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
+
+/** 📦 Stock Pro requirements — same records and flow as iPhone (StockPro.swift): Raised → Procurement → Vendor & supply →
+ *  Accounts → Delivery → Check & add to stock → Completed, with follow-ups, waiting time and points. */
+object ReqFlow {
+    val stages = listOf("Procurement", "Vendor & supply", "Accounts", "Delivery", "Check & add to stock")
+    const val done = "Completed"; const val cancelled = "Cancelled"; const val points = 10
+    val roleFor = listOf("Procurement officer", "Vendor & supply manager", "Accounts officer", "Vendor & supply manager", "Stockist")
+    val actions = listOf("Approve for purchase", "Vendor finalised", "Payment done", "Delivered at store", "Check & add to stock")
+    fun index(status: String) = if (status == done) stages.size else stages.indexOf(status).coerceAtLeast(0)
+    fun isOpen(r: Rec) = r.status != done && r.status != cancelled
+    fun since(r: Rec): Long { val i = index(r.status); return BuildData.date(r.f(if (i == 0) "t_r" else "t_${i - 1}")) ?: r.created }
+    fun waitingDays(r: Rec) = ((System.currentTimeMillis() - since(r)) / 86_400_000L).toInt().coerceAtLeast(0)
+}
+
+val companyRolePresets = listOf("CEO", "Owner", "Director", "Manager", "Accounts officer", "Stockist", "Procurement officer", "Vendor & supply manager",
+    "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker")
+
+fun JSONObject.roles(): List<JSONObject> = optJSONArray("roles")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
+
+private fun JSONObject.fset(k: String, v: String): JSONObject { if (!has("f")) put("f", JSONObject()); getJSONObject("f").put(k, v); return this }
+private fun JSONObject.fget(k: String) = optJSONObject("f")?.optString(k).orEmpty()
+
+fun Sync.reqOwner(r: Rec): String {
+    val i = ReqFlow.index(r.status)
+    r.f("o_$i").takeIf { it.isNotEmpty() }?.let { return it }
+    val role = ReqFlow.roleFor.getOrNull(i) ?: return ""
+    return attCompany(r.companyID)?.roles()?.firstOrNull { it.optString("title") == role && it.optString("userID").isNotEmpty() }?.optString("userID").orEmpty()
+}
+fun Sync.reqCanAct(r: Rec): Boolean {
+    if (!ReqFlow.isOpen(r)) return false
+    val o = reqOwner(r)
+    return o.isEmpty() || o == me || bIsAdmin(store.buildRec(r.projectID)) || (attCompany(r.companyID)?.let { isStaff(it, me) } ?: false)
+}
+
+fun Sync.reqRaise(store0: Rec, item: Rec?, d: JSONObject, actor: String = me, actorName: String = store.myName): String {
+    if (item != null) { d.fset("itemID", item.id); if (d.fget("name").isEmpty()) d.fset("name", item.btitle); if (d.fget("unit").isEmpty()) d.fset("unit", item.f("unit")) }
+    d.fset("t_r", BuildData.dateString(System.currentTimeMillis())).fset("a_r", actor).fset("an_r", actorName)
+        .fset("code", "REQ-" + ((System.currentTimeMillis() / 1000) % 1_000_000))
+    return bSave("req", null, store0.companyID, store0.id, "", ReqFlow.stages[0], d, loud = true)
+}
+
+fun Sync.reqAdvance(r: Rec, d: JSONObject, actor: String = me, actorName: String = store.myName) {
+    val i = ReqFlow.index(r.status); if (i >= ReqFlow.stages.size) return
+    d.fset("t_$i", BuildData.dateString(System.currentTimeMillis())).fset("a_$i", actor).fset("an_$i", actorName)
+    if (i == 2) {
+        d.fset("paid", "Yes")
+        val amt = num(d.fget("amount"))
+        if (amt > 0 && r.companyID.isNotEmpty()) runCatching {
+            finSave(null, r.companyID, System.currentTimeMillis(), amt, "out", "paid", "Purchase",
+                JSONObject().put("title", "Stock ${d.fget("code")}: ${d.fget("qty")} ${d.fget("unit")} ${d.fget("name")}").put("party", d.fget("vendor"))
+                    .put("mode", d.fget("mode").ifEmpty { "Bank" }).put("reference", d.fget("ref")))
+        }
+    }
+    if (i == ReqFlow.stages.size - 1) {
+        val qty = d.fget("recvQty").ifEmpty { d.fget("qty") }
+        if (num(qty) > 0) {
+            var itemID = d.fget("itemID")
+            if (itemID.isEmpty() || store.buildRec(itemID) == null)
+                itemID = bSave("material", null, r.companyID, r.projectID, "", "", BuildData.new(mapOf("name" to d.fget("name"), "unit" to d.fget("unit"), "rate" to d.fget("rate"))))
+            bSave("move", null, r.companyID, r.projectID, itemID, "", BuildData.new(mapOf("type" to "Received", "qty" to qty, "rate" to d.fget("rate"),
+                "date" to BuildData.dateString(System.currentTimeMillis()), "party" to d.fget("vendor"), "challan" to d.fget("challan"), "title" to "Requirement ${d.fget("code")}")))
+        }
+    }
+    val next = if (i + 1 < ReqFlow.stages.size) ReqFlow.stages[i + 1] else ReqFlow.done
+    bSave("req", r, r.companyID, r.projectID, "", next, d, loud = true)
+}
+
+fun Sync.reqFollowUp(r: Rec) {
+    val owner = reqOwner(r)
+    val who = if (owner.isEmpty()) ReqFlow.roleFor.getOrNull(ReqFlow.index(r.status)) ?: "team" else store.name(owner)
+    val days = ReqFlow.waitingDays(r)
+    store.buildRec(r.projectID)?.d?.optString("convID")?.takeIf { it.isNotEmpty() }?.let { conv ->
+        runCatching { sendText(conv, "🔔 Follow-up: requirement ${r.f("code")} “${r.btitle}” (${r.f("qty")} ${r.f("unit")}) is waiting at ${r.status} for ${if (days == 0) "less than a day" else "$days day${if (days == 1) "" else "s"}"}. $who, please act.") }
+    }
+    val d = JSONObject(r.d.toString()).fset("fu", ((r.f("fu").toIntOrNull() ?: 0) + 1).toString()).fset("fuAt", BuildData.dateString(System.currentTimeMillis()))
+    bSave("req", r, r.companyID, r.projectID, "", r.status, d)
+}
+
+fun Sync.stockPoints(reqs: List<Rec>): List<Triple<String, String, Int>> {
+    val pts = linkedMapOf<String, Pair<String, Int>>()
+    for (r in reqs) for (k in listOf("r") + ReqFlow.stages.indices.map { "$it" }) {
+        val a = r.f("a_$k"); if (a.isEmpty()) continue
+        val cur = pts[a] ?: (r.f("an_$k").ifEmpty { store.name(a) } to 0)
+        pts[a] = cur.first to cur.second + ReqFlow.points
+    }
+    return pts.map { Triple(it.key, it.value.first, it.value.second) }.sortedByDescending { it.third }
+}
+
+// MARK: - UI
+
+@Composable
+fun ReqTracker(r: Rec, app: AppState, compact: Boolean = false) {
+    val cur = ReqFlow.index(r.status); val cancelled = r.status == ReqFlow.cancelled
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Dot(true, false, compact)
+            ReqFlow.stages.forEachIndexed { i, _ ->
+                Box(Modifier.weight(1f).height(3.dp).background(if (i <= cur && !cancelled) Color(0xFF2EB872) else Color.Gray.copy(alpha = .3f)))
+                Dot(i < cur, i == cur && !cancelled, compact)
+            }
+        }
+        if (!compact) Row { (listOf("Raised") + ReqFlow.stages).forEach { Text(it.removeSuffix(" to stock"), Modifier.weight(1f), fontSize = 9.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) } }
+        val days = ReqFlow.waitingDays(r); val owner = app.sync.reqOwner(r)
+        Text(when {
+            cancelled -> "Cancelled: ${r.f("cancelReason")}"
+            ReqFlow.isOpen(r) -> "Waiting at ${r.status}${if (owner.isEmpty()) "" else " · " + app.store.name(owner)} · ${if (days == 0) "today" else "$days day${if (days == 1) "" else "s"}"}"
+            else -> "Delivered and added to stock"
+        }, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = when { cancelled || days >= 2 && ReqFlow.isOpen(r) -> Color(0xFFE53935); ReqFlow.isOpen(r) -> Color(0xFFFB8C00); else -> Color(0xFF2EB872) })
+    }
+}
+
+@Composable
+private fun Dot(done: Boolean, current: Boolean, compact: Boolean) {
+    Box(Modifier.size(if (compact) 16.dp else 24.dp).clip(CircleShape).background(if (done) Color(0xFF2EB872) else if (current) Color(0xFFFB8C00) else Color.Gray.copy(alpha = .3f)), contentAlignment = Alignment.Center) {
+        if (done) Text("✓", color = Color.White, fontSize = if (compact) 9.sp else 12.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Requirements card in Stock Pro for one store. */
+@Composable
+fun ReqSection(app: AppState, place: Rec, open: (Page) -> Unit) {
+    val reqs = remember(app.tick, place.id) { app.store.buildList().filter { it.bkind == "req" && !it.deleted && it.projectID == place.id }.sortedByDescending { it.created } }
+    var raise by remember { mutableStateOf(false) }
+    val openReqs = reqs.filter { ReqFlow.isOpen(it) }
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .5f)).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Requirements") + " · ${openReqs.size} " + tr("open"), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Button({ raise = true }) { Text(tr("Raise")) }
+        }
+        reqs.take(20).forEach { r ->
+            Column(Modifier.fillMaxWidth().padding(top = 10.dp).clickable { open(Page.Req(r.id)) }) {
+                Row { Text(r.btitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); Text("${r.f("qty")} ${r.f("unit")}", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                ReqTracker(r, app, compact = true)
+            }
+        }
+        val pts = app.sync.stockPoints(reqs).take(5)
+        if (pts.isNotEmpty()) {
+            Text(tr("Points"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+            pts.forEachIndexed { n, p -> Row { Text(listOf("🥇", "🥈", "🥉", "4.", "5.")[n] + " " + p.second, Modifier.weight(1f)); Text("${p.third} pts", color = Color(0xFFFB8C00), fontWeight = FontWeight.Bold) } }
+        }
+    }
+    if (raise) ReqRaiseDialog(app, place) { raise = false }
+}
+
+@Composable
+fun ReqRaiseDialog(app: AppState, store0: Rec, actor: String? = null, actorName: String? = null, onDone: () -> Unit) {
+    val items = remember(app.tick) { app.store.buildList().filter { it.bkind == "material" && !it.deleted && it.projectID == store0.id }.sortedBy { it.btitle } }
+    var itemID by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }; var unit by remember { mutableStateOf("") }; var qty by remember { mutableStateOf("") }
+    var priority by remember { mutableStateOf("Normal") }; var notes by remember { mutableStateOf("") }
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("Raise requirement")) }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text(tr("From stock list"), fontWeight = FontWeight.SemiBold)
+            Row(Modifier.horizontalScrollSafe()) {
+                FilterChip(itemID.isEmpty(), { itemID = "" }, { Text(tr("New item")) }, Modifier.padding(end = 6.dp))
+                items.forEach { m -> FilterChip(itemID == m.id, { itemID = m.id }, { Text(m.btitle) }, Modifier.padding(end = 6.dp)) }
+            }
+            if (itemID.isEmpty()) {
+                OutlinedTextField(name, { name = it }, label = { Text(tr("Item name")) }, singleLine = true)
+                OutlinedTextField(unit, { unit = it }, label = { Text(tr("Unit (bag, kg, nos…)")) }, singleLine = true)
+            }
+            OutlinedTextField(qty, { qty = it }, label = { Text(tr("Quantity needed")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            Row { listOf("Normal", "Urgent", "Critical").forEach { p -> FilterChip(priority == p, { priority = p }, { Text(tr(p)) }, Modifier.padding(end = 6.dp)) } }
+            OutlinedTextField(notes, { notes = it }, label = { Text(tr("Notes (size, brand, spec…)")) })
+        }
+    }, confirmButton = {
+        TextButton({
+            val d = BuildData.new(mapOf("name" to name.trim(), "unit" to unit, "qty" to qty, "priority" to priority, "notes" to notes,
+                "needBy" to BuildData.dateString(System.currentTimeMillis() + 7 * 86_400_000L)))
+            app.sync.reqRaise(store0, items.firstOrNull { it.id == itemID }, d, actor ?: app.sync.me, actorName ?: app.store.myName)
+            app.tick++; onDone()
+        }, enabled = num(qty) > 0 && (itemID.isNotEmpty() || name.isNotBlank())) { Text(tr("Raise")) }
+    }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
+}
+
+@Composable
+private fun Modifier.horizontalScrollSafe(): Modifier = this.then(Modifier.horizontalScroll(rememberScrollState()))
+
+@Composable
+fun ReqActDialog(app: AppState, r: Rec, actor: String? = null, actorName: String? = null, onDone: () -> Unit) {
+    val i = ReqFlow.index(r.status)
+    val d = remember { JSONObject(r.d.toString()) }
+    val fields = when (i) {
+        0 -> listOf("po" to "PO / indent number (optional)", "pnote" to "Note")
+        1 -> listOf("vendor" to "Vendor / supplier", "rate" to "Rate per ${r.f("unit")}", "eta" to "Expected delivery (days)")
+        2 -> listOf("amount" to "Amount paid", "mode" to "Mode (Bank, Cash, UPI, Cheque…)", "ref" to "Reference / cheque no.")
+        3 -> listOf("challan" to "Challan / invoice no.", "vehicle" to "Vehicle / courier")
+        else -> listOf("recvQty" to "Quantity received in good condition", "recvNote" to "Remarks (short, damaged…)")
+    }
+    if (i == 2 && d.fget("amount").isEmpty() && r.fnum("rate") > 0) d.fset("amount", (r.fnum("rate") * r.fnum("qty")).toString())
+    if (i == 4 && d.fget("recvQty").isEmpty()) d.fset("recvQty", r.f("qty"))
+    val values = remember { mutableStateMapOf<String, String>().apply { fields.forEach { put(it.first, d.fget(it.first)) } } }
+    AlertDialog(onDismissRequest = onDone, title = { Text(r.status) }, text = {
+        Column {
+            Text("${r.btitle} · ${r.f("qty")} ${r.f("unit")}", fontWeight = FontWeight.SemiBold)
+            fields.forEach { (k, label) -> OutlinedTextField(values[k] ?: "", { values[k] = it }, label = { Text(tr(label)) }, singleLine = true) }
+            if (i == 2) Text(tr("This payment is added to the company's Finance book as a purchase."), fontSize = 12.sp)
+            if (i == 4) Text(tr("The received quantity is added to this store's stock."), fontSize = 12.sp)
+        }
+    }, confirmButton = {
+        TextButton({
+            values.forEach { (k, v) -> d.fset(k, v) }
+            if (i == 1 && num(d.fget("rate")) > 0 && d.fget("amount").isEmpty()) d.fset("amount", (num(d.fget("rate")) * r.fnum("qty")).toString())
+            app.sync.reqAdvance(r, d, actor ?: app.sync.me, actorName ?: app.store.myName); app.tick++; onDone()
+        }) { Text(tr("Done")) }
+    }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
+}
+
+@Composable
+fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
+    val r = remember(app.tick) { app.store.buildRec(id) } ?: run { Empty(tr("Not found")); return }
+    var act by remember { mutableStateOf(false) }
+    var cancel by remember { mutableStateOf(false) }
+    Scaffold(topBar = { PremiumTopBar(tr("Requirement"), onBack) }) { pad ->
+        LazyColumn(Modifier.padding(pad).padding(16.dp)) {
+            item {
+                Row {
+                    Column(Modifier.weight(1f)) {
+                        Text(r.btitle, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        Text("${r.f("qty")} ${r.f("unit")} · ${r.f("priority").ifEmpty { "Normal" }}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(r.f("code"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    QrImage("iteam:req:${r.id}", 84)
+                }
+                Spacer(Modifier.height(12.dp)); ReqTracker(r, app)
+            }
+            if (ReqFlow.isOpen(r)) item {
+                Row(Modifier.padding(vertical = 12.dp)) {
+                    if (app.sync.reqCanAct(r)) Button({ act = true }, Modifier.padding(end = 8.dp)) { Text(tr(ReqFlow.actions[ReqFlow.index(r.status)])) }
+                    OutlinedButton({ app.sync.reqFollowUp(r); app.tick++; app.toast = tr("Follow-up sent") }) { Text(tr("Follow up") + (r.f("fu").takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: "")) }
+                }
+                if (app.sync.bIsAdmin(app.store.buildRec(r.projectID)) || r.f("a_r") == app.sync.me) TextButton({ cancel = true }) { Text(tr("Cancel requirement"), color = MaterialTheme.colorScheme.error) }
+            }
+            item { Text(tr("Trail"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)) }
+            items(listOf("r" to "Raised") + ReqFlow.stages.mapIndexed { i, s -> "$i" to s }) { (k, s) ->
+                val t = BuildData.date(r.f("t_$k"))
+                Row(Modifier.padding(vertical = 4.dp)) {
+                    Text(if (t == null) "○" else "✅", Modifier.width(28.dp))
+                    Column { Text(tr(s)); if (t != null) Text("${r.f("an_$k")} · ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(t))} · +${ReqFlow.points} pts", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+            }
+            item {
+                Text(tr("Details"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+                listOf("vendor" to "Vendor", "rate" to "Rate", "amount" to "Amount", "po" to "PO no.", "mode" to "Payment", "challan" to "Challan / invoice", "recvQty" to "Received", "notes" to "Notes")
+                    .filter { r.f(it.first).isNotEmpty() }.forEach { (k, l) -> Row { Text(tr(l), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(r.f(k)) } }
+            }
+        }
+    }
+    if (act) ReqActDialog(app, r) { act = false }
+    if (cancel) {
+        var reason by remember { mutableStateOf("") }
+        AlertDialog({ cancel = false }, title = { Text(tr("Cancel requirement?")) }, text = { OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }) },
+            confirmButton = { TextButton({ app.sync.bSave("req", r, r.companyID, r.projectID, "", ReqFlow.cancelled, JSONObject(r.d.toString()).fset("cancelReason", reason).fset("cancelledBy", app.store.myName), loud = true); app.tick++; cancel = false }) { Text(tr("Cancel it")) } },
+            dismissButton = { TextButton({ cancel = false }) { Text(tr("Keep")) } })
+    }
+}
+
+@Composable
+fun QrImage(text: String, size: Int) {
+    val bmp = remember(text) { runCatching { com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap(text, com.google.zxing.BarcodeFormat.QR_CODE, size * 3, size * 3) }.getOrNull() }
+    if (bmp != null) androidx.compose.foundation.Image(bmp.asImageBitmap(), null, Modifier.size(size.dp).background(Color.White))
+}
+
+// MARK: - Companies, roles, report & Kiosk Pro
+
+@Composable
+fun CompaniesScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
+    val me = app.sync.me
+    val companies = remember(app.tick) {
+        app.store.attList().filter { it.ak == "company" && !it.deleted && it.d.optBoolean("archived") != true &&
+            (isStaff(it.d, me) || it.d.roles().any { r -> r.optString("userID") == me }) }.sortedBy { it.d.optString("name") }
+    }
+    Scaffold(topBar = { PremiumTopBar(tr("Companies"), onBack) }) { pad ->
+        LazyColumn(Modifier.padding(pad)) {
+            if (companies.isEmpty()) item { Empty(tr("Create a company in Attendance — it is shared by Stock Pro, Finance, Builder, CRM and the kiosk.")) }
+            items(companies, key = { it.id }) { c ->
+                val roles = c.d.roles().filter { it.optString("userID") == me }.map { it.optString("title") }
+                ListItem(modifier = Modifier.clickable { open(Page.CompanyProfile(c.id)) }, headlineContent = { Text(c.d.optString("name"), fontWeight = FontWeight.SemiBold) },
+                    supportingContent = { Text(((if (c.d.optString("ownerID") == me) listOf("Owner") else if (isStaff(c.d, me)) listOf("Admin") else emptyList()) + roles).joinToString(" · ").ifEmpty { "Member" }) })
+            }
+        }
+    }
+}
+
+@Composable
+fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Unit) {
+    val ctx = LocalContext.current
+    val rec = remember(app.tick) { app.store.attRec(id) } ?: run { Empty(tr("Not found")); return }
+    val c = rec.d; val me = app.sync.me; val canEdit = isStaff(c, me)
+    val build = remember(app.tick) { app.store.buildList().filter { !it.deleted && it.companyID == id } }
+    val stores = build.filter { it.bkind == "store" }; val reqs = build.filter { it.bkind == "req" }
+    val members = remember(app.tick) { app.sync.attAll("member", id).filter { !it.deleted } }
+    var editRole by remember { mutableStateOf<JSONObject?>(null) }
+    fun save(d: JSONObject) { app.sync.attSaveCompany(rec, d); app.tick++ }
+    val mods = c.optJSONArray("kioskModules")?.strings() ?: listOf("attendance", "stockreq", "track")
+    Scaffold(topBar = { PremiumTopBar(c.optString("name"), onBack) }) { pad ->
+        LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp)) {
+            item {
+                Text(tr("Owner") + ": " + app.store.name(c.optString("ownerID")), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SectionTitle(tr("People & roles"), c.roles().size, if (canEdit) tr("+ Assign") else null) { editRole = JSONObject().put("id", newID()) }
+            }
+            items(c.roles()) { r ->
+                val name = r.optString("userID").takeIf { it.isNotEmpty() }?.let { app.store.name(it) } ?: r.optString("name")
+                ListItem(modifier = Modifier.clickable(enabled = canEdit) { editRole = r }, headlineContent = { Text(name) },
+                    supportingContent = { Text(r.optString("title") + if (r.optString("userID").isEmpty()) " · " + tr("not on iTeam") else "") })
+            }
+            item {
+                SectionTitle(tr("Connected modules"))
+                Text("Attendance: ${members.size} people\nStock Pro: ${stores.size} stores · ${reqs.count { ReqFlow.isOpen(it) }} open requirements\nBuilder & Infra: ${build.count { it.bkind == "project" }} projects")
+                if (canEdit) Row(verticalAlignment = Alignment.CenterVertically) {
+                    val linked = c.optJSONArray("links")?.strings()?.contains("admissions") == true
+                    Text(tr("Admissions linked"), Modifier.weight(1f))
+                    Switch(linked, { on -> val l = (c.optJSONArray("links")?.strings() ?: emptyList()).toMutableSet(); if (on) l += "admissions" else l -= "admissions"; save(JSONObject(c.toString()).put("links", JSONArray(l.toList()))) })
+                }
+                val stuck = reqs.filter { ReqFlow.isOpen(it) && ReqFlow.waitingDays(it) >= 2 }
+                stuck.take(5).forEach { r -> Text("⚠️ ${r.btitle} stuck at ${r.status} · ${ReqFlow.waitingDays(r)} days", color = Color(0xFFE53935), modifier = Modifier.clickable { open(Page.Req(r.id)) }.padding(vertical = 4.dp)) }
+                val pts = app.sync.stockPoints(reqs).take(5)
+                if (pts.isNotEmpty()) { SectionTitle(tr("Points")); pts.forEach { Text("${it.second}: ${it.third} pts") } }
+                OutlinedButton({
+                    val t = buildString {
+                        appendLine("${c.optString("name")} — company report"); appendLine()
+                        c.roles().forEach { appendLine("• ${it.optString("title")}: ${it.optString("userID").takeIf { u -> u.isNotEmpty() }?.let { u -> app.store.name(u) } ?: it.optString("name")}") }
+                        appendLine(); appendLine("Attendance: ${members.size} people"); appendLine("Stock Pro: ${stores.size} stores, ${reqs.count { ReqFlow.isOpen(it) }} open, ${reqs.count { it.status == ReqFlow.done }} delivered")
+                        reqs.filter { ReqFlow.isOpen(it) }.forEach { appendLine("  – ${it.f("code")} ${it.btitle}: waiting at ${it.status} for ${ReqFlow.waitingDays(it)} days") }
+                    }
+                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), tr("Company report")))
+                }, Modifier.padding(vertical = 8.dp)) { Text(tr("Share company report")) }
+            }
+            if (canEdit) item {
+                SectionTitle(tr("Kiosk Pro"))
+                kioskModules.forEach { (mid, title) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr(title), Modifier.weight(1f))
+                        Switch(mid in mods, { on -> val l = mods.toMutableList(); if (on) { if (mid !in l) l += mid } else l -= mid; save(JSONObject(c.toString()).put("kioskModules", JSONArray(l))) })
+                    }
+                }
+                Button({ open(Page.Kiosk(id)) }, Modifier.padding(vertical = 8.dp)) { Text(tr("Start Kiosk Pro on this device")) }
+                Text(tr("Staff tap their name, enter their kiosk PIN (set in Attendance → person) and see only these modules. Logged out after 45 seconds."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(40.dp))
+            }
+        }
+    }
+    editRole?.let { r ->
+        var title by remember(r) { mutableStateOf(r.optString("title")) }
+        var user by remember(r) { mutableStateOf(r.optString("userID")) }
+        var name by remember(r) { mutableStateOf(r.optString("name")) }
+        var phone by remember(r) { mutableStateOf(r.optString("phone")) }
+        val contacts = remember { app.store.contacts.values.sortedBy { it.name } }
+        AlertDialog({ editRole = null }, title = { Text(tr("Role")) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(title, { title = it }, label = { Text(tr("Role title")) }, singleLine = true)
+                Row(Modifier.horizontalScrollSafe()) { companyRolePresets.forEach { p -> FilterChip(title == p, { title = p }, { Text(tr(p)) }, Modifier.padding(end = 6.dp)) } }
+                Text(tr("Person"), fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScrollSafe()) {
+                    FilterChip(user.isEmpty(), { user = "" }, { Text(tr("Not on iTeam")) }, Modifier.padding(end = 6.dp))
+                    contacts.forEach { ct -> FilterChip(user == ct.userID, { user = ct.userID }, { Text(ct.name) }, Modifier.padding(end = 6.dp)) }
+                }
+                if (user.isEmpty()) { OutlinedTextField(name, { name = it }, label = { Text(tr("Name")) }, singleLine = true); OutlinedTextField(phone, { phone = it }, label = { Text(tr("Phone")) }, singleLine = true) }
+            }
+        }, confirmButton = {
+            TextButton({
+                val list = c.roles().filter { it.optString("id") != r.optString("id") }.toMutableList()
+                list += JSONObject().put("id", r.optString("id").ifEmpty { newID() }).put("title", title.trim()).put("userID", user)
+                    .put("name", if (user.isEmpty()) name.trim() else app.store.contacts[user]?.name ?: name).put("phone", phone)
+                save(JSONObject(c.toString()).put("roles", JSONArray(list)))
+                if (user.isNotEmpty() && title in ReqFlow.roleFor) stores.filter { it.ownerID == me && user !in it.team }.forEach { s ->
+                    val sd = JSONObject(s.d.toString()); sd.put("team", JSONArray(s.team + user)); app.sync.bSave("store", s, s.companyID, "", "", s.status, sd)
+                }
+                editRole = null
+            }, enabled = title.isNotBlank() && (user.isNotEmpty() || name.isNotBlank())) { Text(tr("Save")) }
+        }, dismissButton = {
+            Row {
+                if (r.has("title")) TextButton({ save(JSONObject(c.toString()).put("roles", JSONArray(c.roles().filter { it.optString("id") != r.optString("id") }))); editRole = null }) { Text(tr("Remove"), color = MaterialTheme.colorScheme.error) }
+                TextButton({ editRole = null }) { Text(tr("Cancel")) }
+            }
+        })
+    }
+}
+
+val kioskModules = listOf("attendance" to "Punch in / out", "stockreq" to "Raise stock requirement", "stockcheck" to "My requirement steps", "track" to "Track my requirements")
+
+fun kioskPinHash(pin: String) = if (pin.isEmpty()) "" else MessageDigest.getInstance("SHA-256").digest(("att.pin.$pin").toByteArray()).joinToString("") { "%02x".format(it) }
+
+/** Kiosk Pro on Android: same rules as iPhone — PIN, owner-chosen modules, 45-second logout, 5 wrong PINs lock for 15 minutes. */
+@Composable
+fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
+    val rec = remember(app.tick) { app.store.attRec(companyID) } ?: run { onExit(); return }
+    val c = rec.d
+    val members = remember(app.tick) { app.sync.attAll("member", companyID).filter { !it.deleted }.sortedBy { mName(app, it) } }
+    val stores = remember(app.tick) { app.store.buildList().filter { it.bkind == "store" && !it.deleted && it.companyID == companyID } }
+    val mods = c.optJSONArray("kioskModules")?.strings() ?: listOf("attendance", "stockreq", "track")
+    var member by remember { mutableStateOf<Rec?>(null) }
+    var pinFor by remember { mutableStateOf<Rec?>(null) }
+    var pin by remember { mutableStateOf("") }
+    val fails = remember { mutableStateMapOf<String, Pair<Int, Long>>() }
+    var last by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var banner by remember { mutableStateOf<String?>(null) }
+    var raiseIn by remember { mutableStateOf<Rec?>(null) }
+    var actOn by remember { mutableStateOf<Rec?>(null) }
+    var exit by remember { mutableStateOf(false) }
+    fun logout() { member = null; pin = "" }
+    fun done(s: String) { banner = s; logout() }
+    LaunchedEffect(member) { while (member != null) { delay(5000); if (raiseIn == null && actOn == null && System.currentTimeMillis() - last > 45_000) logout() } }
+    LaunchedEffect(banner) { if (banner != null) { delay(3000); banner = null } }
+    androidx.activity.compose.BackHandler { exit = true }
+    Scaffold(topBar = { PremiumTopBar(c.optString("name") + " · Kiosk", { exit = true }) }) { pad ->
+        Column(Modifier.padding(pad).padding(16.dp).fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); last = System.currentTimeMillis() } } }) {
+            banner?.let { Text(it, Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF2EB872)).padding(14.dp), color = Color.White, fontWeight = FontWeight.Bold) }
+            val m = member
+            if (m == null) {
+                Text(tr("Tap your name"), fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(vertical = 10.dp))
+                LazyVerticalGrid(GridCells.Adaptive(120.dp)) {
+                    items(members, key = { it.id }) { mm ->
+                        Column(Modifier.padding(6.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable {
+                            val f = fails[mm.id]
+                            when {
+                                f != null && f.first >= 5 && f.second > System.currentTimeMillis() -> banner = tr("Locked — try again later")
+                                mm.d.optString("pinHash").isEmpty() -> banner = tr("No kiosk PIN yet — ask the owner to set your PIN in Attendance")
+                                else -> { pin = ""; pinFor = mm }
+                            }
+                        }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Avatar(mName(app, mm), 56); Text(mName(app, mm), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+                    }
+                }
+            } else {
+                val me = mActor(m)
+                val myRoles = c.roles().filter { r -> if (r.optString("userID").isEmpty()) r.optString("name") == mName(app, m) else r.optString("userID") == m.d.optString("userID") }.map { it.optString("title") }
+                val all = app.store.buildList().filter { it.bkind == "req" && !it.deleted && it.companyID == companyID }
+                val mine = all.filter { it.f("a_r") == me }
+                val steps = all.filter { r -> ReqFlow.isOpen(r) && (r.f("o_${ReqFlow.index(r.status)}") == me || ReqFlow.roleFor.getOrNull(ReqFlow.index(r.status)) in myRoles) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text(tr("Hello") + ", " + mName(app, m), fontWeight = FontWeight.Bold, fontSize = 20.sp); Text(myRoles.joinToString(" · ").ifEmpty { tr("Staff") }) }
+                    Button({ logout() }) { Text(tr("Done")) }
+                }
+                LazyColumn {
+                    if ("attendance" in mods) item { KTile("🕘 " + tr("Punch in / out")) { val r = app.sync.attPunch(m, rec); app.tick++; done("${mName(app, m)} — ${if (r == "in") "punched in" else "punched out"}") } }
+                    if ("stockreq" in mods) items(stores) { s -> KTile("🛒 " + tr("Requirement") + " · " + s.btitle) { last = System.currentTimeMillis(); raiseIn = s } }
+                    if ("stockcheck" in mods && steps.isNotEmpty()) {
+                        item { Text(tr("Waiting for you"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp)) }
+                        items(steps) { r -> Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { actOn = r }) { Text("${r.btitle} · ${r.f("qty")} ${r.f("unit")} — ${r.status}", fontWeight = FontWeight.SemiBold); ReqTracker(r, app, true) } }
+                    }
+                    if ("track" in mods) {
+                        item { Text(tr("My requirements"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp)) }
+                        items(mine.sortedByDescending { it.created }.take(10)) { r -> Column(Modifier.padding(vertical = 6.dp)) { Text("${r.btitle} · ${r.f("qty")} ${r.f("unit")}", fontWeight = FontWeight.SemiBold); ReqTracker(r, app) } }
+                    }
+                    item { Text(tr("You'll be logged out after 45 seconds without a touch."), fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp)) }
+                }
+            }
+        }
+    }
+    pinFor?.let { mm ->
+        AlertDialog({ pinFor = null }, title = { Text(mName(app, mm)) }, text = {
+            OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text(tr("Kiosk PIN")) }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+        }, confirmButton = {
+            TextButton({
+                if (kioskPinHash(pin) == mm.d.optString("pinHash")) { fails.remove(mm.id); pinFor = null; member = mm; last = System.currentTimeMillis() }
+                else { val n = (fails[mm.id]?.first ?: 0) + 1; fails[mm.id] = n to System.currentTimeMillis() + 15 * 60_000; pin = ""
+                    if (n >= 5) { pinFor = null; banner = tr("Too many wrong PINs — locked for 15 minutes") } }
+            }) { Text("OK") }
+        }, dismissButton = { TextButton({ pinFor = null }) { Text(tr("Cancel")) } })
+    }
+    raiseIn?.let { s -> ReqRaiseDialog(app, s, member?.let { mActor(it) }, member?.let { mName(app, it) + " (via kiosk)" }) { raiseIn = null; done(tr("Requirement raised")) } }
+    actOn?.let { r -> ReqActDialog(app, r, member?.let { mActor(it) }, member?.let { mName(app, it) + " (via kiosk)" }) { actOn = null; done(tr("Step done — thank you")) } }
+    val activity = LocalContext.current as? androidx.fragment.app.FragmentActivity
+    fun deviceAuth(done: (Boolean) -> Unit) {
+        val a = activity ?: return done(true)
+        val prompt = androidx.biometric.BiometricPrompt(a, androidx.core.content.ContextCompat.getMainExecutor(a),
+            object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) { done(true) }
+            })
+        val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder().setTitle("Exit Kiosk Pro")
+            .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL).build()
+        runCatching { prompt.authenticate(info) }.onFailure { done(true) }
+    }
+    if (exit) {
+        AlertDialog({ exit = false }, title = { Text(tr("Exit kiosk")) }, text = {
+            Column { Text(tr("Owner or admin: confirm with your phone screen lock.")) }
+        }, confirmButton = { TextButton({ exit = false; deviceAuth { ok -> if (ok) onExit() } }) { Text(tr("Exit")) } },
+            dismissButton = { TextButton({ exit = false }) { Text(tr("Stay")) } })
+    }
+}
+
+private fun mName(app: AppState, m: Rec): String {
+    val u = m.d.optString("userID")
+    return if (u.isNotEmpty()) app.store.name(u) else "${m.d.optString("first")} ${m.d.optString("last")}".trim()
+}
+private fun mActor(m: Rec) = m.d.optString("userID").ifEmpty { "name:" + "${m.d.optString("first")} ${m.d.optString("last")}".trim() }
+
+@Composable
+private fun KTile(title: String, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primaryContainer).clickable(onClick = onClick).padding(22.dp)) {
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+    }
+}

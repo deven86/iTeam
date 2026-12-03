@@ -27,13 +27,39 @@ import CryptoKit
     private func load<T: Decodable>(_ t: T.Type) -> T? { try? JSONDecoder().decode(T.self, from: data) }
     private func store<T: Encodable>(_ v: T) { data = (try? JSONEncoder().encode(v)) ?? Data() }
 
-    var company: AttCompanyData { get { load(AttCompanyData.self) ?? AttCompanyData() } set { store(newValue) } }
-    var member: AttMemberData { get { load(AttMemberData.self) ?? AttMemberData() } set { store(newValue) } }
+    /// Decoded once per saved version: lists read these many times per redraw, and decoding on every read froze screens.
+    var company: AttCompanyData {
+        get { AttDecodeCache.company.value(id, data) { self.load(AttCompanyData.self) ?? AttCompanyData() } }
+        set { store(newValue) }
+    }
+    var member: AttMemberData {
+        get { AttDecodeCache.member.value(id, data) { self.load(AttMemberData.self) ?? AttMemberData() } }
+        set { store(newValue) }
+    }
     var entry: AttEntryData { get { load(AttEntryData.self) ?? AttEntryData() } set { store(newValue) } }
     var leave: AttLeaveData { get { load(AttLeaveData.self) ?? AttLeaveData() } set { store(newValue) } }
     var holiday: AttHolidayData { get { load(AttHolidayData.self) ?? AttHolidayData() } set { store(newValue) } }
     var change: AttChangeData { get { load(AttChangeData.self) ?? AttChangeData() } set { store(newValue) } }
 }
+
+/// Small thread-safe cache of decoded records, keyed by record id and checked against the stored bytes.
+final class AttDecodeCache<T>: @unchecked Sendable {
+    private var items: [String: (Data, T)] = [:]
+    private let lock = NSLock()
+    func value(_ id: String, _ data: Data, _ make: () -> T) -> T {
+        lock.lock()
+        if let hit = items[id], hit.0 == data { lock.unlock(); return hit.1 }
+        lock.unlock()
+        let v = make()
+        lock.lock()
+        if items.count > 600 { items.removeAll() }
+        items[id] = (data, v)
+        lock.unlock()
+        return v
+    }
+}
+extension AttDecodeCache where T == AttCompanyData { static let company = AttDecodeCache<AttCompanyData>() }
+extension AttDecodeCache where T == AttMemberData { static let member = AttDecodeCache<AttMemberData>() }
 
 struct AttCompanyData: Codable, Equatable {
     var name = ""

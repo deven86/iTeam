@@ -130,6 +130,14 @@ fun Sync.stockPoints(reqs: List<Rec>): List<Triple<String, String, Int>> {
 
 // MARK: - UI
 
+/** Runs a sync action off the screen thread (sending touches the network), then refreshes the screen. */
+fun AppState.bg(block: () -> Unit) {
+    Thread {
+        runCatching(block).onFailure { e -> android.os.Handler(android.os.Looper.getMainLooper()).post { toast = e.message ?: "Could not save" } }
+        android.os.Handler(android.os.Looper.getMainLooper()).post { tick++ }
+    }.start()
+}
+
 @Composable
 fun ReqTracker(r: Rec, app: AppState, compact: Boolean = false) {
     val cur = ReqFlow.index(r.status); val cancelled = r.status == ReqFlow.cancelled
@@ -209,8 +217,8 @@ fun ReqRaiseDialog(app: AppState, store0: Rec, actor: String? = null, actorName:
         TextButton({
             val d = BuildData.new(mapOf("name" to name.trim(), "unit" to unit, "qty" to qty, "priority" to priority, "notes" to notes,
                 "needBy" to BuildData.dateString(System.currentTimeMillis() + 7 * 86_400_000L)))
-            app.sync.reqRaise(store0, items.firstOrNull { it.id == itemID }, d, actor ?: app.sync.me, actorName ?: app.store.myName)
-            app.tick++; onDone()
+            val it0 = items.firstOrNull { it.id == itemID }; val a = actor ?: app.sync.me; val an = actorName ?: app.store.myName
+            app.bg { app.sync.reqRaise(store0, it0, d, a, an) }; onDone()
         }, enabled = num(qty) > 0 && (itemID.isNotEmpty() || name.isNotBlank())) { Text(tr("Raise")) }
     }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 }
@@ -243,7 +251,7 @@ fun ReqActDialog(app: AppState, r: Rec, actor: String? = null, actorName: String
         TextButton({
             values.forEach { (k, v) -> d.fset(k, v) }
             if (i == 1 && num(d.fget("rate")) > 0 && d.fget("amount").isEmpty()) d.fset("amount", (num(d.fget("rate")) * r.fnum("qty")).toString())
-            app.sync.reqAdvance(r, d, actor ?: app.sync.me, actorName ?: app.store.myName); app.tick++; onDone()
+            val a = actor ?: app.sync.me; val an = actorName ?: app.store.myName; app.bg { app.sync.reqAdvance(r, d, a, an) }; onDone()
         }) { Text(tr("Done")) }
     }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 }
@@ -269,7 +277,7 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
             if (ReqFlow.isOpen(r)) item {
                 Row(Modifier.padding(vertical = 12.dp)) {
                     if (app.sync.reqCanAct(r)) Button({ act = true }, Modifier.padding(end = 8.dp)) { Text(tr(ReqFlow.actions[ReqFlow.index(r.status)])) }
-                    OutlinedButton({ app.sync.reqFollowUp(r); app.tick++; app.toast = tr("Follow-up sent") }) { Text(tr("Follow up") + (r.f("fu").takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: "")) }
+                    OutlinedButton({ app.bg { app.sync.reqFollowUp(r) }; app.toast = tr("Follow-up sent") }) { Text(tr("Follow up") + (r.f("fu").takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: "")) }
                 }
                 if (app.sync.bIsAdmin(app.store.buildRec(r.projectID)) || r.f("a_r") == app.sync.me) TextButton({ cancel = true }) { Text(tr("Cancel requirement"), color = MaterialTheme.colorScheme.error) }
             }
@@ -292,7 +300,7 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
     if (cancel) {
         var reason by remember { mutableStateOf("") }
         AlertDialog({ cancel = false }, title = { Text(tr("Cancel requirement?")) }, text = { OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }) },
-            confirmButton = { TextButton({ app.sync.bSave("req", r, r.companyID, r.projectID, "", ReqFlow.cancelled, JSONObject(r.d.toString()).fset("cancelReason", reason).fset("cancelledBy", app.store.myName), loud = true); app.tick++; cancel = false }) { Text(tr("Cancel it")) } },
+            confirmButton = { TextButton({ val cd = JSONObject(r.d.toString()).fset("cancelReason", reason).fset("cancelledBy", app.store.myName); app.bg { app.sync.bSave("req", r, r.companyID, r.projectID, "", ReqFlow.cancelled, cd, loud = true) }; cancel = false }) { Text(tr("Cancel it")) } },
             dismissButton = { TextButton({ cancel = false }) { Text(tr("Keep")) } })
     }
 }
@@ -333,7 +341,7 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
     val stores = build.filter { it.bkind == "store" }; val reqs = build.filter { it.bkind == "req" }
     val members = remember(app.tick) { app.sync.attAll("member", id).filter { !it.deleted } }
     var editRole by remember { mutableStateOf<JSONObject?>(null) }
-    fun save(d: JSONObject) { app.sync.attSaveCompany(rec, d); app.tick++ }
+    fun save(d: JSONObject) { app.bg { app.sync.attSaveCompany(rec, d) } }
     val mods = c.optJSONArray("kioskModules")?.strings() ?: listOf("attendance", "stockreq", "track")
     Scaffold(topBar = { PremiumTopBar(c.optString("name"), onBack) }) { pad ->
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp)) {
@@ -404,9 +412,12 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
                 val list = c.roles().filter { it.optString("id") != r.optString("id") }.toMutableList()
                 list += JSONObject().put("id", r.optString("id").ifEmpty { newID() }).put("title", title.trim()).put("userID", user)
                     .put("name", if (user.isEmpty()) name.trim() else app.store.contacts[user]?.name ?: name).put("phone", phone)
-                save(JSONObject(c.toString()).put("roles", JSONArray(list)))
-                if (user.isNotEmpty() && title in ReqFlow.roleFor) stores.filter { it.ownerID == me && user !in it.team }.forEach { s ->
-                    val sd = JSONObject(s.d.toString()); sd.put("team", JSONArray(s.team + user)); app.sync.bSave("store", s, s.companyID, "", "", s.status, sd)
+                val nd = JSONObject(c.toString()).put("roles", JSONArray(list)); val u = user; val joins = u.isNotEmpty() && title in ReqFlow.roleFor
+                app.bg {
+                    app.sync.attSaveCompany(rec, nd)
+                    if (joins) stores.filter { it.ownerID == me && u !in it.team }.forEach { s ->
+                        val sd = JSONObject(s.d.toString()); sd.put("team", JSONArray(s.team + u)); app.sync.bSave("store", s, s.companyID, "", "", s.status, sd)
+                    }
                 }
                 editRole = null
             }, enabled = title.isNotBlank() && (user.isNotEmpty() || name.isNotBlank())) { Text(tr("Save")) }
@@ -489,7 +500,7 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
                     Button({ logout() }) { Text(tr("Done")) }
                 }
                 LazyColumn {
-                    if ("attendance" in mods) item { KTile("🕘 " + tr("Punch in / out")) { val r = app.sync.attPunch(m, rec); app.tick++; done("${mName(app, m)} — ${if (r == "in") "punched in" else "punched out"}") } }
+                    if ("attendance" in mods) item { KTile("🕘 " + tr("Punch in / out")) { val nm = mName(app, m); app.bg { app.sync.attPunch(m, rec) }; done("$nm — " + tr("punch recorded")) } }
                     if ("stockreq" in mods) items(stores) { s -> KTile("🛒 " + tr("Requirement") + " · " + s.btitle) { last = System.currentTimeMillis(); raiseIn = s } }
                     if ("stockcheck" in mods && steps.isNotEmpty()) {
                         item { Text(tr("Waiting for you"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp)) }
@@ -523,7 +534,7 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
         }, confirmButton = {
             TextButton({
                 val d = JSONObject(mm.d.toString()).put("pinHash", kioskPinHash(newPin))
-                app.sync.attSaveMember(rec, mm, d); app.tick++; setPinFor = null; banner = tr("PIN set — tap your name again")
+                app.bg { app.sync.attSaveMember(rec, mm, d) }; setPinFor = null; banner = tr("PIN set — tap your name again")
             }, enabled = newPin.length == 6) { Text(tr("Save")) }
         }, dismissButton = { TextButton({ setPinFor = null }) { Text(tr("Cancel")) } })
     }

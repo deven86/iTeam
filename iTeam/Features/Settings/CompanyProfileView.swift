@@ -15,9 +15,10 @@ struct CompaniesView: View {
     @State private var adding = false
 
     private var mine: [AttRecord] {
-        companies.filter { c in
-            c.company.archived != true && (c.company.isStaff(engine.me) || (c.company.roles ?? []).contains { $0.userID == engine.me })
-        }.sorted { $0.company.name < $1.company.name }
+        let me = engine.me
+        return companies.map { ($0, $0.company) }
+            .filter { $0.1.archived != true && ($0.1.isStaff(me) || ($0.1.roles ?? []).contains { $0.userID == me }) }
+            .sorted { $0.1.name < $1.1.name }.map(\.0)
     }
 
     var body: some View {
@@ -27,12 +28,13 @@ struct CompaniesView: View {
                                message: "Create a company once — it is shared by Attendance, Stock Pro, Finance, Builder, CRM and the kiosk.")
             }
             ForEach(mine) { c in
-                NavigationLink { CompanyProfileView(companyID: c.id) } label: {
+                let d = c.company
+                NavigationLink { LazyDestination { CompanyProfileView(companyID: c.id) } } label: {
                     HStack(spacing: 12) {
                         CompanyLogo(id: c.id, size: 44)
                         VStack(alignment: .leading) {
-                            Text(c.company.name).font(.headline)
-                            Text(myRoles(c)).font(.caption).foregroundStyle(.secondary)
+                            Text(d.name).font(.headline)
+                            Text(myRoles(d)).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -49,18 +51,38 @@ struct CompaniesView: View {
         }
     }
 
-    private func myRoles(_ c: AttRecord) -> String {
-        var r = (c.company.roles ?? []).filter { $0.userID == engine.me }.map(\.title)
-        if c.company.ownerID == engine.me { r.insert("Owner", at: 0) } else if c.company.admins.contains(engine.me) { r.insert("Admin", at: 0) }
+    private func myRoles(_ c: AttCompanyData) -> String {
+        var r = (c.roles ?? []).filter { $0.userID == engine.me }.map(\.title)
+        if c.ownerID == engine.me { r.insert("Owner", at: 0) } else if c.admins.contains(engine.me) { r.insert("Admin", at: 0) }
         return r.isEmpty ? "Member" : r.joined(separator: " · ")
     }
+}
+
+/// Builds the next screen only when it is opened (a list otherwise builds every row's destination on each redraw).
+struct LazyDestination<Content: View>: View {
+    let build: () -> Content
+    init(_ build: @escaping () -> Content) { self.build = build }
+    var body: some View { build() }
+}
+
+/// Logos are read from disk once, not on every redraw.
+enum LogoCache {
+    nonisolated(unsafe) static var items: [String: UIImage] = [:]
+    nonisolated(unsafe) static var missing: Set<String> = []
+    static func logo(_ id: String) -> UIImage? {
+        if let i = items[id] { return i }
+        if missing.contains(id) { return nil }
+        if let i = CompanyBrand.logo(id) { items[id] = i; return i }
+        missing.insert(id); return nil
+    }
+    static func reset(_ id: String) { items[id] = nil; missing.remove(id) }
 }
 
 struct CompanyLogo: View {
     let id: String
     var size: CGFloat = 44
     var body: some View {
-        if let l = CompanyBrand.logo(id) {
+        if let l = LogoCache.logo(id) {
             Image(uiImage: l).resizable().scaledToFit().frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size * 0.22))
         } else {
             RoundedRectangle(cornerRadius: size * 0.22).fill(LinearGradient(colors: [Color(hex: 0x11998E), Color(hex: 0x38EF7D)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -112,7 +134,7 @@ struct CompanyProfileView: View {
         .onChange(of: logoItem) { _, item in
             Task {
                 if let data = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: data) {
-                    CompanyBrand.set(companyID, image: img, name: c.name); tick += 1
+                    CompanyBrand.set(companyID, image: img, name: c.name); LogoCache.reset(companyID); tick += 1
                 }
             }
         }

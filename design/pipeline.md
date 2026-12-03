@@ -53,6 +53,16 @@
   - Shows the EMI, total interest and total payment, with a principal-vs-interest pie and a month-by-month schedule.
   - Share or export as a branded PDF. "Add EMIs to Bills & Renewals" sets up a monthly reminder and the Finance entries.
 
+## Asked 3 Dec 2026 (evening) — next, after the freeze fix (build 126)
+- **Company roles by invitation:** pick a person from the contact list + a role; they get a request and the role (and its modules) appears only after they accept. Simple list UI on iPhone and Android.
+- **Points = badges:** requirement steps now give 10 "points" in a separate Stock leaderboard, not badge points. Change to **1 badge point per completed step/task**, counted in the normal badge system (My Progress, group and company totals).
+- **Legal fees → Accounts:** a fee raised or added in Legal goes to the company's Accounts officer (Finance inbox "to collect / to pay"), with the same trail, follow-up and completion as stock. Same for **Builder** payments and demands.
+- **Legal hearings:** marking a hearing done asks at once for "what happened" and the next date, and creates the next hearing automatically, showing the last hearing's outcome on it.
+- **Comments in every module:** a comment thread at the bottom of every record (see Legal comments above; same component everywhere).
+- **Kiosk PIN in Settings:** "My kiosk PIN" — each user sets or changes their own PIN from their phone (Settings → Companies, roles & kiosk).
+- **Premium chat themes:** more themes with richer animation; make premium themes paid again (ThemeSale.on) with the in-app purchases already created — needs the one-time manual attach on the version page.
+- General bug sweep on both platforms.
+
 ## Done in build 123 (3 Dec 2026)
 - **Stock Pro (iPhone + Android):** requirements with QR, Procurement → Vendor & supply → Accounts → Delivery → Check & add to stock; waiting time and "stuck" flag; follow-up button (loud message in the store chat); owner per stage from company roles; Accounts payment → company Finance; stockist check → stock in; points per finished stage.
 - **Companies (Settings → Companies, roles & kiosk):** profile with logo, people & roles (on iTeam or not), connected modules, Admissions link toggle, combined report; stock roles join store teams automatically.

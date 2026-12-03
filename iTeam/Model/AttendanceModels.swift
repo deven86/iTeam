@@ -40,6 +40,8 @@ import CryptoKit
     var leave: AttLeaveData { get { load(AttLeaveData.self) ?? AttLeaveData() } set { store(newValue) } }
     var holiday: AttHolidayData { get { load(AttHolidayData.self) ?? AttHolidayData() } set { store(newValue) } }
     var change: AttChangeData { get { load(AttChangeData.self) ?? AttChangeData() } set { store(newValue) } }
+    /// kind "voice": a grievance / complaint or feedback filed in a company. status: Open, Under review, Resolved, Closed.
+    var voice: AttVoiceData { get { load(AttVoiceData.self) ?? AttVoiceData() } set { store(newValue) } }
 }
 
 /// Small thread-safe cache of decoded records, keyed by record id and checked against the stored bytes.
@@ -120,7 +122,25 @@ struct CompanyRole: Codable, Hashable, Identifiable {
     var name = ""
     var phone = ""
     static let presets = ["CEO", "Owner", "Director", "Manager", "Accounts officer", "Stockist", "Procurement officer", "Vendor & supply manager",
-                          "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker"]
+                          "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer"]
+}
+
+/// A grievance / complaint ("grievance") or feedback ("feedback") filed in one company — from the kiosk or the app.
+struct AttVoiceData: Codable, Equatable {
+    var type = "grievance"
+    var text = ""
+    var about = ""
+    /// 1…5 stars for feedback.
+    var rating: Int? = nil
+    /// Who filed it ("" when they chose to stay anonymous).
+    var name = ""
+    var userID = ""
+    var via = "app"
+    var reply = ""
+    var handledBy = ""
+    static let statuses = ["Open", "Under review", "Resolved", "Closed"]
+    static let topics = ["Work / tasks", "Payment / salary", "Behaviour", "Safety", "Facilities", "Process", "Other"]
+    var label: String { type == "feedback" ? "Feedback" : "Grievance" }
 }
 
 struct AttField: Codable, Hashable, Identifiable {

@@ -52,7 +52,8 @@ extension SyncEngine {
     func reqRoleHolder(company: String, stage: Int) -> String {
         guard stage < ReqFlow.roleFor.count, let c = attRecord(company) else { return "" }
         let role = ReqFlow.roleFor[stage]
-        return (c.company.roles ?? []).first { $0.title == role && !$0.userID.isEmpty }?.userID ?? ""
+        // A role counts only once the person has accepted it.
+        return (c.company.roles ?? []).first { $0.title == role && !$0.userID.isEmpty && roleState($0, company: company).isEmpty }?.userID ?? ""
     }
     func reqOwner(_ r: BuildRecord) -> String {
         let i = ReqFlow.index(r.status)

@@ -5,6 +5,7 @@ import UserNotifications
 
 struct SettingsView: View {
     @AppStorage("crash.send") private var sendCrashes = true
+    @AppStorage("digest.daily") private var dailyDigest = true
     @AppStorage("haptics.everyTap") private var tapHaptics = true
     @AppStorage(SkySettings.backgroundKey) private var skyOn = true
     @AppStorage(SkySettings.nightDarkKey) private var nightDark = true
@@ -126,6 +127,10 @@ struct SettingsView: View {
                         Label("Background alerts not active yet: \(problem)", systemImage: "exclamationmark.triangle")
                             .font(.caption).foregroundStyle(look.warning)
                     }
+                    Toggle(isOn: $dailyDigest) {
+                        VStack(alignment: .leading) { Text("Daily digest at 8 am"); Text("One morning alert: what is stuck, due, pending or waiting for you.").font(.caption).foregroundStyle(look.textSecondary) }
+                    }
+                    .onChange(of: dailyDigest) { _, _ in DailyDigest.update(engine) }
                     Toggle("Show message text on Lock Screen", isOn: $previews)
                         .onChange(of: previews) { _, v in AppGroup.showPreviews = v }
                     NavigationLink { HowNotificationsWorkView() } label: { Label("How notifications work", systemImage: "questionmark.circle") }

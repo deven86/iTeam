@@ -122,6 +122,7 @@ struct CompanyProfileView: View {
             rolesSection
             modulesSection
             reportSection
+            if let rec { VoiceSection(company: rec) }
             if canEdit { kioskSection }
         }
         .navigationTitle(c.name)
@@ -168,6 +169,8 @@ struct CompanyProfileView: View {
                         VStack(alignment: .leading) {
                             Text(display(r)).foregroundStyle(Color.primary)
                             Text(r.title + (r.userID.isEmpty ? " · not on iTeam" : "")).font(.caption).foregroundStyle(.secondary)
+                            let st = engine.roleState(r, company: companyID)
+                            if !st.isEmpty { Text(st == "waiting" ? "Invited — waiting for them to accept" : "Declined").font(.caption2.bold()).foregroundStyle(st == "waiting" ? .orange : .red) }
                         }
                     }
                 }
@@ -175,7 +178,7 @@ struct CompanyProfileView: View {
             }
             if canEdit { Button { editRole = CompanyRole() } label: { Label("Assign a role", systemImage: "person.badge.plus") } }
         } header: { Text("People & roles") } footer: {
-            Text("People on iTeam see the modules of their role (a stockist sees Stock Pro, accounts sees the payment step). Stock roles are added to the company's store teams automatically.")
+            Text("People on iTeam get an invitation and the role starts when they accept. They then see the modules of their role (a stockist sees Stock Pro, accounts sees the payment step). Stock roles are added to the company's store teams automatically.")
         }
     }
 
@@ -230,7 +233,7 @@ struct CompanyProfileView: View {
 
     private var kioskSection: some View {
         Section {
-            let mods = c.kioskModules ?? ["attendance", "stockreq", "track"]
+            let mods = c.kioskModules ?? ["attendance", "stockreq", "track", "grievance", "feedback"]
             ForEach(KioskProView.allModules, id: \.id) { m in
                 Toggle(isOn: Binding(get: { mods.contains(m.id) }, set: { on in
                     guard let rec else { return }
@@ -275,6 +278,8 @@ struct CompanyProfileView: View {
         if !delete { roles.append(r) }
         d.roles = roles
         engine.attSaveCompany(rec, d)
+        // An iTeam user gets an invitation; the role starts when they accept.
+        if !delete { engine.roleInvite(r, company: rec) }
         // Stock roles join the company's store teams so they receive requirements.
         if !delete, !r.userID.isEmpty, ReqFlow.roleFor.contains(r.title) {
             for s in stores where s.ownerID == engine.me && !s.d.team.contains(r.userID) {

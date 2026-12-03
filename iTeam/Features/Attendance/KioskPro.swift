@@ -17,6 +17,8 @@ struct KioskProView: View {
         Module(id: "stockreq", title: "Raise stock requirement", icon: "cart.badge.plus"),
         Module(id: "stockcheck", title: "My requirement steps", icon: "checkmark.seal"),
         Module(id: "track", title: "Track my requirements", icon: "point.topleft.down.to.point.bottomright.curvepath"),
+        Module(id: "grievance", title: "File a grievance / complaint", icon: "exclamationmark.bubble"),
+        Module(id: "feedback", title: "Give feedback", icon: "star.bubble"),
     ]
 
     @EnvironmentObject var engine: SyncEngine
@@ -33,6 +35,7 @@ struct KioskProView: View {
     @State private var raiseIn: BuildRecord?
     @State private var actOn: BuildRecord?
     @State private var showTrack = false
+    @State private var voiceType: String?
     @State private var setPinFor: AttRecord?
     @State private var newPin = ""
     private let cols = [GridItem(.adaptive(minimum: 120), spacing: 14)]
@@ -44,7 +47,7 @@ struct KioskProView: View {
 
     private var companies: [AttRecord] { att.filter { $0.kind == "company" && companyIDs.contains($0.id) } }
     private var company: AttRecord? { companies.first { $0.id == companyID } ?? (companies.count == 1 ? companies.first : nil) }
-    private var mods: [String] { company?.company.kioskModules ?? ["attendance", "stockreq", "track"] }
+    private var mods: [String] { company?.company.kioskModules ?? ["attendance", "stockreq", "track", "grievance", "feedback"] }
     private func members(_ c: AttRecord) -> [AttRecord] { att.filter { $0.kind == "member" && $0.companyID == c.id }.sorted { name($0) < name($1) } }
     private func name(_ m: AttRecord) -> String { m.member.isUser ? engine.name(of: m.member.userID) : "\(m.member.first) \(m.member.last)".trimmingCharacters(in: .whitespaces) }
     private func actor(_ m: AttRecord) -> String { m.member.isUser ? m.member.userID : "name:" + name(m) }
@@ -112,7 +115,7 @@ struct KioskProView: View {
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true; if companies.count == 1 { companyID = companies[0].id } }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { _ in
-            if member != nil, raiseIn == nil, actOn == nil, Date.now.timeIntervalSince(lastTouch) > 45 { logout() }
+            if member != nil, raiseIn == nil, actOn == nil, voiceType == nil, Date.now.timeIntervalSince(lastTouch) > 45 { logout() }
         }
     }
 
@@ -222,6 +225,8 @@ struct KioskProView: View {
                 if mods.contains("stockreq"), !stores.isEmpty {
                     ForEach(stores) { s in tile("Requirement · \(s.title)", "cart.badge.plus") { raiseIn = s } }
                 }
+                if mods.contains("grievance") { tile("Grievance / complaint", "exclamationmark.bubble") { voiceType = "grievance" } }
+                if mods.contains("feedback") { tile("Give feedback", "star.bubble") { voiceType = "feedback" } }
                 if mods.contains("track") { tile("Track my requirements (\(myReqs.filter(ReqFlow.isOpen).count))", "point.topleft.down.to.point.bottomright.curvepath") { showTrack.toggle() } }
             }
             if mods.contains("stockcheck"), !mySteps.isEmpty {
@@ -249,6 +254,9 @@ struct KioskProView: View {
                 }
             }
             Text("You'll be logged out after 45 seconds without a touch.").font(.caption).foregroundStyle(.secondary)
+        }
+        .sheet(isPresented: Binding(get: { voiceType != nil }, set: { if !$0 { voiceType = nil } })) {
+            VoiceFileView(company: c, type: voiceType ?? "grievance", name: name(m), userID: m.member.userID, via: "kiosk") { done($0) }
         }
     }
 

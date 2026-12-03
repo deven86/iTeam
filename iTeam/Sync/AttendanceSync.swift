@@ -149,6 +149,11 @@ extension EventApplier {
             if from == c.ownerID { break }
             guard c.admins.contains(from), existing == nil, it.status == "pending" else { return nil }
 
+        case "voice":
+            // Anyone connected to the company files one; only the owner and admins change its status or reply.
+            guard let c else { return nil }
+            if !c.isStaff(from) { guard existing == nil, !it.deleted else { return nil } }
+
         default:
             return nil
         }
@@ -189,6 +194,9 @@ extension EventApplier {
             }
         }
         switch r.kind {
+        case "voice":
+            let v = r.voice
+            return isNew ? "📣 New \(v.label.lowercased()) in “\(c.name)”\(v.name.isEmpty ? "" : " from \(v.name)")" : "📣 \(who) marked a \(v.label.lowercased()) \(r.status.lowercased())"
         case "company":
             return isNew ? "🏢 \(who) set up attendance for “\(c.name)”" : "🏢 \(who) updated the attendance settings of “\(c.name)”"
         case "member":
@@ -334,6 +342,40 @@ extension SyncEngine {
             if c.ownerID == me, let rec = attRecord(id) { attSendInvite(company: company, member: rec) }
         } else {
             attSend([item], company: c, about: d.userID)
+        }
+    }
+
+    /// Files a grievance / complaint or feedback in a company. It reaches the owner and admins only.
+    func voiceFile(company: AttRecord, type: String, text: String, about: String, rating: Int?, name: String, userID: String, via: String) {
+        let d = AttVoiceData(type: type, text: text, about: about, rating: rating, name: name, userID: userID, via: via)
+        let item = AttItem(id: "attv_" + UUID().uuidString, kind: "voice", companyID: company.id, status: "Open", data: AttItem.enc(d), by: me)
+        attSend([item], company: company.company, loud: true, preview: "📣 New \(d.label.lowercased()) in “\(company.company.name)”")
+    }
+    func voiceUpdate(_ r: AttRecord, status: String, reply: String) {
+        guard let comp = attRecord(r.companyID) else { return }
+        var d = r.voice; d.reply = reply; d.handledBy = myName
+        attSend([AttItem(id: r.id, kind: "voice", companyID: r.companyID, status: status, data: AttItem.enc(d), by: me)], company: comp.company)
+    }
+
+    /// A role given to an iTeam user is an invitation: it starts when they accept (the same accept as joining the company).
+    /// "" = accepted (or not an iTeam user), "waiting", "declined".
+    func roleState(_ r: CompanyRole, company: String) -> String {
+        guard !r.userID.isEmpty, let c = attRecord(company)?.company, !c.isStaff(r.userID) else { return "" }
+        guard let m = attAll("member", company: company).first(where: { !$0.deleted && $0.member.userID == r.userID }) else { return "" }
+        return m.member.accepted == true ? "" : m.member.accepted == false ? "declined" : "waiting"
+    }
+    func roleInvite(_ r: CompanyRole, company: AttRecord) {
+        guard !r.userID.isEmpty, r.userID != me, !company.company.isStaff(r.userID) else { return }
+        if let m = attAll("member", company: company.id).first(where: { !$0.deleted && $0.member.userID == r.userID }) {
+            if m.member.accepted != true { attSendInvite(company: company, member: m) }
+        } else {
+            var d = AttMemberData(); d.userID = r.userID
+            let parts = r.name.split(separator: " ", maxSplits: 1).map(String.init)
+            d.first = parts.first ?? r.name; d.last = parts.count > 1 ? parts[1] : ""; d.designation = r.title
+            attSaveMember(company: company, existing: nil, d)
+        }
+        if let ct = contact(r.userID), !ct.blocked {
+            sendText("🏢 You're invited as \(r.title) in “\(company.company.name)”. Open Attendance and tap Accept to start.", in: directConversation(with: ct))
         }
     }
 

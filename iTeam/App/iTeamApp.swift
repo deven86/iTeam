@@ -94,6 +94,7 @@ struct iTeamApp: App {
                 AppDelegate.scheduleRefresh()
                 Reminders.shared.updateBadge(totalUnread(engine))
                 Backup.shared.runIfDue()
+                DailyDigest.update(engine)
             default:
                 break
             }

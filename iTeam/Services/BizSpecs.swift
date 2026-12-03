@@ -47,6 +47,18 @@ struct BizSpec {
     let clientWord: String
     var paid = true
 
+    /// Every module with a parent record (matter, customer, tenant, patient…) gets Comments as its last section:
+    /// the owner, the team in a shared group and the linked client can all comment.
+    static let comment = BizKind(id: "comment", label: bizL("Comment"), plural: bizL("Comments"), icon: "bubble.left.and.bubble.right",
+                                 fields: [.init(key: .title, label: bizL("Comment")), .init(key: .date, label: bizL("Date"))], clientCanAdd: true)
+
+    init(module: String, tab: Router.TabID, title: String, icon: String, colors: [UInt32], parent: BizKind?, children: [BizKind],
+         balanceLabel: String, clientWord: String, paid: Bool = true) {
+        self.module = module; self.tab = tab; self.title = title; self.icon = icon; self.colors = colors; self.parent = parent
+        self.children = parent == nil ? children : children + [BizSpec.comment]
+        self.balanceLabel = balanceLabel; self.clientWord = clientWord; self.paid = paid
+    }
+
     func kind(_ id: String) -> BizKind? { parent?.id == id ? parent : children.first { $0.id == id } }
     var flat: BizKind? { parent == nil ? children.first : nil }
 }

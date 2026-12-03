@@ -825,6 +825,8 @@ struct BizEditor: View {
     @State private var uploads: [String: String] = [:]
     @State private var extra: [String: String] = [:]
     @State private var linkTo = ""
+    @State private var nextOn = true
+    @State private var nextDate = Date.now.addingTimeInterval(14 * 86400)
     @State private var photoPicks: [PhotosPickerItem] = []
     @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
 
@@ -862,6 +864,17 @@ struct BizEditor: View {
                 }
                 if existing?.status == "Reverting" {
                     Label("Waiting for approval to move back to Due", systemImage: "hourglass").font(.caption).foregroundStyle(.orange)
+                }
+            }
+            if hearingDone {
+                Section {
+                    Toggle("Create the next hearing", isOn: $nextOn)
+                    if nextOn {
+                        DatePicker("Next date", selection: $nextDate, displayedComponents: [.date])
+                        HolidayWarning(date: nextDate)
+                    }
+                } header: { Text("Next date") } footer: {
+                    Text("Write what happened above. The next hearing is added with that as its last outcome.")
                 }
             }
             Section("Attachments (receipt, bill, order, draft, agreement, photos)") {
@@ -934,6 +947,11 @@ struct BizEditor: View {
         ["hearing", "appointment", "event", "timetable", "vet"].contains(kind.id) || (spec.module == "legal" && kind.id == "case")
     }
 
+    /// A legal hearing being marked Done / Adjourned (not one that was already closed).
+    private var hearingDone: Bool {
+        spec.module == "legal" && kind.id == "hearing" && ["Done", "Adjourned"].contains(status) && !["Done", "Adjourned"].contains(existing?.status ?? "")
+    }
+
     private var scanSpec: ScanSpec {
         var fs: [ScanField] = kind.fields.map { f in
             switch f.key {
@@ -994,6 +1012,14 @@ struct BizEditor: View {
         p.files = files; p.extra = extra
         p.at = .now
         engine.saveBiz(p, convID: parent?.convID ?? r?.convID ?? "", uploads: uploads)
+        if hearingDone && nextOn {
+            var n = BizPayload(BizRecord(id: spec.module.prefix(1) + "_" + UUID().uuidString))
+            n.module = spec.module; n.kind = kind.id; n.parentID = p.parentID; n.subjectID = p.subjectID
+            n.title = p.title; n.date = nextDate; n.status = "Upcoming"
+            let last = "Last hearing \(date.formatted(date: .abbreviated, time: .omitted)) (\(status))" + (notes.isEmpty ? "" : ": " + notes)
+            n.notes = last; n.at = .now
+            engine.saveBiz(n, convID: parent?.convID ?? r?.convID ?? "")
+        }
         if spec.module == "petcare" { engine.petBridge(p) }
         if spec.module == "kids" { engine.kidsBridge(p) }
         if spec.module == "vendors" && kind.id == "contract" { engine.vendorRenewalBridge(p, vendor: parent?.title ?? "") }

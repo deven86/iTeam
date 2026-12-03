@@ -1,6 +1,11 @@
 New in this update
 
 NEW
+• Your chat-box theme now shows behind your name across the app — chat header, groups, contacts, attendance and company roles
+• Fill by voice in Marathi, Hindi or English: say “50 bags cement” to raise a stock requirement
+• Share the full audit trail of a requirement — who did each step and when
+• Dedicated kiosk device: a company phone or iPad that always opens into Kiosk Pro
+• Custom company logo with iTeam Plus
 • Grievances & feedback for every company — from the kiosk or the company profile, with status and reply
 • Roles by invitation: a role starts when the person accepts
 • Legal: mark a hearing done and the next date is created with the last outcome

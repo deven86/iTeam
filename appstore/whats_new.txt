@@ -12,8 +12,17 @@ NEW
 • Attendance: punch-in/out selfies carry a geo-tag (map, place, address and time); admins can punch for themselves
 • Adjust your profile photo in Settings
 • Recommend a contact now shares their QR card
+• EMI and loan calculator in Business Tasks Pro and Finance Pro
+• "Connected to" strip under each module — jump straight to linked modules
+• Group tasks complete automatically when everyone finishes, with badges for each module
+• Bottom bar can arrange itself by what you use most
+• Owner title: Chairman, Boss, CEO, Owner or your own
+• Backup reminder during setup so you never lose your chats
 
 FIXES
+• Fixed a crash when the app was in the background
+• Geofenced attendance: punch buttons show correctly
+• Louder alerts for task, file and checklist changes
 • Much lower memory use during automatic backup (fixes the app closing on its own)
 • Follow-ups, tasks, leave and attendance work smoothly between iPhone and Android
 • Many smaller fixes

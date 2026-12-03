@@ -112,7 +112,6 @@ struct RootView: View {
         let _ = RenderCount.tick("Root")
         if !engine.isSetUp {
             OnboardingView()
-        } else {
         } else if !kioskLock.isEmpty {
             // Dedicated kiosk device: the kiosk is the whole app until the owner exits it.
             KioskProView(companyIDs: [kioskLock])

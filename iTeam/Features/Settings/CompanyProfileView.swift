@@ -41,6 +41,7 @@ struct CompaniesView: View {
         }
         .navigationTitle("Companies")
         .lookScreen()
+        .onAppear { CrashReporter.shared.crumb("companies list") }
         .alert("New company", isPresented: $adding) {
             TextField("Company name", text: $newName)
             Button("Create") { if !newName.trimmingCharacters(in: .whitespaces).isEmpty { _ = engine.attCreateCompany(name: newName.trimmingCharacters(in: .whitespaces)); newName = "" } }
@@ -104,6 +105,7 @@ struct CompanyProfileView: View {
         .navigationTitle(c.name)
         .navigationBarTitleDisplayMode(.inline)
         .lookScreen()
+        .onAppear { CrashReporter.shared.crumb("company profile") }
         .toolbar { ToolbarItem(placement: .primaryAction) { ShareMenu(title: "\(c.name) report", text: { reportText }, label: "Report", module: "Company") } }
         .sheet(item: $editRole) { r in RoleEditor(role: r) { saveRole($0, delete: $1) } }
         .fullScreenCover(isPresented: $kiosk) { KioskProView(companyIDs: [companyID]) }

@@ -279,7 +279,8 @@ struct SettingsView: View {
             }
             .task {
                 await loadStatus()
-                cacheSize = Attachments.cacheSize()
+                // Off the screen thread: a big download folder froze Settings for seconds.
+                cacheSize = await Task.detached(priority: .utility) { Attachments.cacheSize() }.value
             }
         }
     }

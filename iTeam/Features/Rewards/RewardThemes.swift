@@ -77,8 +77,8 @@ struct ThemeScene: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if animated && !reduceMotion {
-            TimelineView(.animation(minimumInterval: 1 / 12)) { ctx in
+        if animated && !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled {
+            TimelineView(.animation(minimumInterval: 1 / 10)) { ctx in
                 canvas(t: ctx.date.timeIntervalSinceReferenceDate)
             }
         } else {
@@ -412,7 +412,8 @@ struct ThemeCardBackdrop: View {
         if let th = RewardTheme.byID(themeID) {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                ThemeScene(theme: th)
+                // Static on chat cards: dozens of animated rows kept the screen thread busy (redraw storms, freezes).
+                ThemeScene(theme: th, animated: false)
                     .frame(width: 210)
                     .frame(maxHeight: .infinity)
                     .mask(LinearGradient(colors: [.clear, .black.opacity(0.9), .black], startPoint: .leading, endPoint: .trailing))
@@ -509,7 +510,7 @@ struct RewardsView: View {
             Task { await rewards.publish(me: engine.me) }
         } label: {
             VStack(alignment: .leading, spacing: 6) {
-                ThemeScene(theme: th, animated: open)
+                ThemeScene(theme: th, animated: open && rewards.chosen == th.id)
                     .frame(height: 70)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay {

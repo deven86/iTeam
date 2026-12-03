@@ -73,6 +73,7 @@ extension SyncEngine {
         d["a_r"] = actor ?? me
         d["an_r"] = actorName ?? myName
         d["code"] = "REQ-" + String(Int(Date.now.timeIntervalSince1970) % 1_000_000)
+        reqEnsureTeam(store)
         return bSave(kind: "req", existing: nil, company: store.companyID, project: store.id, status: ReqFlow.stages[0], data: d, loud: true)
     }
 
@@ -89,6 +90,17 @@ extension SyncEngine {
         if i == ReqFlow.stages.count - 1 { reqAddToStock(r, data: d) }
         bSave(kind: "req", existing: r, company: r.companyID, project: r.projectID, status: next, data: d, loud: true)
         Haptics.success()
+    }
+
+    /// Everyone holding a stage role in the company joins the store team, so the requirement reaches their phone
+    /// (Procurement, Vendors, Finance). Only the store's owner/admin can add people.
+    func reqEnsureTeam(_ store: BuildRecord) {
+        guard bIsAdmin(store), let c = attRecord(store.companyID) else { return }
+        let holders = Set((c.company.roles ?? []).filter { ReqFlow.roleFor.contains($0.title) && !$0.userID.isEmpty }.map(\.userID))
+        let missing = holders.subtracting(store.d.team).subtracting([me])
+        guard !missing.isEmpty else { return }
+        var sd = store.d; sd.team.append(contentsOf: missing)
+        bSaveStore(store, company: store.companyID, data: sd, status: store.status)
     }
 
     func reqCancel(_ r: BuildRecord, reason: String) {

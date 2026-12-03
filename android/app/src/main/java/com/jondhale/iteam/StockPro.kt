@@ -72,6 +72,12 @@ fun Sync.reqRaise(store0: Rec, item: Rec?, d: JSONObject, actor: String = me, ac
     if (item != null) { d.fset("itemID", item.id); if (d.fget("name").isEmpty()) d.fset("name", item.btitle); if (d.fget("unit").isEmpty()) d.fset("unit", item.f("unit")) }
     d.fset("t_r", BuildData.dateString(System.currentTimeMillis())).fset("a_r", actor).fset("an_r", actorName)
         .fset("code", "REQ-" + ((System.currentTimeMillis() / 1000) % 1_000_000))
+    // Stage role holders join the store team so the requirement reaches Procurement, Vendors and Finance on their phones.
+    if (bIsAdmin(store0)) {
+        val holders = attCompany(store0.companyID)?.roles()?.filter { it.optString("title") in ReqFlow.roleFor && it.optString("userID").isNotEmpty() }?.map { it.optString("userID") }?.toSet() ?: emptySet()
+        val missing = holders - store0.team.toSet() - me
+        if (missing.isNotEmpty()) { val sd = JSONObject(store0.d.toString()); sd.put("team", JSONArray(store0.team + missing)); bSave("store", store0, store0.companyID, "", "", store0.status, sd) }
+    }
     return bSave("req", null, store0.companyID, store0.id, "", ReqFlow.stages[0], d, loud = true)
 }
 
@@ -434,6 +440,19 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
     var raiseIn by remember { mutableStateOf<Rec?>(null) }
     var actOn by remember { mutableStateOf<Rec?>(null) }
     var exit by remember { mutableStateOf(false) }
+    var setPinFor by remember { mutableStateOf<Rec?>(null) }
+    var newPin by remember { mutableStateOf("") }
+    val act0 = LocalContext.current as? androidx.fragment.app.FragmentActivity
+    fun deviceAuthFirst(done: (Boolean) -> Unit) {
+        val a = act0 ?: return done(true)
+        val prompt = androidx.biometric.BiometricPrompt(a, androidx.core.content.ContextCompat.getMainExecutor(a),
+            object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) { done(true) }
+            })
+        val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder().setTitle("Owner: allow setting a kiosk PIN")
+            .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL).build()
+        runCatching { prompt.authenticate(info) }.onFailure { done(true) }
+    }
     fun logout() { member = null; pin = "" }
     fun done(s: String) { banner = s; logout() }
     LaunchedEffect(member) { while (member != null) { delay(5000); if (raiseIn == null && actOn == null && System.currentTimeMillis() - last > 45_000) logout() } }
@@ -451,7 +470,7 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
                             val f = fails[mm.id]
                             when {
                                 f != null && f.first >= 5 && f.second > System.currentTimeMillis() -> banner = tr("Locked — try again later")
-                                mm.d.optString("pinHash").isEmpty() -> banner = tr("No kiosk PIN yet — ask the owner to set your PIN in Attendance")
+                                mm.d.optString("pinHash").isEmpty() -> deviceAuthFirst { ok -> if (ok) { newPin = ""; setPinFor = mm } }
                                 else -> { pin = ""; pinFor = mm }
                             }
                         }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -496,6 +515,17 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
                     if (n >= 5) { pinFor = null; banner = tr("Too many wrong PINs — locked for 15 minutes") } }
             }) { Text("OK") }
         }, dismissButton = { TextButton({ pinFor = null }) { Text(tr("Cancel")) } })
+    }
+    setPinFor?.let { mm ->
+        AlertDialog({ setPinFor = null }, title = { Text(tr("Set kiosk PIN") + " · " + mName(app, mm)) }, text = {
+            OutlinedTextField(newPin, { newPin = it.filter(Char::isDigit).take(6) }, label = { Text(tr("New 6-digit PIN")) }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+        }, confirmButton = {
+            TextButton({
+                val d = JSONObject(mm.d.toString()).put("pinHash", kioskPinHash(newPin))
+                app.sync.attSaveMember(rec, mm, d); app.tick++; setPinFor = null; banner = tr("PIN set — tap your name again")
+            }, enabled = newPin.length == 6) { Text(tr("Save")) }
+        }, dismissButton = { TextButton({ setPinFor = null }) { Text(tr("Cancel")) } })
     }
     raiseIn?.let { s -> ReqRaiseDialog(app, s, member?.let { mActor(it) }, member?.let { mName(app, it) + " (via kiosk)" }) { raiseIn = null; done(tr("Requirement raised")) } }
     actOn?.let { r -> ReqActDialog(app, r, member?.let { mActor(it) }, member?.let { mName(app, it) + " (via kiosk)" }) { actOn = null; done(tr("Step done — thank you")) } }

@@ -61,6 +61,23 @@ enum LuxPainter {
         }
     }
     /// Deterministic random numbers so the marble looks the same on every phone and every frame.
+    /// Marble veins are worked out once per size and layer, then reused for every frame and every tile.
+    nonisolated(unsafe) private static var veinCache: [String: Path] = [:]
+    private static func marbleVeins(_ w: Double, _ h: Double, _ layer: Int) -> Path {
+        let key = "\(Int(w))x\(Int(h))#\(layer)"
+        if let p = veinCache[key] { return p }
+        let k = h / 100, n = [9, 8, 6, 5][layer]
+        var r = Rand(s: UInt64(11 + layer))
+        var all = Path()
+        for _ in 0..<n {
+            var x = -0.1 * w + r.next() * w * 0.6, y = r.next() * h, ang = r.next() - 0.55
+            all.move(to: .init(x: x, y: y))
+            for _ in 0..<40 { ang += (r.next() - 0.5) * 0.7; x += 9 * k * cos(ang) * (w / h > 3 ? 1.6 : 1); y += 9 * k * sin(ang); all.addLine(to: .init(x: x, y: y)) }
+        }
+        if veinCache.count > 64 { veinCache.removeAll() }
+        veinCache[key] = all
+        return all
+    }
     private struct Rand { var s: UInt64; mutating func next() -> Double { s = s &* 6364136223846793005 &+ 1442695040888963407; return Double((s >> 33) % 10_000) / 10_000 } }
 
     static func paint(_ name: String, _ g: inout GraphicsContext, _ w: Double, _ h: Double, _ t: Double) {
@@ -111,14 +128,8 @@ enum LuxPainter {
             }
         case "marble":
             vgrad(&g, w, h, 0x0A0A0C, 0x18181C)
-            for (layer, (col, wd, n)) in [(UInt32(0x5A5A5F), 4.0, 9), (0xC8C8CD, 1.2, 8), (0xE6BE6E, 1.8, 6), (0xFFE196, 0.8, 5)].enumerated() {
-                var r = Rand(s: UInt64(11 + layer))
-                for _ in 0..<n {
-                    var x = -0.1 * w + r.next() * w * 0.6, y = r.next() * h, ang = r.next() - 0.55
-                    var p = Path(); p.move(to: .init(x: x, y: y))
-                    for _ in 0..<40 { ang += (r.next() - 0.5) * 0.7; x += 9 * k * cos(ang) * (w / h > 3 ? 1.6 : 1); y += 9 * k * sin(ang); p.addLine(to: .init(x: x, y: y)) }
-                    g.stroke(p, with: .color(c(col, layer == 0 ? 0.5 : 0.85)), lineWidth: wd * k)
-                }
+            for (layer, (col, wd)) in [(UInt32(0x5A5A5F), 4.0), (0xC8C8CD, 1.2), (0xE6BE6E, 1.8), (0xFFE196, 0.8)].enumerated() {
+                g.stroke(marbleVeins(w, h, layer), with: .color(c(col, layer == 0 ? 0.5 : 0.85)), lineWidth: wd * k)
             }
             // Slow gold shimmer sweeping across.
             let sx = (t * 0.25).truncatingRemainder(dividingBy: 1.6) - 0.3
@@ -126,8 +137,10 @@ enum LuxPainter {
                                                                              startPoint: .init(x: w * (sx - 0.15), y: 0), endPoint: .init(x: w * (sx + 0.15), y: h)))
         case "jetsunset":
             vgrad(&g, w, h, 0x2A1E17, 0x0E0A08)
-            var x = 0.0; while x < w { g.fill(Path(CGRect(x: x, y: 0, width: 1, height: h)), with: .color(c(0x3A2A20, 0.35))); x += 4 * k }
-            for i in stride(from: 0.0, to: w, by: 10 * k) { g.fill(dot(i, h * 0.86, 0.9 * k), with: .color(c(0xC8A050, 0.8))) }
+            var grain = Path(), stitch = Path()
+            var x = 0.0; while x < w { grain.addRect(CGRect(x: x, y: 0, width: 1, height: h)); x += 4 * k }
+            for i in stride(from: 0.0, to: w, by: 10 * k) { stitch.addEllipse(in: CGRect(x: i - 0.9 * k, y: h * 0.86 - 0.9 * k, width: 1.8 * k, height: 1.8 * k)) }
+            g.fill(grain, with: .color(c(0x3A2A20, 0.35))); g.fill(stitch, with: .color(c(0xC8A050, 0.8)))
             let ww = 52 * k, wh = 78 * k, cx = w * 0.8, cy = h * 0.5
             glow(&g, cx, cy, 70 * k, 0xFF9640, 0.4)
             let frame = Path(roundedRect: CGRect(x: cx - ww / 2 - 7 * k, y: cy - wh / 2 - 7 * k, width: ww + 14 * k, height: wh + 14 * k), cornerRadius: (ww + 14 * k) / 2)
@@ -301,7 +314,7 @@ struct PaidThemesSection: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 6) {
-                ThemeScene(theme: th, animated: true)
+                ThemeScene(theme: th, animated: rewards.chosen == th.id)
                     .frame(height: 70)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay {

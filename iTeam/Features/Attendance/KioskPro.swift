@@ -33,6 +33,8 @@ struct KioskProView: View {
     @State private var raiseIn: BuildRecord?
     @State private var actOn: BuildRecord?
     @State private var showTrack = false
+    @State private var setPinFor: AttRecord?
+    @State private var newPin = ""
     private let cols = [GridItem(.adaptive(minimum: 120), spacing: 14)]
 
     init(companyIDs: [String]) {
@@ -64,6 +66,7 @@ struct KioskProView: View {
             }
             .lookScreen()
             .navigationTitle(company?.company.name ?? "Kiosk")
+            .onAppear { CrashReporter.shared.crumb("kiosk pro") }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -74,6 +77,29 @@ struct KioskProView: View {
                 }
             }
             .sheet(item: $pinFor) { m in pinPad(m) }
+            .sheet(item: $setPinFor) { m in
+                NavigationStack {
+                    Form {
+                        Section {
+                            SecureField("New 6-digit PIN", text: $newPin).keyboardType(.numberPad).font(.title)
+                        } footer: { Text("\(name(m)): choose a 6-digit PIN only you know. You'll use it every time on this kiosk.") }
+                    }
+                    .navigationTitle("Set kiosk PIN").navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { setPinFor = nil } }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Save") {
+                                guard let c = company else { return }
+                                var d = m.member; d.pinHash = AttMemberData.hashPIN(newPin)
+                                engine.attSaveMember(company: c, existing: m, d)
+                                setPinFor = nil; Haptics.success(); show("PIN set — tap your name again")
+                            }
+                            .disabled(newPin.count != 6 || !newPin.allSatisfy(\.isNumber))
+                        }
+                    }
+                }
+                .presentationDetents([.medium])
+            }
             .sheet(item: $raiseIn) { s in
                 ReqRaiseView(store: s, actor: member.map(actor), actorName: member.map { "\(name($0)) (via kiosk)" }) { done("Requirement raised") }
             }
@@ -135,7 +161,11 @@ struct KioskProView: View {
     private func tap(_ m: AttRecord) {
         Haptics.tap()
         if let f = fails[m.id], f.0 >= 5, f.1 > .now { show("Locked — try again after \(f.1.formatted(date: .omitted, time: .shortened))"); return }
-        guard !m.member.pinHash.isEmpty else { show("No kiosk PIN yet — ask the owner to set your PIN in Attendance"); return }
+        guard !m.member.pinHash.isEmpty else {
+            // First time: the owner/admin confirms with Face ID, then the person types their own new PIN.
+            Task { if await DeviceAuth.check("Owner: allow \(name(m)) to set a kiosk PIN") { newPin = ""; setPinFor = m } }
+            return
+        }
         pin = ""; pinFor = m
     }
 

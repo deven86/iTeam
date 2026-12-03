@@ -7,11 +7,11 @@ on:
         description: "Version to release (must match an uploaded build)"
         default: "1.0.3"
       phone:
-        description: "Reviewer contact phone (masked in logs)"
-        required: true
+        description: "Reviewer contact phone (masked in logs; reuse = copy from last version)"
+        default: "reuse"
       email:
-        description: "Reviewer contact email"
-        required: true
+        description: "Reviewer contact email (reuse = copy from last version)"
+        default: "reuse"
       submit:
         description: "Type yes to submit for App Review"
         default: "no"

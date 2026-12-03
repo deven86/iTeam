@@ -141,7 +141,17 @@ else:
                "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})["data"]["id"]
 note("store text", "description, keywords, promotional text, support URL")
 
-# Review contact
+# Review contact (PHONE/EMAIL "reuse" copies them from the last version that has them)
+if E.get("PHONE") in ("", "reuse") or E.get("EMAIL") in ("", "reuse"):
+    for pv in vers:
+        if pv["id"] == vid: continue
+        prd = call("GET", f"/appStoreVersions/{pv['id']}/appStoreReviewDetail", quiet=True)
+        pa = (prd or {}).get("data", {}).get("attributes", {}) if prd and prd.get("data") else {}
+        if pa.get("contactPhone"):
+            if E.get("PHONE") in ("", "reuse"): E["PHONE"] = pa["contactPhone"]
+            if E.get("EMAIL") in ("", "reuse"): E["EMAIL"] = pa.get("contactEmail") or ""
+            print(f"::add-mask::{E['PHONE']}"); note("review", f"reusing contact from {pv['attributes']['versionString']}")
+            break
 rv = {"contactFirstName": E["FIRST"], "contactLastName": E["LAST"], "contactPhone": E["PHONE"], "contactEmail": E["EMAIL"],
       "demoAccountRequired": False, "notes": text("review_notes")}
 rd = call("GET", f"/appStoreVersions/{vid}/appStoreReviewDetail", quiet=True)

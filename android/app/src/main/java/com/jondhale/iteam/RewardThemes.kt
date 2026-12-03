@@ -42,13 +42,15 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Reward themes (design/chat-card-themes.md) — same scenes, unlock counts and reference codes as the iPhone. */
-data class RewardTheme(val id: Int, val name: String, val unlockAt: Int, val sky: Long, val parts: List<String>) {
+data class RewardTheme(val id: Int, val name: String, val unlockAt: Int, val sky: Long, val parts: List<String>, val tier: ThemeTier? = null, val slug: String? = null) {
     /** Themes past the first 20 are premium. */
     val premium get() = id > 20
 }
 
 object Rewards {
-    val all = listOf(
+    /** Paid themes (PaidThemes.kt) come after the reward themes. */
+    val all by lazy { base + PaidThemes.all }
+    val base = listOf(
         RewardTheme(1, "Tropical shore", 1, 0xFFE6F1FB, listOf("sun:FAC775", "waves:85B7EB", "sand:FAEEDA", "palm")),
         RewardTheme(2, "Morning meadow", 3, 0xFFEAF3DE, listOf("sun:FAC775", "hills:C0DD97", "grass:97C459", "tree:639922", "birds")),
         RewardTheme(3, "Night lake", 5, 0xFF26215C, listOf("stars", "moon", "mountains:3C3489", "waves:534AB7")),
@@ -102,6 +104,7 @@ object Rewards {
     fun allUnlocked(store: Store) = Chairman.id == store.me || store.me in Chairman.people
     fun unlocked(store: Store, t: RewardTheme) = when {
         t.id == birthdayID -> false                      // only on your birthday, automatically
+        t.tier != null -> PaidThemes.owns(store, t)       // paid theme
         allUnlocked(store) -> true
         ThemesPlan.paid && t.premium -> false            // future paid add-on (off today)
         else -> t.unlockAt <= referrals
@@ -163,6 +166,7 @@ private fun DrawScope.paintTheme(th: RewardTheme, t: Double) {
     drawRect(Color(th.sky))
     for (part in th.parts) {
         val name = part.substringBefore(':'); val col = part.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let { hex(it) }
+        if (name.startsWith("lux")) { paintLux(name.removePrefix("lux"), w, h, t); continue }
         if (paintExtra(name, w, h, t, d)) continue
         when (name) {
             "sun" -> drawCircle(col!!, f(h * 0.13), Offset(f(w * 0.62 + h * 0.13), f(h * 0.25)))
@@ -367,12 +371,18 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
     var chosen by remember { mutableIntStateOf(store.pref("rewards.theme", "0").toIntOrNull() ?: 0) }
     var codeIn by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf<String?>(null) }
+    var buyInfo by remember { mutableStateOf<RewardTheme?>(null) }
+    buyInfo?.let { th ->
+        AlertDialog({ buyInfo = null }, confirmButton = { TextButton({ buyInfo = null }) { Text(tr("OK")) } },
+            title = { Text("${th.name} · ${th.tier?.price ?: ""}") },
+            text = { Text(tr("Buying themes on Android comes with the Google Play version of iTeam, very soon. On iPhone you can buy it now.")) })
+    }
     LaunchedEffect(Unit) {
         Rewards.referrals = store.pref("rewards.referrals", "0").toIntOrNull() ?: 0
         withContext(Dispatchers.IO) { Rewards.refresh(store, app.sync.cloudKit) }
     }
     val all = Rewards.allUnlocked(store)
-    val next = if (all) null else Rewards.all.firstOrNull { it.unlockAt > Rewards.referrals && it.id != Rewards.birthdayID }
+    val next = if (all) null else Rewards.base.firstOrNull { it.unlockAt > Rewards.referrals && it.id != Rewards.birthdayID }
     val code = Rewards.code(store.me)
     Scaffold(topBar = { TopAppBar(title = { Text(tr("Rewards")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
         LazyVerticalGrid(GridCells.Fixed(2), Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(14.dp),
@@ -389,7 +399,7 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                             LinearProgressIndicator({ (Rewards.referrals.toFloat() / next.unlockAt).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 8.dp), color = Color(0xFFEF9F27))
                         } else {
                             Text(tr("Every theme is yours"), style = MaterialTheme.typography.titleLarge)
-                            Text(if (all) "Owner, family and friends get all ${Rewards.all.size}." else "You've unlocked all ${Rewards.all.size} — thank you!", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (all) "Owner, family and friends get all ${Rewards.base.size}." else "You've unlocked all ${Rewards.base.size} — thank you!", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(tr("Each person who joins also counts as a completed task for your badge."), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
@@ -413,8 +423,38 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                     }
                 }
             }
-            item(span = { GridItemSpan(2) }) { Text("Themes · ${if (all) Rewards.all.size else Rewards.all.count { Rewards.unlocked(store, it) }} of ${Rewards.all.size} unlocked", style = MaterialTheme.typography.titleMedium) }
-            items(Rewards.all, key = { it.id }) { th ->
+            item(span = { GridItemSpan(2) }) { Text(tr("Premium themes"), style = MaterialTheme.typography.titleLarge) }
+            item(span = { GridItemSpan(2) }) { Text(tr("Buy once, yours forever. Everyone sees it on your chat card."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            for (tier in ThemeTier.values()) {
+                item(span = { GridItemSpan(2) }) { Text("${tier.title} · ${tier.price}", fontWeight = FontWeight.Bold, color = if (tier.luxury) Color(0xFFC99A3E) else Color(0xFF2EA06E)) }
+                items(PaidThemes.all.filter { it.tier == tier }, key = { it.id }) { th ->
+                    val owned = PaidThemes.owns(store, th)
+                    Column(Modifier.clickable {
+                        if (owned) {
+                            chosen = if (chosen == th.id) 0 else th.id
+                            store.setPref("rewards.theme", chosen.toString())
+                            scope.launch(Dispatchers.IO) { runCatching { Rewards.publish(store, app.sync.cloudKit, chosen) } }
+                        } else buyInfo = th
+                    }) {
+                        Box(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(12.dp))
+                            .border(if (tier.luxury) 2.dp else 0.dp, if (tier.luxury) Brush.linearGradient(PaidThemes.gold) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)), RoundedCornerShape(12.dp))
+                            .border(if (chosen == th.id) 2.5.dp else 0.dp, if (chosen == th.id) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(12.dp))) {
+                            ThemeScene(th, Modifier.fillMaxSize())
+                            Row(Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(50))
+                                .background(if (tier.luxury) Color(0xFF120E0A) else Color(0xFF2EA06E))
+                                .border(if (tier.luxury) 1.dp else 0.dp, if (tier.luxury) Color(0xFFE1B95F) else Color.Transparent, RoundedCornerShape(50))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)) {
+                                if (owned) Icon(Icons.Default.Check, null, tint = if (tier.luxury) Color(0xFFFFD778) else Color.White, modifier = Modifier.size(14.dp))
+                                else Text(tier.price, color = if (tier.luxury) Color(0xFFFFD778) else Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        Text(th.name, style = MaterialTheme.typography.labelLarge, color = if (tier.luxury) Color(0xFFC99A3E) else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
+                        Text(if (owned) (if (chosen == th.id) "On your card" else "Tap to use") else "Tap to buy · ${tier.title}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            item(span = { GridItemSpan(2) }) { Text("Reward themes · ${if (all) Rewards.base.size else Rewards.base.count { Rewards.unlocked(store, it) }} of ${Rewards.base.size} unlocked", style = MaterialTheme.typography.titleMedium) }
+            items(Rewards.base, key = { it.id }) { th ->
                 val open = Rewards.unlocked(store, th)
                 Column(Modifier.clickable(enabled = open) {
                     chosen = if (chosen == th.id) 0 else th.id

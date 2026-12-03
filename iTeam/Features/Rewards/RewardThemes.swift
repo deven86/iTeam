@@ -12,15 +12,21 @@ struct RewardTheme: Identifiable, Hashable {
     let sky: UInt32
     let ground: UInt32
     let parts: [Part]
+    /// Paid themes only (PaidThemes.swift): price tier and the product slug.
+    var tier: ThemeTier? = nil
+    var slug: String? = nil
 
     enum Part: Hashable {
         case sun(UInt32), moon, stars, waves(UInt32), sand(UInt32), grass(UInt32), hills(UInt32), dunes(UInt32), mountains(UInt32)
         case palm, tree(UInt32), pines, dog, cat, camel, sailboat, birds, snow, petals, leaves, fireflies, balloons
         case lighthouse, rain, fish, bubbles, rocket, aurora, domes, hearts
         case rainbow, unicorn, dino, tiger, elephant, tiranga, birthday, peacock
+        case lux(String)
     }
 
-    static let all: [RewardTheme] = [
+    /// Reward themes (unlocked by inviting). Paid themes are in `paid`; `all` is both.
+    static let all: [RewardTheme] = base + paid
+    static let base: [RewardTheme] = [
         .init(id: 1, name: "Tropical shore", unlockAt: 1, sky: 0xE6F1FB, ground: 0xFAEEDA, parts: [.sun(0xFAC775), .waves(0x85B7EB), .sand(0xFAEEDA), .palm]),
         .init(id: 2, name: "Morning meadow", unlockAt: 3, sky: 0xEAF3DE, ground: 0x97C459, parts: [.sun(0xFAC775), .hills(0xC0DD97), .grass(0x97C459), .tree(0x639922), .birds]),
         .init(id: 3, name: "Night lake", unlockAt: 5, sky: 0x26215C, ground: 0x534AB7, parts: [.stars, .moon, .mountains(0x3C3489), .waves(0x534AB7)]),
@@ -282,6 +288,8 @@ enum ThemePainter {
                 }
             case .rainbow, .unicorn, .dino, .tiger, .elephant, .tiranga, .birthday, .peacock:
                 ThemeExtras.paint(p, &g, w, h, t)
+            case .lux(let name):
+                LuxPainter.paint(name, &g, w, h, t)
             case .hearts:
                 // Small hearts rising from the bottom with a gentle sway, fading near the top.
                 let cols: [UInt32] = [0xE24B4A, 0xED93B1, 0xD4537E, 0xF4C0D1]
@@ -328,15 +336,16 @@ final class Rewards: ObservableObject {
 
     /// Owner, family and friends get every theme.
     var allUnlocked: Bool { Store.shared.hasExtras }
-    var unlockedCount: Int { allUnlocked ? RewardTheme.all.count : RewardTheme.all.filter { isUnlocked($0) }.count }
+    var unlockedCount: Int { allUnlocked ? RewardTheme.base.count : RewardTheme.base.filter { isUnlocked($0) }.count }
     func isUnlocked(_ th: RewardTheme) -> Bool {
         if th.id == RewardTheme.birthdayID { return false }               // only on your birthday, automatically
+        if th.isPaid { return Store.shared.ownsTheme(th) }                 // bought (owner gets all)
         if allUnlocked { return true }
         // Future: premium themes as a paid add-on (ThemesPlan.paid). Off today.
         if ThemesPlan.paid && th.premium { return Store.shared.active.contains(ThemesPlan.productID) }
         return th.unlockAt <= referrals
     }
-    var nextLocked: RewardTheme? { allUnlocked ? nil : RewardTheme.all.first { $0.unlockAt > referrals && $0.id != RewardTheme.birthdayID } }
+    var nextLocked: RewardTheme? { allUnlocked ? nil : RewardTheme.base.first { $0.unlockAt > referrals && $0.id != RewardTheme.birthdayID } }
 
     /// My reference code: 6 letters/numbers from my iTeam ID (same on all my phones).
     static func code(for user: String) -> String {
@@ -441,9 +450,10 @@ struct RewardsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 hero
                 shareCard
-                Text("Themes · \(rewards.unlockedCount) of \(RewardTheme.all.count) unlocked").font(.headline)
+                PaidThemesSection()
+                Text("Reward themes · \(rewards.unlockedCount) of \(RewardTheme.base.count) unlocked").font(.headline)
                 LazyVGrid(columns: cols, spacing: 12) {
-                    ForEach(RewardTheme.all) { th in tile(th) }
+                    ForEach(RewardTheme.base) { th in tile(th) }
                 }
                 enterCode
             }
@@ -465,7 +475,7 @@ struct RewardsView: View {
                 ProgressView(value: Double(rewards.referrals), total: Double(next.unlockAt)).tint(Color(hex: 0xEF9F27))
             } else {
                 Text("Every theme is yours").font(.title3.bold())
-                Text(rewards.allUnlocked ? "Owner, family and friends get all \(RewardTheme.all.count)." : "You've unlocked all \(RewardTheme.all.count) — thank you!").font(.subheadline).foregroundStyle(.secondary)
+                Text(rewards.allUnlocked ? "Owner, family and friends get all \(RewardTheme.base.count)." : "You've unlocked all \(RewardTheme.base.count) — thank you!").font(.subheadline).foregroundStyle(.secondary)
             }
             Text("Each person who joins also counts as a completed task for your badge.").font(.caption).foregroundStyle(.secondary)
         }

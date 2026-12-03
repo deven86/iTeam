@@ -34,9 +34,9 @@ object InvitePrompt {
     @Volatile var themeID = 29
     /** The chat box offered: the owner's pick, or — once earned — the next one I haven't. */
     fun featured(store: Store): RewardTheme? {
-        val picked = Rewards.all.firstOrNull { it.id == themeID } ?: Rewards.all.firstOrNull { it.id == 29 }
+        val picked = Rewards.base.firstOrNull { it.id == themeID } ?: Rewards.base.firstOrNull { it.id == 29 }
         if (picked != null && (!Rewards.unlocked(store, picked) || Rewards.allUnlocked(store))) return picked
-        return Rewards.all.firstOrNull { it.id != Rewards.birthdayID && it.unlockAt > Rewards.referrals } ?: picked
+        return Rewards.base.firstOrNull { it.id != Rewards.birthdayID && it.unlockAt > Rewards.referrals } ?: picked
     }
     /** Reads the owner's setting and returns true when the popup is due now (and marks it shown). */
     fun due(store: Store, cloud: CloudKit): Boolean {

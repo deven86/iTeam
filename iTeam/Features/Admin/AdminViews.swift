@@ -322,7 +322,7 @@ struct AdminPanelView: View {
                     }
                     Picker("Reward chat box", selection: Binding(get: { admin.config.inviteTheme ?? RewardTheme.peacockID }, set: { v in
                         admin.config.inviteTheme = v; Task { await admin.saveConfig() } })) {
-                        ForEach(RewardTheme.all.filter { $0.id != RewardTheme.birthdayID && $0.unlockAt > 0 }) { t in
+                        ForEach(RewardTheme.base.filter { $0.id != RewardTheme.birthdayID && $0.unlockAt > 0 }) { t in
                             Text("\(t.name) · \(t.unlockAt) joins").tag(t.id)
                         }
                     }

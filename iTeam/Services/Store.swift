@@ -123,7 +123,7 @@ final class Store: ObservableObject {
     }
 
     func loadProducts() async {
-        let list = (try? await Product.products(for: Self.allProducts)) ?? []
+        let list = (try? await Product.products(for: Self.allProducts + RewardTheme.paidProductIDs)) ?? []
         products = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
     }
 
@@ -131,7 +131,7 @@ final class Store: ObservableObject {
         lastError = nil
         if products[productID] == nil { await loadProducts() }
         guard let product = products[productID] else {
-            lastError = "This subscription isn't on sale yet — it must first be set up in App Store Connect."
+            lastError = "This isn't on sale yet. Please try again later."
             return
         }
         do {

@@ -479,3 +479,16 @@ Afternoon batch plus:
 
 ### Crush module
 - Still "Coming soon" on both platforms (also Team Workspace, Files & Knowledge, AI Assistant, Calls, Web). Build on both together.
+
+## Built 4 Dec 2026 (compiles on both; NOT uploaded yet)
+- Chat-box theme behind the person's name: chat header, group members, contact page, contact pickers, attendance rows, company roles, kiosk name tiles (iPhone); chat header, group members, company roles (Android).
+- Custom company logo now part of iTeam Plus (monthly) with the blue tick; owner, family & friends stay free (iPhone).
+- Voice entry (Marathi / Hindi / English) for stock requirements; audit trail share for a requirement; dedicated kiosk device (both).
+- "Waiting to send" bar when offline (iPhone only — Android sends directly and has no waiting queue).
+
+## Still open from items 3, 4, 8, 10
+- Theme behind names in tasks, Views / posts, mentions; Android attendance rows and kiosk tiles.
+- Paid themes: blocked until the 12 purchases are attached by hand in App Store Connect (goes with 1.0.4). Android: no billing in the sideload app.
+- One-tap approve from the notification: needs changes in the notification extension and testing on a real phone.
+- Voice entry in other forms (Finance, attendance, legal); audit trail for legal matters and payments.
+- Kiosk with its own account + phone (SMS) code: SMS needs a paid provider — decide. Kiosk backup: kiosk data already syncs with the company; nothing kiosk-only to back up.

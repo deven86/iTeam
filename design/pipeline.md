@@ -53,6 +53,18 @@
   - Shows the EMI, total interest and total payment, with a principal-vs-interest pie and a month-by-month schedule.
   - Share or export as a branded PDF. "Add EMIs to Bills & Renewals" sets up a monthly reminder and the Finance entries.
 
+## Done in build 123 (3 Dec 2026)
+- **Stock Pro (iPhone + Android):** requirements with QR, Procurement → Vendor & supply → Accounts → Delivery → Check & add to stock; waiting time and "stuck" flag; follow-up button (loud message in the store chat); owner per stage from company roles; Accounts payment → company Finance; stockist check → stock in; points per finished stage.
+- **Companies (Settings → Companies, roles & kiosk):** profile with logo, people & roles (on iTeam or not), connected modules, Admissions link toggle, combined report; stock roles join store teams automatically.
+- **Kiosk Pro v1:** runs on the owner's/admin's device; company → name → PIN; only owner-chosen modules (punch, raise requirement, my steps, track); 45 s auto-logout; 5 wrong PINs = 15 min lock; exit needs Face ID / screen lock.
+- **Themes:** 12 new themes free for everyone (selling switched off; the in-app purchases stay unsubmitted in App Store Connect).
+
+## Still to do (Stock Pro / Kiosk / Company)
+- Kiosk: separate kiosk Apple/Google account with owner approval; phone-code (authenticator) second step; employee sets own PIN from phone; Guided Access / lock-task; kiosk as company backup server and restore.
+- Stock Pro: item lines (several items per requirement), vendor quotes comparison, partial deliveries, 3-way match (PO / GRN / bill), scan requirement QR to open it, PDF of requirement and trail, Procurement and Vendors modules writing into the same requirement.
+- Points for every finished task in every module (Tasks, Approvals, Procurement…) in one company leaderboard.
+- Company: role holders who are not owner/admin see a "My company" home with their modules; Admissions "Admitted" → company member / library member automatically.
+
 ## Library module: corporate-grade, with QR and e-library (iPhone/iPad + Android). Asked 3 Dec 2026
 Professional module (free first year). For schools, colleges, trusts, offices and housing societies. Works for one person too ("My books").
 

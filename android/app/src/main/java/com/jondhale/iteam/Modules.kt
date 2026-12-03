@@ -432,7 +432,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                         listOf(0 to "None", 7 to "+7 days", 14 to "+14 days", 21 to "+21 days", 30 to "+30 days", 60 to "+60 days").forEach { (d, l) ->
                             FilterChip(nextDays == d, { nextDays = d }, { Text(tr(l)) }, Modifier.padding(end = 6.dp)) }
                     }
-                    if (nextDays > 0) Text(dateText(System.currentTimeMillis() + nextDays * 86_400_000L) + " — " + tr("you can change the exact date in the new hearing"), fontSize = 12.sp)
+                    if (nextDays > 0) Text(dateText(System.currentTimeMillis() + nextDays * 86_400_000L) + " — " + tr("you can change the exact date in the new hearing"), style = MaterialTheme.typography.bodySmall)
                 }
                 kind.fields.forEach { f ->
                     when (f.key) {

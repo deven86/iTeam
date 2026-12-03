@@ -26,7 +26,7 @@ import SwiftData
     init(id: String) { self.id = id }
 
     var d: FinData {
-        get { (try? JSONDecoder().decode(FinData.self, from: data)) ?? FinData() }
+        get { AttDecodeCache.fin.value(id, data) { (try? JSONDecoder().decode(FinData.self, from: self.data)) ?? FinData() } }
         set { data = (try? JSONEncoder().encode(newValue)) ?? Data() }
     }
     var isIn: Bool { direction == "in" || direction == "refundIn" }

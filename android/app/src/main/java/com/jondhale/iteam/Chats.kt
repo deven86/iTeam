@@ -41,9 +41,22 @@ import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 
+/** Decoded profile photos, kept so a row scrolling back into view doesn't decode its picture again. */
+object AvatarCache {
+    private val cache = android.util.LruCache<Int, androidx.compose.ui.graphics.ImageBitmap>(120)
+    fun get(photo: String): androidx.compose.ui.graphics.ImageBitmap? {
+        if (photo.isEmpty()) return null
+        val k = photo.hashCode() * 31 + photo.length
+        cache.get(k)?.let { return it }
+        val b = runCatching { E2E.unb64(photo).let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }.getOrNull()
+        if (b != null) cache.put(k, b)
+        return b
+    }
+}
+
 @Composable
 fun Avatar(name: String, size: Int = 46, group: Boolean = false, photo: String = "") {
-    val bmp = remember(photo) { if (photo.isEmpty()) null else runCatching { E2E.unb64(photo).let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }.getOrNull() }
+    val bmp = remember(photo) { AvatarCache.get(photo) }
     Box(Modifier.size(size.dp).clip(CircleShape).background(Brush.linearGradient(listOf(LookState.primary, LookState.secondary)), CircleShape), contentAlignment = Alignment.Center) {
         if (bmp != null) Image(bmp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         else if (group) Icon(Icons.Default.Groups, null, tint = Color.White)

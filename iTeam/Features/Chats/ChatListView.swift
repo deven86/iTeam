@@ -189,13 +189,20 @@ struct ChatListView: View {
             }
 
             Section {
-                if visible.isEmpty {
+                // Worked out once per redraw. Before, every row rebuilt the whole contacts table and re-scanned all minis,
+                // and the chat list was filtered and sorted twice — that made scrolling stutter on every sync.
+                let rows = visible
+                let rings = miniRing
+                let people = contactsByID
+                let myID = engine.me
+                if rows.isEmpty {
                     emptyState.listRowBackground(Color.clear)
                 }
-                ForEach(Array(visible.enumerated()), id: \.element.id) { i, c in
-                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { miniRing[$0] }, peer: c.peerID.flatMap { contactsByID[$0] }, me: engine.me, theme: c.isGroup ? 0 : (c.peerID.map { rewards.theme(for: $0) } ?? 0)) }
+                ForEach(Array(rows.enumerated()), id: \.element.id) { i, c in
+                    let theme = c.isGroup ? 0 : (c.peerID.map { rewards.theme(for: $0) } ?? 0)
+                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { rings[$0] }, peer: c.peerID.flatMap { people[$0] }, me: myID, theme: theme) }
                         .tag(c.id)
-                        .modifier(ThemedRow(theme: c.isGroup ? 0 : (c.peerID.map { rewards.theme(for: $0) } ?? 0)))
+                        .modifier(ThemedRow(theme: theme))
                         .appear(i)
                         .swipeActions(edge: .leading) {
                             Button { c.unread = c.unread > 0 ? 0 : 1; engine.save() } label: {

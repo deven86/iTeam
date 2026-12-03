@@ -36,7 +36,7 @@ import CryptoKit
         get { AttDecodeCache.member.value(id, data) { self.load(AttMemberData.self) ?? AttMemberData() } }
         set { store(newValue) }
     }
-    var entry: AttEntryData { get { load(AttEntryData.self) ?? AttEntryData() } set { store(newValue) } }
+    var entry: AttEntryData { get { AttDecodeCache.entry.value(id, data) { self.load(AttEntryData.self) ?? AttEntryData() } } set { store(newValue) } }
     var leave: AttLeaveData { get { load(AttLeaveData.self) ?? AttLeaveData() } set { store(newValue) } }
     var holiday: AttHolidayData { get { load(AttHolidayData.self) ?? AttHolidayData() } set { store(newValue) } }
     var change: AttChangeData { get { load(AttChangeData.self) ?? AttChangeData() } set { store(newValue) } }
@@ -46,20 +46,26 @@ import CryptoKit
 final class AttDecodeCache<T>: @unchecked Sendable {
     private var items: [String: (Data, T)] = [:]
     private let lock = NSLock()
+    private let limit: Int
+    /// Records that carry photos keep a small limit so memory stays low.
+    init(limit: Int = 3000) { self.limit = limit }
     func value(_ id: String, _ data: Data, _ make: () -> T) -> T {
         lock.lock()
         if let hit = items[id], hit.0 == data { lock.unlock(); return hit.1 }
         lock.unlock()
         let v = make()
         lock.lock()
-        if items.count > 600 { items.removeAll() }
+        if items.count > limit { items.removeAll() }
         items[id] = (data, v)
         lock.unlock()
         return v
     }
 }
-extension AttDecodeCache where T == AttCompanyData { static let company = AttDecodeCache<AttCompanyData>() }
-extension AttDecodeCache where T == AttMemberData { static let member = AttDecodeCache<AttMemberData>() }
+extension AttDecodeCache where T == AttCompanyData { static let company = AttDecodeCache<AttCompanyData>(limit: 200) }
+extension AttDecodeCache where T == AttMemberData { static let member = AttDecodeCache<AttMemberData>(limit: 400) }
+extension AttDecodeCache where T == AttEntryData { static let entry = AttDecodeCache<AttEntryData>(limit: 300) }
+extension AttDecodeCache where T == BuildData { static let build = AttDecodeCache<BuildData>() }
+extension AttDecodeCache where T == FinData { static let fin = AttDecodeCache<FinData>() }
 
 struct AttCompanyData: Codable, Equatable {
     var name = ""

@@ -64,7 +64,9 @@ struct AppearModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         // The classic look stays still; the glass looks rise in.
-        if look.style == .classic || reduceMotion {
+        // Only the first screenful rises in. Rows further down used to start invisible and wait up to half a second
+        // every time they scrolled into view, which felt like lag while scrolling. Low Power Mode: no animation.
+        if look.style == .classic || reduceMotion || index > 9 || ProcessInfo.processInfo.isLowPowerModeEnabled {
             content
         } else {
             content
@@ -73,7 +75,7 @@ struct AppearModifier: ViewModifier {
                 .scaleEffect(shown ? 1 : 0.97)
                 .onAppear {
                     guard !shown else { return }
-                    withAnimation(.spring(response: 0.5, dampingFraction: 0.8).delay(Double(min(index, 10)) * 0.05)) { shown = true }
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85).delay(Double(index) * 0.025)) { shown = true }
                 }
         }
     }

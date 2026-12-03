@@ -29,7 +29,8 @@ import SwiftData
     init(id: String, kind: String) { self.id = id; self.kind = kind }
 
     var d: BuildData {
-        get { (try? JSONDecoder().decode(BuildData.self, from: data)) ?? BuildData() }
+        // Decoded once per saved version: lists call f(), title and num() many times per row.
+        get { AttDecodeCache.build.value(id, data) { (try? JSONDecoder().decode(BuildData.self, from: self.data)) ?? BuildData() } }
         set { data = (try? JSONEncoder().encode(newValue)) ?? Data() }
     }
     func f(_ k: String) -> String { d.f[k] ?? "" }

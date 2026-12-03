@@ -1,0 +1,21 @@
+name: IAP setup (paid themes)
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: "Type yes to also submit the in-app purchases for review"
+        default: "no"
+permissions:
+  contents: read
+jobs:
+  iap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      SUBMIT: ${{ inputs.submit }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q pyjwt cryptography requests && python3 ci/iap_setup.py

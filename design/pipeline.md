@@ -10,6 +10,14 @@
   - Sync works through a new `caseComment` event in the case's chat, end-to-end encrypted like everything else. Android must decode it from day one.
   - Comments also go into the case **PDF export** as a "Discussion" section (Team-only comments are left out of the client copy) and into the change log. The badges count comments.
   - Later: use the same comment thread for other BizRecord modules (Clinic patients, CRM leads, Tuition students).
+- **Procurement → Stock → Finance, connected (iPhone + Android).** Asked 3 Dec 2026. Today they are NOT connected: only the "Connected to" chip jumps to Stock; quantity is free text; a delivery (GRN) adds nothing to stock and a supplier bill adds nothing to Finance.
+  - Requisition and PO get **item lines**: item (picked from the Stock item list or new), quantity, unit, rate, site/store.
+  - **Delivery / GRN** marked "Received OK" or "Short" asks "Add to stock?". Yes adds a **stock-in** entry per line (received quantity, not ordered) to the chosen store/site, linked back to the PO and GRN. "Damaged / Rejected" items don't go in. Undo or delete of the GRN reverses the stock-in.
+  - PO shows ordered vs received per item; "Partly delivered" is set automatically.
+  - **Supplier bill** → core **Finance** expense (company + project/cost centre), and "Paid" records the payment. The bill is checked against PO and GRN (3-way match: ordered, received, billed) and differences are flagged.
+  - Stock low-level alert → "Create requisition" pre-filled with the item and reorder quantity, closing the loop.
+  - Change-log lines in the procurement chat and in the stock chat. PDFs: PO, GRN and stock ledger show the links.
+  - Same bridge for **Vendors** purchases and for **Build** (site material).
 - **Legal: case expenses, separate from advocate fees (iPhone + Android).** Asked 3 Dec 2026.
   - Every case gets an **Expenses** section next to Fees.
   - **Types:** court fee stamps, filing and process fees, typing and xerox, certified copies, notary and affidavit, travel, courier and postage, clerk charges, counsel or senior advocate fees, other (custom).

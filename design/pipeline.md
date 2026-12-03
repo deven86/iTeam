@@ -492,3 +492,12 @@ Afternoon batch plus:
 - One-tap approve from the notification: needs changes in the notification extension and testing on a real phone.
 - Voice entry in other forms (Finance, attendance, legal); audit trail for legal matters and payments.
 - Kiosk with its own account + phone (SMS) code: SMS needs a paid provider — decide. Kiosk backup: kiosk data already syncs with the company; nothing kiosk-only to back up.
+
+## Done 4 Dec 2026 (build 129 / Android 1.0.183)
+- Theme behind names also on: task creator/assignees, Views post authors, group-chat sender names (both); attendance rows and kiosk tiles (Android).
+- Android offline queue + "Saved on this phone · N waiting to send" bar.
+- One-tap "Approve ✓" on alerts (both): requirement at the Procurement step, pending payment in a book I own; anything else opens the app.
+- Kiosk backup: iPhone runs the daily backup while the kiosk is open (switched on with Dedicated kiosk); Android uses its daily backup worker.
+- Android: blue tick and custom PDF logo stay locked (not offered); other extras via codes and sharing.
+- Not doing: SMS kiosk login.
+- Still open: @mentions inside message text don't show the theme.

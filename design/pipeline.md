@@ -1,6 +1,15 @@
 # iTeam pipeline (next updates)
 
 ## Next update
+- **Legal: comments on every case (iPhone + Android).** Asked 3 Dec 2026.
+  - Every case (matter) gets its own comment thread, like a discussion board. It sits in a "Comments" section on the case page and as a tab next to Hearings and Documents.
+  - **Who can see it and comment:** everyone the case is shared with, meaning team members (advocates, juniors, clerks) and the linked client. The owner chooses per comment who sees it: "Team only" (internal notes, hidden from the client) or "Everyone on this case". The default is Team only.
+  - Each comment has text, plus optional @mention, reply (one level), a photo or file attachment (by reference, filed into the case Documents if wanted), and a link to a hearing date or a document (D-number).
+  - Edit and delete apply to your own comments only. Deletes are tombstones ("Comment deleted by X"). The case owner can hide any comment.
+  - **Notifications:** loud for @mentions and for replies to your comment; quiet for everything else. The case shows an unread count, and so does the Legal dashboard ("3 new comments").
+  - Sync works through a new `caseComment` event in the case's chat, end-to-end encrypted like everything else. Android must decode it from day one.
+  - Comments also go into the case **PDF export** as a "Discussion" section (Team-only comments are left out of the client copy) and into the change log. The badges count comments.
+  - Later: use the same comment thread for other BizRecord modules (Clinic patients, CRM leads, Tuition students).
 - **Group task "everyone finishes" mode doesn't complete the task** (screen recording, 2 Dec 2026).
   - Example: "iTeam Mobile Application implementation". Status shows "2 of 2 finished" (Me + Nilesh Badwar) and the checklist is 5/5, but the task stays open.
   - The status ring stays empty, the task still shows under Group tasks / VJCOP – FAMILY, and it isn't listed under Completed.

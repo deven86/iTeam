@@ -69,7 +69,7 @@ fun voiceRequirement(text: String): Triple<String, String, String> {
 
 fun JSONObject.roles(): List<JSONObject> = optJSONArray("roles")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
 
-private fun JSONObject.fset(k: String, v: String): JSONObject { if (!has("f")) put("f", JSONObject()); getJSONObject("f").put(k, v); return this }
+internal fun JSONObject.fset(k: String, v: String): JSONObject { if (!has("f")) put("f", JSONObject()); getJSONObject("f").put(k, v); return this }
 private fun JSONObject.fget(k: String) = optJSONObject("f")?.optString(k).orEmpty()
 
 fun Sync.reqOwner(r: Rec): String {

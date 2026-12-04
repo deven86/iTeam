@@ -589,6 +589,8 @@ struct BizParentView: View {
             }
             BizAISection(spec: spec, record: r, children: children, mine: mine)
             // Case file / documents: every paper filed by folder, title and date (owner, team and linked client).
+            TrailSection(key: RecKey.biz(r.id), title: r.title, convID: r.convID).lookRows()
+            LedgerSection(key: RecKey.biz(r.id), title: r.title, convID: r.convID, company: UserDefaults.standard.string(forKey: "activeCompanyID") ?? "").lookRows()
             DocumentsSection(module: spec.module, recordID: r.id, recordOwner: r.ownerID, convID: r.convID, title: r.title,
                              canAdd: mine || isClient, loose: r.files + children.flatMap(\.files))
                 .lookRows()

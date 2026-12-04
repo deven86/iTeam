@@ -117,6 +117,12 @@ struct ChatListView: View {
                     }
                     .buttonStyle(.glass)
                     .accessibilityHint("Open public and private rooms")
+                    Button { router.go(.views) } label: {
+                        Image(systemName: "play.fill").font(.headline).padding(.horizontal, 12).padding(.vertical, 9)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel("Views")
+                    .accessibilityHint("Open the Views feed")
                     Spacer()
                 }
                 .listRowBackground(Color.clear)

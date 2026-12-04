@@ -245,6 +245,8 @@ struct TaskDetailView: View {
             acceptanceSection(t)
             headerSection(t)
             statusSection(t)
+            TrailSection(key: RecKey.task(t.id), title: t.title, convID: t.convID ?? "").lookRows()
+            LedgerSection(key: RecKey.task(t.id), title: t.title, convID: t.convID ?? "", company: "").lookRows()
             peopleSection(t)
             detailsSection(t)
             TaskIdeasSection(task: t)

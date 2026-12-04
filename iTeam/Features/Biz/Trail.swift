@@ -1,0 +1,452 @@
+import SwiftData
+import SwiftUI
+
+// MARK: - 🔗 Trail and 💰 Money ledger — on any record, in any module
+//
+// Trail: connect a meeting to the task it started, the task to the legal matter it became, and so on:
+//   ● Meeting —— ● Task —— ● Legal matter ——
+// Money ledger: advances, payments, refunds (both ways), cancellation charges and credits against one record,
+// at any stage. Whoever enters money only *claims* it; it counts when Accounts confirms it.
+//
+// Both ride on the shared record engine (BizRecord): module "trail" / "ledger", synced in the chat of the record
+// they belong to, so everyone who can see that record sees them. Same on Android (Trail.kt).
+
+/// "task:<id>", "meeting:<id>", "biz:<id>", "req:<id>"
+enum RecKey {
+    static func task(_ id: String) -> String { "task:" + id }
+    static func meeting(_ id: String) -> String { "meeting:" + id }
+    static func biz(_ id: String) -> String { "biz:" + id }
+    static func req(_ id: String) -> String { "req:" + id }
+    static func parts(_ key: String) -> (type: String, id: String) {
+        let p = key.split(separator: ":", maxSplits: 1).map(String.init)
+        return (p.first ?? "", p.count > 1 ? p[1] : "")
+    }
+    static func icon(_ key: String) -> String {
+        switch parts(key).type {
+        case "task": "checklist"
+        case "meeting": "person.3.fill"
+        case "req": "shippingbox.fill"
+        default: "folder.fill"
+        }
+    }
+    static func label(_ key: String) -> String {
+        switch parts(key).type {
+        case "task": "Task"
+        case "meeting": "Meeting"
+        case "req": "Requirement"
+        default: "Record"
+        }
+    }
+}
+
+@MainActor
+extension SyncEngine {
+    /// Is this record on my phone (so I may see its name and open it)?
+    func trailExists(_ key: String) -> Bool {
+        let (type, id) = RecKey.parts(key)
+        switch type {
+        case "task": return ((try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == id })))?.first) != nil
+        case "meeting": return ((try? context.fetch(FetchDescriptor<Meeting>(predicate: #Predicate { $0.id == id })))?.first) != nil
+        case "req": return bRecord(id) != nil
+        default: return ((try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == id })))?.first) != nil
+        }
+    }
+
+    func trailConnect(from: String, fromTitle: String, to: String, toTitle: String, convID: String) {
+        guard from != to else { return }
+        var p = BizPayload(BizRecord(id: "trl_" + UUID().uuidString))
+        p.module = "trail"; p.kind = "link"; p.parentID = from; p.subtitle = to
+        p.title = fromTitle + " → " + toTitle
+        p.extra = ["fromTitle": fromTitle, "toTitle": toTitle, "byName": myName]
+        p.date = .now; p.at = .now
+        saveBiz(p, convID: convID)
+    }
+
+    func trailRemove(_ link: BizRecord) {
+        var p = BizPayload(link); p.deleted = true; p.at = .now
+        saveBiz(p, convID: link.convID)
+    }
+
+    // ---- Money ledger
+
+    /// Who may confirm money for a company: the owner, admins, and anyone holding an "Accounts…" role (once accepted).
+    func ledgerCanConfirm(company: String, user: String) -> Bool {
+        guard let c = attRecord(company)?.company else { return true }
+        if c.isStaff(user) { return true }
+        return (c.roles ?? []).contains { $0.userID == user && $0.title.localizedCaseInsensitiveContains("account") && roleState($0, company: company).isEmpty }
+    }
+    func ledgerIsOwner(company: String, user: String) -> Bool { attRecord(company)?.company.ownerID == user }
+
+    func ledgerAdd(key: String, title: String, convID: String, company: String, kind: String, amount: Double, mode: String, ref: String, note: String, date: Date) {
+        var p = BizPayload(BizRecord(id: "ldg_" + UUID().uuidString))
+        p.module = "ledger"; p.kind = kind; p.parentID = key; p.title = title; p.amount = amount; p.date = date
+        p.status = "Claimed"; p.notes = note
+        p.extra = ["company": company, "mode": mode, "ref": ref, "byName": myName]
+        p.at = .now
+        saveBiz(p, convID: convID)
+    }
+
+    /// Accounts confirms (or the owner approves a refund above the company limit first). Confirmed money goes to Finance.
+    func ledgerDecide(_ r: BizRecord, status: String, proof: String = "") {
+        var p = BizPayload(r)
+        var x = r.extra
+        if status == "Confirmed" { x["confirmedBy"] = myName; x["confirmedAt"] = Date.now.formatted(date: .abbreviated, time: .shortened); if !proof.isEmpty { x["proof"] = proof } }
+        if status == "Owner approved" { x["approvedBy"] = myName }
+        if status == "Rejected" { x["rejectedBy"] = myName }
+        p.extra = x; p.status = status; p.at = .now
+        saveBiz(p, convID: r.convID)
+        guard status == "Confirmed", let k = Ledger.kind(r.kind), k.sign != 0 else { return }
+        let company = x["company"] ?? ""
+        var d = FinData(); d.title = "\(k.title) — \(r.title)"; d.mode = x["mode"] ?? "Cash"; d.reference = [x["ref"] ?? "", proof].filter { !$0.isEmpty }.joined(separator: " · ")
+        d.note = r.notes; d.decidedBy = me
+        finSave(nil, id: "fin_" + r.id, book: company.isEmpty ? "personal" : company, date: r.date ?? .now, amount: r.amount,
+                direction: k.sign > 0 ? "in" : "out", status: "paid", category: k.category, data: d)
+    }
+}
+
+enum Ledger {
+    struct Kind: Identifiable { let id: String; let title: String; let sign: Int; let category: String; let icon: String }
+    /// sign: +1 money came in, −1 money went out, 0 no cash moved.
+    static let kinds: [Kind] = [
+        .init(id: "advanceOut", title: "Advance paid", sign: -1, category: "Advance", icon: "arrow.up.right.circle.fill"),
+        .init(id: "payOut", title: "Payment made", sign: -1, category: "Payment", icon: "arrow.up.circle.fill"),
+        .init(id: "refundIn", title: "Refund received back", sign: 1, category: "Refund", icon: "arrow.uturn.down.circle.fill"),
+        .init(id: "advanceIn", title: "Advance received", sign: 1, category: "Advance", icon: "arrow.down.left.circle.fill"),
+        .init(id: "payIn", title: "Payment received", sign: 1, category: "Payment", icon: "arrow.down.circle.fill"),
+        .init(id: "refundOut", title: "Refund paid back", sign: -1, category: "Refund", icon: "arrow.uturn.up.circle.fill"),
+        .init(id: "cancelFee", title: "Cancellation charge", sign: 0, category: "Cancellation", icon: "xmark.circle.fill"),
+        .init(id: "credit", title: "Kept as credit (no refund)", sign: 0, category: "Credit", icon: "creditcard.circle.fill"),
+    ]
+    static func kind(_ id: String) -> Kind? { kinds.first { $0.id == id } }
+    static let modes = ["Cash", "UPI", "Bank", "Cheque", "Card", "RTGS", "NEFT"]
+    /// A refund above the company's limit needs the owner before Accounts can confirm it.
+    static func needsOwner(_ r: BizRecord, engine: SyncEngine) -> Bool {
+        guard r.kind == "refundOut" || r.kind == "refundIn", r.status == "Claimed" else { return false }
+        guard let limit = engine.attRecord(r.extra["company"] ?? "")?.company.refundLimit, limit > 0 else { return false }
+        return r.amount > limit
+    }
+}
+
+// MARK: Trail section
+
+struct TrailSection: View {
+    let key: String
+    let title: String
+    let convID: String
+    @EnvironmentObject var engine: SyncEngine
+    @Query(filter: #Predicate<BizRecord> { $0.module == "trail" && !$0.deleted }, sort: \BizRecord.createdAt) private var links: [BizRecord]
+    @State private var picking = false
+    @State private var open: TrailNode?
+    @State private var newTask = false
+
+    /// Everything connected to this record, directly or through other steps, oldest link first.
+    private var chain: [BizRecord] {
+        var seen: Set<String> = [key], out: [BizRecord] = [], grew = true
+        while grew {
+            grew = false
+            for l in links where !out.contains(where: { $0.id == l.id }) && (seen.contains(l.parentID) || seen.contains(l.subtitle)) {
+                out.append(l); seen.insert(l.parentID); seen.insert(l.subtitle); grew = true
+            }
+        }
+        return out.sorted { $0.createdAt < $1.createdAt }
+    }
+    private var nodes: [TrailNode] {
+        var out: [TrailNode] = []
+        func add(_ k: String, _ t: String) { if !out.contains(where: { $0.id == k }) { out.append(TrailNode(id: k, title: t)) } }
+        let c = chain
+        if c.isEmpty { return [] }
+        for l in c { add(l.parentID, l.extra["fromTitle"] ?? ""); add(l.subtitle, l.extra["toTitle"] ?? "") }
+        return out
+    }
+
+    var body: some View {
+        let ns = nodes
+        Section {
+            if !ns.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 0) {
+                        ForEach(Array(ns.enumerated()), id: \.element.id) { i, n in
+                            let here = n.id == key, visible = here || engine.trailExists(n.id)
+                            if i > 0 { Rectangle().fill(Color.accentColor.opacity(0.5)).frame(width: 22, height: 2) }
+                            Button { if visible && !here { open = n } } label: {
+                                VStack(spacing: 4) {
+                                    Image(systemName: visible ? RecKey.icon(n.id) : "lock.fill").font(.caption.bold())
+                                        .frame(width: 30, height: 30).background(here ? Color.accentColor : Color.accentColor.opacity(0.15), in: Circle())
+                                        .foregroundStyle(here ? Color.white : Color.accentColor)
+                                    Text(visible ? RecKey.label(n.id) : "Private").font(.caption2.bold()).foregroundStyle(.secondary)
+                                    Text(visible ? (here ? title : n.title) : "Private step").font(.caption2).lineLimit(2).multilineTextAlignment(.center).frame(width: 84)
+                                        .foregroundStyle(Color.primary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                DisclosureGroup("Full story (\(chain.count) link\(chain.count == 1 ? "" : "s"))") {
+                    ForEach(chain) { l in
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(l.title).font(.caption)
+                                Text("\(l.extra["byName"] ?? engine.name(of: l.ownerID)) · \(l.createdAt.formatted(date: .abbreviated, time: .shortened))").font(.caption2).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if l.ownerID == engine.me { Button { engine.trailRemove(l) } label: { Image(systemName: "link.badge.minus") }.buttonStyle(.borderless).tint(.red) }
+                        }
+                    }
+                    ShareMenu(title: "Trail — \(title)", text: { story }, label: "Share the full story", module: "iTeam")
+                }
+                .font(.caption.bold())
+            }
+            Button { picking = true } label: { Label("Connect to a meeting, task, record…", systemImage: "link.badge.plus") }
+            Button { newTask = true } label: { Label("Create a task from this", systemImage: "plus.rectangle.on.rectangle") }
+        } header: { Text("Trail") } footer: {
+            if ns.isEmpty { Text("Connect what led to this and what came out of it, so the whole story is in one line: meeting —— task —— matter.") }
+        }
+        .sheet(isPresented: $picking) { TrailPicker(fromKey: key, fromTitle: title, convID: convID) }
+        .sheet(item: $open) { n in NavigationStack { TrailOpen(node: n).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { open = nil } } } } }
+        .alert("Create a task from this?", isPresented: $newTask) {
+            Button("Create") {
+                var d = SyncEngine.TaskDraft(); d.title = title; d.notes = "From: \(RecKey.label(key)) “\(title)”"
+                let id = engine.createTask(d, in: engine.conversation(convID))
+                engine.trailConnect(from: key, fromTitle: title, to: RecKey.task(id), toTitle: title, convID: convID)
+                Haptics.success()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("A task named “\(title)” is created in the same chat and connected as the next step. You can rename and assign it in Tasks.") }
+    }
+
+    private var story: String {
+        (["Trail — \(title)", ""] + chain.map { "• \($0.title) — \($0.extra["byName"] ?? "") · \($0.createdAt.formatted(date: .abbreviated, time: .shortened))" }).joined(separator: "\n")
+    }
+}
+
+struct TrailNode: Identifiable, Hashable { let id: String; let title: String }
+
+/// Opens the record behind a trail step.
+private struct TrailOpen: View {
+    let node: TrailNode
+    @EnvironmentObject var engine: SyncEngine
+    @Query private var biz: [BizRecord]
+    init(node: TrailNode) {
+        self.node = node
+        let id = RecKey.parts(node.id).id
+        _biz = Query(filter: #Predicate<BizRecord> { $0.id == id })
+    }
+    var body: some View {
+        let (type, id) = RecKey.parts(node.id)
+        switch type {
+        case "task": TaskDetailView(taskID: id)
+        case "meeting": MeetingDetailView(meetingID: id)
+        case "req": if let r = engine.bRecord(id) { ReqDetailView(r: r) } else { Text("Not available") }
+        default:
+            if let r = biz.first, let spec = BizSpecs.spec(r.module) { BizParentView(spec: spec, recordID: r.id) } else { Text("Not available") }
+        }
+    }
+}
+
+/// Pick an existing meeting, task, record or requirement to connect.
+private struct TrailPicker: View {
+    let fromKey: String
+    let fromTitle: String
+    let convID: String
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @Query(filter: #Predicate<TaskItem> { !$0.deleted }, sort: \TaskItem.createdAt, order: .reverse) private var tasks: [TaskItem]
+    @Query(sort: \Meeting.start, order: .reverse) private var meetings: [Meeting]
+    @Query(filter: #Predicate<BizRecord> { $0.parentID == "" && !$0.deleted && $0.module != "trail" && $0.module != "ledger" }, sort: \BizRecord.createdAt, order: .reverse) private var records: [BizRecord]
+    @Query(filter: #Predicate<BuildRecord> { $0.kind == "req" && !$0.deleted }, sort: \BuildRecord.createdAt, order: .reverse) private var reqs: [BuildRecord]
+    @State private var tab = 0
+    @State private var search = ""
+    @State private var direction = 0
+
+    private func hit(_ s: String) -> Bool { search.isEmpty || s.localizedCaseInsensitiveContains(search) }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Picker("Kind", selection: $tab) { Text("Tasks").tag(0); Text("Meetings").tag(1); Text("Records").tag(2); Text("Stock").tag(3) }.pickerStyle(.segmented)
+                    Picker("It is", selection: $direction) { Text("The next step (came out of this)").tag(0); Text("An earlier step (led to this)").tag(1) }
+                }
+                Section {
+                    switch tab {
+                    case 0: ForEach(tasks.filter { hit($0.title) && RecKey.task($0.id) != fromKey }.prefix(80)) { t in row(RecKey.task(t.id), t.title, t.createdAt.formatted(date: .abbreviated, time: .omitted)) }
+                    case 1: ForEach(meetings.filter { hit($0.title) && RecKey.meeting($0.id) != fromKey }.prefix(80)) { m in row(RecKey.meeting(m.id), m.title, m.start.formatted(date: .abbreviated, time: .shortened)) }
+                    case 2: ForEach(records.filter { hit($0.title) && RecKey.biz($0.id) != fromKey }.prefix(80)) { r in row(RecKey.biz(r.id), r.title, BizSpecs.spec(r.module)?.title ?? r.module) }
+                    default: ForEach(reqs.filter { hit($0.title) && RecKey.req($0.id) != fromKey }.prefix(80)) { r in row(RecKey.req(r.id), "\(r.f("code")) \(r.title)", r.status) }
+                    }
+                }
+            }
+            .searchable(text: $search, prompt: "Search")
+            .navigationTitle("Connect to…")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+
+    private func row(_ key: String, _ title: String, _ sub: String) -> some View {
+        Button {
+            if direction == 0 { engine.trailConnect(from: fromKey, fromTitle: fromTitle, to: key, toTitle: title, convID: convID) }
+            else { engine.trailConnect(from: key, fromTitle: title, to: fromKey, toTitle: fromTitle, convID: convID) }
+            Haptics.success(); dismiss()
+        } label: {
+            HStack {
+                Image(systemName: RecKey.icon(key)).foregroundStyle(.tint).frame(width: 26)
+                VStack(alignment: .leading) { Text(title).foregroundStyle(Color.primary); Text(sub).font(.caption).foregroundStyle(.secondary) }
+            }
+        }
+    }
+}
+
+// MARK: Money ledger section
+
+struct LedgerSection: View {
+    let key: String
+    let title: String
+    let convID: String
+    let company: String
+    @EnvironmentObject var engine: SyncEngine
+    @Query private var entries: [BizRecord]
+    @State private var adding = false
+    @State private var confirming: BizRecord?
+
+    init(key: String, title: String, convID: String, company: String) {
+        self.key = key; self.title = title; self.convID = convID; self.company = company
+        _entries = Query(filter: #Predicate<BizRecord> { $0.module == "ledger" && $0.parentID == key && !$0.deleted }, sort: \BizRecord.createdAt)
+    }
+
+    var body: some View {
+        let confirmed = entries.filter { $0.status == "Confirmed" }
+        let out = confirmed.reduce(0.0) { $0 + ((Ledger.kind($1.kind)?.sign ?? 0) < 0 ? $1.amount : 0) }
+        let inn = confirmed.reduce(0.0) { $0 + ((Ledger.kind($1.kind)?.sign ?? 0) > 0 ? $1.amount : 0) }
+        let waiting = entries.filter { ["Claimed", "Owner approved"].contains($0.status) }
+        Section {
+            if !entries.isEmpty {
+                HStack {
+                    stat("Paid out", out); Divider(); stat("Received", inn); Divider(); stat("Net", inn - out)
+                }
+                if !waiting.isEmpty {
+                    Label("\(waiting.count) entr\(waiting.count == 1 ? "y" : "ies") waiting for Accounts — not counted yet", systemImage: "hourglass").font(.caption.bold()).foregroundStyle(.orange)
+                }
+            }
+            ForEach(entries) { r in
+                let k = Ledger.kind(r.kind)
+                Button { if ["Claimed", "Owner approved"].contains(r.status) { confirming = r } } label: {
+                    HStack(alignment: .top) {
+                        Image(systemName: k?.icon ?? "circle").foregroundStyle((k?.sign ?? 0) > 0 ? .green : (k?.sign ?? 0) < 0 ? .red : .gray)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(k?.title ?? r.kind) · \(BizSpecs.money(r.amount))").foregroundStyle(Color.primary)
+                            Text([r.extra["mode"] ?? "", r.extra["ref"] ?? "", (r.date ?? r.createdAt).formatted(date: .abbreviated, time: .omitted), "by " + (r.extra["byName"] ?? engine.name(of: r.ownerID))]
+                                .filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                            Text(statusLine(r)).font(.caption.bold()).foregroundStyle(r.status == "Confirmed" ? .green : r.status == "Rejected" ? .red : .orange)
+                        }
+                    }
+                }
+            }
+            Button { adding = true } label: { Label("Advance, payment, refund or cancellation…", systemImage: "indianrupeesign.circle") }
+        } header: { Text("Money") } footer: {
+            Text("Anyone can enter money at any stage; it is only a claim until Accounts confirms it with proof. Confirmed money goes to Finance. Refunds above the company limit need the owner first.")
+        }
+        .sheet(isPresented: $adding) { LedgerAdd(key: key, title: title, convID: convID, company: company) }
+        .sheet(item: $confirming) { r in LedgerDecide(r: r) }
+    }
+
+    private func stat(_ l: String, _ v: Double) -> some View {
+        VStack { Text(BizSpecs.money(v)).font(.subheadline.bold()).monospacedDigit(); Text(l).font(.caption2).foregroundStyle(.secondary) }.frame(maxWidth: .infinity)
+    }
+    private func statusLine(_ r: BizRecord) -> String {
+        switch r.status {
+        case "Confirmed": "Confirmed by \(r.extra["confirmedBy"] ?? "Accounts") · \(r.extra["confirmedAt"] ?? "")" + ((r.extra["proof"] ?? "").isEmpty ? "" : " · \(r.extra["proof"] ?? "")")
+        case "Rejected": "Rejected by \(r.extra["rejectedBy"] ?? "")"
+        case "Owner approved": "Owner approved (\(r.extra["approvedBy"] ?? "")) — waiting for Accounts"
+        default: Ledger.needsOwner(r, engine: engine) ? "Above the refund limit — waiting for the owner" : "Claimed — waiting for Accounts"
+        }
+    }
+}
+
+private struct LedgerAdd: View {
+    let key: String, title: String, convID: String, company: String
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var kind = "advanceOut"
+    @State private var amount = ""
+    @State private var mode = "Cash"
+    @State private var ref = ""
+    @State private var note = ""
+    @State private var date = Date.now
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker("What", selection: $kind) { ForEach(Ledger.kinds) { Label($0.title, systemImage: $0.icon).tag($0.id) } }
+                TextField("Amount", text: $amount).keyboardType(.decimalPad)
+                if kind == "cancelFee", let pct = engine.attRecord(company)?.company.cancelPct, pct > 0 {
+                    Text("Company default: \(pct.formatted())% of the order value. Type the amount that applies here.").font(.caption).foregroundStyle(.secondary)
+                }
+                if (Ledger.kind(kind)?.sign ?? 0) != 0 {
+                    Picker("Mode", selection: $mode) { ForEach(Ledger.modes, id: \.self) { Text($0) } }
+                    TextField("Reference (UTR, cheque no.)", text: $ref)
+                }
+                DatePicker("Date", selection: $date, displayedComponents: .date)
+                TextField("Note", text: $note, axis: .vertical)
+            }
+            .navigationTitle("Money entry")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        engine.ledgerAdd(key: key, title: title, convID: convID, company: company, kind: kind, amount: Double(amount.replacingOccurrences(of: ",", with: "")) ?? 0,
+                                         mode: mode, ref: ref, note: note, date: date)
+                        Haptics.success(); dismiss()
+                    }
+                    .disabled((Double(amount.replacingOccurrences(of: ",", with: "")) ?? 0) <= 0)
+                }
+            }
+        }
+    }
+}
+
+private struct LedgerDecide: View {
+    let r: BizRecord
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var proof = ""
+
+    var body: some View {
+        let company = r.extra["company"] ?? ""
+        let needsOwner = Ledger.needsOwner(r, engine: engine)
+        let isOwner = company.isEmpty ? r.ownerID == engine.me : engine.ledgerIsOwner(company: company, user: engine.me)
+        let canConfirm = company.isEmpty ? true : engine.ledgerCanConfirm(company: company, user: engine.me)
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent(Ledger.kind(r.kind)?.title ?? r.kind, value: BizSpecs.money(r.amount))
+                    LabeledContent("For", value: r.title)
+                    LabeledContent("Entered by", value: r.extra["byName"] ?? engine.name(of: r.ownerID))
+                    if !r.notes.isEmpty { Text(r.notes) }
+                }
+                if needsOwner {
+                    Section {
+                        if isOwner {
+                            Button("Approve this refund (owner)", systemImage: "checkmark.seal.fill") { engine.ledgerDecide(r, status: "Owner approved"); dismiss() }
+                            Button("Reject", systemImage: "xmark.circle", role: .destructive) { engine.ledgerDecide(r, status: "Rejected"); dismiss() }
+                        } else { Label("This refund is above the company limit. The owner must approve it first.", systemImage: "lock.fill").font(.footnote) }
+                    }
+                } else if canConfirm {
+                    Section {
+                        TextField("Proof: UTR / cheque no. / receipt no.", text: $proof)
+                        Button("Confirm — money really moved", systemImage: "checkmark.circle.fill") { engine.ledgerDecide(r, status: "Confirmed", proof: proof); Haptics.success(); dismiss() }
+                        Button("Reject", systemImage: "xmark.circle", role: .destructive) { engine.ledgerDecide(r, status: "Rejected"); dismiss() }
+                    } footer: { Text(isOwner && !company.isEmpty ? "As owner you can confirm when the accounts officer is away; it is recorded under your name." : "Your name and the time are recorded on this entry.") }
+                } else {
+                    Section { Label("Only Accounts (or the owner) can confirm this.", systemImage: "lock.fill").font(.footnote) }
+                }
+            }
+            .navigationTitle("Confirm money")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+    }
+}

@@ -466,6 +466,17 @@ enum BizSpecs {
 
     /// The change-log line written into the chat.
     static func logLine(_ p: BizPayload, who: String, isNew: Bool) -> String {
+        if p.module == "trail" { return p.deleted ? "🔗 \(who) removed the connection \(p.title)" : "🔗 \(who) connected \(p.title)" }
+        if p.module == "ledger" {
+            let k = Ledger.kind(p.kind)?.title ?? p.kind
+            let what = "\(k) \(money(p.amount)) — \(p.title)"
+            switch p.status {
+            case "Confirmed": return "✅ \(who) confirmed: \(what)"
+            case "Owner approved": return "👑 \(who) approved the refund: \(what) — waiting for Accounts"
+            case "Rejected": return "❌ \(who) rejected: \(what)"
+            default: return p.deleted ? "🗑 \(who) removed: \(what)" : "💰 \(who) entered: \(what) — waiting for Accounts"
+            }
+        }
         let kind = spec(p.module)?.kind(p.kind)
         let what = kind?.label ?? p.kind
         var detail = [p.title, p.amount != 0 ? money(p.amount) : "", p.status].filter { !$0.isEmpty }.joined(separator: " · ")

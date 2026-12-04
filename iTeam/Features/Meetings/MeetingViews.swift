@@ -336,6 +336,7 @@ struct MeetingDetailView: View {
         let admin = m.isAdmin(engine.me)
         return List {
             infoSection(m)
+            TrailSection(key: RecKey.meeting(m.id), title: m.title, convID: m.convID).lookRows()
             if !m.agenda.isEmpty {
                 Section("Agenda") { ForEach(Array(m.agenda.enumerated()), id: \.offset) { i, a in Text("\(i + 1). \(a)") } }.lookRows()
             }

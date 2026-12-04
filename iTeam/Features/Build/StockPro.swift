@@ -351,6 +351,8 @@ struct ReqDetailView: View {
                     ReqTracker(r: r)
                 }
             }
+            TrailSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: r.convID)
+            LedgerSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: r.convID, company: r.companyID)
             if ReqFlow.isOpen(r) {
                 Section {
                     if engine.reqCanAct(r) {

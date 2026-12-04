@@ -95,6 +95,10 @@ struct AttCompanyData: Codable, Equatable {
     /// Only on the owner's and admins' phones — never sent to employees.
     var qrSecret = ""
     var leaveTypes: [String] = ["Casual", "Sick", "Earned"]
+    /// Refunds above this amount need the owner's approval before Accounts can confirm them (nil / 0 = no limit).
+    var refundLimit: Double? = nil
+    /// Default cancellation charge, % of the order value (shown as a hint; the amount can always be typed).
+    var cancelPct: Double? = nil
     /// Leave must be applied at least this many days before it starts (nil / 0 = no rule). Later = unpaid.
     var leaveNoticeDays: Int? = nil
     var currency: String? = nil

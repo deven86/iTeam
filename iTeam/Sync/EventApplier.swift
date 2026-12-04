@@ -660,6 +660,13 @@ struct EventApplier {
                 let client = !existing.subjectID.isEmpty && existing.subjectID == e.from && !isOwner
                     && (kind?.clientAnswers == true || existing.status == "Reverting")
                 guard isOwner || team || client else { return .ignored }
+                if existing.module == "ledger", p.status != existing.status {
+                    let company = existing.extra["company"] ?? ""
+                    let allowed = company.isEmpty ? true
+                        : p.status == "Owner approved" ? engine.ledgerIsOwner(company: company, user: e.from)
+                        : engine.ledgerCanConfirm(company: company, user: e.from)
+                    guard allowed else { return .ignored }
+                }
                 if client {
                     var keep = BizPayload(existing)
                     keep.status = existing.status == "Reverting" ? (p.status == "Due" ? "Due" : "Paid") : p.status

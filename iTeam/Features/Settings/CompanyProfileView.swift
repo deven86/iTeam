@@ -123,6 +123,20 @@ struct CompanyProfileView: View {
             rolesSection
             modulesSection
             reportSection
+            if canEdit, let rec {
+                Section {
+                    HStack { Text("Refunds above"); Spacer()
+                        TextField("no limit", value: Binding(get: { rec.company.refundLimit }, set: { v in var d = rec.company; d.refundLimit = (v ?? 0) > 0 ? v : nil; engine.attSaveCompany(rec, d) }), format: .number)
+                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 110)
+                        Text("need the owner") }
+                    HStack { Text("Cancellation charge"); Spacer()
+                        TextField("0", value: Binding(get: { rec.company.cancelPct }, set: { v in var d = rec.company; d.cancelPct = (v ?? 0) > 0 ? v : nil; engine.attSaveCompany(rec, d) }), format: .number)
+                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 60)
+                        Text("% (default)") }
+                } header: { Text("Money rules") } footer: {
+                    Text("Advances, payments and refunds on any record count only after Accounts (or you) confirm them. Bigger refunds wait for you first. The cancellation charge can also be typed each time.")
+                }
+            }
             if let rec { VoiceSection(company: rec) }
             if canEdit { kioskSection }
         }

@@ -104,7 +104,7 @@ extension SyncEngine {
     }
 }
 
-enum Ledger {
+@MainActor enum Ledger {
     struct Kind: Identifiable { let id: String; let title: String; let sign: Int; let category: String; let icon: String }
     /// sign: +1 money came in, −1 money went out, 0 no cash moved.
     static let kinds: [Kind] = [

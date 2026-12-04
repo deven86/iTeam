@@ -1,6 +1,8 @@
 New in this update
 
 NEW
+• Fixed: Raise requirement (and other forms inside modules) closing as soon as it opened
+• Your theme now fills the whole row — profile, attendance, task status, company roles, contacts
 • Approve right from the notification: a new requirement or a payment waiting for you has an “Approve ✓” button
 • Your theme now also shows on task names, post authors and group chat names
 • Kiosk devices back up every day while the kiosk is open

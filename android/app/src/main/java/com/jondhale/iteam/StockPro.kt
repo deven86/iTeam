@@ -429,6 +429,19 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
                     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), tr("Company report")))
                 }, Modifier.padding(vertical = 8.dp)) { Text(tr("Share company report")) }
             }
+            if (canEdit) item {
+                SectionTitle(tr("Leave notice"))
+                val cur = c.optInt("leaveNoticeDays", 0)
+                Row(Modifier.horizontalScrollSafe()) {
+                    listOf(0, 1, 3, 7, 15, 30).forEach { n ->
+                        FilterChip(cur == n, { val nd = JSONObject(c.toString()); if (n == 0) nd.remove("leaveNoticeDays") else nd.put("leaveNoticeDays", n); app.bg { app.sync.attSaveCompany(rec, nd) } },
+                            { Text(if (n == 0) tr("No rule") else "$n " + tr("days")) }, Modifier.padding(end = 6.dp))
+                    }
+                    FilterChip(cur !in listOf(0, 1, 3, 7, 15, 30), { val nd = JSONObject(c.toString()).put("leaveNoticeDays", if (cur in listOf(0, 1, 3, 7, 15, 30)) 2 else cur + 1); app.bg { app.sync.attSaveCompany(rec, nd) } },
+                        { Text(if (cur !in listOf(0, 1, 3, 7, 15, 30)) "$cur " + tr("days") + " (+)" else tr("Custom")) })
+                }
+                Text(tr("Employees can still apply later than this, but that leave is unpaid — even when an admin approves it."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             item { VoiceSection(app, rec, canEdit) }
             if (canEdit) item {
                 SectionTitle(tr("Kiosk Pro"))

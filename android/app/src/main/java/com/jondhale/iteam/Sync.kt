@@ -204,7 +204,15 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             JSONObject().put("id", id).put("name", if (id == me) store.myName else store.name(id))
                 .put("role", if (id == c.owner) "owner" else if (c.admins.contains(id)) "admin" else "member")
         })
-        return JSONObject().put("title", c.title).put("members", arr).put("keyVersion", version)
+        return JSONObject().put("title", c.title).put("members", arr).put("keyVersion", version).put("reply", c.replyRule.ifEmpty { "all" })
+    }
+
+    /** Group setting: who can send ("all", "admins" = admins and creator, "owner" = creator only). */
+    fun setReplyRule(convID: String, rule: String) {
+        val c = store.conv(convID) ?: return
+        if (!c.canManage(me)) return
+        synchronized(store) { c.replyRule = if (rule == "all") "" else rule }
+        send(convID, ev("group", groupPayload(c, c.members, c.keyVersion)), loud = false)
     }
 
     fun createGroup(title: String, people: List<String>): String {
@@ -510,7 +518,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         // Blocked people: their messages are dropped (they aren't told).
         if (case == "message" && from != me && from in store.prefList("blocked", emptyList())) return
         when (case) {
-            "message" -> if (p != null) {
+            "message" -> if (p != null && (from == me || conv.canReply(from))) {
                 val atts = Att.list(p.optJSONArray("attachments"))
                 val showAt = p.optDoubleOrNull("at")?.let { SwiftDate.toMillis(it) }?.takeIf { it > System.currentTimeMillis() }
                 val ttl = p.optInt("ttl", 0)
@@ -543,6 +551,13 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 val added = ids.filter { !conv.members.contains(it) }
                 conv.members = ids; conv.admins = admins
                 conv.keyVersion = maxOf(conv.keyVersion, p.optInt("keyVersion"))
+                if (p.has("reply")) {
+                    val rule = p.optString("reply").let { if (it == "all") "" else it }
+                    if (rule != conv.replyRule) {
+                        conv.replyRule = rule
+                        line("$who set who can reply: " + (if (rule == "admins") "only admins and the creator" else if (rule == "owner") "only the creator" else "everyone"), true, notify = false)
+                    }
+                }
                 if (!ids.contains(me)) { conv.left = true; line("You were removed from this group", true, notify = false) }
                 else if (added.isNotEmpty() && added.size < ids.size) line("$who added ${added.joinToString { store.name(it) }}", true, notify = false)
                 else if (added.size == ids.size) line("$who created the group “${conv.title}”", true, notify = from != me)

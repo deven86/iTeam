@@ -236,6 +236,8 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                 Text(tr("You can message again at") + " " + hm(relax.first), style = MaterialTheme.typography.bodySmall)
             }
             else if (conv.left) Text(tr("You're no longer in this group."), Modifier.padding(16.dp).fillMaxWidth(), textAlign = TextAlign.Center)
+            else if (!conv.canReply(me)) Text("🔒 " + tr(if (conv.replyRule == "owner") "Only the creator can send messages in this group." else "Only admins and the creator can send messages in this group."),
+                Modifier.padding(16.dp).fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
             else if (recording) Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.FiberManualRecord, null, tint = Color.Red); Spacer(Modifier.width(8.dp))
                 Text(tr("Recording voice note…"), Modifier.weight(1f))

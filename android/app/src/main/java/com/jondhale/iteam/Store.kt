@@ -29,7 +29,12 @@ data class Att(
 fun JSONObject.optDoubleOrNull(k: String): Double? = if (has(k) && !isNull(k)) optDouble(k).takeIf { !it.isNaN() } else null
 fun JSONObject.optStringOrNull(k: String): String? = if (has(k) && !isNull(k)) optString(k) else null
 
-data class Contact(val userID: String, var name: String, var pubkey: String, var photo: String = "", var about: String = "")
+data class Contact(val userID: String, var name: String, var pubkey: String, var photo: String = "", var about: String = "",
+                   /** My private name for them (never sent). */ var nick: String = "",
+                   /** My private tags, comma separated. */ var tags: String = "") {
+    val tagList get() = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    fun matches(q: String): Boolean { val t = q.trim(); return t.isEmpty() || name.contains(t, true) || nick.contains(t, true) || tags.contains(t, true) }
+}
 
 data class Conv(
     val id: String, var title: String, var members: List<String>, var keyVersion: Int = 0, var updated: Long = 0, var unread: Int = 0,
@@ -38,9 +43,12 @@ data class Conv(
     var receipts: MutableMap<String, DoubleArray> = mutableMapOf(),
     /** Disappearing messages for this chat, seconds (0 = off). */
     var timer: Int = 0,
+    /** Who can send in this group: "" = everyone, "admins", "owner". */
+    var replyRule: String = "",
 ) {
     val isGroup get() = id.startsWith("g_")
     fun canManage(me: String) = owner == me || admins.contains(me)
+    fun canReply(user: String) = !isGroup || when (replyRule) { "admins" -> canManage(user); "owner" -> user == owner; else -> true }
 }
 
 data class Msg(
@@ -159,12 +167,12 @@ class Store private constructor(private val ctx: Context) {
         if (!file.exists()) return
         val o = runCatching { JSONObject(file.readText()) }.getOrNull() ?: return
         since = o.optLong("since")
-        o.optJSONArray("contacts")?.forEachObj { c -> contacts[c.getString("u")] = Contact(c.getString("u"), c.getString("n"), c.getString("k"), c.optString("p"), c.optString("ab")) }
+        o.optJSONArray("contacts")?.forEachObj { c -> contacts[c.getString("u")] = Contact(c.getString("u"), c.getString("n"), c.getString("k"), c.optString("p"), c.optString("ab"), c.optString("nk"), c.optString("tg")) }
         o.optJSONArray("convs")?.forEachObj { c ->
             val rec = mutableMapOf<String, DoubleArray>()
             c.optJSONObject("rc")?.let { r -> r.keys().forEach { k -> r.optJSONArray(k)?.let { a -> rec[k] = doubleArrayOf(a.optDouble(0, 0.0), a.optDouble(1, 0.0)) } } }
             convs[c.getString("id")] = Conv(c.getString("id"), c.getString("t"), c.getJSONArray("m").strings(), c.optInt("v"), c.optLong("up"), c.optInt("un"),
-                c.optString("o"), c.optJSONArray("a")?.strings() ?: emptyList(), c.optBoolean("l"), rec, c.optInt("tm"))
+                c.optString("o"), c.optJSONArray("a")?.strings() ?: emptyList(), c.optBoolean("l"), rec, c.optInt("tm"), c.optString("rr"))
         }
         o.optJSONArray("msgs")?.forEachObj { m ->
             val r = mutableMapOf<String, String>()
@@ -197,11 +205,11 @@ class Store private constructor(private val ctx: Context) {
 
     @Synchronized fun save() {
         val o = JSONObject().put("since", since)
-        o.put("contacts", JSONArray(contacts.values.map { JSONObject().put("u", it.userID).put("n", it.name).put("k", it.pubkey).put("p", it.photo).put("ab", it.about) }))
+        o.put("contacts", JSONArray(contacts.values.map { JSONObject().put("u", it.userID).put("n", it.name).put("k", it.pubkey).put("p", it.photo).put("ab", it.about).put("nk", it.nick).put("tg", it.tags) }))
         o.put("convs", JSONArray(convs.values.map { c ->
             val rc = JSONObject(); c.receipts.forEach { (k, v) -> rc.put(k, JSONArray().put(v[0]).put(v[1])) }
             JSONObject().put("id", c.id).put("t", c.title).put("m", JSONArray(c.members)).put("v", c.keyVersion).put("up", c.updated)
-                .put("un", c.unread).put("o", c.owner).put("a", JSONArray(c.admins)).put("l", c.left).put("rc", rc).put("tm", c.timer)
+                .put("un", c.unread).put("o", c.owner).put("a", JSONArray(c.admins)).put("l", c.left).put("rc", rc).put("tm", c.timer).put("rr", c.replyRule)
         }))
         val nowMs = System.currentTimeMillis()
         msgs.removeAll { it.expires != null && it.expires < nowMs }

@@ -279,8 +279,14 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
     var pick by remember { mutableIntStateOf(0) }
     val staff = isStaff(comp.d, app.store.me)
     val scope = rememberCoroutineScope()
+    // Company rule: apply at least N days before; later = unpaid even if approved (not applied when staff record leave).
+    val notice = comp.d.optInt("leaveNoticeDays", 0)
+    val late = !staff && notice > 0 && ((from / 86_400_000L) - (System.currentTimeMillis() / 86_400_000L)) < notice
     AlertDialog(onDismissRequest = onDone, title = { Text(if (staff) "Record leave — ${m.memberName}" else "Apply for leave") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            if (notice > 0) Text(tr("Company rule: apply for leave at least %d days before it starts. Leave applied later is unpaid, even if it is approved.").replace("%d", notice.toString()),
+                style = MaterialTheme.typography.bodySmall)
+            if (late) Text("⚠️ " + tr("Applied late — this leave will be unpaid, even if it is approved."), color = Color(0xFFF57C00), fontWeight = FontWeight.Bold)
             FlowRow { types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }, modifier = Modifier.padding(end = 4.dp)) } }
             TextButton({ pick = 1 }) { Text("From: ${dateText(from)}") }
             if (!half) TextButton({ pick = 2 }) { Text("To: ${dateText(to)}") }
@@ -288,7 +294,7 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
             OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }, modifier = Modifier.fillMaxWidth())
         }
     }, confirmButton = { TextButton({
-        app.run(scope) { app.sync.attSaveLeave(comp, m, null, AttData.leave(from, if (half) from else maxOf(from, to), half, type, true, reason.trim()), if (staff && (comp.d.optString("ownerID") == app.store.me || m.d.optString("userID") != app.store.me)) "approved" else "pending") }
+        app.run(scope) { app.sync.attSaveLeave(comp, m, null, AttData.leave(from, if (half) from else maxOf(from, to), half, type, !late, reason.trim()).also { if (late) it.put("late", true) }, if (staff && (comp.d.optString("ownerID") == app.store.me || m.d.optString("userID") != app.store.me)) "approved" else "pending") }
         onDone()
     }) { Text(if (staff) "Save" else "Send request") } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
     if (pick != 0) {
@@ -371,9 +377,12 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                         "holiday" -> "🎌 Holiday “${r.d.optString("name")}” on ${dateText(AttData.date(r.s("day")))}"
                         else -> "✏️ $who · ${dateText(AttData.date(r.s("day")))} → ${AttData.label(r.d.optString("proposedStatus").ifEmpty { "present" })}"
                     }
-                    ListItem(headlineContent = { Text(text) }, supportingContent = { if (r.ak == "leave" && r.d.optString("reason").isNotEmpty()) Text(r.d.optString("reason")) },
+                    ListItem(headlineContent = { Text(text) }, supportingContent = { if (r.ak == "leave") Column {
+                            if (r.d.optString("reason").isNotEmpty()) Text(r.d.optString("reason"))
+                            if (r.d.optBoolean("late")) Text("⚠️ " + tr("Applied late — stays unpaid even if you approve."), color = Color(0xFFF57C00))
+                        } },
                         trailingContent = { Row {
-                            IconButton({ app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, true, true); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "approved"); else -> app.sync.attDecideChange(r, true) } } }) { Icon(Icons.Default.Check, "Approve", tint = Color(0xFF34C759)) }
+                            IconButton({ app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, true, !r.d.optBoolean("late")); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "approved"); else -> app.sync.attDecideChange(r, true) } } }) { Icon(Icons.Default.Check, "Approve", tint = Color(0xFF34C759)) }
                             IconButton({ app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, false, true); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "rejected"); else -> app.sync.attDecideChange(r, false) } } }) { Icon(Icons.Default.Close, "Reject", tint = Color(0xFFFF3B30)) }
                         } })
                 }

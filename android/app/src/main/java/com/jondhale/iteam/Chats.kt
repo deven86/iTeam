@@ -79,6 +79,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     val archived = remember(app.tick, pinTick) { app.store.prefList("chats.archived", emptyList()).toSet() }
     var showArchived by remember { mutableStateOf(false) }
     var blocking by remember { mutableStateOf<Conv?>(null) }
+    var naming by remember { mutableStateOf<Conv?>(null) }
     LaunchedEffect(pastedInvite.value) { if (pastedInvite.value != null) adding = true }
     InvitePopupHost(app)
     val convs = remember(app.tick) { app.store.convList() }
@@ -348,6 +349,8 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                         Icon(if (isMuted) Icons.Default.NotificationsActive else Icons.Default.NotificationsOff, null); Spacer(Modifier.width(10.dp)); Text(tr(if (isMuted) "Unmute" else "Mute notifications")) }
                     TextButton({ actions = null; app.store.setPref("chats.archived", (if (isArch) archived - c.id else archived + c.id).toList()); pinTick++ }) {
                         Icon(if (isArch) Icons.Default.Unarchive else Icons.Default.Archive, null); Spacer(Modifier.width(10.dp)); Text(tr(if (isArch) "Unarchive" else "Archive")) }
+                    if (!c.isGroup) TextButton({ actions = null; naming = c }) {
+                        Icon(Icons.Default.Edit, null); Spacer(Modifier.width(10.dp)); Text(tr("Nickname & tags")) }
                     if (!c.isGroup) TextButton({ actions = null; blocking = c }) {
                         Icon(Icons.Default.Block, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(10.dp))
                         Text(tr(if (c.members.any { it in app.store.prefList("blocked", emptyList()) }) "Unblock" else "Block"), color = MaterialTheme.colorScheme.error) }
@@ -358,6 +361,20 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                 }
             },
             confirmButton = { TextButton({ actions = null }) { Text(tr("Cancel")) } })
+    }
+    naming?.let { c ->
+        val other = c.members.firstOrNull { it != app.store.me } ?: ""
+        val ct = app.store.contacts[other]
+        var nick by remember(other) { mutableStateOf(ct?.nick.orEmpty()) }
+        var tags by remember(other) { mutableStateOf(ct?.tags.orEmpty()) }
+        AlertDialog(onDismissRequest = { naming = null }, title = { Text(tr("Nickname & tags")) }, text = {
+            Column {
+                OutlinedTextField(nick, { nick = it }, label = { Text(tr("Nickname (only you see it)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(tags, { tags = it }, label = { Text(tr("Tags, comma separated")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(tr("Private to you. Use a nickname to tell apart people with the same name, and tags to find people or add a whole tag to a group."), style = MaterialTheme.typography.bodySmall)
+            }
+        }, confirmButton = { TextButton({ ct?.let { it.nick = nick.trim(); it.tags = tags.trim() }; app.bg { synchronized(app.store) { app.store.save() } }; naming = null }) { Text(tr("Save")) } },
+            dismissButton = { TextButton({ naming = null }) { Text(tr("Cancel")) } })
     }
     blocking?.let { c ->
         val other = c.members.firstOrNull { it != app.store.me } ?: ""
@@ -467,13 +484,27 @@ fun InviteDialog(sync: Sync, onDone: () -> Unit) {
 /** Tick-list of contacts. */
 @Composable
 fun ContactPicker(app: AppState, picked: SnapshotStateList<String>, exclude: List<String> = emptyList()) {
-    val contacts = remember(app.tick) { app.store.contactList().filter { it.userID !in exclude && it.userID != app.store.me } }
-    if (contacts.isEmpty()) Text(tr("No contacts yet — add people first."), Modifier.padding(16.dp))
+    val all = remember(app.tick) { app.store.contactList().filter { it.userID !in exclude && it.userID != app.store.me } }
+    if (all.isEmpty()) Text(tr("No contacts yet — add people first."), Modifier.padding(16.dp))
+    var search by remember { mutableStateOf("") }
+    var tag by remember { mutableStateOf("") }
+    val tags = remember(all) { all.flatMap { it.tagList }.distinct().sorted() }
+    val contacts = all.filter { it.matches(search) && (tag.isEmpty() || tag in it.tagList) }
     LazyColumn {
+        if (all.size > 5) item {
+            OutlinedTextField(search, { search = it }, placeholder = { Text(tr("Search name, nickname or tag")) }, singleLine = true,
+                leadingIcon = { Icon(Icons.Default.Search, null) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp))
+        }
+        if (tags.isNotEmpty()) item {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+                tags.forEach { t -> FilterChip(tag == t, { tag = if (tag == t) "" else t }, { Text("#$t") }, Modifier.padding(end = 6.dp)) }
+            }
+            if (tag.isNotEmpty()) TextButton({ all.filter { tag in it.tagList }.forEach { if (it.userID !in picked) picked.add(it.userID) } }) { Text(tr("Add everyone tagged") + " #$tag") }
+        }
         items(contacts, key = { it.userID }) { c ->
             ListItem(modifier = Modifier.clickable { if (c.userID in picked) picked.remove(c.userID) else picked.add(c.userID) },
                 leadingContent = { Avatar(c.name, 40, photo = c.photo) },
-                headlineContent = { Text(c.name) },
+                headlineContent = { Text(c.name + if (c.nick.isEmpty()) "" else " · " + c.nick) },
                 trailingContent = { Checkbox(c.userID in picked, { if (it) picked.add(c.userID) else picked.remove(c.userID) }) })
         }
     }
@@ -520,6 +551,18 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
     }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item { Text("${conv.members.size} members · end-to-end encrypted", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
+            item {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text(tr("Who can reply"), fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        listOf("all" to "Everyone", "admins" to "Only admins and the creator", "owner" to "Only the creator").forEach { (k, l) ->
+                            FilterChip(conv.replyRule.ifEmpty { "all" } == k, { if (conv.canManage(me) && !conv.left) app.run(scope) { app.sync.setReplyRule(id, k) } }, { Text(tr(l)) },
+                                Modifier.padding(end = 6.dp), enabled = conv.canManage(me) && !conv.left)
+                        }
+                    }
+                    Text(tr("Others can still read everything. Only the creator and admins can change this."), style = MaterialTheme.typography.bodySmall)
+                }
+            }
             items(conv.members) { m ->
                 PersonThemed(app, m) { ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), leadingContent = { Avatar(app.store.name(m), 40, photo = app.store.photoOf(m)) }, headlineContent = { Text(if (m == me) "You" else app.store.name(m)) },
                     trailingContent = { Text(if (m == conv.owner) "Owner" else if (m in conv.admins) "Admin" else "", style = MaterialTheme.typography.labelSmall) }) }

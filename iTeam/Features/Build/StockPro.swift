@@ -351,8 +351,10 @@ struct ReqDetailView: View {
                     ReqTracker(r: r)
                 }
             }
-            TrailSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: r.convID)
-            LedgerSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: r.convID, company: r.companyID)
+            // Shared in the store's team chat, like the requirement itself.
+            let chat = engine.bRecord(r.projectID)?.d.convID ?? ""
+            TrailSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat)
+            LedgerSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat, company: r.companyID)
             if ReqFlow.isOpen(r) {
                 Section {
                     if engine.reqCanAct(r) {

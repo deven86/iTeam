@@ -30,6 +30,16 @@ object Biz {
         .put("deleted", false).put("at", SwiftDate.now())
 
     fun logLine(p: JSONObject, who: String, isNew: Boolean): String {
+        if (p.optString("module") == "trail") return if (p.optBoolean("deleted")) "🔗 $who removed the connection ${p.optString("title")}" else "🔗 $who connected ${p.optString("title")}"
+        if (p.optString("module") == "ledger") {
+            val what = "${Trail.kind(p.optString("kind"))?.title ?: p.optString("kind")} ${money(p.optDouble("amount", 0.0))} — ${p.optString("title")}"
+            return when (p.optString("status")) {
+                "Confirmed" -> "✅ $who confirmed: $what"
+                "Owner approved" -> "👑 $who approved the refund: $what — waiting for Accounts"
+                "Rejected" -> "❌ $who rejected: $what"
+                else -> if (p.optBoolean("deleted")) "🗑 $who removed: $what" else "💰 $who entered: $what — waiting for Accounts"
+            }
+        }
         val kind = BizSpecs.spec(p.optString("module"))?.kind(p.optString("kind"))
         val what = kind?.label ?: p.optString("kind")
         val amt = p.optDouble("amount", 0.0)
@@ -94,6 +104,11 @@ internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, s
         val team = conv?.isGroup == true && conv.members.contains(from) && existing.conv == conv.id && !p.optBoolean("deleted")
         val client = existing.subjectID.isNotEmpty() && existing.subjectID == from && !isOwner && (kind?.clientAnswers == true || existing.status == "Reverting")
         if (!(isOwner || team || client)) return
+        if (existing.module == "ledger" && p.optString("status") != existing.status) {
+            val company = existing.extra("company")
+            val allowed = company.isEmpty() || (if (p.optString("status") == "Owner approved") ledgerIsOwner(company, from) else ledgerCanConfirm(company, from))
+            if (!allowed) return
+        }
         if (client) {
             val keep = JSONObject(existing.p.toString())
             keep.put("status", if (existing.status == "Reverting") (if (p.optString("status") == "Due") "Due" else "Paid") else p.optString("status"))

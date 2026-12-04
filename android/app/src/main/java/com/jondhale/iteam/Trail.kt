@@ -1,0 +1,235 @@
+package com.jondhale.iteam
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONObject
+
+/**
+ * 🔗 Trail and 💰 Money ledger on any record (same data and rules as the iPhone, Trail.swift).
+ * Trail: meeting —— task —— legal matter. Ledger: advance / payment / refund (both ways) / cancellation charge / credit;
+ * an entry is only a claim until Accounts (or the owner) confirms it. Both ride on the shared record engine
+ * (module "trail" / "ledger"), synced in the chat of the record they belong to.
+ */
+object Trail {
+    fun type(key: String) = key.substringBefore(":")
+    fun id(key: String) = key.substringAfter(":")
+    fun label(key: String) = when (type(key)) { "task" -> "Task"; "meeting" -> "Meeting"; "req" -> "Requirement"; else -> "Record" }
+    fun icon(key: String) = when (type(key)) { "task" -> "☑️"; "meeting" -> "👥"; "req" -> "📦"; else -> "📁" }
+
+    data class Kind(val id: String, val title: String, val sign: Int, val category: String)
+    val kinds = listOf(
+        Kind("advanceOut", "Advance paid", -1, "Advance"), Kind("payOut", "Payment made", -1, "Payment"),
+        Kind("refundIn", "Refund received back", 1, "Refund"), Kind("advanceIn", "Advance received", 1, "Advance"),
+        Kind("payIn", "Payment received", 1, "Payment"), Kind("refundOut", "Refund paid back", -1, "Refund"),
+        Kind("cancelFee", "Cancellation charge", 0, "Cancellation"), Kind("credit", "Kept as credit (no refund)", 0, "Credit"))
+    fun kind(id: String) = kinds.firstOrNull { it.id == id }
+    val modes = listOf("Cash", "UPI", "Bank", "Cheque", "Card", "RTGS", "NEFT")
+}
+
+fun Sync.trailExists(key: String): Boolean = when (Trail.type(key)) {
+    "task" -> store.task(Trail.id(key)) != null
+    "meeting" -> runCatching { x("meet", Trail.id(key)) != null }.getOrDefault(false)
+    "req" -> store.buildRec(Trail.id(key)) != null
+    else -> store.bizRec(Trail.id(key)) != null
+}
+
+fun Sync.trailConnect(from: String, fromTitle: String, to: String, toTitle: String, convID: String) {
+    if (from == to) return
+    val p = Biz.new("trail", "link", from).put("id", "trl_" + newID()).put("subtitle", to).put("title", "$fromTitle → $toTitle")
+        .put("date", SwiftDate.now()).put("extra", JSONObject().put("fromTitle", fromTitle).put("toTitle", toTitle).put("byName", store.myName))
+    saveBiz(p, convID)
+}
+
+fun Sync.ledgerCanConfirm(company: String, user: String): Boolean {
+    val c = store.attRec(company)?.d ?: return true
+    if (isStaff(c, user)) return true
+    return c.roles().any { it.optString("userID") == user && it.optString("title").contains("account", true) && roleState(it, company).isEmpty() }
+}
+fun Sync.ledgerIsOwner(company: String, user: String) = store.attRec(company)?.d?.optString("ownerID") == user
+fun Sync.ledgerNeedsOwner(r: Rec): Boolean {
+    if (r.kind !in listOf("refundOut", "refundIn") || r.status != "Claimed") return false
+    val limit = store.attRec(r.extra("company"))?.d?.optDouble("refundLimit", 0.0) ?: 0.0
+    return !limit.isNaN() && limit > 0 && r.amount > limit
+}
+
+fun Sync.ledgerAdd(key: String, title: String, convID: String, company: String, kind: String, amount: Double, mode: String, ref: String, note: String) {
+    val p = Biz.new("ledger", kind, key).put("id", "ldg_" + newID()).put("title", title).put("amount", amount).put("date", SwiftDate.now())
+        .put("status", "Claimed").put("notes", note)
+        .put("extra", JSONObject().put("company", company).put("mode", mode).put("ref", ref).put("byName", store.myName))
+    saveBiz(p, convID)
+}
+
+fun Sync.ledgerDecide(r: Rec, status: String, proof: String = "") {
+    val p = JSONObject(r.p.toString())
+    val x = p.optJSONObject("extra") ?: JSONObject()
+    when (status) {
+        "Confirmed" -> { x.put("confirmedBy", store.myName).put("confirmedAt", dateText(System.currentTimeMillis())); if (proof.isNotEmpty()) x.put("proof", proof) }
+        "Owner approved" -> x.put("approvedBy", store.myName)
+        "Rejected" -> x.put("rejectedBy", store.myName)
+    }
+    p.put("extra", x).put("status", status)
+    saveBiz(p, r.conv)
+    val k = Trail.kind(r.kind) ?: return
+    if (status != "Confirmed" || k.sign == 0) return
+    val company = x.optString("company")
+    val d = JSONObject().put("title", "${k.title} — ${r.title}").put("party", "").put("note", r.s("notes")).put("mode", x.optString("mode", "Cash"))
+        .put("reference", listOf(x.optString("ref"), proof).filter { it.isNotEmpty() }.joinToString(" · ")).put("chequeNo", "").put("chequeBank", "").put("chequeStatus", "")
+        .put("repeatRule", "none").put("files", org.json.JSONArray()).put("approver", "").put("decidedBy", me).put("decisionNote", "").put("bankMatched", false).put("target", 0).put("goalID", "")
+    finSave(null, company.ifEmpty { "personal" }, System.currentTimeMillis(), r.amount, if (k.sign > 0) "in" else "out", "paid", k.category, d)
+}
+
+/** The trail strip + "Connect to…" for one record. Put it in a Column or a LazyColumn item. */
+@Composable
+fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: ((Page) -> Unit)?) {
+    val links = remember(app.tick) { app.store.bizList("trail").filter { !it.deleted }.sortedBy { it.created } }
+    val chain = remember(links, key) {
+        val seen = mutableSetOf(key); val out = mutableListOf<Rec>(); var grew = true
+        while (grew) { grew = false
+            for (l in links) if (out.none { it.id == l.id } && (l.parentID in seen || l.s("subtitle") in seen)) { out += l; seen += l.parentID; seen += l.s("subtitle"); grew = true } }
+        out.sortedBy { it.created }
+    }
+    val nodes = remember(chain) {
+        val out = mutableListOf<Pair<String, String>>()
+        chain.forEach { l -> listOf(l.parentID to l.extra("fromTitle"), l.s("subtitle") to l.extra("toTitle")).forEach { n -> if (out.none { it.first == n.first }) out += n } }
+        out
+    }
+    var picking by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(tr("Trail"), fontWeight = FontWeight.Bold)
+        if (nodes.isEmpty()) Text(tr("Connect what led to this and what came out of it: meeting —— task —— matter."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+            nodes.forEachIndexed { i, (k, t) ->
+                val here = k == key; val visible = here || app.sync.trailExists(k)
+                if (i > 0) Text(" —— ", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
+                Column(Modifier.width(92.dp).clickable(enabled = visible && !here && open != null) {
+                    when (Trail.type(k)) {
+                        "task" -> open?.invoke(Page.Task(Trail.id(k)))
+                        "meeting" -> open?.invoke(Page.MeetingPage(Trail.id(k)))
+                        "req" -> open?.invoke(Page.Req(Trail.id(k)))
+                        else -> app.store.bizRec(Trail.id(k))?.let { open?.invoke(Page.BizParent(it.module, it.id)) }
+                    }
+                }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(if (visible) Trail.icon(k) else "🔒", fontSize = 20.sp)
+                    Text(tr(if (visible) Trail.label(k) else "Private"), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (here) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (visible) (if (here) title else t) else tr("Private step"), fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center)
+                }
+            }
+        }
+        chain.forEach { l -> Text("• ${l.title} — ${l.extra("byName")} · ${dateText(l.created)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        TextButton({ picking = true }) { Text("🔗 " + tr("Connect to a task, record or requirement…")) }
+    }
+    if (picking) {
+        var tab by remember { mutableIntStateOf(0) }
+        var search by remember { mutableStateOf("") }
+        var next by remember { mutableStateOf(true) }
+        val options: List<Pair<String, String>> = remember(tab, search, app.tick) {
+            when (tab) {
+                0 -> app.store.taskList().sortedByDescending { it.p.optDouble("createdAt", 0.0) }.map { "task:${it.id}" to it.title }
+                1 -> app.store.bizList().filter { it.parentID.isEmpty() && !it.deleted && it.module !in listOf("trail", "ledger") }.sortedByDescending { it.created }.map { "biz:${it.id}" to it.title }
+                else -> app.store.buildList().filter { it.bkind == "req" && !it.deleted }.sortedByDescending { it.created }.map { "req:${it.id}" to "${it.f("code")} ${it.btitle}" }
+            }.filter { it.first != key && (search.isBlank() || it.second.contains(search.trim(), true)) }.take(60)
+        }
+        AlertDialog(onDismissRequest = { picking = false }, title = { Text(tr("Connect to…")) }, text = {
+            Column {
+                Row { listOf("Tasks", "Records", "Stock").forEachIndexed { i, l -> FilterChip(tab == i, { tab = i }, { Text(tr(l)) }, Modifier.padding(end = 6.dp)) } }
+                Row { FilterChip(next, { next = true }, { Text(tr("Next step")) }, Modifier.padding(end = 6.dp)); FilterChip(!next, { next = false }, { Text(tr("Earlier step")) }) }
+                OutlinedTextField(search, { search = it }, placeholder = { Text(tr("Search")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                    options.forEach { (k, t) ->
+                        Text(Trail.icon(k) + " " + t, Modifier.fillMaxWidth().clickable {
+                            picking = false
+                            app.bg { if (next) app.sync.trailConnect(key, title, k, t, convID) else app.sync.trailConnect(k, t, key, title, convID) }
+                        }.padding(vertical = 10.dp))
+                    }
+                    if (options.isEmpty()) Text(tr("None"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }, confirmButton = { TextButton({ picking = false }) { Text(tr("Cancel")) } })
+    }
+}
+
+/** Money against one record: claims, confirmations, refunds both ways. */
+@Composable
+fun LedgerBlock(app: AppState, key: String, title: String, convID: String, company: String) {
+    val entries = remember(app.tick) { app.store.bizList("ledger").filter { it.parentID == key && !it.deleted }.sortedBy { it.created } }
+    val me = app.sync.me
+    var adding by remember { mutableStateOf(false) }
+    var deciding by remember { mutableStateOf<Rec?>(null) }
+    val confirmed = entries.filter { it.status == "Confirmed" }
+    val out = confirmed.filter { (Trail.kind(it.kind)?.sign ?: 0) < 0 }.sumOf { it.amount }
+    val inn = confirmed.filter { (Trail.kind(it.kind)?.sign ?: 0) > 0 }.sumOf { it.amount }
+    val waiting = entries.count { it.status in listOf("Claimed", "Owner approved") }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(tr("Money"), fontWeight = FontWeight.Bold)
+        if (entries.isNotEmpty()) Text("${tr("Paid out")} ${money(out)} · ${tr("Received")} ${money(inn)} · ${tr("Net")} ${money(inn - out)}", fontWeight = FontWeight.SemiBold)
+        if (waiting > 0) Text("⏳ $waiting " + tr("waiting for Accounts — not counted yet"), color = Color(0xFFF57C00), fontSize = 12.sp)
+        entries.forEach { r ->
+            val k = Trail.kind(r.kind)
+            Column(Modifier.fillMaxWidth().clickable(enabled = r.status in listOf("Claimed", "Owner approved")) { deciding = r }.padding(vertical = 6.dp)) {
+                Text("${k?.title ?: r.kind} · ${money(r.amount)}")
+                Text(listOf(r.extra("mode"), r.extra("ref"), dateText(r.created), "by " + r.extra("byName")).filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(when (r.status) {
+                    "Confirmed" -> "✅ Confirmed by ${r.extra("confirmedBy")} · ${r.extra("confirmedAt")}" + r.extra("proof").let { if (it.isEmpty()) "" else " · $it" }
+                    "Rejected" -> "❌ Rejected by ${r.extra("rejectedBy")}"
+                    "Owner approved" -> "👑 Owner approved — waiting for Accounts"
+                    else -> if (app.sync.ledgerNeedsOwner(r)) "Above the refund limit — waiting for the owner" else "Claimed — waiting for Accounts"
+                }, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (r.status == "Confirmed") Color(0xFF2E7D32) else if (r.status == "Rejected") MaterialTheme.colorScheme.error else Color(0xFFF57C00))
+            }
+        }
+        TextButton({ adding = true }) { Text("💰 " + tr("Advance, payment, refund or cancellation…")) }
+    }
+    if (adding) {
+        var kind by remember { mutableStateOf("advanceOut") }; var amount by remember { mutableStateOf("") }
+        var mode by remember { mutableStateOf("Cash") }; var ref by remember { mutableStateOf("") }; var note by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { adding = false }, title = { Text(tr("Money entry")) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Trail.kinds.forEach { k -> Row(Modifier.fillMaxWidth().clickable { kind = k.id }, verticalAlignment = Alignment.CenterVertically) { RadioButton(kind == k.id, { kind = k.id }); Text(tr(k.title)) } }
+                OutlinedTextField(amount, { amount = it }, label = { Text(tr("Amount")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.horizontalScroll(rememberScrollState())) { Trail.modes.forEach { m -> FilterChip(mode == m, { mode = m }, { Text(m) }, Modifier.padding(end = 6.dp)) } }
+                OutlinedTextField(ref, { ref = it }, label = { Text(tr("Reference (UTR, cheque no.)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it }, label = { Text(tr("Note")) }, modifier = Modifier.fillMaxWidth())
+                Text(tr("It is only a claim until Accounts confirms it. Confirmed money goes to Finance."), fontSize = 12.sp)
+            }
+        }, confirmButton = { TextButton({
+            val a = amount.replace(",", "").toDoubleOrNull() ?: 0.0; val k = kind; val m = mode; val rf = ref; val n = note
+            adding = false
+            app.bg { app.sync.ledgerAdd(key, title, convID, company, k, a, m, rf, n) }
+        }, enabled = (amount.replace(",", "").toDoubleOrNull() ?: 0.0) > 0) { Text(tr("Save")) } }, dismissButton = { TextButton({ adding = false }) { Text(tr("Cancel")) } })
+    }
+    deciding?.let { r ->
+        val comp = r.extra("company")
+        val needsOwner = app.sync.ledgerNeedsOwner(r)
+        val isOwner = if (comp.isEmpty()) r.owner == me else app.sync.ledgerIsOwner(comp, me)
+        val canConfirm = comp.isEmpty() || app.sync.ledgerCanConfirm(comp, me)
+        var proof by remember(r.id) { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { deciding = null }, title = { Text(tr("Confirm money")) }, text = {
+            Column {
+                Text("${Trail.kind(r.kind)?.title ?: r.kind} · ${money(r.amount)}", fontWeight = FontWeight.Bold)
+                Text(r.title); Text(tr("Entered by") + " " + r.extra("byName"), fontSize = 12.sp)
+                if (needsOwner && !isOwner) Text("🔒 " + tr("This refund is above the company limit. The owner must approve it first."))
+                else if (!needsOwner && canConfirm) OutlinedTextField(proof, { proof = it }, label = { Text(tr("Proof: UTR / cheque no. / receipt no.")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                else if (!needsOwner) Text("🔒 " + tr("Only Accounts (or the owner) can confirm this."))
+            }
+        }, confirmButton = {
+            if (needsOwner && isOwner) TextButton({ deciding = null; app.bg { app.sync.ledgerDecide(r, "Owner approved") } }) { Text(tr("Approve refund")) }
+            else if (!needsOwner && canConfirm) TextButton({ val pf = proof; deciding = null; app.bg { app.sync.ledgerDecide(r, "Confirmed", pf) } }) { Text(tr("Confirm")) }
+        }, dismissButton = {
+            Row {
+                if ((needsOwner && isOwner) || (!needsOwner && canConfirm)) TextButton({ deciding = null; app.bg { app.sync.ledgerDecide(r, "Rejected") } }) { Text(tr("Reject"), color = MaterialTheme.colorScheme.error) }
+                TextButton({ deciding = null }) { Text(tr("Close")) }
+            }
+        })
+    }
+}

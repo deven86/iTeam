@@ -309,6 +309,8 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
                     QrImage("iteam:req:${r.id}", 84)
                 }
                 Spacer(Modifier.height(12.dp)); ReqTracker(r, app)
+                TrailBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, null)
+                LedgerBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, r.companyID)
                 val ctxA = LocalContext.current
                 TextButton({
                     val t = buildString {

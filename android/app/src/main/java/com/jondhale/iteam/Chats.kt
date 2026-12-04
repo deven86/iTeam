@@ -114,6 +114,8 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                         Text(if (first.isEmpty()) hello else "$hello, $first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         IconButton({ open(Page.RoomsPage) }, Modifier.frostedCircle()) { Icon(Icons.Default.Groups, "Rooms", tint = Brand) }
+                        Spacer(Modifier.width(6.dp))
+                        IconButton({ open(Page.Views) }, Modifier.frostedCircle()) { Icon(Icons.Default.PlayArrow, "Views", tint = Brand) }
                         Spacer(Modifier.width(8.dp))
                         IconButton({ showInvite = true }, Modifier.frostedCircle()) { Icon(Icons.Default.QrCode, "My QR", tint = Brand) }
                         Spacer(Modifier.width(8.dp))

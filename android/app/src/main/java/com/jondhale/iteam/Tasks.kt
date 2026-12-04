@@ -206,6 +206,8 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                 }
             }
 
+            TrailBlock(app, "task:$id", t.title, t.conv.orEmpty(), open)
+            LedgerBlock(app, "task:$id", t.title, t.conv.orEmpty(), "")
             // Status: three big segments.
             PremiumCard {
                 Text(tr("Status"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)

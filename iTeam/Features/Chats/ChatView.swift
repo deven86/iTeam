@@ -685,7 +685,7 @@ struct GroupCallSheet: View {
             } header: {
                 Text("Start a group call — up to 32 people")
             } footer: {
-                Text("Everyone in “\(conv.title)” gets a Join call card. FaceTime is free and end-to-end encrypted; people on Android or Windows can join from a browser.")
+                Text("Everyone in “\(conv.title)” gets a Join call card. FaceTime is free and end-to-end encrypted; people without FaceTime can join from a browser.")
             }
             .lookRows()
             Section {

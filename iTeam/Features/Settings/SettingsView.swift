@@ -37,7 +37,7 @@ struct SettingsView: View {
             List {
                 Section {
                     ShareLink(item: URL(string: "https://iteamchat.in/get.html")!,
-                              message: Text("Join me on iTeam — free, private chat and team work on iPhone and Android:")) {
+                              message: Text("Join me on iTeam — free, private chat and team work:")) {
                         Label { VStack(alignment: .leading, spacing: 2) {
                             Text("Invite friends to iTeam").font(.headline)
                             Text("Send the download link by WhatsApp, SMS or email").font(.caption).foregroundStyle(.secondary)
@@ -216,7 +216,7 @@ struct SettingsView: View {
                             Label("\(engine.pendingUploads) waiting to sync", systemImage: "arrow.triangle.2.circlepath")
                         }
                     }
-                    NavigationLink { AndroidBridgeView() } label: { Label("Talk to Android users (beta)", systemImage: "candybarphone") }
+                    NavigationLink { AndroidBridgeView() } label: { Label("Talk to users on other phones (beta)", systemImage: "candybarphone") }
                     if !blocked.isEmpty {
                         NavigationLink { BlockedView() } label: { Label("Blocked (\(blocked.count))", systemImage: "hand.raised") }
                     }
@@ -607,13 +607,13 @@ struct AndroidBridgeView: View {
     var body: some View {
         Form {
             Section {
-                Text("Turn this on to chat with people using iTeam on Android. Chats with iPhone and iPad users keep going through iCloud as before.")
+                Text("Turn this on to chat with people who use iTeam on other phones. Chats with iPhone and iPad users keep going through iCloud as before.")
                 Text("Messages stay end-to-end encrypted. The iTeam relay only passes them on and deletes them once delivered — it can't read them.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section {
                 if on {
-                    Label("On — Android users can reach you", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    Label("On — people on other phones can reach you", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     Button("Turn off", role: .destructive) { RelayClient.shared.leave(); on = false }
                 } else {
                     Button {
@@ -628,10 +628,10 @@ struct AndroidBridgeView: View {
                 }
                 if let error { Text(error).foregroundStyle(.red).font(.footnote) }
             } footer: {
-                Text("Your Apple ID only confirms it's you. Android contacts add you with your usual invite link or QR code.")
+                Text("Your Apple ID only confirms it's you. They add you with your usual invite link or QR code.")
             }
         }
-        .navigationTitle("Android users")
+        .navigationTitle("Other phones")
         .lookScreen()
     }
 }

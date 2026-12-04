@@ -445,10 +445,10 @@ final class ModuleRegistry: ObservableObject {
     // Premium — coming soon
     static let calls = ModuleInfo(
         id: "calls", title: "iTeam Calls (Premium)",
-        tagline: "Voice and video calls inside iTeam — iPhone and Android together.",
+        tagline: "Voice and video calls inside iTeam with your whole team.",
         icon: "video.fill", colors: [0x00B09B, 0x96C93D], availability: .comingSoon, productID: nil, fallbackPrice: "Coming soon",
-        problems: ["FaceTime doesn't reach Android users", "Switching apps to call your team"],
-        benefits: ["Encrypted calls through iTeam's own server", "Group calls with your team", "Works between iPhone and Android"],
+        problems: ["Not everyone in the team has FaceTime", "Switching apps to call your team"],
+        benefits: ["Encrypted calls through iTeam's own server", "Group calls with your team", "Works for everyone on iTeam"],
         previews: [.workspaces], note: "Premium · in development.")
 
     static let webApp = ModuleInfo(

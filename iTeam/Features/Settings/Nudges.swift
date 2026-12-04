@@ -39,9 +39,9 @@ final class Nudges: ObservableObject {
     var subtitle: String {
         switch current {
         case .firstTask: "Invite your colleagues to work together on tasks."
-        case .groupMade: "Send them the invite link — iPhone or Android."
+        case .groupMade: "Send them the invite link."
         case .projectDone: "Post it in Views or tell your network."
-        case .weekActive: "Free, private and works on iPhone and Android."
+        case .weekActive: "Free and private."
         case .helped: ""
         case nil: ""
         }
@@ -73,7 +73,7 @@ struct NudgeCard: View {
                 } else {
                     if !n.subtitle.isEmpty { Text(n.subtitle).font(.subheadline).foregroundStyle(.secondary) }
                     HStack {
-                        ShareLink(item: link, message: Text("I use iTeam for chats, tasks and team work — free and private, on iPhone and Android:")) {
+                        ShareLink(item: link, message: Text("I use iTeam for chats, tasks and team work — free and private:")) {
                             Label(k == .helped ? "Share iTeam" : "Invite", systemImage: "square.and.arrow.up")
                         }.buttonStyle(.borderedProminent)
                         if k == .helped {

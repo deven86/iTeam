@@ -523,7 +523,7 @@ struct RewardsView: View {
 
     private var shareCard: some View {
         let code = Rewards.code(for: engine.me)
-        let text = "Join me on iTeam — free, private chat and team work on iPhone and Android: https://iteamchat.in/get.html\n\nUse my reference code \(code) when you sign up (Settings → Rewards)."
+        let text = "Join me on iTeam — free, private chat and team work: https://iteamchat.in/get.html\n\nUse my reference code \(code) when you sign up (Settings → Rewards)."
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {

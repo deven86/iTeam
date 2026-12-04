@@ -1,3 +1,4 @@
+import HealthKit
 import SwiftUI
 import AVFoundation
 import Photos
@@ -53,6 +54,22 @@ struct PermissionsView: View {
                 ForEach(Kind.allCases) { k in row(k) }
             } footer: {
                 Text("You can change these any time here or in the iPhone Settings app.")
+            }
+            if HKHealthStore.isHealthDataAvailable() {
+                Section {
+                    HStack(spacing: 12) {
+                        Image(systemName: "heart.text.square.fill").font(.title3).foregroundStyle(.pink).frame(width: 30)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Apple Health").font(.headline)
+                            Text(AppleHealthInfo.short).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Connect") { Task { await HealthKitManager.shared.requestAuthorization() } }
+                            .buttonStyle(.borderedProminent).controlSize(.small)
+                    }
+                } header: { Text("Apple Health (HealthKit) — used by Gym & Training") } footer: {
+                    Text("Change what iTeam can read or write any time in the Health app → your photo → Apps → iTeam Chat.")
+                }
             }
             if onboarding {
                 Button { onDone?() } label: { Text("Continue").frame(maxWidth: .infinity) }

@@ -97,7 +97,7 @@ final class CloudService {
 
     func fetchProfile(_ userID: String) async throws -> RemoteProfile? {
         if RelayClient.isRelayID(userID) {
-            guard RelayClient.shared.isOn else { throw RelayClient.RelayError.server("This is an Android user. Turn on Settings → Talk to Android users first.") }
+            guard RelayClient.shared.isOn else { throw RelayClient.RelayError.server("This person uses iTeam on another phone. Turn on Settings → Talk to users on other phones first.") }
             return try await RelayClient.shared.profiles([userID]).first
         }
         do {
@@ -159,7 +159,7 @@ final class CloudService {
                     catch { for e in relayEnvs { failed[e.recordID.recordName] = error } }
                 }
             } else {
-                for e in relayEnvs { failed[e.recordID.recordName] = RelayClient.RelayError.server("Turn on Settings → Talk to Android users") }
+                for e in relayEnvs { failed[e.recordID.recordName] = RelayClient.RelayError.server("Turn on Settings → Talk to users on other phones") }
             }
         }
         let relayNames = Set(relayEnvs.map(\.recordID.recordName))

@@ -280,7 +280,7 @@ struct ChatListView: View {
                 Menu {
                     Button("Add contact (QR or link)", systemImage: "qrcode") { showAddContact = true }
                     ShareLink(item: URL(string: "https://iteamchat.in/get.html")!,
-                              message: Text("Join me on iTeam — free, private chat and team work on iPhone and Android:")) {
+                              message: Text("Join me on iTeam — free, private chat and team work:")) {
                         Label("Invite friends to iTeam", systemImage: "paperplane.fill")
                     }
                 } label: { Image(systemName: "person.crop.circle.badge.plus") }
@@ -530,7 +530,7 @@ struct AndroidBridgePrompt: View {
         let _ = RenderCount.tick("AndroidPrompt")
         if !on && !dismissed && !engine.me.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Label("Chat with Android users too", systemImage: "candybarphone").font(.subheadline.bold())
+                Label("Chat with people on other phones too", systemImage: "candybarphone").font(.subheadline.bold())
                 Text("Turn on once with your Apple ID — messages stay end-to-end encrypted.").font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Button(busy ? "Connecting…" : "Turn on") {

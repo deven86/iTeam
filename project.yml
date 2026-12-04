@@ -68,7 +68,6 @@ targets:
         UIBackgroundModes:
           - remote-notification
           - fetch
-          - audio
         CFBundleURLTypes:
           - CFBundleURLName: com.jondhale.iteam
             CFBundleURLSchemes:

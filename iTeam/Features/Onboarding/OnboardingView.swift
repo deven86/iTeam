@@ -209,7 +209,7 @@ struct OnboardingView: View {
                 Label("Or share your invite link on WhatsApp, SMS or email", systemImage: "link")
                 Label("Scan their QR, or paste the link they sent you", systemImage: "qrcode.viewfinder")
                 Label("Find people and businesses nearby", systemImage: "location.fill")
-                Label("Friends on Android: turn on Settings → Talk to Android users", systemImage: "candybarphone")
+                Label("Friends on other phones: turn on Settings → Talk to users on other phones", systemImage: "candybarphone")
                 Label("Create a group from Chats → ✏️ → New group", systemImage: "person.3.fill")
             }
             .font(.subheadline)

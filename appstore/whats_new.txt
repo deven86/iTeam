@@ -1,51 +1,15 @@
 New in this update
 
-NEW
-• Fixed: Raise requirement closing the Stock screen
-• Themes on chat cards and rows move gently again
-• Premium chat-card themes: Simple, Premium and Diamond — buy once, yours forever
-• Fixed: Raise requirement (and other forms inside modules) closing as soon as it opened
-• Your theme now fills the whole row — profile, attendance, task status, company roles, contacts
-• Approve right from the notification: a new requirement or a payment waiting for you has an “Approve ✓” button
-• Your theme now also shows on task names, post authors and group chat names
-• Kiosk devices back up every day while the kiosk is open
-• Your chat-box theme now shows behind your name across the app — chat header, groups, contacts, attendance and company roles
-• Fill by voice in Marathi, Hindi or English: say “50 bags cement” to raise a stock requirement
-• Share the full audit trail of a requirement — who did each step and when
-• Dedicated kiosk device: a company phone or iPad that always opens into Kiosk Pro
-• Custom company logo with iTeam Plus
-• Grievances & feedback for every company — from the kiosk or the company profile, with status and reply
-• Roles by invitation: a role starts when the person accepts
-• Legal: mark a hearing done and the next date is created with the last outcome
-• Comments at the bottom of every record (matters, customers, tenants, patients…)
+• Stock Pro: raise a requirement with its own QR and follow it through procurement, vendor, accounts and delivery back to stock
+• Approve right from the notification: requirements and payments waiting for you have an “Approve ✓” button
+• Companies: company profile with logo, people and roles; roles start when the person accepts the invitation
+• Kiosk Pro: a shared company iPhone or iPad where staff log in with a PIN to punch in, raise requirements and give feedback
+• Grievances and feedback for every company, with status and reply
+• Fill by voice in Marathi, Hindi or English
+• Legal: mark a hearing done and the next hearing is created with the last outcome
+• Comments at the bottom of every record
 • Daily digest every morning (switch it off in Settings)
-• Faster scrolling in chats and lists
-• Stock Pro: raise a requirement with its own QR and follow it through procurement, vendor, accounts and delivery — see exactly where it is waiting, send follow-ups, and earn points for every step
-• Companies: company profile with logo, people and roles (CEO, accounts, stockist, librarian…), connected modules and one combined report
-• Kiosk Pro: a shared company phone or iPad — staff log in with their PIN to punch in, raise requirements and do their steps
-• 12 new chat themes, free for everyone — including luxury Black Marble & Gold, Private Jet Sunset and sparkling Diamond themes
-• Full Hindi and Marathi
-• Chat card themes now fill the whole card, plus new premium themes: Rainbow, Unicorn, Dinosaurs, Tiger, Elephant, Tiranga, Flying hearts and the new Peacock
-• Happy birthday theme on your card on your birthday (add your birthday in Settings)
-• Recommend iTeam to family & friends with your reference code and win the Peacock chat box
-• Relax: take 15 minutes off in any chat — the other person sees you're relaxing and can message again after
-• Morning, afternoon, evening and night skies behind your chat list (can be turned off), and dark mode at night
-• Greeting at the top of your chats
-• Pin up to 3 chats; scan a QR code from a photo
-• Attendance: punch-in/out selfies carry a geo-tag (map, place, address and time); admins can punch for themselves
-• Adjust your profile photo in Settings
-• Recommend a contact now shares their QR card
-• EMI and loan calculator in Business Tasks Pro and Finance Pro
-• "Connected to" strip under each module — jump straight to linked modules
-• Group tasks complete automatically when everyone finishes, with badges for each module
-• Bottom bar can arrange itself by what you use most
-• Owner title: Chairman, Boss, CEO, Owner or your own
-• Backup reminder during setup so you never lose your chats
-
-FIXES
-• Fixed a crash when the app was in the background
-• Geofenced attendance: punch buttons show correctly
-• Louder alerts for task, file and checklist changes
-• Much lower memory use during automatic backup (fixes the app closing on its own)
-• Follow-ups, tasks, leave and attendance work smoothly between iPhone and Android
-• Many smaller fixes
+• Your chat theme now shows behind your name across the app
+• Premium chat themes — Simple, Premium and Diamond — buy once and keep them
+• Apple Health is clearly shown in Gym & Training and in Settings → Permissions
+• Faster scrolling and many fixes

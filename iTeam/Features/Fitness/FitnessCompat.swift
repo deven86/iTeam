@@ -122,6 +122,8 @@ struct HealthStrip: View {
         Group {
             if connected {
                 VStack(spacing: 6) {
+                    Label("From Apple Health", systemImage: "heart.text.square.fill")
+                        .font(.caption.bold()).foregroundStyle(.pink).frame(maxWidth: .infinity, alignment: .leading)
                     HStack {
                         item("figure.walk", "\(Int(health.steps))", "steps")
                         item("flame.fill", "\(Int(health.activeCalories))", "kcal")
@@ -131,10 +133,13 @@ struct HealthStrip: View {
                     if noData { noDataHelp }
                 }
             } else {
-                Button {
-                    Task { await health.requestAuthorization(); connected = true; await refresh() }
-                } label: { Label("Connect Apple Health", systemImage: "heart.text.square.fill").font(.subheadline.weight(.semibold)) }
-                .buttonStyle(.glass)
+                VStack(spacing: 6) {
+                    Button {
+                        Task { await health.requestAuthorization(); connected = true; await refresh() }
+                    } label: { Label("Connect Apple Health", systemImage: "heart.text.square.fill").font(.subheadline.weight(.semibold)) }
+                    .buttonStyle(.glass)
+                    Text(AppleHealthInfo.short).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
             }
         }
         .padding(8)
@@ -223,4 +228,10 @@ struct ExerciseHistory {
         }
         return h
     }
+}
+
+
+/// What iTeam reads from and writes to Apple Health, in plain words (shown wherever Health is used).
+enum AppleHealthInfo {
+    static let short = "Gym & Training uses Apple Health (HealthKit): it reads steps, active energy, workouts, sleep, heart rate, weight and water, and saves your meals, water, weight and mindful minutes. Your health data stays on your iPhone and is never sent to iTeam's servers."
 }

@@ -33,3 +33,26 @@ for s in subs:
 vers = call("GET", f"/apps/{app}/appStoreVersions", **{"filter[versionString]": VERSION, "filter[platform]": "IOS"})["data"]
 print("VERSION", [(v["id"], v["attributes"]["appStoreState"]) for v in vers])
 if MODE != "apply": raise SystemExit
+
+# ---- apply
+vid = vers[0]["id"]
+drafts = [(s, its) for s, its in open_subs if s["attributes"]["state"] == "READY_FOR_REVIEW"]
+keep = max(drafts, key=lambda x: len(x[1]))[0] if drafts else None
+for s, its in open_subs:
+    st = s["attributes"]["state"]
+    has_version = any(rel.get("appStoreVersion", {}).get("id") == vid for _, _, rel in its)
+    if st == "UNRESOLVED_ISSUES" and has_version:
+        print("cancel rejected submission", s["id"])
+        call("PATCH", f"/reviewSubmissions/{s['id']}", {"data": {"type": "reviewSubmissions", "id": s["id"], "attributes": {"canceled": True}}})
+    elif st == "READY_FOR_REVIEW" and keep and s["id"] != keep["id"]:
+        print("cancel extra draft", s["id"], "items", len(its))
+        call("PATCH", f"/reviewSubmissions/{s['id']}", {"data": {"type": "reviewSubmissions", "id": s["id"], "attributes": {"canceled": True}}})
+time.sleep(8)
+if keep:
+    r = call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems",
+        "relationships": {"reviewSubmission": {"data": {"type": "reviewSubmissions", "id": keep["id"]}},
+                          "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
+    print("version added to draft", keep["id"], "ok" if r else "FAILED")
+for s in call("GET", "/reviewSubmissions", **{"filter[app]": app, "filter[platform]": "IOS", "limit": 20})["data"]:
+    st = s["attributes"].get("state")
+    if st != "COMPLETE": print("NOW", s["id"], st, len(items(s["id"])), "items")

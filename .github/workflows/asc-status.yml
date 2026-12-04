@@ -43,4 +43,11 @@ jobs:
           print("== Latest builds ==")
           for b in get("/builds", **{"filter[app]": app, "sort": "-uploadedDate", "limit": 6, "include": "preReleaseVersion,buildBetaDetail"})["data"]:
               a = b["attributes"]; print(f"build {a.get('version')} uploaded={a.get('uploadedDate')} processing={a.get('processingState')} expired={a.get('expired')}")
+          print("== In-app purchases ==")
+          for i in get(f"/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+              a = i["attributes"]; print(f"{a.get('productId')} {a.get('inAppPurchaseType')} state={a.get('state')}")
+          print("== Subscriptions ==")
+          for g in get(f"/apps/{app}/subscriptionGroups", limit=20)["data"]:
+              for s in get(f"/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
+                  a = s["attributes"]; print(f"[{g['attributes'].get('referenceName')}] {a.get('productId')} state={a.get('state')}")
           PY

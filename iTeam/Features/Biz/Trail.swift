@@ -17,6 +17,7 @@ enum RecKey {
     static func meeting(_ id: String) -> String { "meeting:" + id }
     static func biz(_ id: String) -> String { "biz:" + id }
     static func req(_ id: String) -> String { "req:" + id }
+    static func build(_ id: String) -> String { "build:" + id }
     static func parts(_ key: String) -> (type: String, id: String) {
         let p = key.split(separator: ":", maxSplits: 1).map(String.init)
         return (p.first ?? "", p.count > 1 ? p[1] : "")
@@ -26,6 +27,7 @@ enum RecKey {
         case "task": "checklist"
         case "meeting": "person.3.fill"
         case "req": "shippingbox.fill"
+        case "build": "hammer.fill"
         default: "folder.fill"
         }
     }
@@ -34,6 +36,7 @@ enum RecKey {
         case "task": "Task"
         case "meeting": "Meeting"
         case "req": "Requirement"
+        case "build": "Builder"
         default: "Record"
         }
     }
@@ -47,7 +50,7 @@ extension SyncEngine {
         switch type {
         case "task": return ((try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == id })))?.first) != nil
         case "meeting": return ((try? context.fetch(FetchDescriptor<Meeting>(predicate: #Predicate { $0.id == id })))?.first) != nil
-        case "req": return bRecord(id) != nil
+        case "req", "build": return bRecord(id) != nil
         default: return ((try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == id })))?.first) != nil
         }
     }
@@ -239,6 +242,7 @@ private struct TrailOpen: View {
         case "task": TaskDetailView(taskID: id)
         case "meeting": MeetingDetailView(meetingID: id)
         case "req": if let r = engine.bRecord(id) { ReqDetailView(r: r) } else { Text("Not available") }
+        case "build": if let r = engine.bRecord(id) { BuildDetail(r: r) } else { Text("Not available") }
         default:
             if let r = biz.first, let spec = BizSpecs.spec(r.module) { BizParentView(spec: spec, recordID: r.id) } else { Text("Not available") }
         }
@@ -254,8 +258,9 @@ private struct TrailPicker: View {
     @Environment(\.dismiss) private var dismiss
     @Query(filter: #Predicate<TaskItem> { !$0.deleted }, sort: \TaskItem.createdAt, order: .reverse) private var tasks: [TaskItem]
     @Query(sort: \Meeting.start, order: .reverse) private var meetings: [Meeting]
-    @Query(filter: #Predicate<BizRecord> { $0.parentID == "" && !$0.deleted && $0.module != "trail" && $0.module != "ledger" }, sort: \BizRecord.createdAt, order: .reverse) private var records: [BizRecord]
+    @Query(filter: #Predicate<BizRecord> { $0.parentID == "" && !$0.deleted && $0.module != "trail" && $0.module != "ledger" && $0.module != "talk" }, sort: \BizRecord.createdAt, order: .reverse) private var records: [BizRecord]
     @Query(filter: #Predicate<BuildRecord> { $0.kind == "req" && !$0.deleted }, sort: \BuildRecord.createdAt, order: .reverse) private var reqs: [BuildRecord]
+    @Query(filter: #Predicate<BuildRecord> { $0.kind != "req" && !$0.deleted }, sort: \BuildRecord.createdAt, order: .reverse) private var builds: [BuildRecord]
     @State private var tab = 0
     @State private var search = ""
     @State private var direction = 0
@@ -266,7 +271,7 @@ private struct TrailPicker: View {
         NavigationStack {
             List {
                 Section {
-                    Picker("Kind", selection: $tab) { Text("Tasks").tag(0); Text("Meetings").tag(1); Text("Records").tag(2); Text("Stock").tag(3) }.pickerStyle(.segmented)
+                    Picker("Kind", selection: $tab) { Text("Tasks").tag(0); Text("Meetings").tag(1); Text("Records").tag(2); Text("Stock").tag(3); Text("Builder").tag(4) }.pickerStyle(.segmented)
                     Picker("It is", selection: $direction) { Text("The next step (came out of this)").tag(0); Text("An earlier step (led to this)").tag(1) }
                 }
                 Section {
@@ -274,6 +279,7 @@ private struct TrailPicker: View {
                     case 0: ForEach(tasks.filter { hit($0.title) && RecKey.task($0.id) != fromKey }.prefix(80)) { t in row(RecKey.task(t.id), t.title, t.createdAt.formatted(date: .abbreviated, time: .omitted)) }
                     case 1: ForEach(meetings.filter { hit($0.title) && RecKey.meeting($0.id) != fromKey }.prefix(80)) { m in row(RecKey.meeting(m.id), m.title, m.start.formatted(date: .abbreviated, time: .shortened)) }
                     case 2: ForEach(records.filter { hit($0.title) && RecKey.biz($0.id) != fromKey }.prefix(80)) { r in row(RecKey.biz(r.id), r.title, BizSpecs.spec(r.module)?.title ?? r.module) }
+                    case 4: ForEach(builds.filter { hit($0.title) && RecKey.build($0.id) != fromKey }.prefix(80)) { r in row(RecKey.build(r.id), r.title, r.kind.capitalized) }
                     default: ForEach(reqs.filter { hit($0.title) && RecKey.req($0.id) != fromKey }.prefix(80)) { r in row(RecKey.req(r.id), "\(r.f("code")) \(r.title)", r.status) }
                     }
                 }
@@ -306,13 +312,24 @@ struct LedgerSection: View {
     let title: String
     let convID: String
     let company: String
+    var cancelled = false
     @EnvironmentObject var engine: SyncEngine
     @Query private var entries: [BizRecord]
     @State private var adding = false
     @State private var confirming: BizRecord?
 
-    init(key: String, title: String, convID: String, company: String) {
-        self.key = key; self.title = title; self.convID = convID; self.company = company
+    /// Cancelled with money still on one side and nothing settling it: say so.
+    private func cancelWarning(out: Double, inn: Double) -> String? {
+        let settled = entries.filter { $0.status != "Rejected" && ["cancelFee", "credit"].contains($0.kind) }.reduce(0.0) { $0 + $1.amount }
+        let open = abs(inn - out) - settled
+        guard open > 0.5 else { return nil }
+        return out > inn
+            ? "Cancelled, but \(BizSpecs.money(open)) is still paid out. Enter “Refund received back”, a cancellation charge, or keep it as credit."
+            : "Cancelled, but \(BizSpecs.money(open)) is still held. Enter “Refund paid back”, a cancellation charge, or keep it as credit."
+    }
+
+    init(key: String, title: String, convID: String, company: String, cancelled: Bool = false) {
+        self.key = key; self.title = title; self.convID = convID; self.company = company; self.cancelled = cancelled
         _entries = Query(filter: #Predicate<BizRecord> { $0.module == "ledger" && $0.parentID == key && !$0.deleted }, sort: \BizRecord.createdAt)
     }
 
@@ -329,6 +346,9 @@ struct LedgerSection: View {
                 if !waiting.isEmpty {
                     Label("\(waiting.count) entr\(waiting.count == 1 ? "y" : "ies") waiting for Accounts — not counted yet", systemImage: "hourglass").font(.caption.bold()).foregroundStyle(.orange)
                 }
+            }
+            if cancelled, let warn = cancelWarning(out: out, inn: inn) {
+                Label(warn, systemImage: "exclamationmark.triangle.fill").font(.caption.bold()).foregroundStyle(.red)
             }
             ForEach(entries) { r in
                 let k = Ledger.kind(r.kind)
@@ -448,5 +468,93 @@ private struct LedgerDecide: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
+    }
+}
+
+
+// MARK: 💬 Comments on any record (module "talk"), shared in the record's chat
+
+struct TalkSection: View {
+    let key: String
+    let title: String
+    let convID: String
+    @EnvironmentObject var engine: SyncEngine
+    @Query private var items: [BizRecord]
+    @State private var text = ""
+
+    init(key: String, title: String, convID: String) {
+        self.key = key; self.title = title; self.convID = convID
+        _items = Query(filter: #Predicate<BizRecord> { $0.module == "talk" && $0.parentID == key && !$0.deleted }, sort: \BizRecord.createdAt)
+    }
+
+    var body: some View {
+        Section("Comments") {
+            ForEach(items) { c in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(c.title)
+                    Text("\(c.extra["byName"] ?? engine.name(of: c.ownerID)) · \(c.createdAt.formatted(date: .abbreviated, time: .shortened))").font(.caption).foregroundStyle(.secondary)
+                }
+                .swipeActions {
+                    if c.ownerID == engine.me {
+                        Button(role: .destructive) { var p = BizPayload(c); p.deleted = true; p.at = .now; engine.saveBiz(p, convID: c.convID) } label: { Label("Delete", systemImage: "trash") }
+                    }
+                }
+            }
+            HStack {
+                TextField("Add a comment", text: $text, axis: .vertical)
+                Button {
+                    let t = text.trimmingCharacters(in: .whitespacesAndNewlines); text = ""
+                    var p = BizPayload(BizRecord(id: "tlk_" + UUID().uuidString))
+                    p.module = "talk"; p.kind = "comment"; p.parentID = key; p.title = t; p.subtitle = title
+                    p.extra = ["byName": engine.myName]; p.date = .now; p.at = .now
+                    engine.saveBiz(p, convID: convID)
+                    Haptics.success()
+                } label: { Image(systemName: "paperplane.fill") }
+                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+    }
+}
+
+// MARK: Settings → My kiosk PIN
+
+struct MyKioskPINView: View {
+    @EnvironmentObject var engine: SyncEngine
+    @Query(filter: #Predicate<AttRecord> { !$0.deleted && $0.kind == "member" }) private var members: [AttRecord]
+    @State private var pick = ""
+    @State private var pin = ""
+    @State private var saved = false
+
+    var body: some View {
+        let mine = members.filter { $0.member.userID == engine.me }
+        let m = mine.first { $0.id == pick } ?? mine.first
+        Form {
+            if mine.isEmpty {
+                Text("You are not a member of any company yet.").foregroundStyle(.secondary)
+            } else {
+                if mine.count > 1 {
+                    Picker("Company", selection: $pick) {
+                        ForEach(mine) { x in Text(engine.attRecord(x.companyID)?.company.name ?? "Company").tag(x.id) }
+                    }
+                }
+                Section {
+                    SecureField("New 6-digit PIN", text: $pin).keyboardType(.numberPad).font(.title2)
+                    Button("Save PIN") {
+                        guard let m, let c = engine.attRecord(m.companyID) else { return }
+                        var d = m.member; d.pinHash = AttMemberData.hashPIN(pin)
+                        engine.attSaveMember(company: c, existing: m, d)
+                        pin = ""; saved = true; Haptics.success()
+                    }
+                    .disabled(pin.count != 6 || !pin.allSatisfy(\.isNumber))
+                } header: {
+                    Text(m.map { engine.attRecord($0.companyID)?.company.name ?? "" } ?? "")
+                } footer: {
+                    Text((m?.member.pinHash.isEmpty ?? true) ? "No PIN set yet. Only you should know it — you use it on the company kiosk." : "A PIN is set. Enter a new one to change it. Only you should know it.")
+                }
+                if saved { Label("PIN saved", systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+            }
+        }
+        .navigationTitle("My kiosk PIN").navigationBarTitleDisplayMode(.inline)
+        .onAppear { if pick.isEmpty { pick = mine.first?.id ?? "" } }
     }
 }

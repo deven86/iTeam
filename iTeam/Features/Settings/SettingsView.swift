@@ -191,6 +191,7 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink { CompaniesView() } label: { Label("Companies, roles & kiosk", systemImage: "building.2.fill") }
+                    NavigationLink { MyKioskPINView() } label: { Label("My kiosk PIN", systemImage: "lock.fill") }
                 } footer: { Text("Company profile with logo, people and roles (CEO, accounts, stockist, librarian…), connected modules, combined report and Kiosk Pro.") }
 
                 Section("Privacy & security") {

@@ -150,7 +150,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
             PersonThemed(app, if (conv.isGroup) null else app.sync.peerOf(convID)) {
             Column(Modifier.clickable(enabled = conv.isGroup) { open(Page.GroupInfo(convID)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(conv.title, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                    Text(conv.title + (if (conv.isGroup) "" else app.sync.peerOf(conv.id)?.let { app.store.contacts[it]?.nick }.orEmpty().let { n -> if (n.isEmpty()) "" else " · $n" }), fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                     NameBadge(if (conv.isGroup) null else app.sync.peerOf(convID))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {

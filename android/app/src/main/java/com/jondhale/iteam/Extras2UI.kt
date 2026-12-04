@@ -295,6 +295,7 @@ fun MeetingScreen(app: AppState, id: String, onBack: () -> Unit) {
     var poll by remember { mutableStateOf(false) }
     val start = SwiftDate.toMillis(m.p.optDouble("start"))
     Scr(m.s("title"), onBack) {
+        item { TrailBlock(app, "meeting:$id", m.s("title"), m.conv, null) }
         item { Column(Modifier.padding(16.dp)) {
             Text("${dateText(start)} · ${time(start)}–${time(SwiftDate.toMillis(m.p.optDouble("end")))}", fontWeight = FontWeight.SemiBold)
             Text(if (m.p.optBoolean("online")) "Online" else m.s("place").ifEmpty { "In person" })

@@ -311,7 +311,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(c.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            Text(c.title + (if (c.isGroup) "" else app.sync.peerOf(c.id)?.let { app.store.contacts[it]?.nick }.orEmpty().let { n -> if (n.isEmpty()) "" else " · $n" }), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             NameBadge(if (c.isGroup) null else app.sync.peerOf(c.id))
                             if (c.id in pinned) Icon(Icons.Default.PushPin, tr("Pinned"), Modifier.padding(start = 4.dp).size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

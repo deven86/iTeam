@@ -30,6 +30,7 @@ object Biz {
         .put("deleted", false).put("at", SwiftDate.now())
 
     fun logLine(p: JSONObject, who: String, isNew: Boolean): String {
+        if (p.optString("module") == "talk") return if (p.optBoolean("deleted")) "💬 $who removed a comment on ${p.optString("subtitle")}" else "💬 $who on ${p.optString("subtitle")}: ${p.optString("title")}"
         if (p.optString("module") == "trail") return if (p.optBoolean("deleted")) "🔗 $who removed the connection ${p.optString("title")}" else "🔗 $who connected ${p.optString("title")}"
         if (p.optString("module") == "ledger") {
             val what = "${Trail.kind(p.optString("kind"))?.title ?: p.optString("kind")} ${money(p.optDouble("amount", 0.0))} — ${p.optString("title")}"

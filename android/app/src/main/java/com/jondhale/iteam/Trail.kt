@@ -25,8 +25,8 @@ import org.json.JSONObject
 object Trail {
     fun type(key: String) = key.substringBefore(":")
     fun id(key: String) = key.substringAfter(":")
-    fun label(key: String) = when (type(key)) { "task" -> "Task"; "meeting" -> "Meeting"; "req" -> "Requirement"; else -> "Record" }
-    fun icon(key: String) = when (type(key)) { "task" -> "☑️"; "meeting" -> "👥"; "req" -> "📦"; else -> "📁" }
+    fun label(key: String) = when (type(key)) { "task" -> "Task"; "meeting" -> "Meeting"; "req" -> "Requirement"; "build" -> "Builder"; else -> "Record" }
+    fun icon(key: String) = when (type(key)) { "task" -> "☑️"; "meeting" -> "👥"; "req" -> "📦"; "build" -> "🏗️"; else -> "📁" }
 
     data class Kind(val id: String, val title: String, val sign: Int, val category: String)
     val kinds = listOf(
@@ -41,7 +41,7 @@ object Trail {
 fun Sync.trailExists(key: String): Boolean = when (Trail.type(key)) {
     "task" -> store.task(Trail.id(key)) != null
     "meeting" -> runCatching { x("meet", Trail.id(key)) != null }.getOrDefault(false)
-    "req" -> store.buildRec(Trail.id(key)) != null
+    "req", "build" -> store.buildRec(Trail.id(key)) != null
     else -> store.bizRec(Trail.id(key)) != null
 }
 
@@ -106,6 +106,7 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
         out
     }
     var picking by remember { mutableStateOf(false) }
+    var making by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(tr("Trail"), fontWeight = FontWeight.Bold)
         if (nodes.isEmpty()) Text(tr("Connect what led to this and what came out of it: meeting —— task —— matter."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -118,6 +119,7 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
                         "task" -> open?.invoke(Page.Task(Trail.id(k)))
                         "meeting" -> open?.invoke(Page.MeetingPage(Trail.id(k)))
                         "req" -> open?.invoke(Page.Req(Trail.id(k)))
+                        "build" -> open?.invoke(Page.BuildRec(Trail.id(k)))
                         else -> app.store.bizRec(Trail.id(k))?.let { open?.invoke(Page.BizParent(it.module, it.id)) }
                     }
                 }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -128,8 +130,20 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
             }
         }
         chain.forEach { l -> Text("• ${l.title} — ${l.extra("byName")} · ${dateText(l.created)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        TextButton({ picking = true }) { Text("🔗 " + tr("Connect to a task, record or requirement…")) }
+        TextButton({ picking = true }) { Text("🔗 " + tr("Connect to a meeting, task, record…")) }
+        if (convID.isNotEmpty()) TextButton({ making = true }) { Text("➕ " + tr("Create a task from this")) }
     }
+    if (making) AlertDialog(onDismissRequest = { making = false }, title = { Text(tr("Create a task from this?")) },
+        text = { Text(tr("A task with the same name is created in the same chat and connected as the next step. You can rename and assign it in Tasks.")) },
+        confirmButton = { TextButton({
+            making = false
+            val tid = newID()
+            app.bg {
+                app.sync.createTask(convID, title, "From: ${Trail.label(key)} “$title”", emptyList(), null, 1, true, taskID = tid)
+                app.sync.trailConnect(key, title, "task:$tid", title, convID)
+            }
+        }) { Text(tr("Create")) } },
+        dismissButton = { TextButton({ making = false }) { Text(tr("Cancel")) } })
     if (picking) {
         var tab by remember { mutableIntStateOf(0) }
         var search by remember { mutableStateOf("") }
@@ -137,13 +151,15 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
         val options: List<Pair<String, String>> = remember(tab, search, app.tick) {
             when (tab) {
                 0 -> app.store.taskList().sortedByDescending { it.p.optDouble("createdAt", 0.0) }.map { "task:${it.id}" to it.title }
-                1 -> app.store.bizList().filter { it.parentID.isEmpty() && !it.deleted && it.module !in listOf("trail", "ledger") }.sortedByDescending { it.created }.map { "biz:${it.id}" to it.title }
-                else -> app.store.buildList().filter { it.bkind == "req" && !it.deleted }.sortedByDescending { it.created }.map { "req:${it.id}" to "${it.f("code")} ${it.btitle}" }
+                1 -> app.sync.xs("meet").filter { !it.deleted }.sortedByDescending { it.p.optDouble("start", 0.0) }.map { "meeting:${it.id}" to it.s("title") }
+                2 -> app.store.bizList().filter { it.parentID.isEmpty() && !it.deleted && it.module !in listOf("trail", "ledger", "talk") }.sortedByDescending { it.created }.map { "biz:${it.id}" to it.title }
+                3 -> app.store.buildList().filter { it.bkind == "req" && !it.deleted }.sortedByDescending { it.created }.map { "req:${it.id}" to "${it.f("code")} ${it.btitle}" }
+                else -> app.store.buildList().filter { it.bkind != "req" && !it.deleted }.sortedByDescending { it.created }.map { "build:${it.id}" to it.btitle }
             }.filter { it.first != key && (search.isBlank() || it.second.contains(search.trim(), true)) }.take(60)
         }
         AlertDialog(onDismissRequest = { picking = false }, title = { Text(tr("Connect to…")) }, text = {
             Column {
-                Row { listOf("Tasks", "Records", "Stock").forEachIndexed { i, l -> FilterChip(tab == i, { tab = i }, { Text(tr(l)) }, Modifier.padding(end = 6.dp)) } }
+                Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("Tasks", "Meetings", "Records", "Stock", "Builder").forEachIndexed { i, l -> FilterChip(tab == i, { tab = i }, { Text(tr(l)) }, Modifier.padding(end = 6.dp)) } }
                 Row { FilterChip(next, { next = true }, { Text(tr("Next step")) }, Modifier.padding(end = 6.dp)); FilterChip(!next, { next = false }, { Text(tr("Earlier step")) }) }
                 OutlinedTextField(search, { search = it }, placeholder = { Text(tr("Search")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
@@ -162,7 +178,7 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
 
 /** Money against one record: claims, confirmations, refunds both ways. */
 @Composable
-fun LedgerBlock(app: AppState, key: String, title: String, convID: String, company: String) {
+fun LedgerBlock(app: AppState, key: String, title: String, convID: String, company: String, cancelled: Boolean = false) {
     val entries = remember(app.tick) { app.store.bizList("ledger").filter { it.parentID == key && !it.deleted }.sortedBy { it.created } }
     val me = app.sync.me
     var adding by remember { mutableStateOf(false) }
@@ -175,6 +191,12 @@ fun LedgerBlock(app: AppState, key: String, title: String, convID: String, compa
         Text(tr("Money"), fontWeight = FontWeight.Bold)
         if (entries.isNotEmpty()) Text("${tr("Paid out")} ${money(out)} · ${tr("Received")} ${money(inn)} · ${tr("Net")} ${money(inn - out)}", fontWeight = FontWeight.SemiBold)
         if (waiting > 0) Text("⏳ $waiting " + tr("waiting for Accounts — not counted yet"), color = Color(0xFFF57C00), fontSize = 12.sp)
+        if (cancelled) {
+            val settled = entries.filter { it.status != "Rejected" && it.kind in listOf("cancelFee", "credit") }.sumOf { it.amount }
+            val open = kotlin.math.abs(inn - out) - settled
+            if (open > 0.5) Text("⚠️ " + tr("Cancelled, but") + " ${money(open)} " + tr(if (out > inn) "is still paid out. Enter “Refund received back”, a cancellation charge, or keep it as credit." else "is still held. Enter “Refund paid back”, a cancellation charge, or keep it as credit."),
+                color = MaterialTheme.colorScheme.error, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
         entries.forEach { r ->
             val k = Trail.kind(r.kind)
             Column(Modifier.fillMaxWidth().clickable(enabled = r.status in listOf("Claimed", "Owner approved")) { deciding = r }.padding(vertical = 6.dp)) {
@@ -232,4 +254,62 @@ fun LedgerBlock(app: AppState, key: String, title: String, convID: String, compa
             }
         })
     }
+}
+
+
+/** 💬 Comments on any record (module "talk"), shared in the record's chat. */
+@Composable
+fun TalkBlock(app: AppState, key: String, title: String, convID: String) {
+    val items = remember(app.tick) { app.store.bizList("talk").filter { it.parentID == key && !it.deleted }.sortedBy { it.created } }
+    var text by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(tr("Comments"), fontWeight = FontWeight.Bold)
+        items.forEach { c ->
+            Column(Modifier.padding(vertical = 4.dp)) {
+                Text(c.title)
+                Text("${c.extra("byName")} · ${dateText(c.created)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(text, { text = it }, placeholder = { Text(tr("Add a comment")) }, modifier = Modifier.weight(1f))
+            TextButton({
+                val t = text.trim(); text = ""
+                app.bg {
+                    app.sync.saveBiz(Biz.new("talk", "comment", key).put("id", "tlk_" + newID()).put("title", t).put("subtitle", title)
+                        .put("date", SwiftDate.now()).put("extra", JSONObject().put("byName", app.store.myName)), convID)
+                }
+            }, enabled = text.isNotBlank()) { Text(tr("Send")) }
+        }
+    }
+}
+
+/** Settings → My kiosk PIN: set or change my own PIN for each company kiosk. */
+@Composable
+fun MyKioskPinDialog(app: AppState, onClose: () -> Unit) {
+    val me = app.store.me
+    val mine = remember(app.tick) { app.store.attList().filter { it.ak == "member" && !it.deleted && it.d.optString("userID") == me } }
+    var pick by remember { mutableStateOf(mine.firstOrNull()?.id ?: "") }
+    var pin by remember { mutableStateOf("") }
+    val mm = mine.firstOrNull { it.id == pick }
+    val comp = mm?.let { app.store.attRec(it.s("companyID")) }
+    AlertDialog(onDismissRequest = onClose, title = { Text(tr("My kiosk PIN")) }, text = {
+        Column {
+            if (mine.isEmpty()) Text(tr("You are not a member of any company yet."))
+            else {
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    mine.forEach { m -> FilterChip(pick == m.id, { pick = m.id }, { Text(app.store.attRec(m.s("companyID"))?.d?.optString("name").orEmpty().ifEmpty { tr("Company") }) }, Modifier.padding(end = 6.dp)) }
+                }
+                Text(tr(if (mm?.d?.optString("pinHash").isNullOrEmpty()) "No PIN set yet." else "A PIN is set. Enter a new one to change it."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text(tr("New 6-digit PIN")) }, singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword))
+                Text(tr("Only you should know it. You use it on the company kiosk."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }, confirmButton = {
+        TextButton({
+            if (mm != null && comp != null) { val d = JSONObject(mm.d.toString()).put("pinHash", kioskPinHash(pin)); app.bg { app.sync.attSaveMember(comp, mm, d) } }
+            onClose()
+        }, enabled = pin.length == 6 && mm != null && comp != null) { Text(tr("Save")) }
+    }, dismissButton = { TextButton(onClose) { Text(tr("Cancel")) } })
 }

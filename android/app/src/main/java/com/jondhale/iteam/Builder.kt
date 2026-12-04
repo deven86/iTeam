@@ -309,6 +309,12 @@ fun BuildRecScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -
                 }
                 items(list.sortedByDescending { it.updated }, key = { it.id }) { c -> RecRow(app, c) { open(Page.BuildRec(c.id)) } }
             }
+            item(key = "trail") {
+                val chat = r.conv.ifEmpty { project?.conv.orEmpty() }
+                TrailBlock(app, "build:${r.id}", r.btitle, chat, open)
+                LedgerBlock(app, "build:${r.id}", r.btitle, chat, r.companyID, cancelled = r.status.contains("cancel", true))
+                TalkBlock(app, "build:${r.id}", r.btitle, chat)
+            }
             item { Spacer(Modifier.height(40.dp)) }
         }
     }

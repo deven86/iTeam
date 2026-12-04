@@ -385,7 +385,7 @@ struct ChatView: View {
                        size: 32, isGroup: conv.isGroup)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 3) {
-                    Text(conv.title).font(.headline).lineLimit(1)
+                    Text((pc?.nick ?? "").isEmpty ? conv.title : "\(conv.title) · \(pc?.nick ?? "")").font(.headline).lineLimit(1)
                     if !conv.isGroup, let p = conv.peerID { NameBadge(userID: p, plus: pc?.plus == true, size: 11) }
                 }
                 Text(subtitle(conv)).font(.caption2).foregroundStyle(look.textSecondary).lineLimit(1)

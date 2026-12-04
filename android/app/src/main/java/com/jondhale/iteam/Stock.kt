@@ -53,7 +53,18 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                             color = if (finished) MaterialTheme.colorScheme.error else Color(0xFFF57C00))
                         Text(app.sync.stockRiskText(r), style = MaterialTheme.typography.bodySmall)
                         if (req != null) Text("🔄 " + tr("Already raised") + ": ${req.f("code")} — ${req.status}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                        else Button({ reorder = r }, Modifier.padding(top = 4.dp)) { Text(tr(if (finished) "Finished — buy now?" else "Raise requirement")) }
+                        else {
+                            val overdue = remember(r.id) {
+                                val seen = app.store.pref("stockSeen." + r.id).toLongOrNull()
+                                if (seen == null) { app.store.setPref("stockSeen." + r.id, System.currentTimeMillis().toString()); false } else System.currentTimeMillis() - seen > 86_400_000L
+                            }
+                            if (overdue) Text("⏫ " + tr("Not ordered for over 24 hours — escalate to procurement or the owner"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                            Button({ reorder = r }, Modifier.padding(top = 4.dp)) { Text(tr(if (finished) "Finished — buy now?" else "Raise requirement")) }
+                            Row {
+                                TextButton({ app.store.setPref("stockSnooze." + r.id, (System.currentTimeMillis() + 86_400_000L).toString()); app.tick++ }) { Text(tr("Remind tomorrow")) }
+                                TextButton({ app.store.setPref("stockSnooze." + r.id, (System.currentTimeMillis() + 30 * 86_400_000L).toString()); app.tick++ }) { Text(tr("Not needed")) }
+                            }
+                        }
                     }
                 }
                 item { Text(tr("Mark an item “Always in stock” and set its delivery time in the item. The warning comes early enough to re-order."), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall) }

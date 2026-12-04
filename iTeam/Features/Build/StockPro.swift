@@ -15,7 +15,7 @@ enum ReqFlow {
     /// Stages after "Raised", in order. `status` of a requirement is the stage it is waiting at.
     static let stages = ["Procurement", "Vendor & supply", "Accounts", "Delivery", "Check & add to stock"]
     static let done = "Completed", cancelled = "Cancelled"
-    static let pointsPerStage = 10
+    static let pointsPerStage = 1
     /// The company role that normally handles each stage.
     static let roleFor = ["Procurement officer", "Vendor & supply manager", "Accounts officer", "Vendor & supply manager", "Stockist"]
     static let icons = ["cart", "shippingbox.and.arrow.backward", "indianrupeesign.circle", "truck.box", "checkmark.seal"]
@@ -354,7 +354,8 @@ struct ReqDetailView: View {
             // Shared in the store's team chat, like the requirement itself.
             let chat = engine.bRecord(r.projectID)?.d.convID ?? ""
             TrailSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat)
-            LedgerSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat, company: r.companyID)
+            LedgerSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat, company: r.companyID, cancelled: r.status == ReqFlow.cancelled)
+            TalkSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat)
             if ReqFlow.isOpen(r) {
                 Section {
                     if engine.reqCanAct(r) {
@@ -426,7 +427,7 @@ struct ReqDetailView: View {
             Image(systemName: t == nil ? "circle" : "checkmark.circle.fill").foregroundStyle(t == nil ? Color.secondary : .green)
             VStack(alignment: .leading) {
                 Text(title).font(.subheadline)
-                if let t { Text("\(r.f("an_\(key)")) · \(t.formatted(date: .abbreviated, time: .shortened)) · +\(ReqFlow.pointsPerStage) pts").font(.caption).foregroundStyle(.secondary) }
+                if let t { Text("\(r.f("an_\(key)")) · \(t.formatted(date: .abbreviated, time: .shortened)) · +\(ReqFlow.pointsPerStage) pt").font(.caption).foregroundStyle(.secondary) }
             }
         }
     }
@@ -593,6 +594,21 @@ enum QuickApprove {
 // so the team is told before an item finishes — early enough to re-order — not after.
 
 enum StockRisk: Int { case ok = 0, soon, finished }
+
+/// Quiet a warning on this phone, and notice when one has been ignored for a day.
+@MainActor enum StockSnooze {
+    static func set(_ id: String, days: Int) {
+        UserDefaults.standard.set(Date.now.addingTimeInterval(Double(days) * 86_400), forKey: "stockSnooze." + id)
+        StockRiskCache.items[id] = nil
+    }
+    /// True when this warning was first seen here more than 24 hours ago.
+    static func overdue(_ id: String) -> Bool {
+        let k = "stockSeen." + id, now = Date.now.timeIntervalSince1970
+        let seen = UserDefaults.standard.double(forKey: k)
+        if seen == 0 { UserDefaults.standard.set(now, forKey: k); return false }
+        return now - seen > 86_400
+    }
+}
 @MainActor enum StockRiskCache { static var items: [String: (StockRisk, Date)] = [:] }
 
 extension SyncEngine {
@@ -618,6 +634,8 @@ extension SyncEngine {
     }
     private func stockRiskNow(_ m: BuildRecord) -> StockRisk {
         guard m.kind == "material" else { return .ok }
+        // "Remind tomorrow" / "Not needed" on this phone.
+        if let until = UserDefaults.standard.object(forKey: "stockSnooze." + m.id) as? Date, until > .now { return .ok }
         let stock = bStock(m), always = m.f("always") == "Yes", reorder = m.num("reorder")
         let watched = always || reorder > 0
         if stock <= 0 { return watched || stockUsePerDay(m) > 0 ? .finished : .ok }

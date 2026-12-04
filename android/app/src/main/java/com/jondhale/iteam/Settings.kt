@@ -126,6 +126,8 @@ fun visibleModules(store: Store): List<String> {
 @Composable
 fun SettingsTab(app: AppState, open: (Page) -> Unit) {
     var invite by remember { mutableStateOf(false) }
+    var kioskPin by remember { mutableStateOf(false) }
+    if (kioskPin) MyKioskPinDialog(app) { kioskPin = false }
     var deleteAcc by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -166,6 +168,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.QrCode, "My QR code") { invite = true }
                 Row1(Icons.Default.CardGiftcard, "Rewards and themes") { open(Page.Rewards) }
                 Row1(Icons.Default.Business, "Companies, roles & kiosk", "Company profile, people & roles, report, Kiosk Pro") { open(Page.Companies) }
+                Row1(Icons.Default.Lock, "My kiosk PIN", "Set or change your own PIN for the company kiosk") { kioskPin = true }
                 Row1(Icons.Default.Storefront, "Module Store", "Add or remove modules — all free on Android") { open(Page.ModuleStore) }
                 Row1(Icons.Default.Palette, "Appearance", "${LookState.look.name} · ${modeName(LookState.mode)}") { open(Page.Appearance) }
                 Row1(Icons.Default.ViewWeek, "Bottom bar", store.prefList("pinned", listOf("tasks", "views")).joinToString(" · ") { id -> tabOptions.firstOrNull { it.id == id }?.title ?: id }) { open(Page.BottomBar) }

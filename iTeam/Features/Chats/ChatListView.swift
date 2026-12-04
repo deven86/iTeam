@@ -399,7 +399,7 @@ struct ConversationRow: View {
                 }
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
-                    Text(conv.title).font(.headline).lineLimit(1)
+                    Text(conv.isGroup || (peer?.nick ?? "").isEmpty ? conv.title : "\(conv.title) · \(peer?.nick ?? "")").font(.headline).lineLimit(1)
                     if !conv.isGroup, let p = conv.peerID { NameBadge(userID: p, plus: peer?.plus == true) }
                     if conv.pinned { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(look.textSecondary) }
                     if conv.muted { Image(systemName: "bell.slash.fill").font(.caption2).foregroundStyle(look.textSecondary) }

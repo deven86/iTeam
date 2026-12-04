@@ -366,6 +366,9 @@ struct BuildDetail: View {
             kindSections
             DocumentsSection(module: "build", recordID: r.id, recordOwner: r.ownerID, convID: project?.d.convID ?? "", title: r.title,
                              canAdd: isTeam, loose: r.d.files).lookRows()
+            TrailSection(key: RecKey.build(r.id), title: r.title, convID: project?.d.convID ?? "").lookRows()
+            LedgerSection(key: RecKey.build(r.id), title: r.title, convID: project?.d.convID ?? "", company: r.companyID, cancelled: r.status.localizedCaseInsensitiveContains("cancel")).lookRows()
+            TalkSection(key: RecKey.build(r.id), title: r.title, convID: project?.d.convID ?? "").lookRows()
             actions
         }
         .listStyle(.insetGrouped)

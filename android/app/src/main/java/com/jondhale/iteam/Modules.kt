@@ -352,7 +352,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
             }
             if (parent != null) item(key = "trail") {
                 TrailBlock(app, "biz:$id", parent.title, parent.conv, null)
-                LedgerBlock(app, "biz:$id", parent.title, parent.conv, app.store.pref("activeCompanyID"))
+                LedgerBlock(app, "biz:$id", parent.title, parent.conv, app.store.pref("activeCompanyID"), cancelled = parent.status.contains("cancel", true))
             }
             spec.children.forEach { k ->
                 val list = kids.filter { it.kind == k.id }.sortedByDescending { it.whenMs() ?: it.created }

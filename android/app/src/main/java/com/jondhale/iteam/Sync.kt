@@ -310,10 +310,10 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     private val taskFields = listOf("title", "notes", "status", "priority", "dueAt", "policy", "assignees", "repeat", "followUp")
 
     fun createTask(convID: String, title: String, notes: String, assignees: List<String>, due: Long?, priority: Int, everyone: Boolean, followUp: JSONObject? = null,
-                   policy: String = "any", personSteps: Map<String, List<String>> = emptyMap()) {
+                   policy: String = "any", personSteps: Map<String, List<String>> = emptyMap(), taskID: String = "") {
         val now = SwiftDate.now()
         val stamps = JSONObject(); taskFields.forEach { stamps.put(it, now) }
-        val p = JSONObject().put("id", newID()).put("title", title).put("notes", notes).put("status", "open").put("priority", priority)
+        val p = JSONObject().put("id", taskID.ifEmpty { newID() }).put("title", title).put("notes", notes).put("status", "open").put("priority", priority)
             .put("policy", policy).put("assignees", JSONArray(assignees)).put("createdBy", me).put("createdAt", now)
             .put("stamps", stamps).put("repeatRule", "none")
         if (due != null) p.put("dueAt", SwiftDate.from(due))

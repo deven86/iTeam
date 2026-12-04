@@ -39,7 +39,7 @@ import java.security.MessageDigest
  *  Accounts → Delivery → Check & add to stock → Completed, with follow-ups, waiting time and points. */
 object ReqFlow {
     val stages = listOf("Procurement", "Vendor & supply", "Accounts", "Delivery", "Check & add to stock")
-    const val done = "Completed"; const val cancelled = "Cancelled"; const val points = 10
+    const val done = "Completed"; const val cancelled = "Cancelled"; const val points = 1
     val roleFor = listOf("Procurement officer", "Vendor & supply manager", "Accounts officer", "Vendor & supply manager", "Stockist")
     val actions = listOf("Approve for purchase", "Vendor finalised", "Payment done", "Delivered at store", "Check & add to stock")
     fun index(status: String) = if (status == done) stages.size else stages.indexOf(status).coerceAtLeast(0)
@@ -310,7 +310,8 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp)); ReqTracker(r, app)
                 TrailBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, null)
-                LedgerBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, r.companyID)
+                LedgerBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, r.companyID, cancelled = r.status == ReqFlow.cancelled)
+                TalkBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv)
                 val ctxA = LocalContext.current
                 TextButton({
                     val t = buildString {
@@ -340,7 +341,7 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
                 val t = BuildData.date(r.f("t_$k"))
                 Row(Modifier.padding(vertical = 4.dp)) {
                     Text(if (t == null) "○" else "✅", Modifier.width(28.dp))
-                    Column { Text(tr(s)); if (t != null) Text("${r.f("an_$k")} · ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(t))} · +${ReqFlow.points} pts", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Column { Text(tr(s)); if (t != null) Text("${r.f("an_$k")} · ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(t))} · +${ReqFlow.points} pt", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
             item {
@@ -446,6 +447,25 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
                         { Text(if (cur !in listOf(0, 1, 3, 7, 15, 30)) "$cur " + tr("days") + " (+)" else tr("Custom")) })
                 }
                 Text(tr("Employees can still apply later than this, but that leave is unpaid — even when an admin approves it."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (canEdit) item {
+                SectionTitle(tr("Money rules"))
+                val lim = c.optDouble("refundLimit", 0.0).let { if (it.isNaN()) 0.0 else it }
+                Text(tr("Refunds above this need the owner first"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.horizontalScrollSafe()) {
+                    listOf(0, 1000, 5000, 10000, 25000, 50000, 100000).forEach { n ->
+                        FilterChip(lim == n.toDouble(), { val nd = JSONObject(c.toString()); if (n == 0) nd.remove("refundLimit") else nd.put("refundLimit", n.toDouble()); app.bg { app.sync.attSaveCompany(rec, nd) } },
+                            { Text(if (n == 0) tr("No limit") else money(n.toDouble())) }, Modifier.padding(end = 6.dp))
+                    }
+                }
+                val pct = c.optDouble("cancelPct", 0.0).let { if (it.isNaN()) 0.0 else it }
+                Text(tr("Usual cancellation charge"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.horizontalScrollSafe()) {
+                    listOf(0, 5, 10, 15, 20, 25, 50).forEach { n ->
+                        FilterChip(pct == n.toDouble(), { val nd = JSONObject(c.toString()); if (n == 0) nd.remove("cancelPct") else nd.put("cancelPct", n.toDouble()); app.bg { app.sync.attSaveCompany(rec, nd) } },
+                            { Text(if (n == 0) tr("None") else "$n%") }, Modifier.padding(end = 6.dp))
+                    }
+                }
             }
             item { VoiceSection(app, rec, canEdit) }
             if (canEdit) item {
@@ -756,6 +776,7 @@ fun ReqInbox(app: AppState, stages: List<Int>, title: String, open: ((Page) -> U
 /** 0 = fine, 1 = about to finish, 2 = finished. */
 fun Sync.stockRisk(m: Rec): Int {
     if (m.bkind != "material") return 0
+    if ((store.pref("stockSnooze." + m.id).toLongOrNull() ?: 0L) > System.currentTimeMillis()) return 0   // "Remind tomorrow" / "Not needed" on this phone
     val stock = bStock(m); val always = m.f("always") == "Yes"; val reorder = m.fnum("reorder")
     val per = stockUsePerDay(m)
     if (stock <= 0) return if (always || reorder > 0 || per > 0) 2 else 0

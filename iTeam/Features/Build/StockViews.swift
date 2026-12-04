@@ -46,6 +46,7 @@ struct StockHomeView: View {
             .sorted { $0.title < $1.title }
     }
     private func stock(_ r: BuildRecord) -> Double { r.kind == "material" ? engine.bStock(r) : 1 }
+    @AppStorage("stockSnoozeTick") private var snoozeTick = 0
     private func low(_ r: BuildRecord) -> Bool { engine.stockRisk(r) != .ok }
     private func value(_ r: BuildRecord) -> Double { r.kind == "material" ? max(stock(r), 0) * r.num("rate") : r.num("value") }
 
@@ -123,6 +124,7 @@ struct StockHomeView: View {
             Section {
                 ForEach(lows.sorted { engine.stockRisk($0).rawValue > engine.stockRisk($1).rawValue }) { r in
                     let finished = engine.stockRisk(r) == .finished
+                    let _ = snoozeTick
                     VStack(alignment: .leading, spacing: 6) {
                         NavigationLink { BuildDetail(r: r) } label: {
                             VStack(alignment: .leading, spacing: 2) {
@@ -137,13 +139,20 @@ struct StockHomeView: View {
                         if let req = engine.stockOpenReq(r) {
                             Label("Already raised: \(req.f("code")) — now at \(req.status)", systemImage: "arrow.triangle.2.circlepath").font(.caption.bold()).foregroundStyle(.blue)
                         } else if let p = places.first(where: { $0.id == r.projectID }) {
-                            Button { sheet = .reorder(p, r) } label: { Label(finished ? "Finished — buy now?" : "Raise requirement", systemImage: "plus.circle.fill").font(.caption.bold()) }
-                                .buttonStyle(.borderedProminent).controlSize(.small)
+                            if StockSnooze.overdue(r.id) {
+                                Label("Not ordered for over 24 hours — escalate to procurement or the owner", systemImage: "arrow.up.circle.fill").font(.caption.bold()).foregroundStyle(.red)
+                            }
+                            HStack {
+                                Button { sheet = .reorder(p, r) } label: { Label(finished ? "Finished — buy now?" : "Raise requirement", systemImage: "plus.circle.fill").font(.caption.bold()) }
+                                    .buttonStyle(.borderedProminent).controlSize(.small)
+                                Button("Remind tomorrow") { StockSnooze.set(r.id, days: 1); snoozeTick += 1 }.font(.caption).buttonStyle(.bordered).controlSize(.small)
+                                Button("Not needed") { StockSnooze.set(r.id, days: 30); snoozeTick += 1 }.font(.caption).buttonStyle(.bordered).controlSize(.small)
+                            }
                         }
                     }
                 }
             } header: { Text("Finishing or finished") } footer: {
-                Text("Mark an item “Always in stock” and set its delivery time in the item. The warning comes early enough to re-order: days left ≤ delivery time + 2 days.")
+                Text("Mark an item “Always in stock” and set its delivery time in the item. The warning comes early enough to re-order: days left ≤ delivery time + 2 days. “Remind tomorrow” hides it for a day and “Not needed” for 30 days, on this phone.")
             }
             .lookRows()
         }

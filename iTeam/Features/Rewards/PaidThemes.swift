@@ -252,7 +252,8 @@ extension Store {
     /// Owns this paid theme: bought (or redeemed with an Apple offer code), the owner, or unlocked for testing in TestFlight.
     func ownsTheme(_ th: RewardTheme) -> Bool {
         guard let id = th.productID else { return false }
-        if !ThemeSale.on { return true }
+        // Not on sale yet: shown as "Coming soon" (the owner can still use them).
+        if !ThemeSale.on { return isOwner }
         return isOwner || active.contains(id) || (isSandbox && testUnlocked.contains(id))
     }
 }
@@ -270,9 +271,9 @@ struct PaidThemesSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(ThemeSale.on ? "Premium themes" : "New themes").font(.title3.bold())
+                Text(ThemeSale.on ? "Premium themes" : "Premium themes · Coming soon").font(.title3.bold())
                 Text(ThemeSale.on ? "Buy once, yours forever — on all your devices. Everyone sees it on your chat card."
-                                  : "Free for everyone. Tap one to put it on your chat card.").font(.caption).foregroundStyle(.secondary)
+                                  : "Coming soon — these will be available to buy shortly.").font(.caption).foregroundStyle(.secondary)
             }
             ForEach(ThemeTier.allCases, id: \.self) { tier in
                 Text(ThemeSale.on ? "\(tier.title) · \(tier.fallbackPrice)" : tier.title).font(.subheadline.weight(.bold))
@@ -304,7 +305,7 @@ struct PaidThemesSection: View {
                 rewards.chosen = rewards.chosen == th.id ? 0 : th.id
                 Haptics.success()
                 Task { await rewards.publish(me: engine.me) }
-            } else if let id = th.productID {
+            } else if ThemeSale.on, let id = th.productID {
                 buying = th.id
                 Task {
                     await store.purchase(id)
@@ -328,7 +329,7 @@ struct PaidThemesSection: View {
                         Group {
                             if buying == th.id { ProgressView().controlSize(.mini).tint(.white) }
                             else if owned { Image(systemName: "checkmark.seal.fill") }
-                            else { Text(store.price(for: th)) }
+                            else { Text(ThemeSale.on ? store.price(for: th) : "Soon") }
                         }
                         .font(.caption.weight(.heavy))
                         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -339,11 +340,11 @@ struct PaidThemesSection: View {
                     }
                 Text(th.name).font(.caption.weight(.semibold)).lineLimit(1)
                     .foregroundStyle(lux ? Color(hex: 0xC99A3E) : .primary)
-                Text(owned ? (rewards.chosen == th.id ? "On your card" : "Tap to use") : "Tap to buy · \(th.tier?.title ?? "")")
+                Text(owned ? (rewards.chosen == th.id ? "On your card" : "Tap to use") : ThemeSale.on ? "Tap to buy · \(th.tier?.title ?? "")" : "Coming soon")
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }
         .buttonStyle(.plain)
-        .disabled(buying != nil)
+        .disabled(buying != nil || (!owned && !ThemeSale.on))
     }
 }

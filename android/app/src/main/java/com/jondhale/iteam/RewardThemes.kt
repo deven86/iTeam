@@ -423,8 +423,8 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                     }
                 }
             }
-            item(span = { GridItemSpan(2) }) { Text(tr(if (PaidThemes.selling) "Premium themes" else "New themes"), style = MaterialTheme.typography.titleLarge) }
-            item(span = { GridItemSpan(2) }) { Text(tr(if (PaidThemes.selling) "Buy once, yours forever. Everyone sees it on your chat card." else "Free for everyone. Tap one to put it on your chat card."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item(span = { GridItemSpan(2) }) { Text(tr(if (PaidThemes.selling) "Premium themes" else "Premium themes · Coming soon"), style = MaterialTheme.typography.titleLarge) }
+            item(span = { GridItemSpan(2) }) { Text(tr(if (PaidThemes.selling) "Buy once, yours forever. Everyone sees it on your chat card." else "Coming soon — these will be available to buy shortly."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             for (tier in ThemeTier.values()) {
                 item(span = { GridItemSpan(2) }) { Text(if (PaidThemes.selling) "${tier.title} · ${tier.price}" else tier.title, fontWeight = FontWeight.Bold, color = if (tier.luxury) Color(0xFFC99A3E) else Color(0xFF2EA06E)) }
                 items(PaidThemes.all.filter { it.tier == tier }, key = { it.id }) { th ->
@@ -434,7 +434,7 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                             chosen = if (chosen == th.id) 0 else th.id
                             store.setPref("rewards.theme", chosen.toString())
                             scope.launch(Dispatchers.IO) { runCatching { Rewards.publish(store, app.sync.cloudKit, chosen) } }
-                        } else buyInfo = th
+                        } else if (PaidThemes.selling) buyInfo = th
                     }) {
                         Box(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(12.dp))
                             .border(if (tier.luxury) 2.dp else 0.dp, if (tier.luxury) Brush.linearGradient(PaidThemes.gold) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)), RoundedCornerShape(12.dp))
@@ -445,11 +445,11 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                                 .border(if (tier.luxury) 1.dp else 0.dp, if (tier.luxury) Color(0xFFE1B95F) else Color.Transparent, RoundedCornerShape(50))
                                 .padding(horizontal = 8.dp, vertical = 2.dp)) {
                                 if (owned) Icon(Icons.Default.Check, null, tint = if (tier.luxury) Color(0xFFFFD778) else Color.White, modifier = Modifier.size(14.dp))
-                                else Text(tier.price, color = if (tier.luxury) Color(0xFFFFD778) else Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
+                                else Text(if (PaidThemes.selling) tier.price else tr("Soon"), color = if (tier.luxury) Color(0xFFFFD778) else Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
                             }
                         }
                         Text(th.name, style = MaterialTheme.typography.labelLarge, color = if (tier.luxury) Color(0xFFC99A3E) else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
-                        Text(if (owned) (if (chosen == th.id) "On your card" else "Tap to use") else "Tap to buy · ${tier.title}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (owned) (if (chosen == th.id) "On your card" else "Tap to use") else if (PaidThemes.selling) "Tap to buy · ${tier.title}" else tr("Coming soon"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

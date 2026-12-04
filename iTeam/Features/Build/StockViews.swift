@@ -61,7 +61,7 @@ struct StockHomeView: View {
                     placePicker
                     if let place {
                         let reqs = recs.filter { $0.kind == "req" && $0.projectID == place.id }.sorted { $0.createdAt > $1.createdAt }
-                        ReqSection(place: place, reqs: reqs)
+                        ReqSection(place: place, reqs: reqs) { sheet = .raise(place) }
                         StockPointsSection(reqs: reqs)
                     }
                     lowSection
@@ -190,6 +190,7 @@ struct StockHomeView: View {
         case .transfer: NavigationStack { StockTransferView(places: places, from: place) }
         case .labels(let p): NavigationStack { BuildLabelsView(project: p, recs: recs.filter { $0.projectID == p.id }) }
         case .scan: BuildScanView()
+        case .raise(let p): ReqRaiseView(store: p)
         }
     }
 
@@ -232,7 +233,7 @@ struct StockHomeView: View {
 }
 
 enum StockSheet: Identifiable {
-    case store(BuildRecord?), item(String), transfer, labels(BuildRecord), scan
+    case store(BuildRecord?), item(String), transfer, labels(BuildRecord), scan, raise(BuildRecord)
     var id: String {
         switch self {
         case .store(let r): "store" + (r?.id ?? "")
@@ -240,6 +241,7 @@ enum StockSheet: Identifiable {
         case .transfer: "transfer"
         case .labels(let p): "labels" + p.id
         case .scan: "scan"
+        case .raise(let p): "raise" + p.id
         }
     }
 }

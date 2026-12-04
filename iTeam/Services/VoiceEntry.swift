@@ -12,7 +12,8 @@ final class VoiceEntry: ObservableObject {
     @Published var listening = false
     @Published var heard = ""
     @Published var problem: String?
-    private let engine = AVAudioEngine()
+    private lazy var engine = AVAudioEngine()
+    private var engineMade = false
     private var task: SFSpeechRecognitionTask?
     private var request: SFSpeechAudioBufferRecognitionRequest?
 
@@ -47,6 +48,7 @@ final class VoiceEntry: ObservableObject {
             let req = SFSpeechAudioBufferRecognitionRequest()
             req.shouldReportPartialResults = true
             request = req
+            engineMade = true
             let input = engine.inputNode
             input.removeTap(onBus: 0)
             input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buf, _ in req.append(buf) }
@@ -69,7 +71,7 @@ final class VoiceEntry: ObservableObject {
     }
 
     func stop() {
-        guard listening || engine.isRunning else { return }
+        guard engineMade, listening || engine.isRunning else { listening = false; return }
         listening = false
         engine.stop(); engine.inputNode.removeTap(onBus: 0)
         request?.endAudio(); task?.cancel(); task = nil; request = nil

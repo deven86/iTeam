@@ -209,13 +209,14 @@ struct ReqTracker: View {
 struct ReqSection: View {
     let place: BuildRecord
     let reqs: [BuildRecord]
+    /// The Stock screen opens the form (a form opened from a list row could close the whole module).
+    let onRaise: () -> Void
     @EnvironmentObject var engine: SyncEngine
-    @State private var raise = false
 
     var body: some View {
         let open = reqs.filter(ReqFlow.isOpen)
         Section {
-            Button { raise = true } label: { Label("Raise a requirement", systemImage: "plus.circle.fill") }
+            Button { onRaise() } label: { Label("Raise a requirement", systemImage: "plus.circle.fill") }
             if !open.isEmpty {
                 HStack(spacing: 8) {
                     ForEach(Array(ReqFlow.stages.enumerated()), id: \.offset) { i, s in
@@ -244,7 +245,6 @@ struct ReqSection: View {
                 }
             }
         } header: { Text("Requirements · \(open.count) open") }
-        .sheet(isPresented: $raise) { ReqRaiseView(store: place) }
     }
 }
 

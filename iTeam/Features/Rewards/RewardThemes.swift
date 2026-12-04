@@ -74,11 +74,13 @@ struct RewardTheme: Identifiable, Hashable {
 struct ThemeScene: View {
     let theme: RewardTheme
     var animated = true
+    /// Frames a second while animating. Rows use a low rate so long lists stay smooth.
+    var fps: Double = 10
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if animated && !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled {
-            TimelineView(.animation(minimumInterval: 1 / 10)) { ctx in
+            TimelineView(.animation(minimumInterval: 1 / fps)) { ctx in
                 canvas(t: ctx.date.timeIntervalSinceReferenceDate)
             }
         } else {
@@ -412,8 +414,8 @@ struct ThemeCardBackdrop: View {
         if let th = RewardTheme.byID(themeID) {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                // Static on chat cards: dozens of animated rows kept the screen thread busy (redraw storms, freezes).
-                ThemeScene(theme: th, animated: false)
+                // Gentle movement at a low frame rate: only the small canvas redraws, never the row.
+                ThemeScene(theme: th, animated: true, fps: 8)
                     .frame(width: 210)
                     .frame(maxHeight: .infinity)
                     .mask(LinearGradient(colors: [.clear, .black.opacity(0.9), .black], startPoint: .leading, endPoint: .trailing))

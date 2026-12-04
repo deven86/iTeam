@@ -526,3 +526,20 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 8. **Rooms: small ▶ "Views" button beside Rooms** — to confirm exactly what it opens.
 9. **Group chats: who can reply** — All / Only admins and creator / Only creator (group setting; others can read).
 10. **Leave rules:** company sets "apply at least X days before" (1, 3, 7, 15, 30 or custom). Applying later is still allowed but the leave is **unpaid**; it stays unpaid even if the admin approves; a warning shows on applying and to the admin when approving; plus a general rules note shown when applying.
+
+## Asked 4 Dec 2026 (evening) — pipeline, build later (iPhone + Android)
+
+### Trail — connect any record to any record (meeting —— task —— legal matter ——)
+- Every record in every module (meeting, task, legal matter / hearing, requirement, finance entry, gym entry, approval, poll, bill, grievance…) gets a **Trail** strip at the top, drawn like the Stock Pro tracker: `● Meeting 2 Dec —— ● Task "File reply" —— ● Legal matter 45/2026 ——`. Tap a dot to open that record.
+- Two ways to build a trail:
+  1. **Convert / continue as…**: from any record → "Create task / meeting / legal matter / requirement / finance entry from this". The new record is pre-filled (title, people, notes, attachments by reference) and linked automatically as the next step.
+  2. **Link existing**: "Connect to…" → pick a module → search → pick the record. Works both ways (each side shows the other).
+- One generic link event (`link`: from module+id, to module+id, kind next/related, by, at), synced in the chat of the source record; a person sees a linked dot only if they can already see that record (otherwise it shows "🔒 private step").
+- Trail can branch (one meeting → 3 tasks) — shown as a small tree; the "Full story" screen lists everything in date order with who did what, and exports as one PDF (the audit trail).
+- Change-log line in the chat: "🔗 Rahul connected task “File reply” to legal matter 45/2026".
+- Unlinking allowed by whoever linked or the record owner; logged.
+
+### People pickers (from the PDF)
+- **Search bar** wherever existing members / contacts are picked (groups and every module) — lists are too long now.
+- **Nickname**: a private name I give a person (only I see it) shown beside / instead of their name, so two people with the same name can be told apart; searchable.
+- **Tags** on people (e.g. "VJCOP staff", "Advocates"): filter by tag in pickers, and "add everyone with this tag" to a group.

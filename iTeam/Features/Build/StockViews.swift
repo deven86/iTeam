@@ -46,7 +46,7 @@ struct StockHomeView: View {
             .sorted { $0.title < $1.title }
     }
     private func stock(_ r: BuildRecord) -> Double { r.kind == "material" ? engine.bStock(r) : 1 }
-    private func low(_ r: BuildRecord) -> Bool { r.kind == "material" && r.num("reorder") > 0 && stock(r) <= r.num("reorder") }
+    private func low(_ r: BuildRecord) -> Bool { engine.stockRisk(r) != .ok }
     private func value(_ r: BuildRecord) -> Double { r.kind == "material" ? max(stock(r), 0) * r.num("rate") : r.num("value") }
 
     var body: some View {
@@ -85,7 +85,7 @@ struct StockHomeView: View {
         return Section {
             HStack(spacing: 10) {
                 GymStat(value: "\(allItems.count)", label: "Items", icon: "shippingbox")
-                GymStat(value: "\(lows.count)", label: "Low stock", icon: "exclamationmark.triangle", warn: !lows.isEmpty)
+                GymStat(value: "\(lows.count)", label: "Finishing / finished", icon: "exclamationmark.triangle", warn: !lows.isEmpty)
                 GymStat(value: Money.format(allItems.reduce(0) { $0 + value($1) }), label: "Stock value", icon: "indianrupeesign.circle")
             }
             .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
@@ -121,16 +121,30 @@ struct StockHomeView: View {
         let lows = allItems.filter(low)
         if !lows.isEmpty {
             Section {
-                ForEach(lows) { r in
-                    NavigationLink { BuildDetail(r: r) } label: {
-                        HStack {
-                            Label(r.title, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                            Spacer()
-                            Text("\(BuildFmt.fmtQty(stock(r))) \(r.f("unit")) · \(places.first { $0.id == r.projectID }?.title ?? "")").font(.caption).foregroundStyle(look.textSecondary)
+                ForEach(lows.sorted { engine.stockRisk($0).rawValue > engine.stockRisk($1).rawValue }) { r in
+                    let finished = engine.stockRisk(r) == .finished
+                    VStack(alignment: .leading, spacing: 6) {
+                        NavigationLink { BuildDetail(r: r) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack {
+                                    Label(r.title, systemImage: finished ? "xmark.octagon.fill" : "exclamationmark.triangle.fill").foregroundStyle(finished ? .red : .orange)
+                                    if r.f("always") == "Yes" { Text("ALWAYS").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2).background(.red.opacity(0.15), in: Capsule()).foregroundStyle(.red) }
+                                }
+                                Text("\(engine.stockRiskText(r)) · \(BuildFmt.fmtQty(stock(r))) \(r.f("unit")) in \(places.first { $0.id == r.projectID }?.title ?? "")")
+                                    .font(.caption).foregroundStyle(look.textSecondary)
+                            }
+                        }
+                        if let req = engine.stockOpenReq(r) {
+                            Label("Already raised: \(req.f("code")) — now at \(req.status)", systemImage: "arrow.triangle.2.circlepath").font(.caption.bold()).foregroundStyle(.blue)
+                        } else if let p = places.first(where: { $0.id == r.projectID }) {
+                            Button { sheet = .reorder(p, r) } label: { Label(finished ? "Finished — buy now?" : "Raise requirement", systemImage: "plus.circle.fill").font(.caption.bold()) }
+                                .buttonStyle(.borderedProminent).controlSize(.small)
                         }
                     }
                 }
-            } header: { Text("Needs re-order") }
+            } header: { Text("Finishing or finished") } footer: {
+                Text("Mark an item “Always in stock” and set its delivery time in the item. The warning comes early enough to re-order: days left ≤ delivery time + 2 days.")
+            }
             .lookRows()
         }
     }
@@ -191,6 +205,7 @@ struct StockHomeView: View {
         case .labels(let p): NavigationStack { BuildLabelsView(project: p, recs: recs.filter { $0.projectID == p.id }) }
         case .scan: BuildScanView()
         case .raise(let p): ReqRaiseView(store: p)
+        case .reorder(let p, let m): ReqRaiseView(store: p, prefill: m)
         }
     }
 
@@ -233,7 +248,7 @@ struct StockHomeView: View {
 }
 
 enum StockSheet: Identifiable {
-    case store(BuildRecord?), item(String), transfer, labels(BuildRecord), scan, raise(BuildRecord)
+    case store(BuildRecord?), item(String), transfer, labels(BuildRecord), scan, raise(BuildRecord), reorder(BuildRecord, BuildRecord)
     var id: String {
         switch self {
         case .store(let r): "store" + (r?.id ?? "")
@@ -242,6 +257,7 @@ enum StockSheet: Identifiable {
         case .labels(let p): "labels" + p.id
         case .scan: "scan"
         case .raise(let p): "raise" + p.id
+        case .reorder(_, let m): "reorder" + m.id
         }
     }
 }

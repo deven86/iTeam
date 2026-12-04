@@ -543,3 +543,12 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 - **Search bar** wherever existing members / contacts are picked (groups and every module) — lists are too long now.
 - **Nickname**: a private name I give a person (only I see it) shown beside / instead of their name, so two people with the same name can be told apart; searchable.
 - **Tags** on people (e.g. "VJCOP staff", "Advocates"): filter by tag in pickers, and "add everyone with this tag" to a group.
+
+## Built 4 Dec 2026 evening — batch 1 (iPhone + Android), compile-checked, not uploaded
+- Gym: Log Food button no longer hidden behind the bottom bar (iPhone). Meal slot by time of day was already there (Log Food picks Breakfast / Lunch / Snacks / Dinner by the clock).
+- Member pickers: search + tag chips + "add everyone tagged" in New group, Broadcast, Add members (iPhone); in every tick-list picker (Android).
+- Nickname + tags per contact, private (iPhone: contact page; Android: long-press a chat → Nickname & tags).
+- Groups: Who can reply — everyone / admins and creator / creator only.
+- Leave notice rule: apply N days before (1/3/7/15/30/custom); later = unpaid even if approved; warnings for employee and admin.
+- Never run out: Always in stock, delivery time, usual quantity; days-left forecast; "Finishing or finished" list with one-tap pre-filled requirement; no duplicate if one is open; in the daily digest.
+- Not yet from these: escalation (stockist → procurement → owner after 24 h), expiry dates, "Not needed / Remind tomorrow", nickname shown in chat list/header, search inside the single-person dropdown pickers.

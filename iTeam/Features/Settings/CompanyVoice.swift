@@ -177,6 +177,11 @@ enum DailyDigest {
         let mine = reqs.filter { engine.reqOwner($0) == me }.count
         if mine > 0 { out.append("\(mine) requirement step\(mine == 1 ? "" : "s") waiting for you") }
         if stuck > 0 { out.append("\(stuck) requirement\(stuck == 1 ? "" : "s") stuck 2+ days") }
+        let mats = (try? ctx.fetch(FetchDescriptor<BuildRecord>(predicate: #Predicate { $0.kind == "material" && !$0.deleted }))) ?? []
+        let risky = mats.filter { engine.stockRisk($0) != .ok && engine.stockOpenReq($0) == nil }
+        let done = risky.filter { engine.stockRisk($0) == .finished }.count
+        if done > 0 { out.append("\(done) stock item\(done == 1 ? "" : "s") finished — buy now") }
+        if risky.count - done > 0 { out.append("\(risky.count - done) stock item\(risky.count - done == 1 ? "" : "s") about to finish") }
         let fin = (try? ctx.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { !$0.deleted && ($0.status == "due" || $0.status == "pending") }))) ?? []
         let approvals = fin.filter { $0.status == "pending" }.count
         let soon = Date.now.addingTimeInterval(2 * 86400)

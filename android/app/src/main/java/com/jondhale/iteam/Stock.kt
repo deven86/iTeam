@@ -1,6 +1,7 @@
 package com.jondhale.iteam
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,7 +26,8 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     var placeID by remember { mutableStateOf(places.firstOrNull()?.id ?: "") }
     val place = places.firstOrNull { it.id == placeID } ?: places.firstOrNull()
     val items = all.filter { it.bkind == "material" && it.projectID == place?.id }.sortedBy { it.btitle }
-    val low = items.filter { it.fnum("reorder") > 0 && app.sync.bStock(it) <= it.fnum("reorder") }
+    val low = remember(app.tick, place?.id) { items.filter { app.sync.stockRisk(it) != 0 }.sortedByDescending { app.sync.stockRisk(it) } }
+    var reorder by remember { mutableStateOf<Rec?>(null) }
     val value = items.sumOf { maxOf(app.sync.bStock(it), 0.0) * it.fnum("rate") }
     var newStore by remember { mutableStateOf(false) }
     var newItem by remember { mutableStateOf(false) }
@@ -38,12 +40,23 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                     AssistChip({ newStore = true }, { Text(tr("+ New store")) })
                 }
             }
-            item { StatTiles("${items.size}" to "Items", "${low.size}" to "Low stock", money(value) to "Stock value") }
+            item { StatTiles("${items.size}" to "Items", "${low.size}" to "Finishing / finished", money(value) to "Stock value") }
             if (place != null) item { ReqSection(app, place, open) }
             if (place == null) item { Empty(tr("Add a store (shop, warehouse, office) — or a Builder site — then add items and receive / issue stock.")) }
             if (low.isNotEmpty()) {
-                item { SectionTitle(tr("Re-order now"), low.size) }
-                items(low, key = { "low" + it.id }) { r -> StockRow(app, r) { open(Page.BuildRec(r.id)) } }
+                item { SectionTitle(tr("Finishing or finished"), low.size) }
+                items(low, key = { "low" + it.id }) { r ->
+                    val finished = app.sync.stockRisk(r) == 2
+                    val req = remember(app.tick, r.id) { app.sync.stockOpenReq(r) }
+                    Column(Modifier.fillMaxWidth().clickable { open(Page.BuildRec(r.id)) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text((if (finished) "⛔ " else "⚠️ ") + r.btitle + (if (r.f("always") == "Yes") "  · ALWAYS" else ""), fontWeight = FontWeight.SemiBold,
+                            color = if (finished) MaterialTheme.colorScheme.error else Color(0xFFF57C00))
+                        Text(app.sync.stockRiskText(r), style = MaterialTheme.typography.bodySmall)
+                        if (req != null) Text("🔄 " + tr("Already raised") + ": ${req.f("code")} — ${req.status}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        else Button({ reorder = r }, Modifier.padding(top = 4.dp)) { Text(tr(if (finished) "Finished — buy now?" else "Raise requirement")) }
+                    }
+                }
+                item { Text(tr("Mark an item “Always in stock” and set its delivery time in the item. The warning comes early enough to re-order."), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall) }
             }
             if (items.isNotEmpty()) {
                 item { SectionTitle(tr("Items"), items.size) }
@@ -62,6 +75,7 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             }, enabled = name.isNotBlank()) { Text(tr("Save")) } },
             dismissButton = { TextButton({ newStore = false }) { Text(tr("Cancel")) } })
     }
+    reorder?.let { m -> if (place != null) ReqRaiseDialog(app, place, prefill = m) { reorder = null } }
     if (newItem && place != null) BuildEditor(app, "material", null, place.companyID, place.id, "") { newItem = false }
 }
 

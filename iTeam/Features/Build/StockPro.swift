@@ -250,6 +250,8 @@ struct ReqSection: View {
 
 struct ReqRaiseView: View {
     let store: BuildRecord
+    /// Opened from a "finishing" alert: item, unit and the usual quantity are filled in.
+    var prefill: BuildRecord? = nil
     var actor: String? = nil
     var actorName: String? = nil
     var onDone: (() -> Void)? = nil
@@ -296,6 +298,15 @@ struct ReqRaiseView: View {
             }
             .navigationTitle("Raise requirement")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                if let m = prefill, itemID.isEmpty, name.isEmpty {
+                    itemID = m.id; unit = m.f("unit")
+                    let usual = m.num("usual") > 0 ? m.num("usual") : m.num("reorder") * 2
+                    if usual > 0 { qty = BuildFmt.fmtQty(usual) }
+                    if engine.stockRisk(m) == .finished { priority = "Urgent" }
+                    let lead = m.num("lead"); if lead > 0 { needBy = Date.now.addingTimeInterval(lead * 86400) }
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -568,5 +579,67 @@ enum QuickApprove {
         c.body = done ? "Saved and sent to the team." : "This step needs details or another person — tap to open it."
         if !done { c.userInfo = ["link": link] }
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "qa_" + UUID().uuidString, content: c, trigger: nil))
+    }
+}
+
+
+// MARK: - Never run out
+//
+// "Always in stock" items, delivery time and a days-left forecast from the last 30 days of use,
+// so the team is told before an item finishes — early enough to re-order — not after.
+
+enum StockRisk: Int { case ok = 0, soon, finished }
+@MainActor enum StockRiskCache { static var items: [String: (StockRisk, Date)] = [:] }
+
+extension SyncEngine {
+    /// Average use per day over the last 30 days (issues, transfers out, wastage — everything that reduces stock).
+    func stockUsePerDay(_ m: BuildRecord) -> Double {
+        let since = Date.now.addingTimeInterval(-30 * 86400)
+        let used = bChildren(m.id, kind: "move").filter { $0.createdAt >= since && !["Received", "Returned", "Count correction"].contains($0.f("type")) }
+            .reduce(0.0) { $0 + $1.num("qty") }
+        return used / 30
+    }
+    /// Days of stock left at the recent rate of use (nil = not used lately, can't tell).
+    func stockDaysLeft(_ m: BuildRecord) -> Double? {
+        let per = stockUsePerDay(m)
+        return per > 0 ? max(0, bStock(m)) / per : nil
+    }
+    func stockRisk(_ m: BuildRecord) -> StockRisk {
+        // Lists ask for this many times per redraw; the answer is kept for a few seconds.
+        if let c = StockRiskCache.items[m.id], Date.now.timeIntervalSince(c.1) < 4 { return c.0 }
+        let r = stockRiskNow(m)
+        if StockRiskCache.items.count > 2000 { StockRiskCache.items.removeAll() }
+        StockRiskCache.items[m.id] = (r, .now)
+        return r
+    }
+    private func stockRiskNow(_ m: BuildRecord) -> StockRisk {
+        guard m.kind == "material" else { return .ok }
+        let stock = bStock(m), always = m.f("always") == "Yes", reorder = m.num("reorder")
+        let watched = always || reorder > 0
+        if stock <= 0 { return watched || stockUsePerDay(m) > 0 ? .finished : .ok }
+        if reorder > 0 && stock <= reorder { return .soon }
+        // Re-order early enough: days left ≤ delivery time + 2 safety days (7 days when no delivery time is set, for always-in-stock items).
+        if let left = stockDaysLeft(m) {
+            let lead = m.num("lead")
+            if lead > 0 ? left <= lead + 2 : (always && left <= 7) { return .soon }
+        }
+        return .ok
+    }
+    /// "Finished", "About 5 days left · delivery 4 days", "Below re-order level".
+    func stockRiskText(_ m: BuildRecord) -> String {
+        let lead = Int(m.num("lead"))
+        switch stockRisk(m) {
+        case .finished: return "Finished" + (lead > 0 ? " · delivery takes \(lead) day\(lead == 1 ? "" : "s")" : "")
+        case .soon:
+            if let left = stockDaysLeft(m) { return "About \(Int(left.rounded())) day\(Int(left.rounded()) == 1 ? "" : "s") left" + (lead > 0 ? " · delivery \(lead) day\(lead == 1 ? "" : "s")" : "") }
+            return "Below re-order level"
+        case .ok: return ""
+        }
+    }
+    /// An open requirement already raised for this item (so nobody raises it twice).
+    func stockOpenReq(_ m: BuildRecord) -> BuildRecord? {
+        let pid = m.projectID
+        let reqs = (try? context.fetch(FetchDescriptor<BuildRecord>(predicate: #Predicate { $0.kind == "req" && !$0.deleted && $0.projectID == pid }))) ?? []
+        return reqs.first { ReqFlow.isOpen($0) && ($0.f("itemID") == m.id || ($0.projectID == m.projectID && $0.title.caseInsensitiveCompare(m.title) == .orderedSame)) }
     }
 }

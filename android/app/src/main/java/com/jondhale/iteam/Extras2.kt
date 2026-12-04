@@ -387,6 +387,13 @@ object Reminders {
             if (forMe > 0) lines += "$forMe requirement step(s) waiting for you"
             val stuck = reqs.count { ReqFlow.waitingDays(it) >= 2 }
             if (stuck > 0) lines += "$stuck requirement(s) stuck 2+ days"
+            runCatching {
+                val sy = Sync(store)
+                val risky = store.buildList().filter { it.bkind == "material" && !it.deleted && sy.stockRisk(it) != 0 && sy.stockOpenReq(it) == null }
+                val done = risky.count { sy.stockRisk(it) == 2 }
+                if (done > 0) lines += "$done stock item(s) finished — buy now"
+                if (risky.size - done > 0) lines += "${risky.size - done} stock item(s) about to finish"
+            }
             val approvals = store.finList().count { !it.deleted && it.status == "pending" }
             if (approvals > 0) lines += "$approvals payment approval(s) pending"
             val voices = att.count { it.ak == "voice" && it.status == "Open" && it.d.optString("type") != "feedback" && it.s("companyID") in mine }

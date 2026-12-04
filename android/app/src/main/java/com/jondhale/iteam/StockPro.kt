@@ -210,11 +210,14 @@ fun ReqSection(app: AppState, place: Rec, open: (Page) -> Unit) {
 }
 
 @Composable
-fun ReqRaiseDialog(app: AppState, store0: Rec, actor: String? = null, actorName: String? = null, onDone: () -> Unit) {
+fun ReqRaiseDialog(app: AppState, store0: Rec, actor: String? = null, actorName: String? = null, prefill: Rec? = null, onDone: () -> Unit) {
     val items = remember(app.tick) { app.store.buildList().filter { it.bkind == "material" && !it.deleted && it.projectID == store0.id }.sortedBy { it.btitle } }
-    var itemID by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }; var unit by remember { mutableStateOf("") }; var qty by remember { mutableStateOf("") }
-    var priority by remember { mutableStateOf("Normal") }; var notes by remember { mutableStateOf("") }
+    // Opened from a "finishing" alert: item, unit and the usual quantity are filled in.
+    val usual = prefill?.let { if (it.fnum("usual") > 0) it.fnum("usual") else it.fnum("reorder") * 2 } ?: 0.0
+    var itemID by remember { mutableStateOf(prefill?.id.orEmpty()) }
+    var name by remember { mutableStateOf("") }; var unit by remember { mutableStateOf(prefill?.f("unit").orEmpty()) }
+    var qty by remember { mutableStateOf(if (usual > 0) (if (usual % 1.0 == 0.0) usual.toLong().toString() else usual.toString()) else "") }
+    var priority by remember { mutableStateOf(if (prefill != null && app.sync.stockRisk(prefill) == 2) "Urgent" else "Normal") }; var notes by remember { mutableStateOf("") }
     // Voice entry: "50 bags cement" fills quantity, unit and item (Marathi, Hindi or English — the phone's own speech recognition).
     val voice = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
         val said = res.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
@@ -743,4 +746,38 @@ fun ReqInbox(app: AppState, stages: List<Int>, title: String, open: ((Page) -> U
         }
     }
     act?.let { r -> ReqActDialog(app, r) { act = null } }
+}
+
+
+// ---- Never run out: "Always in stock" items, delivery time and a days-left forecast (same rules as iPhone).
+
+/** 0 = fine, 1 = about to finish, 2 = finished. */
+fun Sync.stockRisk(m: Rec): Int {
+    if (m.bkind != "material") return 0
+    val stock = bStock(m); val always = m.f("always") == "Yes"; val reorder = m.fnum("reorder")
+    val per = stockUsePerDay(m)
+    if (stock <= 0) return if (always || reorder > 0 || per > 0) 2 else 0
+    if (reorder > 0 && stock <= reorder) return 1
+    if (per > 0) {
+        val left = stock / per; val lead = m.fnum("lead")
+        if (if (lead > 0) left <= lead + 2 else (always && left <= 7)) return 1
+    }
+    return 0
+}
+/** Average use per day over the last 30 days. */
+fun Sync.stockUsePerDay(m: Rec): Double {
+    val since = System.currentTimeMillis() - 30L * 86_400_000L
+    return bChildren(m.id, "move").filter { it.created >= since && it.f("type") !in listOf("Received", "Returned", "Count correction") }.sumOf { it.fnum("qty") } / 30.0
+}
+fun Sync.stockRiskText(m: Rec): String {
+    val lead = m.fnum("lead").toInt()
+    return when (stockRisk(m)) {
+        2 -> "Finished" + if (lead > 0) " · delivery takes $lead days" else ""
+        1 -> { val per = stockUsePerDay(m); if (per > 0) "About ${Math.round(bStock(m) / per)} days left" + (if (lead > 0) " · delivery $lead days" else "") else "Below re-order level" }
+        else -> ""
+    }
+}
+/** An open requirement already raised for this item (so nobody raises it twice). */
+fun Sync.stockOpenReq(m: Rec): Rec? = store.buildList().firstOrNull {
+    it.bkind == "req" && !it.deleted && ReqFlow.isOpen(it) && (it.f("itemID") == m.id || (it.projectID == m.projectID && it.btitle.equals(m.btitle, true)))
 }

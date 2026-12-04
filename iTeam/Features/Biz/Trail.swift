@@ -258,7 +258,7 @@ private struct TrailPicker: View {
     @Environment(\.dismiss) private var dismiss
     @Query(filter: #Predicate<TaskItem> { !$0.deleted }, sort: \TaskItem.createdAt, order: .reverse) private var tasks: [TaskItem]
     @Query(sort: \Meeting.start, order: .reverse) private var meetings: [Meeting]
-    @Query(filter: #Predicate<BizRecord> { $0.parentID == "" && !$0.deleted && $0.module != "trail" && $0.module != "ledger" && $0.module != "talk" }, sort: \BizRecord.createdAt, order: .reverse) private var records: [BizRecord]
+    @Query(filter: #Predicate<BizRecord> { $0.parentID == "" && !$0.deleted && $0.module != "trail" && $0.module != "ledger" }, sort: \BizRecord.createdAt, order: .reverse) private var records: [BizRecord]
     @Query(filter: #Predicate<BuildRecord> { $0.kind == "req" && !$0.deleted }, sort: \BuildRecord.createdAt, order: .reverse) private var reqs: [BuildRecord]
     @Query(filter: #Predicate<BuildRecord> { $0.kind != "req" && !$0.deleted }, sort: \BuildRecord.createdAt, order: .reverse) private var builds: [BuildRecord]
     @State private var tab = 0

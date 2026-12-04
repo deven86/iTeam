@@ -514,3 +514,15 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 - Who gets alerts: the stockist of that store; if nobody acts in 24 h, Procurement; then the owner. In the daily digest and the store's chat.
 - Dashboard tiles: Always-in-stock items at risk · About to finish · Finished · Expiring soon (optional expiry date per batch for chemicals / medicines).
 - Same idea later for non-stock "must not lapse" items already in Bills & Renewals (licences, AMC, insurance).
+
+## Asked 4 Dec 2026 (noon, PDF) — pipeline, build later (iPhone + Android)
+1. **Gym → Nutrition: auto meal slot.** A food logged is placed in Breakfast / Lunch / Snacks / Dinner by the time it is logged (e.g. 5–11 am breakfast, 11 am–4 pm lunch, 4–7 pm snacks, 7 pm+ dinner; times editable); can still be moved.
+2. **BUG — Gym → Nutrition: "Log food" button hidden behind the bottom "My training / My gym / Clients & family" bar.** Fix in next build.
+3. **Kiosk multi-company:** one kiosk device given access to several companies → first screen lists the companies → then that company's employees → then PIN → kiosk modules.
+4. **Kiosk on a separate device without the owner's account:** pair a spare phone/tablet as a kiosk-only device (owner shows a pairing QR from Company profile → the kiosk device scans it → it holds only that company's kiosk, no owner chats). Today "Dedicated kiosk device" needs the owner's own sign-in on that device.
+5. **Kiosk: ask language first** (English / हिन्दी / मराठी) before company and name.
+6. **Bill & receipt generator** — still pending (fits with POS / Accounts).
+7. **Crush** — still pending.
+8. **Rooms: small ▶ "Views" button beside Rooms** — to confirm exactly what it opens.
+9. **Group chats: who can reply** — All / Only admins and creator / Only creator (group setting; others can read).
+10. **Leave rules:** company sets "apply at least X days before" (1, 3, 7, 15, 30 or custom). Applying later is still allowed but the leave is **unpaid**; it stays unpaid even if the admin approves; a warning shows on applying and to the admin when approving; plus a general rules note shown when applying.

@@ -714,6 +714,10 @@ struct EventApplier {
                     ? "💸 \(who) paid “\(p.title)”\(p.amount > 0 ? " (\(Money.format(p.amount)))" : "") — waiting for a group admin to approve"
                     : BizSpecs.logLine(p, who: who, isNew: existing == nil)
                 system(conv, line, at: e.at)
+                // Trail links, money and comments on a task also go into that task's history.
+                if ["trail", "ledger", "talk"].contains(p.module) {
+                    for k in [p.parentID, p.subtitle] where k.hasPrefix("task:") { taskHistory(String(k.dropFirst(5)), line, from: e.from, at: e.at) }
+                }
                 if e.from != me && (p.subjectID == me || r.ownerID == me || p.status == "Reverting" || p.status == "Approving") {
                     ctx.insert(ActivityItem(kind: .taskUpdated, text: BizSpecs.logLine(p, who: who, isNew: existing == nil), convID: conv.id, actorID: e.from, date: e.at))
                 }
@@ -1074,6 +1078,7 @@ struct EventApplier {
         let who = e.from == me ? "You" : engine.name(of: e.from)
         var line: String?
         var task: TaskItem?
+        var detail: String?   // small things kept only in the task's own history
         switch e.body {
         case .task(let p):
             task = engine.task(p.id)
@@ -1085,6 +1090,7 @@ struct EventApplier {
             task = engine.task(c.taskID)
             // Only ticks are worth a line; adding or renaming steps would flood the chat.
             if !c.deleted && c.done, let t = task { line = "☑︎ \(who) ticked “\(c.title)” in “\(t.title)”" }
+            else { detail = c.deleted ? "➖ \(who) removed the step “\(c.title)”" : "✏️ \(who) added or changed the step “\(c.title)” (not ticked)" }
         case .personClaim(let c):
             line = "🪪 \(who) invited \(e.from == me ? "them" : "you") to claim “\(c.name)”"
         case .personClaimAnswer(let pid, let accept):
@@ -1126,6 +1132,7 @@ struct EventApplier {
         default:
             break
         }
+        if let t = task, let h = line ?? detail { taskHistory(t.id, h, from: e.from, at: e.at) }
         guard let line else { return }
         system(conv, line, at: e.at)
 
@@ -1146,6 +1153,15 @@ struct EventApplier {
         guard at >= conv.lastActivity.addingTimeInterval(-1) || conv.lastPreview.isEmpty else { return }
         conv.lastActivity = max(conv.lastActivity, at)
         conv.lastPreview = conv.isGroup && from != me ? "\(engine.name(of: from)): \(preview)" : preview
+    }
+
+    /// One line in a task's own history (kept on this phone; every phone builds the same history from the same events).
+    func taskHistory(_ taskID: String, _ text: String, from: String, at: Date) {
+        let r = BizRecord(id: "tlog_" + UUID().uuidString)
+        r.module = "tasklog"; r.kind = "line"; r.parentID = taskID; r.ownerID = from
+        r.title = from == me ? text.replacingOccurrences(of: " You ", with: " \(engine.myName) ") : text
+        r.createdAt = at; r.updatedAt = at
+        ctx.insert(r)
     }
 
     func system(_ conv: Conversation, _ text: String, at: Date, gameID: String? = nil) {

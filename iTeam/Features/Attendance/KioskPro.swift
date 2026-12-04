@@ -9,7 +9,40 @@ import SwiftUI
 // 45 seconds without a touch and after each action. Leaving the kiosk needs the owner's Face ID.
 // Actions are recorded as "Name (via kiosk)".
 
+/// Someone who is not a member of the company: name and phone, then feedback or a complaint.
+struct KioskVisitorView: View {
+    let company: AttRecord
+    let onDone: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var phone = ""
+    @State private var type: String?
+
+    var body: some View {
+        if let type {
+            VoiceFileView(company: company, type: type, name: "\(name.trimmingCharacters(in: .whitespaces)) (visitor\(phone.isEmpty ? "" : " · " + phone))", userID: "", via: "kiosk") { onDone($0) }
+        } else {
+            NavigationStack {
+                Form {
+                    Section {
+                        TextField("Your name", text: $name)
+                        TextField("Phone number", text: $phone).keyboardType(.phonePad)
+                    } footer: { Text("You are not a member of \(company.company.name). Your name and number go with what you send, so the company can reply.") }
+                    Section {
+                        Button { type = "feedback" } label: { Label("Give feedback", systemImage: "star.bubble") }
+                        Button { type = "grievance" } label: { Label("Complaint / grievance", systemImage: "exclamationmark.bubble") }
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                .navigationTitle("Visitor").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            }
+        }
+    }
+}
+
 struct KioskProView: View {
+    @State private var visitor = false
     let companyIDs: [String]
     struct Module { let id: String; let title: String; let icon: String }
     static let allModules = [
@@ -163,7 +196,17 @@ struct KioskProView: View {
                     .buttonStyle(PressStyle())
                 }
             }
+            Button { visitor = true } label: { Label("Not a member? Log in as a visitor", systemImage: "person.badge.plus").font(.footnote.weight(.semibold)) }
+                .buttonStyle(.bordered).controlSize(.small).padding(.top, 6)
+            HStack(spacing: 12) {
+                if let qr = QRCode.image("https://apps.apple.com/app/id6836669739") {
+                    Image(uiImage: qr).interpolation(.none).resizable().frame(width: 72, height: 72)
+                }
+                Text("Download iTeam from the App Store to track your record and connect with us.").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(10).lookCard(padding: 2)
         }
+        .sheet(isPresented: $visitor) { KioskVisitorView(company: c) { msg in visitor = false; Haptics.success(); show(msg) } }
     }
 
     private func tap(_ m: AttRecord) {

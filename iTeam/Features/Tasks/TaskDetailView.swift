@@ -245,6 +245,9 @@ struct TaskDetailView: View {
             acceptanceSection(t)
             headerSection(t)
             statusSection(t)
+            Section {
+                NavigationLink { TaskHistoryView(task: t) } label: { Label("History — everything that happened", systemImage: "clock.arrow.circlepath") }
+            }.lookRows()
             TrailSection(key: RecKey.task(t.id), title: t.title, convID: t.convID ?? "").lookRows()
             LedgerSection(key: RecKey.task(t.id), title: t.title, convID: t.convID ?? "", company: "").lookRows()
             peopleSection(t)
@@ -536,5 +539,51 @@ extension TaskDetailView {
         t.remindersRaw = set.joined(separator: ",")
         Reminders.shared.reschedule(context: engine.context, me: engine.me)
         Haptics.tap()
+    }
+}
+
+
+// MARK: - Task history: every change, who and when
+
+struct TaskHistoryView: View {
+    let task: TaskItem
+    @EnvironmentObject var engine: SyncEngine
+    @Query private var lines: [BizRecord]
+    @State private var newestFirst = true
+
+    init(task: TaskItem) {
+        self.task = task
+        let id = task.id
+        _lines = Query(filter: #Predicate<BizRecord> { $0.module == "tasklog" && $0.parentID == id }, sort: \BizRecord.createdAt)
+    }
+
+    private func stamp(_ d: Date) -> String { d.formatted(date: .abbreviated, time: .shortened) }
+    private var text: String {
+        (["History — \(task.title)", "Created by \(engine.name(of: task.createdBy)) · \(stamp(task.createdAt))", ""] + lines.map { "\(stamp($0.createdAt))  \($0.title)" }).joined(separator: "\n")
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Label("Created by \(engine.name(of: task.createdBy))", systemImage: "plus.circle.fill")
+                Text(stamp(task.createdAt)).font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                if lines.isEmpty { Text("Nothing recorded yet. Changes made from this version onwards are kept here.").foregroundStyle(.secondary) }
+                ForEach(newestFirst ? lines.reversed() : lines) { l in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(l.title)
+                        Text(stamp(l.createdAt)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            } header: { Text("\(lines.count) change\(lines.count == 1 ? "" : "s")") } footer: {
+                Text("Status, people, dates, steps, comments, files, expenses, money and trail links — with who did it and when. History starts from the version that added this page; older changes are in the chat.")
+            }
+        }
+        .navigationTitle("History").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { Button(newestFirst ? "Oldest first" : "Newest first") { newestFirst.toggle() } }
+            ToolbarItem(placement: .secondaryAction) { ShareMenu(title: "History — \(task.title)", text: { text }, label: "Share history", module: "Tasks") }
+        }
     }
 }

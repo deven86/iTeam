@@ -153,6 +153,8 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
     val me = app.store.me
     val scope = rememberCoroutineScope()
     var comment by remember { mutableStateOf("") }
+    var history by remember { mutableStateOf(false) }
+    if (history) TaskHistoryDialog(app, id, t.title) { history = false }
     var declining by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -206,6 +208,7 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                 }
             }
 
+            TextButton({ history = true }) { Text("🕘 " + tr("History — everything that happened")) }
             TrailBlock(app, "task:$id", t.title, t.conv.orEmpty(), open)
             LedgerBlock(app, "task:$id", t.title, t.conv.orEmpty(), "")
             // Status: three big segments.

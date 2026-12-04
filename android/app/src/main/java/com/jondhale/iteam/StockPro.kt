@@ -626,6 +626,8 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
     var raiseIn by remember { mutableStateOf<Rec?>(null) }
     var actOn by remember { mutableStateOf<Rec?>(null) }
     var voiceType by remember { mutableStateOf<String?>(null) }
+    var visitor by remember { mutableStateOf(false) }
+    var vName by remember { mutableStateOf("") }; var vPhone by remember { mutableStateOf("") }; var vType by remember { mutableStateOf<String?>(null) }
     var exit by remember { mutableStateOf(false) }
     var setPinFor by remember { mutableStateOf<Rec?>(null) }
     var newPin by remember { mutableStateOf("") }
@@ -651,6 +653,11 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
             val m = member
             if (m == null) {
                 Text(tr("Tap your name"), fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(vertical = 10.dp))
+                TextButton({ vName = ""; vPhone = ""; visitor = true }) { Text("🙋 " + tr("Not a member? Log in as a visitor")) }
+                Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    QrImage("https://iteamchat.in/get.html", 72); Spacer(Modifier.width(10.dp))
+                    Text(tr("Scan to download iTeam for Android or iPhone, to track your record and connect with us."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 LazyVerticalGrid(GridCells.Adaptive(120.dp)) {
                     items(members, key = { it.id }) { mm ->
                         Column(Modifier.padding(6.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable {
@@ -716,6 +723,16 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
             }, enabled = newPin.length == 6) { Text(tr("Save")) }
         }, dismissButton = { TextButton({ setPinFor = null }) { Text(tr("Cancel")) } })
     }
+    if (visitor) AlertDialog(onDismissRequest = { visitor = false }, title = { Text(tr("Visitor")) }, text = {
+        Column {
+            OutlinedTextField(vName, { vName = it }, label = { Text(tr("Your name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(vPhone, { vPhone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(15) }, label = { Text(tr("Phone number")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text(tr("Your name and number go with what you send, so the company can reply."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton({ visitor = false; vType = "feedback" }, enabled = vName.isNotBlank()) { Text("⭐ " + tr("Give feedback")) }
+            TextButton({ visitor = false; vType = "grievance" }, enabled = vName.isNotBlank()) { Text("❗ " + tr("Grievance / complaint")) }
+        }
+    }, confirmButton = { TextButton({ visitor = false }) { Text(tr("Cancel")) } })
+    vType?.let { t -> VoiceDialog(app, rec, t, vName.trim() + " (visitor" + (if (vPhone.isEmpty()) "" else " · $vPhone") + ")", "", "kiosk", { vType = null }) { msg -> vType = null; banner = msg } }
     voiceType?.let { t -> member?.let { mm -> VoiceDialog(app, rec, t, mName(app, mm), mm.d.optString("userID"), "kiosk", { voiceType = null }) { msg -> done(msg) } } }
     raiseIn?.let { s -> ReqRaiseDialog(app, s, member?.let { mActor(it) }, member?.let { mName(app, it) + " (via kiosk)" }) { raiseIn = null; done(tr("Requirement raised")) } }
     actOn?.let { r -> ReqActDialog(app, r, member?.let { mActor(it) }, member?.let { mName(app, it) + " (via kiosk)" }) { actOn = null; done(tr("Step done — thank you")) } }

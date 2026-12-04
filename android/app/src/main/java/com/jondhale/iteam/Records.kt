@@ -152,6 +152,9 @@ internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, s
             merged.optString("status") == "Approving" && existing?.status != "Approving" -> "💸 $who paid “$title”${if (amt > 0) " (${money(amt)})" else ""} — waiting for a group admin to approve"
             else -> Biz.logLine(merged, who, existing == null)
         })
+        // Trail links, money and comments on a task also go into that task's history.
+        if (merged.optString("module") in listOf("trail", "ledger", "talk"))
+            listOf(merged.optString("parentID"), merged.optString("subtitle")).filter { it.startsWith("task:") }.forEach { taskHist(it.removePrefix("task:"), Biz.logLine(merged, who, existing == null)) }
     }
 }
 

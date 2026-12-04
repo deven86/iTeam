@@ -589,3 +589,8 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 - **Kiosk — visitor / non-member**: when the person is not a member of the company, a small "Log in" button on the kiosk (guest / visitor entry). Also show "Download iTeam from the App Store or Play Store to track your record and connect with us" (with QR / links).
   - iPhone wording note: App Review rejected "Android" mentions before (2.3.10) — on the iPhone kiosk show only the App Store; on the Android kiosk show Play Store (and the App Store link is fine there).
 - **Task history button**: a "History" button on every task showing everything that happened, in order, with who and when — created, assigned, accepted / declined, status changes, checklist ticks, due-date and title edits, comments, files, reminders, meetings, trail links, money entries. Today these go to the group chat as notification lines; they must ALSO be saved in the task's own history, including small details.
+
+## Built 4 Dec 2026 — batch 5 (iPhone + Android), compile-checked, NOT uploaded
+- Task History: button on every task; every change with who and when (created, status and field changes, accept / decline, parts done, steps added / ticked / unticked / removed, comments, files, expenses, trail links, money, comments on the record). Kept on each phone, built from the same events; starts from this version (older changes stay in the chat). iPhone can share the history.
+- Kiosk visitor: "Not a member? Log in as a visitor" → name + phone → feedback or complaint to the company; download prompt with QR (iPhone kiosk: App Store only; Android kiosk: iteamchat.in/get.html until the Play Store listing is live).
+- Android fix: ticking an existing checklist step now writes its line (it was skipped).

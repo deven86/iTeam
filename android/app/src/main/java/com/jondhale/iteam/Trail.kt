@@ -335,3 +335,33 @@ fun MyKioskPinDialog(app: AppState, onClose: () -> Unit) {
         }, enabled = pin.length == 6 && mm != null && comp != null) { Text(tr("Save")) }
     }, dismissButton = { TextButton(onClose) { Text(tr("Cancel")) } })
 }
+
+
+/** One line in a task's own history (kept on this phone; every phone builds the same history from the same events). */
+fun Sync.taskHist(taskID: String, text: String, at: Long = System.currentTimeMillis()) {
+    if (taskID.isEmpty()) return
+    val k = "tasklog.$taskID"
+    val arr = runCatching { org.json.JSONArray(store.pref(k, "[]")) }.getOrDefault(org.json.JSONArray())
+    arr.put(JSONObject().put("t", text.replace(" You ", " ${store.myName} ")).put("at", at))
+    while (arr.length() > 400) arr.remove(0)
+    store.setPrefQuiet(k, arr.toString())
+}
+
+@Composable
+fun TaskHistoryDialog(app: AppState, taskID: String, title: String, onClose: () -> Unit) {
+    val lines = remember(app.tick) {
+        val a = runCatching { org.json.JSONArray(app.store.pref("tasklog.$taskID", "[]")) }.getOrDefault(org.json.JSONArray())
+        (0 until a.length()).map { a.getJSONObject(it) }.reversed()
+    }
+    AlertDialog(onDismissRequest = onClose, title = { Text(tr("History") + " — " + title) }, text = {
+        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            if (lines.isEmpty()) Text(tr("Nothing recorded yet. Changes made from this version onwards are kept here."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            lines.forEach { l ->
+                Column(Modifier.padding(vertical = 5.dp)) {
+                    Text(l.optString("t"), fontSize = 14.sp)
+                    Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(l.optLong("at"))), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } })
+}

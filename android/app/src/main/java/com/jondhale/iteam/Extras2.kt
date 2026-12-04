@@ -37,8 +37,15 @@ internal fun Sync.applyExtras(case: String, v: JSONObject, p: JSONObject?, from:
         "checklist" -> { p ?: return
             val ex = store.misc[key("chk", p.getString("id"))]
             if (ex != null && p.optDouble("at") < ex.updated) return
+            val wasDone = ex?.p?.optBoolean("done") == true; val isNew = ex == null
             save("chk", p.getString("id"), convID, from, at, JSONObject(p.toString()).put("by", from), ex).updated = p.optDouble("at")
-            if (p.optBoolean("done") && !p.optBoolean("deleted") && ex?.p?.optBoolean("done") != true) task(p.optString("taskID"))?.let { line("☑︎ $who ticked “${p.optString("title")}” in “$it”", null, false) }
+            taskHist(p.optString("taskID"), when {
+                p.optBoolean("deleted") -> "➖ $who removed the step “${p.optString("title")}”"
+                p.optBoolean("done") && !wasDone -> "☑︎ $who ticked “${p.optString("title")}”"
+                !p.optBoolean("done") && wasDone -> "◻︎ $who unticked “${p.optString("title")}”"
+                isNew -> "➕ $who added the step “${p.optString("title")}”"
+                else -> "✏️ $who changed the step “${p.optString("title")}”" })
+            if (p.optBoolean("done") && !p.optBoolean("deleted") && !wasDone) task(p.optString("taskID"))?.let { line("☑︎ $who ticked “${p.optString("title")}” in “$it”", null, false) }
         }
         "doc" -> { p ?: return
             val ex = store.misc[key("doc", p.getString("id"))]
@@ -53,12 +60,14 @@ internal fun Sync.applyExtras(case: String, v: JSONObject, p: JSONObject?, from:
             val ex = store.misc[key("tfile", p.getString("id"))]
             if (ex != null) { ex.p.put("deleted", p.optBoolean("deleted")).put("title", p.optString("title")) }
             else save("tfile", p.getString("id"), convID, from, at, JSONObject(p.toString()), null)
+            taskHist(p.optString("taskID"), if (p.optBoolean("deleted")) "📎 $who removed the file “${p.optString("title")}”" else "📎 $who attached “${p.optString("title")}”")
             task(p.optString("taskID"))?.let { line(if (p.optBoolean("deleted")) "📎 $who removed “${p.optString("title")}” from “$it”" else "📎 $who attached “${p.optString("title")}” to “$it”", null, false) }
         }
         "expense" -> { p ?: return
             val ex = store.misc[key("exp", p.getString("id"))]
             if (ex != null && p.optDouble("at") <= ex.updated) return
             save("exp", p.getString("id"), convID, from, at, JSONObject(p.toString()), ex).updated = p.optDouble("at")
+            taskHist(p.optString("taskID"), if (p.optBoolean("deleted")) "🧾 $who removed the expense “${p.optString("title")}”" else "🧾 $who logged ${money(p.optDouble("amount"))} — ${p.optString("title")}")
             task(p.optString("taskID"))?.let { line(if (p.optBoolean("deleted")) "🧾 $who removed the expense “${p.optString("title")}”" else "🧾 $who logged ${money(p.optDouble("amount"))} — ${p.optString("title")} (“$it”)", null, false) }
         }
         "approval" -> { p ?: return

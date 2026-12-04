@@ -272,6 +272,8 @@ class Store private constructor(private val ctx: Context) {
     @Synchronized fun pref(k: String, def: String = ""): String = prefs.optString(k, def)
     @Synchronized fun prefBool(k: String, def: Boolean): Boolean = if (prefs.has(k)) prefs.optBoolean(k) else def
     @Synchronized fun prefList(k: String, def: List<String>): List<String> = prefs.optJSONArray(k)?.strings() ?: def
+    /** Set without writing the file now (the next save carries it) — for things changed many times during a sync. */
+    @Synchronized fun setPrefQuiet(k: String, v: String) { prefs.put(k, v) }
     @Synchronized fun setPref(k: String, v: Any?) { if (v == null) prefs.remove(k) else prefs.put(k, if (v is List<*>) JSONArray(v) else v); save() }
     @Synchronized fun photoOf(user: String): String = if (user == me) pref("photo") else contacts[user]?.photo ?: ""
     @Synchronized fun unreadTotal(): Int = convs.values.sumOf { it.unread }

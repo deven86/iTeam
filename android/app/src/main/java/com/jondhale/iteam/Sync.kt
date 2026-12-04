@@ -565,7 +565,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             "leave" -> { conv.members = conv.members - from; line("${store.name(from)} left", true, notify = false) }
             "task" -> if (p != null) applyTask(p, from, convID, ::line)
             "taskDelete" -> store.tasks[v.optString("id")]?.let { t ->
-                if (t.createdBy == from) { t.deleted = true; t.updated = System.currentTimeMillis(); line("🗑 $who deleted the task “${t.title}”", true, notify = false) }
+                if (t.createdBy == from) { t.deleted = true; t.updated = System.currentTimeMillis(); line("🗑 $who deleted the task “${t.title}”", true, notify = false); taskHist(t.id, "🗑 $who deleted the task") }
             }
             "taskAccept" -> store.tasks[v.optString("taskID")]?.let { t ->
                 if (!t.assignees.contains(from)) return@let
@@ -573,18 +573,21 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 t.acceptance[from] = (if (accept) "accepted" else "declined") + if (note.isEmpty()) "" else "|$note"
                 t.updated = System.currentTimeMillis()
                 line("${if (accept) "🤝" else "✋"} $who ${if (accept) "accepted" else "declined"} the task “${t.title}”${if (note.isEmpty()) "" else " — $note"}", true)
+                taskHist(t.id, "${if (accept) "🤝" else "✋"} $who ${if (accept) "accepted" else "declined"} the task${if (note.isEmpty()) "" else " — $note"}")
             }
             "taskPart" -> store.tasks[v.optString("taskID")]?.let { t ->
                 val done = v.optBoolean("done")
                 if (done) t.doneBy[from] = atSwift else t.doneBy.remove(from)
                 t.updated = System.currentTimeMillis()
                 line("${if (done) "✅" else "↩︎"} $who marked their part ${if (done) "done" else "not done"} — “${t.title}”", true)
+                taskHist(t.id, "${if (done) "✅" else "↩︎"} $who marked their part ${if (done) "done" else "not done"}")
             }
             "comment" -> if (p != null) store.tasks[p.optString("taskID")]?.let { t ->
                 if (t.comments.none { it.optString("id") == p.optString("id") }) {
                     t.comments += JSONObject(p.toString()).put("from", from).put("at", at)
                     t.updated = System.currentTimeMillis()
                     line("💬 $who on “${t.title}”: ${p.optString("body").take(140)}", true)
+                    taskHist(t.id, "💬 $who: ${p.optString("body").take(300)}")
                 }
             }
             "game" -> if (p != null && p.optString("kind", "xo") == "xo") applyGame(p, from, convID, atSwift, ::line)
@@ -622,6 +625,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             val text = if (assignees.contains(me) && from != me) "📋 $who assigned you “${p.optString("title")}”${if (p.optBoolean("needsAcceptance")) " — accept or decline" else ""}"
                 else "📋 $who created the task “${p.optString("title")}”"
             line(text, true, "task.$id", emptyList(), null, "task:$id", true)
+            taskHist(id, "📋 $who created the task" + (if (assignees.isEmpty()) "" else " for " + assignees.joinToString { store.name(it) }))
             return
         }
         // Last writer wins per field.
@@ -643,6 +647,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         if (changed) {
             existing.updated = System.currentTimeMillis()
             line("📋 $who ${p.optString("change").ifEmpty { "updated" }} — “${existing.title}”", true, newID(), emptyList(), null, null, from != me)
+            taskHist(id, "📋 $who ${p.optString("change").ifEmpty { "updated the task" }}")
         }
     }
 

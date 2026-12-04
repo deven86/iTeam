@@ -3,7 +3,7 @@ New in this update
 NEW
 • Fixed: Raise requirement closing the Stock screen
 • Themes on chat cards and rows move gently again
-• Premium themes are marked Coming soon
+• Premium chat-card themes: Simple, Premium and Diamond — buy once, yours forever
 • Fixed: Raise requirement (and other forms inside modules) closing as soon as it opened
 • Your theme now fills the whole row — profile, attendance, task status, company roles, contacts
 • Approve right from the notification: a new requirement or a payment waiting for you has an “Approve ✓” button

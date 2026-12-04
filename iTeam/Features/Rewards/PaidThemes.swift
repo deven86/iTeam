@@ -241,7 +241,7 @@ enum LuxPainter {
 // MARK: - Buying
 
 /// Selling themes is switched off for now: all 12 are free for everyone. Turn on to sell them with in-app purchases.
-enum ThemeSale { static let on = false }
+enum ThemeSale { static let on = true }
 
 extension Store {
     /// The price Apple shows for this theme, or the tier's fallback label before the products load.

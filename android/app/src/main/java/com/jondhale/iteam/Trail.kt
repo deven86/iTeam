@@ -1,6 +1,8 @@
 package com.jondhale.iteam
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -93,6 +95,7 @@ fun Sync.ledgerDecide(r: Rec, status: String, proof: String = "") {
 }
 
 /** The trail strip + "Connect to…" for one record. Put it in a Column or a LazyColumn item. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: ((Page) -> Unit)?) {
     val links = remember(app.tick) { app.store.bizList("trail").filter { !it.deleted }.sortedBy { it.created } }
@@ -103,9 +106,23 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
         out.sortedBy { it.created }
     }
     val nodes = remember(chain) {
-        val out = mutableListOf<Pair<String, String>>()
-        chain.forEach { l -> listOf(l.parentID to l.extra("fromTitle"), l.s("subtitle") to l.extra("toTitle")).forEach { n -> if (out.none { it.first == n.first }) out += n } }
+        val titles = LinkedHashMap<String, String>(); val kids = mutableMapOf<String, MutableList<String>>(); val hasParent = mutableSetOf<String>()
+        chain.forEach { l -> titles[l.parentID] = l.extra("fromTitle"); titles[l.s("subtitle")] = l.extra("toTitle"); kids.getOrPut(l.parentID) { mutableListOf() }.add(l.s("subtitle")); hasParent += l.s("subtitle") }
+        val out = mutableListOf<Pair<String, String>>(); val seen = mutableSetOf<String>()
+        val stack = ArrayDeque(titles.keys.filter { it !in hasParent }.reversed())
+        while (stack.isNotEmpty()) { val k = stack.removeLast(); if (!seen.add(k)) continue; out += k to titles[k].orEmpty(); (kids[k] ?: emptyList<String>()).reversed().forEach { stack.addLast(it) } }
+        titles.keys.filter { it !in seen }.forEach { out += it to titles[it].orEmpty() }
         out
+    }
+    val isLine = remember(chain) { chain.groupBy { it.parentID }.values.none { it.size > 1 } && chain.groupBy { it.s("subtitle") }.values.none { it.size > 1 } }
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    fun rewrite(order: List<Pair<String, String>>) {
+        val old = chain.toList()
+        app.bg {
+            old.forEach { l -> app.sync.saveBiz(JSONObject(l.p.toString()).put("deleted", true).put("at", SwiftDate.now()), l.conv) }
+            for (i in 1 until order.size) { val x = order[i - 1]; val y = order[i]
+                app.sync.trailConnect(x.first, if (x.first == key) title else x.second, y.first, if (y.first == key) title else y.second, convID) }
+        }
     }
     var picking by remember { mutableStateOf(false) }
     var making by remember { mutableStateOf(false) }
@@ -116,7 +133,8 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
             nodes.forEachIndexed { i, (k, t) ->
                 val here = k == key; val visible = here || app.sync.trailExists(k)
                 if (i > 0) Text(" —— ", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
-                Column(Modifier.width(92.dp).clickable(enabled = visible && !here && open != null) {
+                Column(Modifier.width(92.dp).combinedClickable(onLongClick = { menuFor = k }) {
+                    if (visible && !here && open != null)
                     when (Trail.type(k)) {
                         "task" -> open?.invoke(Page.Task(Trail.id(k)))
                         "meeting" -> open?.invoke(Page.MeetingPage(Trail.id(k)))
@@ -130,6 +148,13 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
                     Text(if (visible) Trail.icon(k) else "🔒", fontSize = 20.sp)
                     Text(tr(if (visible) Trail.label(k) else "Private"), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (here) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(if (visible) (if (here) title else t) else tr("Private step"), fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center)
+                    DropdownMenu(menuFor == k, { menuFor = null }) {
+                        if (isLine) {
+                            if (i > 0) DropdownMenuItem({ Text("← " + tr("Move left (earlier)")) }, { menuFor = null; rewrite(nodes.toMutableList().apply { add(i - 1, removeAt(i)) }) })
+                            if (i < nodes.size - 1) DropdownMenuItem({ Text("→ " + tr("Move right (later)")) }, { menuFor = null; rewrite(nodes.toMutableList().apply { add(i + 1, removeAt(i)) }) })
+                            DropdownMenuItem({ Text(tr("Remove from this trail")) }, { menuFor = null; rewrite(nodes.filter { it.first != k }) })
+                        } else DropdownMenuItem({ Text(tr("This trail has branches — it can't be re-ordered.")) }, { menuFor = null })
+                    }
                 }
             }
         }
@@ -151,6 +176,7 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
             out
         }
         if (branches.isNotEmpty()) { Text(tr("Branches"), fontSize = 12.sp, fontWeight = FontWeight.Bold); branches.forEach { Text(it, fontSize = 12.sp) } }
+        if (nodes.size > 1 && isLine) Text(tr("Wrong order? Press and hold a step, then choose Move left or Move right."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         chain.forEach { l -> Text("• ${l.title} — ${l.extra("byName")} · ${dateText(l.created)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         TextButton({ picking = true }) { Text("🔗 " + tr("Connect to a meeting, task, record…")) }
         if (convID.isNotEmpty()) TextButton({ making = true }) { Text("➕ " + tr("Create a task from this")) }

@@ -108,23 +108,7 @@ struct ChatListView: View {
     private var listContent: some View {
             // Title row: Chats with Rooms always beside it.
             Section {
-                HStack(alignment: .center, spacing: 12) {
-                    Text("Chats").font(.largeTitle.bold())
-                    Button { router.go(.rooms) } label: {
-                        Label("Rooms", systemImage: "person.3.sequence.fill")
-                            .font(.headline)
-                            .padding(.horizontal, 14).padding(.vertical, 8)
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityHint("Open public and private rooms")
-                    Button { router.go(.views) } label: {
-                        Image(systemName: "play.fill").font(.headline).padding(.horizontal, 12).padding(.vertical, 9)
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityLabel("Views")
-                    .accessibilityHint("Open the Views feed")
-                    Spacer()
-                }
+                ChatsHeaderSwitch()
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 0))
@@ -582,5 +566,54 @@ struct SkyBackground: ViewModifier {
     let on: Bool
     func body(content: Content) -> some View {
         if on { content.scrollContentBackground(.hidden).background { TimeOfDayBackdrop() } } else { content }
+    }
+}
+
+
+/// Chats · Rooms · ▶ — one glass pill that slides to whichever you tap, then opens it.
+struct ChatsHeaderSwitch: View {
+    @EnvironmentObject var router: Router
+    @Namespace private var ns
+    @State private var sel = 0
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 4) {
+            seg(0) { Text("Chats").font(.title.bold()).lineLimit(1).fixedSize() }
+            seg(1) {
+                HStack(spacing: 5) {
+                    Image(systemName: "person.3.fill").font(.footnote)
+                    Text("Rooms").font(.subheadline.weight(.semibold)).lineLimit(1).fixedSize()
+                }
+            }
+            .accessibilityHint("Open public and private rooms")
+            seg(2) { Image(systemName: "play.fill").font(.subheadline) }
+                .accessibilityLabel("Views").accessibilityHint("Open the Views feed")
+            Spacer(minLength: 0)
+        }
+        .onAppear { sel = 0 }
+    }
+
+    private func seg<V: View>(_ i: Int, @ViewBuilder _ label: () -> V) -> some View {
+        Button {
+            guard i != sel else { return }
+            Haptics.tap()
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { sel = i }
+            guard i > 0 else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                router.go(i == 1 ? .rooms : .views)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { sel = 0 } }
+            }
+        } label: {
+            label()
+                .foregroundStyle(i == 0 ? Color.primary : Color.accentColor)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background {
+                    if sel == i {
+                        Color.clear.glassEffect(Glass.regular.interactive(), in: Capsule()).matchedGeometryEffect(id: "pill", in: ns)
+                    }
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }

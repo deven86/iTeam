@@ -159,13 +159,59 @@ struct TrailSection: View {
         }
         return out.sorted { $0.createdAt < $1.createdAt }
     }
+    /// Steps in the order they follow each other (first step on the left).
     private var nodes: [TrailNode] {
-        var out: [TrailNode] = []
-        func add(_ k: String, _ t: String) { if !out.contains(where: { $0.id == k }) { out.append(TrailNode(id: k, title: t)) } }
         let c = chain
         if c.isEmpty { return [] }
-        for l in c { add(l.parentID, l.extra["fromTitle"] ?? ""); add(l.subtitle, l.extra["toTitle"] ?? "") }
+        var titles: [String: String] = [:], kids: [String: [String]] = [:], hasParent = Set<String>(), order: [String] = []
+        for l in c {
+            if titles[l.parentID] == nil { order.append(l.parentID) }
+            titles[l.parentID] = l.extra["fromTitle"] ?? ""
+            if titles[l.subtitle] == nil { order.append(l.subtitle) }
+            titles[l.subtitle] = l.extra["toTitle"] ?? ""
+            kids[l.parentID, default: []].append(l.subtitle); hasParent.insert(l.subtitle)
+        }
+        var out: [TrailNode] = [], seen = Set<String>()
+        var stack = Array(order.filter { !hasParent.contains($0) }.reversed())
+        while let k = stack.popLast() {
+            if seen.contains(k) { continue }
+            seen.insert(k); out.append(TrailNode(id: k, title: titles[k] ?? ""))
+            for ch in (kids[k] ?? []).reversed() { stack.append(ch) }
+        }
+        for k in order where !seen.contains(k) { out.append(TrailNode(id: k, title: titles[k] ?? "")) }
         return out
+    }
+    /// A simple line (no step with two next steps or two earlier steps) can be re-ordered.
+    private var isLine: Bool {
+        var outs: [String: Int] = [:], ins: [String: Int] = [:]
+        for l in chain { outs[l.parentID, default: 0] += 1; ins[l.subtitle, default: 0] += 1 }
+        return !outs.values.contains { $0 > 1 } && !ins.values.contains { $0 > 1 }
+    }
+    /// Replace the links so the steps follow this order.
+    private func rewrite(_ order: [TrailNode]) {
+        for l in chain { engine.trailRemove(l) }
+        for i in order.indices.dropFirst() {
+            let a = order[i - 1], b = order[i]
+            engine.trailConnect(from: a.id, fromTitle: a.id == key ? title : a.title, to: b.id, toTitle: b.id == key ? title : b.title, convID: convID)
+        }
+        Haptics.success()
+    }
+    private func move(_ id: String, to target: Int) {
+        var o = nodes
+        guard let i = o.firstIndex(where: { $0.id == id }), target >= 0, target < o.count, target != i else { return }
+        let n = o.remove(at: i); o.insert(n, at: target)
+        rewrite(o)
+    }
+    private func drop(_ id: String) { rewrite(nodes.filter { $0.id != id }) }
+
+    @ViewBuilder private func nodeMenu(_ n: TrailNode, _ i: Int, count: Int) -> some View {
+        if isLine {
+            if i > 0 { Button { move(n.id, to: i - 1) } label: { Label("Move left (earlier)", systemImage: "arrow.left") } }
+            if i < count - 1 { Button { move(n.id, to: i + 1) } label: { Label("Move right (later)", systemImage: "arrow.right") } }
+            Button(role: .destructive) { drop(n.id) } label: { Label("Remove from this trail", systemImage: "minus.circle") }
+        } else {
+            Text("This trail has branches — it can't be re-ordered by dragging.")
+        }
     }
 
     /// When a step has more than one next step, the line is not enough: show the branches as an outline.
@@ -188,15 +234,8 @@ struct TrailSection: View {
         return out
     }
 
-    var body: some View {
-        let ns = nodes
-        Section {
-            if !ns.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 0) {
-                        ForEach(Array(ns.enumerated()), id: \.element.id) { i, n in
-                            let here = n.id == key, visible = here || engine.trailExists(n.id)
-                            if i > 0 { Rectangle().fill(Color.accentColor.opacity(0.5)).frame(width: 22, height: 2) }
+    @ViewBuilder private func nodeCell(_ n: TrailNode, _ i: Int, _ ns: [TrailNode]) -> some View {
+        let here = n.id == key, visible = here || engine.trailExists(n.id)
                             Button { if visible && !here { open = n } } label: {
                                 VStack(spacing: 4) {
                                     Image(systemName: visible ? RecKey.icon(n.id) : "lock.fill").font(.caption.bold())
@@ -208,9 +247,29 @@ struct TrailSection: View {
                                 }
                             }
                             .buttonStyle(.plain)
+                            .contextMenu { nodeMenu(n, i, count: ns.count) }
+                            .draggable(n.id)
+                            .dropDestination(for: String.self) { items, _ in
+                                guard isLine, let src = items.first, src != n.id, ns.contains(where: { $0.id == src }) else { return false }
+                                move(src, to: i); return true
+                            }
+    }
+
+    var body: some View {
+        let ns = nodes
+        Section {
+            if !ns.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 0) {
+                        ForEach(Array(ns.enumerated()), id: \.element.id) { i, n in
+                            if i > 0 { Rectangle().fill(Color.accentColor.opacity(0.5)).frame(width: 22, height: 2) }
+                            nodeCell(n, i, ns)
                         }
                     }
                     .padding(.vertical, 4)
+                }
+                if ns.count > 1 && isLine {
+                    Text("Wrong order? Press and hold a step, then drag it left or right — or use Move left / Move right.").font(.caption2).foregroundStyle(.secondary)
                 }
                 let branches = tree
                 if !branches.isEmpty {

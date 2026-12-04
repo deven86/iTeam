@@ -594,3 +594,7 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 - Task History: button on every task; every change with who and when (created, status and field changes, accept / decline, parts done, steps added / ticked / unticked / removed, comments, files, expenses, trail links, money, comments on the record). Kept on each phone, built from the same events; starts from this version (older changes stay in the chat). iPhone can share the history.
 - Kiosk visitor: "Not a member? Log in as a visitor" → name + phone → feedback or complaint to the company; download prompt with QR (iPhone kiosk: App Store only; Android kiosk: iteamchat.in/get.html until the Play Store listing is live).
 - Android fix: ticking an existing checklist step now writes its line (it was skipped).
+
+## Built 4 Dec 2026 — batch 6 (iPhone + Android), compile-checked, NOT uploaded
+- iPhone Chats header: Rooms made smaller (no more "Room / s" wrap); one glass pill slides between Chats · Rooms · ▶ on tap, then opens it.
+- Trail re-order: steps now always shown in the order they follow each other. Press and hold a step → drag left / right (iPhone) or Move left / Move right (both); Remove from this trail. Only for a simple line; branched trails can't be re-ordered.

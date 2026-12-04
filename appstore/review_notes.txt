@@ -13,5 +13,5 @@ New in 1.0.1: Business Autopilot (Settings > AI > Autopilot) is OFF by default. 
 
 New in 1.0.3 (fixes for the previous review):
 - Background audio mode removed (the app has no background audio).
-- Apple Health (HealthKit) is used by the Gym & Training module: open Modules > Gym & Training > My workouts (the Apple Health card at the top shows "Connect Apple Health" / "From Apple Health" with what is read and written), and Settings > Permissions has an "Apple Health (HealthKit) — used by Gym & Training" row explaining the data used.
+- Apple Health (HealthKit) is used by the Gym & Training module: open Modules > Gym & Training > My training (the Apple Health card at the top shows "Connect Apple Health" / "From Apple Health" with what is read and written), and Settings > Permissions has an "Apple Health (HealthKit) — used by Gym & Training" row explaining the data used.
 - Store text and app text no longer mention other platforms.

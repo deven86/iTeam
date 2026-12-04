@@ -1,0 +1,21 @@
+name: App Store submissions (inspect / tidy)
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: "inspect or apply", default: "inspect" }
+      version: { description: "App version", default: "1.0.3" }
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      MODE: ${{ inputs.mode }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pyjwt cryptography requests && python3 ci/asc_submissions.py

@@ -48,6 +48,16 @@ enum Packed {
     var facetime: String = ""
     /// Their "About" line, sent to contacts only.
     var about: String = ""
+    /// My private name for them (never sent to anyone): tells apart people with the same name.
+    var nick: String = ""
+    /// My private tags for them, comma separated ("Advocates, VJCOP staff"): filter pickers and add a whole tag to a group.
+    var tags: String = ""
+    var tagList: [String] { tags.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
+    /// Name, nickname or tag contains the search text.
+    func matches(_ q: String) -> Bool {
+        let t = q.trimmingCharacters(in: .whitespaces)
+        return t.isEmpty || name.localizedCaseInsensitiveContains(t) || nick.localizedCaseInsensitiveContains(t) || tags.localizedCaseInsensitiveContains(t)
+    }
     /// "Song — Artist" they're listening to, if they share it.
     var nowPlaying: String = ""
     var nowPlayingAt: Date? = nil
@@ -122,6 +132,8 @@ struct ReceiptMark: Codable, Hashable {
     var locked: Bool = false
     /// Someone outside my contacts added me to this group; waits for Join / Leave.
     var pendingInvite: Bool = false
+    /// Who can send in this group: "" = everyone, "admins", "owner".
+    var replyRule: String = ""
     /// Relax: who is relaxing in this chat and until when.
     var relaxUntil: Date? = nil
     var relaxBy: String = ""
@@ -158,6 +170,15 @@ struct ReceiptMark: Codable, Hashable {
     }
 
     func role(of user: String) -> Role? { members.first { $0.id == user }?.role }
+    /// Group setting "who can reply": everyone, admins and the creator, or only the creator.
+    func canReply(_ user: String) -> Bool {
+        guard isGroup else { return true }
+        switch replyRule {
+        case "admins": return role(of: user)?.canManage == true
+        case "owner": return user == ownerID
+        default: return true
+        }
+    }
     func isMember(_ user: String) -> Bool { members.contains { $0.id == user } }
 }
 

@@ -55,7 +55,8 @@ struct NutritionView: View {
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
             .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
-            .padding(.trailing, 20).padding(.bottom, 12)
+            // Sits above the Gym module's bottom bar (My training / My gym / Clients & family).
+            .padding(.trailing, 20).padding(.bottom, 72)
         }
     }
 

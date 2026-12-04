@@ -82,6 +82,16 @@ struct GroupInfoView: View {
             }
             .lookRows()
 
+            Section {
+                Picker(selection: Binding(get: { conv.replyRule.isEmpty ? "all" : conv.replyRule }, set: { engine.updateGroup(conv, reply: $0) })) {
+                    Text("Everyone").tag("all")
+                    Text("Only admins and the creator").tag("admins")
+                    Text("Only the creator").tag("owner")
+                } label: { Label("Who can reply", systemImage: "text.bubble") }
+                .disabled(!canManage)
+            } footer: { Text("Others can still read everything. Only the creator and admins can change this.") }
+            .lookRows()
+
             Section("Members") {
                 if canManage {
                     Button { showAdd = true } label: { Label("Add members", systemImage: "person.badge.plus") }
@@ -186,12 +196,17 @@ struct AddMembersView: View {
     @Environment(\.look) private var look
     @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
     @State private var picked: Set<String> = []
+    @State private var search = ""
+    @State private var tag = ""
 
     var body: some View {
         List {
-            let candidates = contacts.filter { !conv.isMember($0.userID) }
-            if candidates.isEmpty {
+            let everyone = contacts.filter { !conv.isMember($0.userID) }
+            let candidates = everyone.picking(search, tag: tag)
+            if everyone.isEmpty {
                 Text("Everyone in your contacts is already in this group.").foregroundStyle(look.textSecondary)
+            } else {
+                TagBar(contacts: everyone, tag: $tag) { all in for c in all where conv.members.count + picked.count < SyncEngine.maxGroupSize { picked.insert(c.userID) } }
             }
             ForEach(candidates) { c in
                 Button {
@@ -210,6 +225,7 @@ struct AddMembersView: View {
             .lookRows()
         }
         .lookScreen()
+        .searchable(text: $search, prompt: "Search name, nickname or tag")
         .navigationTitle("Add members")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -265,6 +281,16 @@ struct ContactInfoView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
+            }
+
+            if let contact {
+                Section {
+                    TextField("Nickname (only you see it)", text: Binding(get: { contact.nick }, set: { contact.nick = $0 }))
+                    TextField("Tags, comma separated (e.g. Advocates, Staff)", text: Binding(get: { contact.tags }, set: { contact.tags = $0 }))
+                        .textInputAutocapitalization(.words)
+                } header: { Text("Nickname & tags") } footer: {
+                    Text("Private to you. Use a nickname to tell apart people with the same name, and tags to find people or add a whole tag to a group.")
+                }
             }
 
             Section {

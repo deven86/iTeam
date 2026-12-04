@@ -62,6 +62,7 @@ struct EventApplier {
         switch e.body {
         case .message(let p):
             guard let conv, engine.message(p.id) == nil else { return .ignored }
+            if conv.isGroup && !local && !conv.canReply(e.from) { return .ignored }
             let m = Message(id: p.id, convID: conv.id, senderID: e.from, text: p.text, createdAt: e.at,
                             replyToID: p.replyTo, attachments: p.attachments, status: local ? .queued : .sent)
             m.forwarded = p.fwd ?? false
@@ -883,6 +884,7 @@ struct EventApplier {
             let owner = g.members.first { $0.role == .owner }?.id ?? e.from
             let c = Conversation(id: e.conv, kind: "group", title: g.title, ownerID: owner, members: g.members)
             c.avatar = g.avatar
+            if let r = g.reply, r != "all" { c.replyRule = r }
             c.keyVersion = g.keyVersion
             c.createdAt = e.at
             ctx.insert(c)
@@ -908,6 +910,13 @@ struct EventApplier {
         let actor = memberName(e.from, g.members + conv.members)
 
         if g.title != conv.title { system(conv, "\(actor) renamed the group to “\(g.title)”", at: e.at) }
+        if let r = g.reply {
+            let rule = r == "all" ? "" : r
+            if rule != conv.replyRule {
+                conv.replyRule = rule
+                system(conv, "\(actor) set who can reply: \(rule == "admins" ? "only admins and the creator" : rule == "owner" ? "only the creator" : "everyone")", at: e.at)
+            }
+        }
         for id in after.subtracting(before) where id != me {
             system(conv, "\(actor) added \(memberName(id, g.members))", at: e.at)
         }

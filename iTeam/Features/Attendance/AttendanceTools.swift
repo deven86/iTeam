@@ -482,6 +482,7 @@ struct AttLeaveDetail: View {
                 LabeledContent("Type", value: d.type)
                 LabeledContent("Dates", value: AttFmt.leaveSpan(d))
                 LabeledContent("Status", value: l.deleted ? "Cancelled" : l.status.capitalized)
+                LabeledContent("Pay", value: d.paid ? "Paid" : d.late == true ? "Unpaid (applied late)" : "Unpaid")
                 if !d.reason.isEmpty { Text(d.reason) }
                 LabeledContent("Requested by", value: engine.name(of: l.by))
                 if !d.decidedBy.isEmpty { LabeledContent("Decided by", value: engine.name(of: d.decidedBy)) }
@@ -499,9 +500,14 @@ struct AttLeaveDetail: View {
             }
             if staff && l.status == "pending" && !l.deleted {
                 Section("Decision") {
-                    Toggle("Paid leave", isOn: $paid)
+                    if d.late == true {
+                        Label("Applied later than the company's notice rule — this leave stays unpaid even if you approve it.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote.bold()).foregroundStyle(.orange)
+                    } else {
+                        Toggle("Paid leave", isOn: $paid)
+                    }
                     TextField("Note (optional)", text: $note)
-                    Button("Approve", systemImage: "checkmark.circle.fill") { engine.attDecideLeave(l, approve: true, note: note, paid: paid); Haptics.success(); dismiss() }
+                    Button("Approve", systemImage: "checkmark.circle.fill") { engine.attDecideLeave(l, approve: true, note: note, paid: d.late == true ? false : paid); Haptics.success(); dismiss() }
                     Button("Reject", systemImage: "xmark.circle.fill", role: .destructive) { engine.attDecideLeave(l, approve: false, note: note, paid: paid); dismiss() }
                 }
             }
@@ -581,9 +587,19 @@ struct AttLeaveEditor: View {
                 DatePicker("To", selection: $d.to, in: d.from..., displayedComponents: .date)
                 if Calendar.current.isDate(d.from, inSameDayAs: d.to) { Toggle("Half day", isOn: $d.halfDay) }
                 Picker("Type", selection: $d.type) { ForEach(company.company.leaveTypes, id: \.self) { Text($0).tag($0) } }
-                Toggle(staff ? "Paid leave" : "Request as paid leave", isOn: $d.paid)
+                if lateLeave {
+                    Label("Applied late — this leave will be unpaid, even if it is approved.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote.bold()).foregroundStyle(.orange)
+                } else {
+                    Toggle(staff ? "Paid leave" : "Request as paid leave", isOn: $d.paid)
+                }
                 TextField("Reason", text: $d.reason, axis: .vertical)
-            } footer: { Text("\(d.days.formatted()) day\(d.days == 1 ? "" : "s")") }
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(d.days.formatted()) day\(d.days == 1 ? "" : "s")")
+                    if let rule = LeaveRule.ruleText(company.company) { Text(rule) }
+                }
+            }
             Section("Attachments (medical certificate, letter…)") {
                 ForEach(d.files) { f in Label(f.name, systemImage: f.kind == "image" ? "photo" : "doc") }
                     .onDelete { d.files.remove(atOffsets: $0) }
@@ -615,8 +631,12 @@ struct AttLeaveEditor: View {
         .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) { Button("OK") {} }
     }
 
+    /// The company's notice rule applies to this request (the owner / admin recording leave for someone is not bound by it).
+    private var lateLeave: Bool { !staff && LeaveRule.isLate(company.company, from: d.from) }
+
     private func save() {
         guard let m = member ?? recs.first(where: { $0.id == who }) else { return }
+        if lateLeave { d.paid = false; d.late = true }
         if !Calendar.current.isDate(d.from, inSameDayAs: d.to) { d.halfDay = false }
         if d.to < d.from { d.to = d.from }
         engine.attSaveLeave(company: company, member: m, existing: nil, d, status: staff && approveNow ? "approved" : "pending", uploads: uploads)
@@ -912,6 +932,19 @@ struct AttSettingsView: View {
                 Stepper("Allowed distance: \(Int(d.radius)) m", value: $d.radius, in: 50...2000, step: 50)
             } header: { Text("Office location") } footer: { Text("Punches farther than this are allowed but flagged ⚠️.") }
             Section("Leave types (comma separated)") { TextField("Casual, Sick, Earned", text: $types) }
+            Section {
+                Picker("Apply before", selection: Binding(get: { [0, 1, 3, 7, 15, 30].contains(d.leaveNoticeDays ?? 0) ? (d.leaveNoticeDays ?? 0) : -1 },
+                                                         set: { d.leaveNoticeDays = $0 == -1 ? 2 : ($0 == 0 ? nil : $0) })) {
+                    Text("No rule").tag(0)
+                    ForEach([1, 3, 7, 15, 30], id: \.self) { Text("\($0) day\($0 == 1 ? "" : "s")").tag($0) }
+                    Text("Custom").tag(-1)
+                }
+                if let n = d.leaveNoticeDays, ![1, 3, 7, 15, 30].contains(n) {
+                    Stepper("Custom: \(n) days before", value: Binding(get: { d.leaveNoticeDays ?? 2 }, set: { d.leaveNoticeDays = $0 }), in: 1...180)
+                }
+            } header: { Text("Leave notice") } footer: {
+                Text("Employees can still apply later than this, but that leave is unpaid — even when an admin approves it. They see a warning when applying.")
+            }
             Section {
                 Toggle("Punch reminders on my phone", isOn: $remind)
                 Button("Change the QR key", systemImage: "arrow.triangle.2.circlepath") { d.qrSecret = Att.newSecret() }

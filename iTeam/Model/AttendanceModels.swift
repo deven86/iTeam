@@ -95,6 +95,8 @@ struct AttCompanyData: Codable, Equatable {
     /// Only on the owner's and admins' phones — never sent to employees.
     var qrSecret = ""
     var leaveTypes: [String] = ["Casual", "Sick", "Earned"]
+    /// Leave must be applied at least this many days before it starts (nil / 0 = no rule). Later = unpaid.
+    var leaveNoticeDays: Int? = nil
     var currency: String? = nil
     /// Punch photos are kept this many days, then deleted from every phone (nil = 60).
     var photoDays: Int? = nil
@@ -123,6 +125,20 @@ struct CompanyRole: Codable, Hashable, Identifiable {
     var phone = ""
     static let presets = ["CEO", "Owner", "Director", "Manager", "Accounts officer", "Stockist", "Procurement officer", "Vendor & supply manager",
                           "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer"]
+}
+
+enum LeaveRule {
+    /// True when leave starting on `from` is applied (on `applied`) later than the company's notice rule allows.
+    static func isLate(_ c: AttCompanyData, from: Date, applied: Date = .now) -> Bool {
+        guard let n = c.leaveNoticeDays, n > 0 else { return false }
+        let cal = Calendar.current
+        let gap = cal.dateComponents([.day], from: cal.startOfDay(for: applied), to: cal.startOfDay(for: from)).day ?? 0
+        return gap < n
+    }
+    static func ruleText(_ c: AttCompanyData) -> String? {
+        guard let n = c.leaveNoticeDays, n > 0 else { return nil }
+        return "Company rule: apply for leave at least \(n) day\(n == 1 ? "" : "s") before it starts. Leave applied later is unpaid, even if it is approved."
+    }
 }
 
 /// A grievance / complaint ("grievance") or feedback ("feedback") filed in one company — from the kiosk or the app.
@@ -208,6 +224,8 @@ struct AttLeaveData: Codable, Equatable {
     var files: [AttachmentRef] = []
     var decidedBy = ""
     var note = ""
+    /// Applied later than the company's notice rule: stays unpaid even when approved.
+    var late: Bool? = nil
 
     var days: Double {
         if halfDay { return 0.5 }

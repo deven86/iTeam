@@ -93,7 +93,10 @@ struct ContactRow: View {
         HStack(spacing: 12) {
             AvatarView(name: contact.name, imageData: contact.avatar, size: 42)
             VStack(alignment: .leading, spacing: 2) {
-                Text(contact.name).font(.body.weight(.medium))
+                HStack(spacing: 6) {
+                    Text(contact.name).font(.body.weight(.medium))
+                    if !contact.nick.isEmpty { Text("· " + contact.nick).font(.subheadline).foregroundStyle(.secondary) }
+                }
                 if contact.verified {
                     Label("Verified by QR", systemImage: "checkmark.shield.fill").font(.caption2).foregroundStyle(look.success)
                 }
@@ -114,6 +117,8 @@ struct NewGroupView: View {
     @State private var picked: Set<String> = []
     @State private var avatar: Data?
     @State private var photo: PhotosPickerItem?
+    @State private var search = ""
+    @State private var tag = ""
 
     var body: some View {
         List {
@@ -127,7 +132,9 @@ struct NewGroupView: View {
             }
             .lookRows()
             Section("Members · \(picked.count) of \(SyncEngine.maxGroupSize - 1) max") {
-                ForEach(contacts) { c in
+                HStack { Image(systemName: "magnifyingglass").foregroundStyle(.secondary); TextField("Search name, nickname or tag", text: $search).textInputAutocapitalization(.never).autocorrectionDisabled() }
+                TagBar(contacts: contacts, tag: $tag) { all in for c in all where picked.count < SyncEngine.maxGroupSize - 1 { picked.insert(c.userID) } }
+                ForEach(contacts.picking(search, tag: tag)) { c in
                     Button {
                         if picked.contains(c.userID) { picked.remove(c.userID) } else if picked.count < SyncEngine.maxGroupSize - 1 { picked.insert(c.userID) }
                     } label: {
@@ -169,6 +176,8 @@ struct BroadcastView: View {
     @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
     @AppStorage("broadcast.lastList") private var lastList = ""
     @State private var picked: Set<String> = []
+    @State private var search = ""
+    @State private var tag = ""
     @State private var text = ""
     @State private var sent = false
     @State private var photoItems: [PhotosPickerItem] = []
@@ -206,7 +215,9 @@ struct BroadcastView: View {
                 Text("Each person receives it in your private chat with them. They can't see who else got it.")
             }
             Section {
-                ForEach(contacts) { c in
+                HStack { Image(systemName: "magnifyingglass").foregroundStyle(.secondary); TextField("Search name, nickname or tag", text: $search).textInputAutocapitalization(.never).autocorrectionDisabled() }
+                TagBar(contacts: contacts, tag: $tag) { all in for c in all where picked.count < 200 { picked.insert(c.userID) } }
+                ForEach(contacts.picking(search, tag: tag)) { c in
                     Button {
                         if picked.contains(c.userID) { picked.remove(c.userID) } else if picked.count < 200 { picked.insert(c.userID) } else { Haptics.warning() }
                     } label: {
@@ -275,5 +286,42 @@ struct BroadcastView: View {
             }
         }
         .onAppear { if picked.isEmpty && !lastList.isEmpty { picked = Set(lastList.split(separator: ",").map(String.init)) } }
+    }
+}
+
+
+/// Chips of my private tags above a people picker: tap to filter; "Add all" picks everyone with that tag.
+struct TagBar: View {
+    let contacts: [Contact]
+    @Binding var tag: String
+    var addAll: (([Contact]) -> Void)? = nil
+    var body: some View {
+        let tags = Array(Set(contacts.flatMap(\.tagList))).sorted()
+        if !tags.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(tags, id: \.self) { t in
+                            Button { tag = tag == t ? "" : t; Haptics.tap() } label: {
+                                Text("#" + t).font(.caption.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 6)
+                                    .background(tag == t ? Color.accentColor : Color.secondary.opacity(0.15), in: Capsule())
+                                    .foregroundStyle(tag == t ? Color.white : Color.primary)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                if !tag.isEmpty, let addAll {
+                    Button("Add everyone tagged #\(tag)") { addAll(contacts.filter { $0.tagList.contains(tag) }) }.font(.caption.bold())
+                }
+            }
+        }
+    }
+}
+
+extension Array where Element == Contact {
+    /// Search text (name, nickname, tag) and an optional tag chip.
+    func picking(_ search: String, tag: String) -> [Contact] {
+        filter { $0.matches(search) && (tag.isEmpty || $0.tagList.contains(tag)) }
     }
 }

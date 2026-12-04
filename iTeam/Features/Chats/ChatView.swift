@@ -142,7 +142,13 @@ struct ChatView: View {
                     .frame(maxWidth: .infinity).padding()
                     .lookFloating(in: Rectangle())
             } else {
-                RelaxGate(conv: conv) { composer(conv) }
+                RelaxGate(conv: conv) {
+                    if conv.canReply(engine.me) { composer(conv) } else {
+                        Label(conv.replyRule == "owner" ? "Only the creator can send messages in this group." : "Only admins and the creator can send messages in this group.", systemImage: "lock.fill")
+                            .font(.footnote).foregroundStyle(look.textSecondary).frame(maxWidth: .infinity).padding(12)
+                            .lookFloating(in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.horizontal).padding(.bottom, 6)
+                    }
+                }
             }
         }
     }

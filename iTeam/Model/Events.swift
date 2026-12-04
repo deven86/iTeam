@@ -141,6 +141,8 @@ struct GroupPayload: Codable {
     var avatar: Data?
     /// Current key version (bumped when someone is removed).
     var keyVersion: Int
+    /// Who can send in this group: nil / "all", "admins" (admins and creator) or "owner" (creator only).
+    var reply: String? = nil
 }
 
 /// A task with a change time per field; receivers keep the newest value of each field.

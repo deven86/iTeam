@@ -7,21 +7,21 @@ enum SceneSpecs {
     struct Item: Identifiable, Hashable { let slug: String; let name: String; let layers: [String]; var id: String { slug } }
     static let boxes: [Item] = [
         .init(slug: "peacock", name: "Royal Peacock", layers: ["grad 06283D 0B4A4A", "eyes 7", "shimmer 7FFFD4 .12 .2"]),
-        .init(slug: "monsoon", name: "Monsoon Window", layers: ["grad 3E4C5E 6F8298", "glow .8 .3 30 FFE9B0 .18 0", "parts drop 40 CFE3F5 fall 1.6 .5 0 1", "parts dot 10 FFFFFF twinkle .8 0 0 1"]),
+        .init(slug: "monsoon", name: "Monsoon Window", layers: ["grad 3E4C5E 6F8298", "glow .8 .3 30 FFE9B0 .18 0", "parts firefly 6 FFE9B0,FFC27A,9CC8FF twinkle 5 0 .1 .9", "parts drop 70 E3F0FA fall 2.6 .5 0 1"]),
         .init(slug: "diyas", name: "Diwali Diyas", layers: ["grad 3A0B14 1A0508", "glow .6 .8 60 FF8A1E .2 2", "band 5A2A12 .84 .16 1", "parts flame 9 FFB340,FFD27A twinkle 3.2 0 .7 .78", "parts dot 14 FFD27A rise .7 .04 0 1"]),
         .init(slug: "holi", name: "Holi Splash", layers: ["grad FFF6EC FFE3F1", "parts firefly 22 FF4FA0,FFC400,2ECC71,3FA9F5,9B59B6 drift 5 .05 0 1", "parts dot 30 FF4FA0,FFC400,2ECC71,3FA9F5,9B59B6 rise 1.2 .05 0 1"]),
         .init(slug: "saffron", name: "Saffron Sunrise", layers: ["grad FF8A1E FFD39A", "glow .78 .72 46 FFF2C2 .5 .8", "disc .78 .72 16 FFF2C2", "hills C75B12 .78 6 5 0", "hills 9E3F0A .88 4 8 2"]),
         .init(slug: "pearl", name: "Pearl & Silk", layers: ["grad F6EFE2 E9DCC6", "ribbons 3 FFFFFF,EAD9B8 .3 10", "weave C9B58F 4 .12", "parts firefly 5 FFFFFF twinkle 2.2 0 0 1", "shimmer FFFFFF .25 .18"]),
-        .init(slug: "sapphire", name: "Sapphire Night", layers: ["grad 071A4A 030A22", "weave 2C4FB3 5 .12", "glow .78 .45 34 5F8BFF .35 1.5", "disc .78 .45 5 9CC0FF", "parts star 9 FFFFFF twinkle 3 0 0 1"]),
-        .init(slug: "rosegold", name: "Rose Gold Petals", layers: ["grad E8B4A6 C98C7E", "weave FFFFFF 3 .1", "parts petal 14 FFD6DE,F7A8B8,FFFFFF fall 3.2 .07 0 1", "shimmer FFE9E0 .22 .2"]),
-        .init(slug: "carbon", name: "Carbon Racing", layers: ["grad 15161A 08090B", "weave 3A3D45 2.5 .5", "streak FF2B2B .5 .8 .35", "streak FF7A7A .62 .4 .5"]),
+        .init(slug: "sapphire", name: "Sapphire Night", layers: ["grad 071A4A 030A22", "weave 2C4FB3 5 .12", "glow .78 .45 34 5F8BFF .35 1.5", "glow .78 .45 14 FFFFFF .6 2", "disc .78 .45 7 9CC0FF", "disc .78 .45 3.5 EAF2FF", "parts star 14 FFFFFF twinkle 4.5 0 0 1", "shimmer 9CC0FF .12 .2"]),
+        .init(slug: "rosegold", name: "Rose Gold Petals", layers: ["grad E8B4A6 C98C7E", "weave FFFFFF 3 .1", "parts petal 18 FFD6DE,F7A8B8,FFFFFF fall 5 .07 0 1", "shimmer FFE9E0 .3 .2"]),
+        .init(slug: "carbon", name: "Carbon Racing", layers: ["grad 15161A 08090B", "weave 3A3D45 2.5 .5", "glow .85 .5 40 FF2B2B .22 1.5", "streak FF2B2B .45 .95 .35", "streak FFFFFF .5 .5 .35", "streak FF7A7A .6 .6 .5", "band FF2B2B .93 .03 .8"]),
         .init(slug: "northern", name: "Northern Lights", layers: ["grad 041226 0A2A3A", "ribbons 3 3DFFB0,7B6BFF,35C9FF .25 9", "parts dot 16 FFFFFF twinkle .7 0 0 .6", "peaks 03101C .86 5 -"]),
         .init(slug: "cherry", name: "Cherry Blossom", layers: ["grad DFF1FF FFE6F0", "glow .3 .25 30 FFFFFF .4 0", "parts petal 16 FFB7CE,FF8FB3,FFFFFF fall 3 .06 0 1"]),
-        .init(slug: "chess", name: "Chess Grandmaster", layers: ["check 15151A EDE6D6 12", "band 000000 0 1 .35", "glow .78 .5 34 E1B95F .4 1.2", "shimmer FFE196 .18 .22"]),
-        .init(slug: "cricket", name: "Cricket Stadium Lights", layers: ["grad 0A1B33 0F3D24", "parts dot 12 FFFFFF twinkle .7 0 0 .3", "rays .2 0 FFFFFF .1 3 .22", "rays .9 0 FFFFFF .1 3 .22", "band 1F7A3A .7 .3 1", "band 2A9A4B .78 .05 .6", "band 2A9A4B .9 .05 .6"]),
+        .init(slug: "chess", name: "Chess Grandmaster", layers: ["check 15151A EDE6D6 25", "band 000000 0 1 .5", "glow .78 .5 34 E1B95F .4 1.2", "shimmer FFE196 .18 .22"]),
+        .init(slug: "cricket", name: "Cricket Stadium Lights", layers: ["grad 0A1B33 0F3D24", "parts dot 12 FFFFFF twinkle .7 0 0 .3", "glow .3 .05 40 FFFFFF .55 1.2", "glow .92 .05 40 FFFFFF .55 1.6", "parts star 6 FFFFFF twinkle 3 0 0 .12", "band 1F7A3A .66 .34 1", "band 2A9A4B .72 .07 .6", "band 2A9A4B .86 .07 .6", "glow .62 .8 30 FFFFFF .18 0", "disc .62 .62 2.2 C8102E"]),
         .init(slug: "nebula", name: "Galaxy Nebula", layers: ["grad 12062E 05020F", "glow .7 .4 50 8E3DFF .35 .6", "glow .88 .65 36 FF4FA0 .25 .9", "glow .5 .7 30 2E7BFF .22 .7", "parts dot 30 FFFFFF twinkle .6 0 0 1", "parts star 12 FFFFFF twinkle 2.4 0 0 1"]),
         .init(slug: "lotus", name: "Lotus Pond", layers: ["grad 0E4D4A 0A2F3A", "rings .7 .7 BFEFE6 3 .15", "rings .9 .45 BFEFE6 3 .12", "glow .7 .68 14 FFE082 .5 1", "parts petal 6 FF9EC4,FFD1E3 twinkle 6 0 .45 .8"]),
-        .init(slug: "typewriter", name: "Vintage Typewriter", layers: ["grad F3E9D2 E6D7B5", "weave B9A57A 6 .08", "typed 3A2E1F 5"])
+        .init(slug: "typewriter", name: "Vintage Typewriter", layers: ["grad F3E9D2 E6D7B5", "weave B9A57A 6 .08", "typed 3A2E1F 7", "band 8A1C1C .08 .015 .5"])
     ]
     static let walls: [Item] = [
         .init(slug: "mumbai", name: "Mumbai Skyline at Dusk", layers: ["grad 2B1B4D F08A5D", "glow .5 .62 60 FFC27A .4 0", "skyline 120C22 .72 3 FFD98A", "band 1A1230 .86 .14 1", "waves FFC27A .87 6 1"]),
@@ -32,11 +32,11 @@ enum SceneSpecs {
         .init(slug: "lanterns", name: "Paper Lanterns", layers: ["grad 0A0F2E 2A1238", "parts dot 40 FFFFFF twinkle .5 0 0 .6", "parts lantern 14 FFB347,FF8A3D,FFD27A rise 4 .025 0 1"]),
         .init(slug: "marblegold", name: "Marble & Gold Veins", layers: ["grad F4F1EC E4DED4", "veins B9B2A6 7 1.2 .6 3", "veins C99A3E 4 .8 .8 9", "shimmer FFE6A0 .2 .12"]),
         .init(slug: "bamboo", name: "Bamboo Forest", layers: ["grad DDF2D0 9CCB86", "glow .7 .2 60 FFFFE0 .35 .5", "bars 4E8F3A,3F7A30,62A548 9 .28 .9 .6", "parts petal 8 7DBB5A,A6D98A fall 2.5 .03 0 1"]),
-        .init(slug: "library", name: "Old Library", layers: ["grad 2A1A10 140C07", "bars 5A2E1A,7A4326,3E2414,8A5A2B,4A2A6A,2F4A3A 16 .8 .55 0", "band 000000 0 1 .35", "rays .9 0 FFE2A8 .1 2 .12", "parts dot 30 FFE9C2 drift .5 .01 0 1"]),
+        .init(slug: "library", name: "Old Library", layers: ["grad 2A1A10 140C07", "bars 5A2E1A,7A4326,3E2414,8A5A2B,4A2A6A,2F4A3A 16 .8 .55 0", "band 1A0F08 .24 .025 1", "band 1A0F08 .49 .025 1", "band 1A0F08 .74 .025 1", "band 000000 0 1 .3", "glow .85 .1 70 FFE2A8 .3 .4", "parts dot 30 FFE9C2 drift .5 .01 0 1"]),
         .init(slug: "fireflies", name: "Fireflies in the Field", layers: ["grad 05140F 0E2A1A", "parts dot 20 FFFFFF twinkle .4 0 0 .4", "hills 0A2014 .8 6 5 0", "parts firefly 24 E8FF7A,C8FF5A drift 2.2 .012 .3 1"]),
         .init(slug: "blueprint", name: "Blueprint Grid", layers: ["grad 0F3D7A 0A2C5C", "grid FFFFFF 5 .1", "grid FFFFFF 25 .22"]),
         .init(slug: "courtwood", name: "Court Hall Wood", layers: ["grad 4A2A16 2A160B", "bars 5C3520,3D2214 6 .92 .9 0", "veins 2A160B 6 .6 .35 5", "shimmer FFD9A0 .08 .1"]),
-        .init(slug: "beach", name: "Beach at Low Tide", layers: ["grad 8FD3F4 E9F7FF", "band 3FA7D6 .45 .25 1", "hills F3E2B8 .66 3 3 0", "waves FFFFFF .5 8 1.5"]),
+        .init(slug: "beach", name: "Beach at Low Tide", layers: ["grad 8FD3F4 E9F7FF", "glow .75 .16 30 FFFFFF .7 0", "band 3FA7D6 .45 .25 1", "waves FFFFFF .47 9 1.5", "hills F3E2B8 .66 3 3 0", "hills FBF1D6 .7 2 4 1"]),
         .init(slug: "linen", name: "Minimal Linen", layers: ["grad EFE9DD E3DBCB", "weave B8AD96 2 .25"])
     ]
     /// Minimal Linen comes in four colours (key "linen", "linen#1" … "linen#3").

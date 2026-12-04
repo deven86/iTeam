@@ -542,12 +542,14 @@ struct StockPointsSection: View {
 struct ReqInboxSection: View {
     let stages: [Int]
     let title: String
+    /// A company chosen at the top of the module: show only its requirements. Empty = all.
+    var company = ""
     @EnvironmentObject var engine: SyncEngine
     @Query(filter: #Predicate<BuildRecord> { $0.kind == "req" && !$0.deleted }, sort: \BuildRecord.createdAt, order: .reverse) private var reqs: [BuildRecord]
 
     var body: some View {
         let mine = reqs.filter { r in
-            ReqFlow.isOpen(r) && stages.contains(ReqFlow.index(r.status))
+            ReqFlow.isOpen(r) && stages.contains(ReqFlow.index(r.status)) && (company.isEmpty || r.companyID == company)
         }
         if !mine.isEmpty {
             Section {

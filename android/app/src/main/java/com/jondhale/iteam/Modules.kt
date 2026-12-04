@@ -136,7 +136,13 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     val spec = BizSpecs.spec(module) ?: return
     val me = app.store.me
     val all = remember(app.tick) { app.store.bizList(module).filter { !it.deleted } }
-    val mine = all.filter { it.subjectID != me || it.owner == me }
+    // Procurement and Vendors are kept per company, like CRM and Attendance.
+    val byCompany = module in listOf("procurement", "vendors")
+    var companyID by remember { mutableStateOf(app.store.pref("activeCompanyID")) }
+    val companies = remember(app.tick) { app.sync.crmCompanies() }
+    var moving by remember { mutableStateOf<Rec?>(null) }
+    val here = if (byCompany) all.filter { it.parentID.isEmpty() && it.extra("company") == companyID }.map { it.id }.toSet() else emptySet()
+    val mine = all.filter { it.subjectID != me || it.owner == me }.filter { !byCompany || (if (it.parentID.isEmpty()) it.id else it.parentID) in here }
     val shared = all.filter { it.subjectID == me && it.owner != me }
     val parents = if (spec.parent != null) mine.filter { it.kind == spec.parent.id } else emptyList()
     val now = System.currentTimeMillis()
@@ -156,8 +162,15 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") })
         }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
-            if (module == "procurement") item { ReqInbox(app, listOf(0), "Stock requirements to approve", open) }
-            if (module == "vendors") item { ReqInbox(app, listOf(1, 3), "Stock requirements: vendor & delivery", open) }
+            if (byCompany) item {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp).horizontalScroll(rememberScrollState())) {
+                    (listOf("" to tr("Personal")) + companies).forEach { (id, name) ->
+                        FilterChip(companyID == id, { companyID = id; app.store.setPref("activeCompanyID", id) }, { Text(name) }, Modifier.padding(end = 6.dp))
+                    }
+                }
+            }
+            if (module == "procurement") item { ReqInbox(app, listOf(0), "Stock requirements to approve", open, companyID) }
+            if (module == "vendors") item { ReqInbox(app, listOf(1, 3), "Stock requirements: vendor & delivery", open, companyID) }
             if (words != null) item {
                 // "Who are you here?" — both-sides modules (advocate / client, landlord / tenant…). Change any time.
                 Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
@@ -230,6 +243,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                             if (p.status.isNotEmpty()) Row(Modifier.padding(top = 3.dp)) { StatusPill(tr(p.status), spec.parent.doneStatuses.contains(p.status)) }
                         }
                         if (bal != 0.0) Text(money(bal), fontWeight = FontWeight.Bold)
+                        if (byCompany) IconButton({ moving = p }) { Icon(Icons.Default.Business, tr("Move to company"), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                         Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -251,6 +265,16 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
         }
     }
     adding?.let { k -> BizEditor(app, spec, k, null, null) { adding = null } }
+    moving?.let { r ->
+        AlertDialog(onDismissRequest = { moving = null }, title = { Text(tr("Move to company")) }, text = {
+            Column { (listOf("" to tr("Personal")) + companies).forEach { (id, name) ->
+                TextButton({
+                    val np = JSONObject(r.p.toString()); np.put("extra", (np.optJSONObject("extra") ?: JSONObject()).put("company", id)).put("at", SwiftDate.now())
+                    moving = null; app.bg { app.sync.saveBiz(np, r.conv) }
+                }) { Text((if (r.extra("company") == id) "✓ " else "") + name) }
+            } }
+        }, confirmButton = { TextButton({ moving = null }) { Text(tr("Cancel")) } })
+    }
     editing?.let { r -> BizEditor(app, spec, spec.kind(r.kind) ?: return@let, r, null) { editing = null } }
 }
 
@@ -478,6 +502,9 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                     }
                 }
                 if (kind.extras.isNotEmpty()) p.put("extra", JSONObject(extras.toMap().filterValues { it.isNotBlank() } as Map<*, *>))
+                // A new vendor or purchase belongs to the company chosen at the top of the module.
+                if (existing == null && parent == null && spec.module in listOf("procurement", "vendors"))
+                    p.put("extra", (p.optJSONObject("extra") ?: JSONObject()).put("company", app.store.pref("activeCompanyID")))
                 val conv: String
                 if (parent != null) { p.put("subjectID", parent.subjectID); conv = parent.conv }
                 else { p.put("subjectID", subject); conv = if (subject.isNotEmpty()) app.sync.directID(app.store.me, subject) else existing?.conv ?: "" }

@@ -770,8 +770,8 @@ private fun KTile(title: String, onClick: () -> Unit) {
 
 /** Stock requirements waiting at given stages — shown in Procurement (0), Vendors (1, 3) and Finance (2). */
 @Composable
-fun ReqInbox(app: AppState, stages: List<Int>, title: String, open: ((Page) -> Unit)? = null) {
-    val reqs = remember(app.tick) { app.store.buildList().filter { it.bkind == "req" && !it.deleted && ReqFlow.isOpen(it) && ReqFlow.index(it.status) in stages }.sortedByDescending { it.created } }
+fun ReqInbox(app: AppState, stages: List<Int>, title: String, open: ((Page) -> Unit)? = null, company: String = "") {
+    val reqs = remember(app.tick, company) { app.store.buildList().filter { it.bkind == "req" && !it.deleted && ReqFlow.isOpen(it) && ReqFlow.index(it.status) in stages && (company.isEmpty() || it.companyID == company) }.sortedByDescending { it.created } }
     if (reqs.isEmpty()) return
     var act by remember { mutableStateOf<Rec?>(null) }
     Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .5f)).padding(14.dp)) {

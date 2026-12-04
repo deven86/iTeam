@@ -601,3 +601,7 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 
 ## Decision 4 Dec 2026 (owner)
 - QR ID card check-in: NOT needed. Dropped from the pipeline.
+
+## Built 4 Dec 2026 late — company selection in Procurement and Vendors (iPhone + Android), compile-checked
+- Company switcher at the top of Procurement and Vendors (same shared "active company" as CRM). New vendors / purchases are saved under the chosen company; the lists, totals, graphs and report show only that company. The stock-requirement inbox there follows the company too (Personal = all).
+- Existing records have no company, so they sit under Personal: press and hold a row (iPhone) or tap the building icon (Android) → Move to company.

@@ -192,6 +192,9 @@ enum BizRole {
     static func key(_ m: String) -> String { "biz.role." + m }
 }
 
+/// Record modules that are kept per company.
+enum BizCompany { static let modules: Set<String> = ["procurement", "vendors"] }
+
 struct BizHomeView: View {
     let spec: BizSpec
     @AppStorage private var role: String
@@ -206,6 +209,33 @@ struct BizHomeView: View {
     @State private var shareItems: ShareItems?
     @State private var showArchive = false
     @State private var tool: String?
+    @AppStorage("activeCompanyID") private var companyID = ""
+
+    /// Procurement and Vendors are kept per company, like CRM and Attendance.
+    private var byCompany: Bool { BizCompany.modules.contains(spec.module) }
+    private var companies: [(id: String, name: String)] { engine.crmCompanies() }
+    private var companyTitle: String { companies.first { $0.id == companyID }?.name ?? "Personal" }
+    private var companyMenu: some View {
+        Menu {
+            Button { companyID = "" } label: { Label("Personal", systemImage: companyID.isEmpty ? "checkmark" : "person") }
+            ForEach(companies, id: \.id) { c in
+                Button { companyID = c.id } label: { Label(c.name, systemImage: companyID == c.id ? "checkmark" : "building.2") }
+            }
+        } label: {
+            HStack(spacing: 4) { Image(systemName: "building.2.fill"); Text(companyTitle).lineLimit(1); Image(systemName: "chevron.down").font(.caption2) }
+                .font(.subheadline.weight(.semibold))
+        }
+    }
+    private func moveMenu(_ r: BizRecord) -> some View {
+        Menu("Move to company") {
+            Button("Personal") { move(r, to: "") }
+            ForEach(companies, id: \.id) { c in Button(c.name) { move(r, to: c.id) } }
+        }
+    }
+    private func move(_ r: BizRecord, to id: String) {
+        var p = BizPayload(r); var x = r.extra; x["company"] = id; p.extra = x; p.at = .now
+        engine.saveBiz(p, convID: r.convID); Haptics.success()
+    }
 
     /// Whole-module report: every person / item with its balance and entries.
     private var reportHTML: String {
@@ -225,7 +255,9 @@ struct BizHomeView: View {
     private var mine: [BizRecord] {
         let live = all.filter { $0.module == spec.module && $0.ownerID == engine.me }
         let parents = Set(all.filter { $0.module == spec.module && $0.parentID.isEmpty }.map(\.id))
-        return live.filter { $0.parentID.isEmpty || parents.contains($0.parentID) }
+        guard byCompany else { return live.filter { $0.parentID.isEmpty || parents.contains($0.parentID) } }
+        let here = Set(all.filter { $0.module == spec.module && $0.parentID.isEmpty && ($0.extra["company"] ?? "") == companyID }.map(\.id))
+        return live.filter { here.contains($0.parentID.isEmpty ? $0.id : $0.parentID) }
     }
     private func autoRun() { if spec.module == "rent" { engine.autoRentCharges() } }
     private var shared: [BizRecord] {
@@ -264,8 +296,8 @@ struct BizHomeView: View {
                 }
                 if role == "client" && !shared.isEmpty { sharedSection }
                 stats.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-                if spec.module == "procurement" { ReqInboxSection(stages: [0], title: "Stock requirements to approve") }
-                if spec.module == "vendors" { ReqInboxSection(stages: [1, 3], title: "Stock requirements: vendor & delivery") }
+                if spec.module == "procurement" { ReqInboxSection(stages: [0], title: "Stock requirements to approve", company: companyID) }
+                if spec.module == "vendors" { ReqInboxSection(stages: [1, 3], title: "Stock requirements: vendor & delivery", company: companyID) }
                 if !upcoming.isEmpty {
                     Section("Next 7 days") { ForEach(upcoming.prefix(8)) { r in BizRow(record: r, spec: spec, showParent: true) } }.lookRows()
                 }
@@ -291,6 +323,7 @@ struct BizHomeView: View {
             .searchable(text: $search)
             .navigationTitle(spec.title)
             .toolbar {
+                if byCompany { ToolbarItem(placement: .topBarLeading) { companyMenu } }
                 ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Image(systemName: "plus") } }
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Archive (deleted)", systemImage: "archivebox") { showArchive = true }
@@ -371,6 +404,7 @@ struct BizHomeView: View {
     private func row(_ r: BizRecord) -> some View {
         if spec.parent != nil {
             NavigationLink { BizParentView(spec: spec, recordID: r.id) } label: { BizParentRow(record: r, spec: spec, all: all) }
+                .contextMenu { if byCompany { moveMenu(r) } }
         } else {
             Button { editing = r } label: { BizRow(record: r, spec: spec, showParent: false) }.buttonStyle(.plain)
                 .swipeActions {
@@ -1012,6 +1046,10 @@ struct BizEditor: View {
         p.due = keys.contains(.due) ? due : nil
         p.status = keys.contains(.status) ? (existing?.status == "Reverting" && status == "Reverting" ? "Reverting" : status) : ""
         p.files = files; p.extra = extra
+        // A new vendor or purchase belongs to the company chosen at the top of the module.
+        if r == nil, parent == nil, BizCompany.modules.contains(spec.module) {
+            var x = extra; x["company"] = UserDefaults.standard.string(forKey: "activeCompanyID") ?? ""; p.extra = x
+        }
         p.at = .now
         engine.saveBiz(p, convID: parent?.convID ?? r?.convID ?? "", uploads: uploads)
         if hearingDone && nextOn {

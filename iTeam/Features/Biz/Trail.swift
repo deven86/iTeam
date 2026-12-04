@@ -104,7 +104,7 @@ extension SyncEngine {
     }
 }
 
-@MainActor enum Ledger {
+enum Ledger {
     struct Kind: Identifiable { let id: String; let title: String; let sign: Int; let category: String; let icon: String }
     /// sign: +1 money came in, −1 money went out, 0 no cash moved.
     static let kinds: [Kind] = [
@@ -120,7 +120,7 @@ extension SyncEngine {
     static func kind(_ id: String) -> Kind? { kinds.first { $0.id == id } }
     static let modes = ["Cash", "UPI", "Bank", "Cheque", "Card", "RTGS", "NEFT"]
     /// A refund above the company's limit needs the owner before Accounts can confirm it.
-    static func needsOwner(_ r: BizRecord, engine: SyncEngine) -> Bool {
+    @MainActor static func needsOwner(_ r: BizRecord, engine: SyncEngine) -> Bool {
         guard r.kind == "refundOut" || r.kind == "refundIn", r.status == "Claimed" else { return false }
         guard let limit = engine.attRecord(r.extra["company"] ?? "")?.company.refundLimit, limit > 0 else { return false }
         return r.amount > limit

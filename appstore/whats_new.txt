@@ -13,6 +13,10 @@ New in this update
 • Nicknames and tags for people, search in member pickers, and who can reply in a group
 • Never run out: early warning before an item finishes, with a ready requirement
 • My kiosk PIN in Settings
+• Task History: everything that happened on a task, with who and when
+• Kiosk: visitors can leave feedback or a complaint
+• Trail: press and hold a step to move it earlier or later
+• Stock: expiry dates, and Raise requirement opens as a page
 • Daily digest every morning (switch it off in Settings)
 • Your chat theme now shows behind your name across the app
 • Premium chat themes — Simple, Premium and Diamond — buy once and keep them

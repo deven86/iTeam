@@ -598,3 +598,6 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 ## Built 4 Dec 2026 — batch 6 (iPhone + Android), compile-checked, NOT uploaded
 - iPhone Chats header: Rooms made smaller (no more "Room / s" wrap); one glass pill slides between Chats · Rooms · ▶ on tap, then opens it.
 - Trail re-order: steps now always shown in the order they follow each other. Press and hold a step → drag left / right (iPhone) or Move left / Move right (both); Remove from this trail. Only for a simple line; branched trails can't be re-ordered.
+
+## Decision 4 Dec 2026 (owner)
+- QR ID card check-in: NOT needed. Dropped from the pipeline.

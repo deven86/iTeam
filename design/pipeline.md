@@ -584,3 +584,8 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 - Stock items: Expiry date; "Expires in N days / Expired" within 15 days, in the Finishing list and the daily digest.
 - Low stock ignored 24 h: "Tell the team now" posts a loud message in the store's chat (procurement / owner get the notification).
 - Still not built: Trail/Money/Comments in Finance, Attendance (leave) and Society screens; search inside single-person dropdown pickers; automatic escalation without a tap; stock return on cancel belongs to the Shop POS (not built).
+
+## Added to pipeline 4 Dec 2026 (owner) — not built yet
+- **Kiosk — visitor / non-member**: when the person is not a member of the company, a small "Log in" button on the kiosk (guest / visitor entry). Also show "Download iTeam from the App Store or Play Store to track your record and connect with us" (with QR / links).
+  - iPhone wording note: App Review rejected "Android" mentions before (2.3.10) — on the iPhone kiosk show only the App Store; on the Android kiosk show Play Store (and the App Store link is fine there).
+- **Task history button**: a "History" button on every task showing everything that happened, in order, with who and when — created, assigned, accepted / declined, status changes, checklist ticks, due-date and title edits, comments, files, reminders, meetings, trail links, money entries. Today these go to the group chat as notification lines; they must ALSO be saved in the task's own history, including small details.

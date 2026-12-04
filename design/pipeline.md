@@ -501,3 +501,16 @@ Afternoon batch plus:
 - Android: blue tick and custom PDF logo stay locked (not offered); other extras via codes and sharing.
 - Not doing: SMS kiosk login.
 - Still open: @mentions inside message text don't show the theme.
+
+## Asked 4 Dec 2026 — "Never run out" (Stock Pro, iPhone + Android) — pipeline, build later
+Problem: teams find out at the last moment that something has finished (e.g. a chemical that was never refilled).
+- **Always in stock** mark on an item: this item must never reach zero. Shown with a badge; it is checked every day.
+- **Minimum level + reorder level** per item (today there is only a low-stock line). Below reorder level → "About to finish"; at zero → "Finished".
+- **Days left forecast**: from the last 30 days of issues (usage per day) → "about 6 days left". Works even without a minimum set.
+- **Delivery time (lead time)** per item, and per vendor once a vendor is chosen. Reminder date = when days left ≤ lead time + safety days (set per company, default 2).
+- **Alerts with one tap**: "Chemical mercury — about 5 days left, delivery takes 4 days. Raise requirement?" → Raise opens pre-filled (item, usual quantity, usual vendor) → the normal Procurement → Vendor → Accounts → Delivery → Stock flow.
+- **Finished**: "Chemical mercury is finished — buy now?" with Raise / Not needed / Remind tomorrow; "Not needed" asks a reason and is logged.
+- **No duplicates**: if a requirement is already open for that item, the alert shows where it is stuck instead of asking again.
+- Who gets alerts: the stockist of that store; if nobody acts in 24 h, Procurement; then the owner. In the daily digest and the store's chat.
+- Dashboard tiles: Always-in-stock items at risk · About to finish · Finished · Expiring soon (optional expiry date per batch for chemicals / medicines).
+- Same idea later for non-stock "must not lapse" items already in Bills & Renewals (licences, AMC, insurance).

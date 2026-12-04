@@ -7,7 +7,12 @@ New in this update
 • Grievances and feedback for every company, with status and reply
 • Fill by voice in Marathi, Hindi or English
 • Legal: mark a hearing done and the next hearing is created with the last outcome
-• Comments at the bottom of every record
+• Comments at the bottom of every record, now also on stock requirements and Builder
+• Trail: connect a meeting, the task it started and the matter it became, and see the whole story in one line
+• Money on any record: advances, payments and refunds, counted only after Accounts confirms
+• Nicknames and tags for people, search in member pickers, and who can reply in a group
+• Never run out: early warning before an item finishes, with a ready requirement
+• My kiosk PIN in Settings
 • Daily digest every morning (switch it off in Settings)
 • Your chat theme now shows behind your name across the app
 • Premium chat themes — Simple, Premium and Diamond — buy once and keep them

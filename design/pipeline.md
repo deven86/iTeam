@@ -564,3 +564,14 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 - Money (ledger) on tasks, records and requirements: advance paid/received, payment, refund both ways, cancellation charge, kept as credit; Claimed → (owner if above limit) → Confirmed by Accounts with proof; confirmed money posts to Finance; company "Money rules" (refund limit, cancellation %) on iPhone.
 - ▶ Views button beside Rooms.
 - Gaps: Android — no meetings in the Connect picker, no "create task from this", money rules (limit / %) can only be set on iPhone; Trail/Money not yet inside Builder, Finance, Attendance, CRM, Society, Gym screens; cancel-an-order flow does not yet ask refund / credit automatically; returns to stock on cancel not built; trail branches shown as a line not a tree; backup accounts officer = any admin.
+
+## Built 4 Dec 2026 late night — batch 3 (iPhone + Android)
+- Comments (💬) on stock requirements and Builder records (module "talk"); logged in the record's chat.
+- Trail + Money + Comments inside Builder records; Builder tab in the Connect picker.
+- Android: meetings in the Connect picker and Trail on the meeting page; "Create a task from this"; company Money rules (refund limit, usual cancellation %).
+- Cancelled record with money still on one side: red warning to enter refund / cancellation charge / credit (requirements, records, Builder).
+- Badge points: 1 point per completed step (was 10).
+- Settings → My kiosk PIN (set or change my own PIN per company).
+- Nickname shown beside the name in the chat list and chat header.
+- Never run out: "Remind tomorrow" (1 day) / "Not needed" (30 days) per phone; red "not ordered for over 24 hours — escalate" line.
+- Still not built: Trail/Money/Comments inside Finance, Attendance, CRM, Society and Gym screens; automatic stock return on cancel; real escalation notifications to procurement/owner (today it is only a red line on the stock screen); expiry dates; trail shown as a tree; named backup accounts officer (any admin/owner can confirm); search inside single-person dropdown pickers.

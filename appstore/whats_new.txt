@@ -17,6 +17,8 @@ New in this update
 • Kiosk: visitors can leave feedback or a complaint
 • Trail: press and hold a step to move it earlier or later
 • Stock: expiry dates, and Raise requirement opens as a page
+• Company selection in Procurement and Vendors
+• New Signature chat box themes and premium chat backgrounds
 • Daily digest every morning (switch it off in Settings)
 • Your chat theme now shows behind your name across the app
 • Premium chat themes — Simple, Premium and Diamond — buy once and keep them

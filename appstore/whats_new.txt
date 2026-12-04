@@ -1,7 +1,7 @@
 New in this update
 
 • Stock Pro: raise a requirement with its own QR and follow it through procurement, vendor, accounts and delivery back to stock
-• Approve right from the notification: requirements and payments waiting for you have an “Approve ✓” button
+• Approve right from the notification: requirements and payments waiting for you have an Approve button
 • Companies: company profile with logo, people and roles; roles start when the person accepts the invitation
 • Kiosk Pro: a shared company iPhone or iPad where staff log in with a PIN to punch in, raise requirements and give feedback
 • Grievances and feedback for every company, with status and reply

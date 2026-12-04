@@ -330,6 +330,7 @@ struct CRMLeadDetailView: View {
             }
             DocumentsSection(module: "crm", recordID: l.id, recordOwner: l.ownerID, convID: l.groupConvID, title: l.name, canAdd: canEdit,
                              loose: activities.flatMap(\.files)).lookRows()
+            RecordExtras(key: "crm:" + l.id, title: l.name, convID: l.groupConvID, company: UserDefaults.standard.string(forKey: "activeCompanyID") ?? "").lookRows()
         }
         .listStyle(.insetGrouped)
         .lookScreen()

@@ -25,8 +25,8 @@ import org.json.JSONObject
 object Trail {
     fun type(key: String) = key.substringBefore(":")
     fun id(key: String) = key.substringAfter(":")
-    fun label(key: String) = when (type(key)) { "task" -> "Task"; "meeting" -> "Meeting"; "req" -> "Requirement"; "build" -> "Builder"; else -> "Record" }
-    fun icon(key: String) = when (type(key)) { "task" -> "☑️"; "meeting" -> "👥"; "req" -> "📦"; "build" -> "🏗️"; else -> "📁" }
+    fun label(key: String) = when (type(key)) { "task" -> "Task"; "meeting" -> "Meeting"; "req" -> "Requirement"; "build" -> "Builder"; "crm" -> "Lead"; "gym" -> "Gym member"; else -> "Record" }
+    fun icon(key: String) = when (type(key)) { "task" -> "☑️"; "meeting" -> "👥"; "req" -> "📦"; "build" -> "🏗️"; "crm" -> "🤝"; "gym" -> "🏋️"; else -> "📁" }
 
     data class Kind(val id: String, val title: String, val sign: Int, val category: String)
     val kinds = listOf(
@@ -42,6 +42,8 @@ fun Sync.trailExists(key: String): Boolean = when (Trail.type(key)) {
     "task" -> store.task(Trail.id(key)) != null
     "meeting" -> runCatching { x("meet", Trail.id(key)) != null }.getOrDefault(false)
     "req", "build" -> store.buildRec(Trail.id(key)) != null
+    "crm" -> runCatching { misc("crml", Trail.id(key)) != null }.getOrDefault(false)
+    "gym" -> runCatching { misc("gymm", Trail.id(key)) != null }.getOrDefault(false)
     else -> store.bizRec(Trail.id(key)) != null
 }
 
@@ -120,6 +122,8 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
                         "meeting" -> open?.invoke(Page.MeetingPage(Trail.id(k)))
                         "req" -> open?.invoke(Page.Req(Trail.id(k)))
                         "build" -> open?.invoke(Page.BuildRec(Trail.id(k)))
+                        "crm" -> open?.invoke(Page.Lead(Trail.id(k)))
+                        "gym" -> open?.invoke(Page.GymMember(Trail.id(k)))
                         else -> app.store.bizRec(Trail.id(k))?.let { open?.invoke(Page.BizParent(it.module, it.id)) }
                     }
                 }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -129,6 +133,24 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
                 }
             }
         }
+        val branches = remember(chain, key) {
+            val kids = mutableMapOf<String, MutableList<String>>(); val titles = sortedMapOf<String, String>(); val hasParent = mutableSetOf<String>()
+            chain.forEach { l -> kids.getOrPut(l.parentID) { mutableListOf() }.add(l.s("subtitle")); hasParent += l.s("subtitle"); titles[l.parentID] = l.extra("fromTitle"); titles[l.s("subtitle")] = l.extra("toTitle") }
+            val out = mutableListOf<String>()
+            if (kids.values.any { it.size > 1 }) {
+                val seen = mutableSetOf<String>()
+                val stack = ArrayDeque(titles.keys.filter { it !in hasParent }.reversed().map { it to 0 })
+                while (stack.isNotEmpty()) {
+                    val (k, depth) = stack.removeLast()
+                    if (!seen.add(k)) continue
+                    val name = if (k == key) title else if (app.sync.trailExists(k)) titles[k].orEmpty() else "Private step"
+                    out += "      ".repeat(depth) + (if (depth > 0) "└ " else "● ") + name + if (k == key) "  ◀ this one" else ""
+                    (kids[k] ?: emptyList<String>()).reversed().forEach { stack.addLast(it to depth + 1) }
+                }
+            }
+            out
+        }
+        if (branches.isNotEmpty()) { Text(tr("Branches"), fontSize = 12.sp, fontWeight = FontWeight.Bold); branches.forEach { Text(it, fontSize = 12.sp) } }
         chain.forEach { l -> Text("• ${l.title} — ${l.extra("byName")} · ${dateText(l.created)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         TextButton({ picking = true }) { Text("🔗 " + tr("Connect to a meeting, task, record…")) }
         if (convID.isNotEmpty()) TextButton({ making = true }) { Text("➕ " + tr("Create a task from this")) }

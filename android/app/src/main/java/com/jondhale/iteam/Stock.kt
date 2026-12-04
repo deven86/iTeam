@@ -58,7 +58,15 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                                 val seen = app.store.pref("stockSeen." + r.id).toLongOrNull()
                                 if (seen == null) { app.store.setPref("stockSeen." + r.id, System.currentTimeMillis().toString()); false } else System.currentTimeMillis() - seen > 86_400_000L
                             }
-                            if (overdue) Text("⏫ " + tr("Not ordered for over 24 hours — escalate to procurement or the owner"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                            if (overdue) {
+                                Text("⏫ " + tr("Not ordered for over 24 hours — escalate to procurement or the owner"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                                val chat = place?.conv.orEmpty()
+                                if (chat.isNotEmpty()) TextButton({
+                                    val msg = "⏫ ${r.btitle} — ${app.sync.stockRiskText(r)} in ${place?.btitle.orEmpty()}. Not ordered for over 24 hours. Procurement / owner, please act."
+                                    app.store.setPref("stockSnooze." + r.id, (System.currentTimeMillis() + 86_400_000L).toString())
+                                    app.bg { app.sync.sendText(chat, msg) }; app.tick++
+                                }) { Text(tr("Tell the team now")) }
+                            }
                             Button({ reorder = r }, Modifier.padding(top = 4.dp)) { Text(tr(if (finished) "Finished — buy now?" else "Raise requirement")) }
                             Row {
                                 TextButton({ app.store.setPref("stockSnooze." + r.id, (System.currentTimeMillis() + 86_400_000L).toString()); app.tick++ }) { Text(tr("Remind tomorrow")) }

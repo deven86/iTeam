@@ -128,7 +128,7 @@ struct CompanyRole: Codable, Hashable, Identifiable {
     var name = ""
     var phone = ""
     static let presets = ["CEO", "Owner", "Director", "Manager", "Accounts officer", "Stockist", "Procurement officer", "Vendor & supply manager",
-                          "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer"]
+                          "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer", "Backup accounts officer"]
 }
 
 enum LeaveRule {

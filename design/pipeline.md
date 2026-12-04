@@ -575,3 +575,12 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 - Nickname shown beside the name in the chat list and chat header.
 - Never run out: "Remind tomorrow" (1 day) / "Not needed" (30 days) per phone; red "not ordered for over 24 hours — escalate" line.
 - Still not built: Trail/Money/Comments inside Finance, Attendance, CRM, Society and Gym screens; automatic stock return on cancel; real escalation notifications to procurement/owner (today it is only a red line on the stock screen); expiry dates; trail shown as a tree; named backup accounts officer (any admin/owner can confirm); search inside single-person dropdown pickers.
+
+## Built 4 Dec 2026 — batch 4 (iPhone + Android), compile-checked, NOT uploaded (owner said: don't upload)
+- iPhone: Raise requirement (and "buy now") now opens as a page inside Stock instead of a second sheet; voice row is created only when "Fill by voice" is tapped. Third attempt at the "Raise closes Stock" bug — root cause still not proven.
+- Trail + Money + Comments on CRM leads and Gym members; Lead / Gym member steps open from a trail.
+- Trail branches shown as an outline when a step has more than one next step.
+- Role preset "Backup accounts officer" (any role with "account" in its name may confirm money once accepted).
+- Stock items: Expiry date; "Expires in N days / Expired" within 15 days, in the Finishing list and the daily digest.
+- Low stock ignored 24 h: "Tell the team now" posts a loud message in the store's chat (procurement / owner get the notification).
+- Still not built: Trail/Money/Comments in Finance, Attendance (leave) and Society screens; search inside single-person dropdown pickers; automatic escalation without a tap; stock return on cancel belongs to the Shop POS (not built).

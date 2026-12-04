@@ -170,6 +170,9 @@ fun LeadScreen(app: AppState, id: String, onBack: () -> Unit) {
                     if (l.s("ownerID") == app.store.me) TextButton({ app.run(scope) { app.sync.crmSaveLead(app.sync.crmLeadPayload(l).put("deleted", true)) }; onBack() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
                 }
             }
+            TrailBlock(app, "crm:$id", l.s("name"), l.conv, null)
+            LedgerBlock(app, "crm:$id", l.s("name"), l.conv, app.store.pref("activeCompanyID"))
+            TalkBlock(app, "crm:$id", l.s("name"), l.conv)
             SectionHeader(tr("Activity"))
         }
         items(acts, key = { it.id }) { a ->
@@ -369,6 +372,11 @@ fun GymMemberScreen(app: AppState, id: String, onBack: () -> Unit) {
             charts.forEach { ChartCard(it) }
         }
         if (plans.isNotEmpty()) { item { SectionHeader(tr("Memberships")) }; items(plans, key = { it.id }) { p -> ListItem(headlineContent = { Text("${p.s("gymName")} · ${p.s("planName")}") }, supportingContent = { Text("${dateText(SwiftDate.toMillis(p.p.optDouble("start")))} – ${dateText(SwiftDate.toMillis(p.p.optDouble("end")))} · ${money(p.p.optDouble("fee"))}") }) } }
+        item {
+            TrailBlock(app, "gym:$id", m.s("name"), m.conv, null)
+            LedgerBlock(app, "gym:$id", m.s("name"), m.conv, "")
+            TalkBlock(app, "gym:$id", m.s("name"), m.conv)
+        }
         item { SectionHeader(tr("Sessions")) }
         items(sessions.take(60), key = { it.id }) { s -> ListItem(headlineContent = { Text(s.s("workout").ifEmpty { "Training session" }) }, supportingContent = { Text("${dateText(SwiftDate.toMillis(s.p.optDouble("date")))} ${s.s("notes")}") }) }
         item { SectionHeader(tr("Payments")) }

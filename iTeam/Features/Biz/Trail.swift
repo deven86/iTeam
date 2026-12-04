@@ -28,6 +28,8 @@ enum RecKey {
         case "meeting": "person.3.fill"
         case "req": "shippingbox.fill"
         case "build": "hammer.fill"
+        case "crm": "person.crop.circle.badge.checkmark"
+        case "gym": "dumbbell.fill"
         default: "folder.fill"
         }
     }
@@ -37,6 +39,8 @@ enum RecKey {
         case "meeting": "Meeting"
         case "req": "Requirement"
         case "build": "Builder"
+        case "crm": "Lead"
+        case "gym": "Gym member"
         default: "Record"
         }
     }
@@ -51,6 +55,8 @@ extension SyncEngine {
         case "task": return ((try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == id })))?.first) != nil
         case "meeting": return ((try? context.fetch(FetchDescriptor<Meeting>(predicate: #Predicate { $0.id == id })))?.first) != nil
         case "req", "build": return bRecord(id) != nil
+        case "crm": return ((try? context.fetch(FetchDescriptor<CRMLead>(predicate: #Predicate { $0.id == id })))?.first) != nil
+        case "gym": return ((try? context.fetch(FetchDescriptor<GymMember>(predicate: #Predicate { $0.id == id })))?.first) != nil
         default: return ((try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == id })))?.first) != nil
         }
     }
@@ -162,6 +168,26 @@ struct TrailSection: View {
         return out
     }
 
+    /// When a step has more than one next step, the line is not enough: show the branches as an outline.
+    private var tree: [String] {
+        var kids: [String: [String]] = [:], titles: [String: String] = [:], hasParent = Set<String>()
+        for l in chain {
+            kids[l.parentID, default: []].append(l.subtitle); hasParent.insert(l.subtitle)
+            titles[l.parentID] = l.extra["fromTitle"] ?? ""; titles[l.subtitle] = l.extra["toTitle"] ?? ""
+        }
+        guard kids.values.contains(where: { $0.count > 1 }) else { return [] }
+        var out: [String] = [], seen = Set<String>()
+        var stack: [(String, Int)] = titles.keys.sorted().filter { !hasParent.contains($0) }.reversed().map { ($0, 0) }
+        while let (k, depth) = stack.popLast() {
+            if seen.contains(k) { continue }
+            seen.insert(k)
+            let name = k == key ? title : (engine.trailExists(k) ? (titles[k] ?? "") : "Private step")
+            out.append(String(repeating: "      ", count: depth) + (depth > 0 ? "└ " : "● ") + name + (k == key ? "  ◀ this one" : ""))
+            for ch in (kids[k] ?? []).reversed() { stack.append((ch, depth + 1)) }
+        }
+        return out
+    }
+
     var body: some View {
         let ns = nodes
         Section {
@@ -185,6 +211,13 @@ struct TrailSection: View {
                         }
                     }
                     .padding(.vertical, 4)
+                }
+                let branches = tree
+                if !branches.isEmpty {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Branches").font(.caption.bold()).foregroundStyle(.secondary)
+                        ForEach(branches, id: \.self) { Text($0).font(.caption) }
+                    }
                 }
                 DisclosureGroup("Full story (\(chain.count) link\(chain.count == 1 ? "" : "s"))") {
                     ForEach(chain) { l in
@@ -243,6 +276,8 @@ private struct TrailOpen: View {
         case "meeting": MeetingDetailView(meetingID: id)
         case "req": if let r = engine.bRecord(id) { ReqDetailView(r: r) } else { Text("Not available") }
         case "build": if let r = engine.bRecord(id) { BuildDetail(r: r) } else { Text("Not available") }
+        case "crm": CRMLeadDetailView(leadID: id)
+        case "gym": GymMemberView(memberID: id)
         default:
             if let r = biz.first, let spec = BizSpecs.spec(r.module) { BizParentView(spec: spec, recordID: r.id) } else { Text("Not available") }
         }
@@ -558,5 +593,20 @@ struct MyKioskPINView: View {
         }
         .navigationTitle("My kiosk PIN").navigationBarTitleDisplayMode(.inline)
         .onAppear { if pick.isEmpty { pick = mine.first?.id ?? "" } }
+    }
+}
+
+/// Trail + Money + Comments together, for any record screen.
+struct RecordExtras: View {
+    let key: String
+    let title: String
+    let convID: String
+    var company = ""
+    var body: some View {
+        Group {
+            TrailSection(key: key, title: title, convID: convID)
+            LedgerSection(key: key, title: title, convID: convID, company: company)
+            TalkSection(key: key, title: title, convID: convID)
+        }
     }
 }

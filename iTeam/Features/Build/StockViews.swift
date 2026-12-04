@@ -30,6 +30,7 @@ struct StockHomeView: View {
     @Query(filter: #Predicate<BuildRecord> { !$0.deleted }) private var recs: [BuildRecord]
     @AppStorage("stock.place") private var placeID = ""
     @State private var sheet: StockSheet?
+    @State private var raising: RaiseTarget?
     @State private var search = ""
 
     private func canSee(_ p: BuildRecord) -> Bool { p.ownerID == engine.me || p.d.team.contains(engine.me) || p.d.admins.contains(engine.me) }
@@ -62,7 +63,7 @@ struct StockHomeView: View {
                     placePicker
                     if let place {
                         let reqs = recs.filter { $0.kind == "req" && $0.projectID == place.id }.sorted { $0.createdAt > $1.createdAt }
-                        ReqSection(place: place, reqs: reqs) { sheet = .raise(place) }
+                        ReqSection(place: place, reqs: reqs) { raising = RaiseTarget(store: place, item: nil) }
                         StockPointsSection(reqs: reqs)
                     }
                     lowSection
@@ -76,6 +77,7 @@ struct StockHomeView: View {
             .refreshable { await engine.sync() }
             .toolbar { toolbar }
             .sheet(item: $sheet) { s in sheetView(s) }
+            .navigationDestination(item: $raising) { t in ReqRaiseView(store: t.store, prefill: t.item, pushed: true) }
         }
     }
 
@@ -141,9 +143,15 @@ struct StockHomeView: View {
                         } else if let p = places.first(where: { $0.id == r.projectID }) {
                             if StockSnooze.overdue(r.id) {
                                 Label("Not ordered for over 24 hours — escalate to procurement or the owner", systemImage: "arrow.up.circle.fill").font(.caption.bold()).foregroundStyle(.red)
+                                if let conv = engine.conversation(p.d.convID) {
+                                    Button("Tell the team now") {
+                                        engine.sendText("⏫ \(r.title) — \(engine.stockRiskText(r)) in \(p.title). Not ordered for over 24 hours. Procurement / owner, please act.", in: conv)
+                                        StockSnooze.set(r.id, days: 1); snoozeTick += 1; Haptics.big()
+                                    }.font(.caption.bold()).buttonStyle(.bordered).controlSize(.small).tint(.red)
+                                }
                             }
                             HStack {
-                                Button { sheet = .reorder(p, r) } label: { Label(finished ? "Finished — buy now?" : "Raise requirement", systemImage: "plus.circle.fill").font(.caption.bold()) }
+                                Button { raising = RaiseTarget(store: p, item: r) } label: { Label(finished ? "Finished — buy now?" : "Raise requirement", systemImage: "plus.circle.fill").font(.caption.bold()) }
                                     .buttonStyle(.borderedProminent).controlSize(.small)
                                 Button("Remind tomorrow") { StockSnooze.set(r.id, days: 1); snoozeTick += 1 }.font(.caption).buttonStyle(.bordered).controlSize(.small)
                                 Button("Not needed") { StockSnooze.set(r.id, days: 30); snoozeTick += 1 }.font(.caption).buttonStyle(.bordered).controlSize(.small)

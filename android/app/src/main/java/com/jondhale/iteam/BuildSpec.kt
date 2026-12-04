@@ -171,6 +171,7 @@ object BuildKinds {
         F(key = "always", label = "Always in stock (must never finish)", type = BT.choice, options = listOf("No", "Yes")),
         F(key = "lead", label = "Delivery time (days)", type = BT.number),
         F(key = "usual", label = "Usual order quantity", type = BT.number),
+        F(key = "expiry", label = "Expiry date", type = BT.date),
         F(key = "rate", label = "Rate per unit", type = BT.money),
         F(key = "supplier", label = "Usual supplier"),
         F(key = "store", label = "Store / yard location"),

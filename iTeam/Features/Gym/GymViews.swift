@@ -299,6 +299,8 @@ struct GymMemberView: View {
                 Text("Personal-training sessions are counted per training day. Paid sessions come from Personal training payments.")
             }
 
+            RecordExtras(key: "gym:" + m.id, title: m.name, convID: m.convID).lookRows()
+
             Section {
                 if plans.isEmpty { Text("No membership yet.").foregroundStyle(look.textSecondary) }
                 ForEach(plans) { p in

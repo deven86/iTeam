@@ -272,6 +272,7 @@ enum BuildKinds {
         .init(key: "always", label: "Always in stock (must never finish)", type: .choice, options: ["No", "Yes"]),
         .init(key: "lead", label: "Delivery time (days)", type: .number),
         .init(key: "usual", label: "Usual order quantity", type: .number),
+        .init(key: "expiry", label: "Expiry date", type: .date),
         .init(key: "rate", label: "Rate per unit", type: .money),
         .init(key: "supplier", label: "Usual supplier"),
         .init(key: "store", label: "Store / yard location"),

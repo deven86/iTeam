@@ -49,7 +49,7 @@ object ReqFlow {
 }
 
 val companyRolePresets = listOf("CEO", "Owner", "Director", "Manager", "Accounts officer", "Stockist", "Procurement officer", "Vendor & supply manager",
-    "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer")
+    "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer", "Backup accounts officer")
 
 private val voiceUnits = setOf("bag", "bags", "kg", "kilo", "kilos", "gram", "grams", "litre", "litres", "liter", "liters", "nos", "piece", "pieces", "box", "boxes", "packet", "packets",
     "ton", "tons", "tonne", "metre", "meter", "meters", "feet", "foot", "dozen", "bundle", "bundles", "roll", "rolls", "bottle", "bottles", "truck", "brass",
@@ -781,6 +781,7 @@ fun Sync.stockRisk(m: Rec): Int {
     val per = stockUsePerDay(m)
     if (stock <= 0) return if (always || reorder > 0 || per > 0) 2 else 0
     if (reorder > 0 && stock <= reorder) return 1
+    if (BuildData.date(m.f("expiry"))?.let { it - System.currentTimeMillis() < 15L * 86_400_000L } == true) return 1
     if (per > 0) {
         val left = stock / per; val lead = m.fnum("lead")
         if (if (lead > 0) left <= lead + 2 else (always && left <= 7)) return 1
@@ -792,11 +793,18 @@ fun Sync.stockUsePerDay(m: Rec): Double {
     val since = System.currentTimeMillis() - 30L * 86_400_000L
     return bChildren(m.id, "move").filter { it.created >= since && it.f("type") !in listOf("Received", "Returned", "Count correction") }.sumOf { it.fnum("qty") } / 30.0
 }
-fun Sync.stockRiskText(m: Rec): String {
+fun Sync.stockExpiryText(m: Rec): String {
+    val e = BuildData.date(m.f("expiry")) ?: return ""
+    if (bStock(m) <= 0) return ""
+    val days = Math.ceil((e - System.currentTimeMillis()) / 86_400_000.0).toInt()
+    return if (days > 15) "" else if (days <= 0) "Expired ${dateText(e)}" else "Expires in $days days"
+}
+fun Sync.stockRiskText(m: Rec): String = listOf(stockExpiryText(m), stockLevelText(m)).filter { it.isNotEmpty() }.joinToString(" · ")
+private fun Sync.stockLevelText(m: Rec): String {
     val lead = m.fnum("lead").toInt()
     return when (stockRisk(m)) {
         2 -> "Finished" + if (lead > 0) " · delivery takes $lead days" else ""
-        1 -> { val per = stockUsePerDay(m); if (per > 0) "About ${Math.round(bStock(m) / per)} days left" + (if (lead > 0) " · delivery $lead days" else "") else "Below re-order level" }
+        1 -> { val per = stockUsePerDay(m); if (per > 0) "About ${Math.round(bStock(m) / per)} days left" + (if (lead > 0) " · delivery $lead days" else "") else if (stockExpiryText(m).isEmpty()) "Below re-order level" else "" }
         else -> ""
     }
 }

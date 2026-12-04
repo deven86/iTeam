@@ -254,10 +254,13 @@ struct ReqRaiseView: View {
     var prefill: BuildRecord? = nil
     var actor: String? = nil
     var actorName: String? = nil
+    /// Shown as a page inside the Stock screen (no second sheet on top of the module).
+    var pushed = false
     var onDone: (() -> Void)? = nil
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.dismiss) private var dismiss
     @Query(filter: #Predicate<BuildRecord> { $0.kind == "material" && !$0.deleted }) private var materials: [BuildRecord]
+    @State private var voiceOn = false
     @State private var itemID = ""
     @State private var name = ""
     @State private var qty = ""
@@ -268,16 +271,25 @@ struct ReqRaiseView: View {
 
     var body: some View {
         let items = materials.filter { $0.projectID == store.id }.sorted { $0.title < $1.title }
-        NavigationStack {
+        if pushed { form(items) } else { NavigationStack { form(items) } }
+    }
+
+    @ViewBuilder private func voiceRow(_ items: [BuildRecord]) -> some View {
+        if voiceOn {
+            VoiceEntryRow { said in
+                let p = VoiceParse.requirement(said)
+                if let m = items.first(where: { !p.name.isEmpty && $0.title.localizedCaseInsensitiveContains(p.name) }) { itemID = m.id } else if !p.name.isEmpty { itemID = ""; name = p.name }
+                if !p.qty.isEmpty { qty = p.qty }
+                if !p.unit.isEmpty { unit = p.unit }
+            }
+        } else {
+            Button { voiceOn = true } label: { Label("Fill by voice", systemImage: "mic.circle.fill").font(.headline) }
+        }
+    }
+
+    private func form(_ items: [BuildRecord]) -> some View {
             Form {
-                Section {
-                    VoiceEntryRow { said in
-                        let p = VoiceParse.requirement(said)
-                        if let m = items.first(where: { !p.name.isEmpty && $0.title.localizedCaseInsensitiveContains(p.name) }) { itemID = m.id } else if !p.name.isEmpty { itemID = ""; name = p.name }
-                        if !p.qty.isEmpty { qty = p.qty }
-                        if !p.unit.isEmpty { unit = p.unit }
-                    }
-                }
+                Section { voiceRow(items) }
                 Section("Item") {
                     Picker("From stock list", selection: $itemID) {
                         Text("New item").tag("")
@@ -308,7 +320,7 @@ struct ReqRaiseView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                if !pushed { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Raise") {
                         var d = BuildData()
@@ -320,9 +332,11 @@ struct ReqRaiseView: View {
                     .disabled(BuildData.number(qty) <= 0 || (itemID.isEmpty && name.trimmingCharacters(in: .whitespaces).isEmpty))
                 }
             }
-        }
     }
 }
+
+/// What the Stock screen opens the Raise page for.
+struct RaiseTarget: Hashable { let store: BuildRecord; let item: BuildRecord? }
 
 struct ReqDetailView: View {
     let r: BuildRecord
@@ -640,6 +654,7 @@ extension SyncEngine {
         let watched = always || reorder > 0
         if stock <= 0 { return watched || stockUsePerDay(m) > 0 ? .finished : .ok }
         if reorder > 0 && stock <= reorder { return .soon }
+        if let e = BuildData.date(m.f("expiry")), e.timeIntervalSinceNow < 15 * 86_400 { return .soon }
         // Re-order early enough: days left ≤ delivery time + 2 safety days (7 days when no delivery time is set, for always-in-stock items).
         if let left = stockDaysLeft(m) {
             let lead = m.num("lead")
@@ -649,12 +664,22 @@ extension SyncEngine {
     }
     /// "Finished", "About 5 days left · delivery 4 days", "Below re-order level".
     func stockRiskText(_ m: BuildRecord) -> String {
+        [stockExpiryText(m), stockLevelText(m)].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+    /// "Expired 2 Dec", "Expires in 6 days" — only within 15 days of the expiry date.
+    func stockExpiryText(_ m: BuildRecord) -> String {
+        guard let e = BuildData.date(m.f("expiry")), bStock(m) > 0 else { return "" }
+        let days = Int((e.timeIntervalSinceNow / 86_400).rounded(.up))
+        if days > 15 { return "" }
+        return days <= 0 ? "Expired \(e.formatted(date: .abbreviated, time: .omitted))" : "Expires in \(days) day\(days == 1 ? "" : "s")"
+    }
+    private func stockLevelText(_ m: BuildRecord) -> String {
         let lead = Int(m.num("lead"))
         switch stockRisk(m) {
         case .finished: return "Finished" + (lead > 0 ? " · delivery takes \(lead) day\(lead == 1 ? "" : "s")" : "")
         case .soon:
             if let left = stockDaysLeft(m) { return "About \(Int(left.rounded())) day\(Int(left.rounded()) == 1 ? "" : "s") left" + (lead > 0 ? " · delivery \(lead) day\(lead == 1 ? "" : "s")" : "") }
-            return "Below re-order level"
+            return stockExpiryText(m).isEmpty ? "Below re-order level" : ""
         case .ok: return ""
         }
     }

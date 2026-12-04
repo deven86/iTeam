@@ -166,7 +166,11 @@ private fun DrawScope.paintTheme(th: RewardTheme, t: Double) {
     drawRect(Color(th.sky))
     for (part in th.parts) {
         val name = part.substringBefore(':'); val col = part.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let { hex(it) }
-        if (name.startsWith("lux")) { paintLux(name.removePrefix("lux"), w, h, t); continue }
+        if (name.startsWith("lux")) {
+            val s = name.removePrefix("lux"); val scene = SceneSpecs.box[s]
+            if (scene != null) paintScene(scene, w, h, t, 0.3) else paintLux(s, w, h, t)
+            continue
+        }
         if (paintExtra(name, w, h, t, d)) continue
         when (name) {
             "sun" -> drawCircle(col!!, f(h * 0.13), Offset(f(w * 0.62 + h * 0.13), f(h * 0.25)))

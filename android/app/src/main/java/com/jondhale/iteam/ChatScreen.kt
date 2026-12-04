@@ -612,6 +612,10 @@ fun ChatWallpaper(app: AppState, conv: String, modifier: Modifier) {
         v.startsWith("color:") -> Box(modifier.background(Color(v.removePrefix("color:").toLong())))
         v.startsWith("grad:") -> v.removePrefix("grad:").toIntOrNull()?.let { wallGradients.getOrNull(it) }?.let { g ->
             Box(modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(g.map { Color(it) }))) }
+        v.startsWith("scene:") -> SceneSpecs.wallLayers(v.removePrefix("scene:"))?.let { layers ->
+            val t by produceState(0.0) { while (true) { kotlinx.coroutines.delay(100); value += 0.1 } }
+            androidx.compose.foundation.Canvas(modifier) { paintScene(layers, size.width.toDouble(), size.height.toDouble(), t) }
+        }
         v.startsWith("photo:") -> {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val bmp = remember(v) { runCatching { android.graphics.BitmapFactory.decodeFile(java.io.File(ctx.filesDir, "wall/" + v.removePrefix("photo:")).path) }.getOrNull() }
@@ -653,6 +657,17 @@ fun WallpaperDialog(app: AppState, conv: String, onDone: () -> Unit) {
                 wallGradients.forEachIndexed { i, g -> Box(Modifier.size(40.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(g.map { Color(it) })).clickable { set("grad:$i") }) }
             }
             OutlinedButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth()) { Text(tr("Choose a photo")) }
+            // Premium backgrounds: on sale on iPhone; here "Coming soon" until Play billing (owner's people can use them).
+            val unlocked = Rewards.allUnlocked(app.store)
+            Text(tr("Premium backgrounds") + (if (unlocked) "" else " · " + tr("Coming soon")), style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SceneSpecs.walls.forEach { wl ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(70.dp).clickable(enabled = unlocked) { set("scene:" + wl.slug) }) {
+                        androidx.compose.foundation.Canvas(Modifier.size(64.dp, 96.dp).clip(RoundedCornerShape(10.dp))) { paintScene(wl.layers, size.width.toDouble(), size.height.toDouble(), 3.0) }
+                        Text(wl.name, fontSize = 10.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+            }
             TextButton({ set("") }) { Text(tr("Reset to default")) }
         }
     })

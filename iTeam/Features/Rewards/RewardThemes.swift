@@ -291,7 +291,7 @@ enum ThemePainter {
             case .rainbow, .unicorn, .dino, .tiger, .elephant, .tiranga, .birthday, .peacock:
                 ThemeExtras.paint(p, &g, w, h, t)
             case .lux(let name):
-                LuxPainter.paint(name, &g, w, h, t)
+                if let layers = SceneSpecs.box[name] { ScenePainter.paint(layers, &g, w, h, t, xmin: 0.3) } else { LuxPainter.paint(name, &g, w, h, t) }
             case .hearts:
                 // Small hearts rising from the bottom with a gentle sway, fading near the top.
                 let cols: [UInt32] = [0xE24B4A, 0xED93B1, 0xD4537E, 0xF4C0D1]

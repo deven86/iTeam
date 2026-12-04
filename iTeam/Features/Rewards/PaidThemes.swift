@@ -5,9 +5,9 @@ import SwiftUI
 
 /// Price tier of a paid theme. Prices are set in App Store Connect; these are only the fallback labels.
 enum ThemeTier: String, CaseIterable {
-    case simple, premium, diamond
-    var title: String { switch self { case .simple: "Simple"; case .premium: "Premium"; case .diamond: "Diamond" } }
-    var fallbackPrice: String { switch self { case .simple: "₹49"; case .premium: "₹99"; case .diamond: "₹499" } }
+    case simple, premium, diamond, signature
+    var title: String { switch self { case .simple: "Simple"; case .premium: "Premium"; case .diamond: "Diamond"; case .signature: "Signature (new)" } }
+    var fallbackPrice: String { switch self { case .simple: "₹49"; case .premium: "₹99"; case .diamond: "₹499"; case .signature: "₹300" } }
     /// Premium and Diamond are the luxury looks: gold frame and gold title.
     var luxury: Bool { self != .simple }
 }
@@ -27,7 +27,10 @@ extension RewardTheme {
         .init(id: 110, name: "Diamond Solitaire", unlockAt: .max, sky: 0x19203A, ground: 0x0A0C19, parts: [.lux("diamond")], tier: .diamond, slug: "diamond"),
         .init(id: 111, name: "Ruby Heart", unlockAt: .max, sky: 0x32050F, ground: 0x190008, parts: [.lux("ruby")], tier: .diamond, slug: "ruby"),
         .init(id: 112, name: "24K Gold Bars", unlockAt: .max, sky: 0x46320A, ground: 0x1E1605, parts: [.lux("goldbars")], tier: .diamond, slug: "goldbars"),
-    ]
+    ] + SceneSpecs.boxes.enumerated().map { i, b in
+        // Signature themes (Dec 2026), ₹300 each — drawn by ScenePainter.
+        RewardTheme(id: 201 + i, name: b.name, unlockAt: .max, sky: SceneSpecs.first(b.layers, 1), ground: SceneSpecs.first(b.layers, 2), parts: [.lux(b.slug)], tier: .signature, slug: b.slug)
+    }
     var isPaid: Bool { tier != nil }
     /// Non-consumable in-app purchase, e.g. com.jondhale.iteam.theme.marble
     var productID: String? { slug.map { "com.jondhale.iteam.theme." + $0 } }
@@ -254,7 +257,17 @@ extension Store {
         guard let id = th.productID else { return false }
         // Not on sale yet: shown as "Coming soon" (the owner can still use them).
         if !ThemeSale.on { return isOwner }
+        if SceneSpecs.combos.contains(where: { $0.box == th.slug && active.contains(SceneSpecs.comboID($0.wall)) }) { return true }
         return isOwner || active.contains(id) || (isSandbox && testUnlocked.contains(id))
+    }
+    /// A new theme is only "on sale" once Apple returns its product; until then it shows as Coming soon.
+    func onSale(_ th: RewardTheme) -> Bool {
+        ThemeSale.on && (th.tier != .signature || products[th.productID ?? ""] != nil)
+    }
+    /// Owns this premium chat background: bought alone or in a combo, or the owner.
+    func ownsWall(_ slug: String) -> Bool {
+        isOwner || active.contains(SceneSpecs.wallID(slug)) || active.contains(SceneSpecs.comboID(slug))
+            || (isSandbox && testUnlocked.contains(SceneSpecs.wallID(slug)))
     }
 }
 
@@ -305,7 +318,7 @@ struct PaidThemesSection: View {
                 rewards.chosen = rewards.chosen == th.id ? 0 : th.id
                 Haptics.success()
                 Task { await rewards.publish(me: engine.me) }
-            } else if ThemeSale.on, let id = th.productID {
+            } else if store.onSale(th), let id = th.productID {
                 buying = th.id
                 Task {
                     await store.purchase(id)
@@ -329,7 +342,7 @@ struct PaidThemesSection: View {
                         Group {
                             if buying == th.id { ProgressView().controlSize(.mini).tint(.white) }
                             else if owned { Image(systemName: "checkmark.seal.fill") }
-                            else { Text(ThemeSale.on ? store.price(for: th) : "Soon") }
+                            else { Text(store.onSale(th) ? store.price(for: th) : "Soon") }
                         }
                         .font(.caption.weight(.heavy))
                         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -340,11 +353,11 @@ struct PaidThemesSection: View {
                     }
                 Text(th.name).font(.caption.weight(.semibold)).lineLimit(1)
                     .foregroundStyle(lux ? Color(hex: 0xC99A3E) : .primary)
-                Text(owned ? (rewards.chosen == th.id ? "On your card" : "Tap to use") : ThemeSale.on ? "Tap to buy · \(th.tier?.title ?? "")" : "Coming soon")
+                Text(owned ? (rewards.chosen == th.id ? "On your card" : "Tap to use") : store.onSale(th) ? "Tap to buy · \(th.tier?.title ?? "")" : "Coming soon")
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }
         .buttonStyle(.plain)
-        .disabled(buying != nil || (!owned && !ThemeSale.on))
+        .disabled(buying != nil || (!owned && !store.onSale(th)))
     }
 }

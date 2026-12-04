@@ -643,6 +643,8 @@ struct ChatWallpaper: View {
                     VividWallpaper(theme: t)
                 } else if w.hasPrefix("skin:"), let s = Skin(rawValue: String(w.dropFirst(5))) {
                     SkinArt(skin: s).overlay(Color.black.opacity(0.25))
+                } else if w.hasPrefix("scene:"), Store.shared.ownsWall(SceneSpecs.slug(String(w.dropFirst(6)))) {
+                    SceneWallpaper(key: String(w.dropFirst(6))).overlay(Color.black.opacity(0.12))
                 } else {
                     LookBackdrop()
                 }

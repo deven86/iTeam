@@ -398,8 +398,88 @@ struct ChatWallpaperPicker: View {
     @ObservedObject private var looks = LookManager.shared
     @Environment(\.look) private var look
     @State private var photo: PhotosPickerItem?
+    @ObservedObject private var store = Store.shared
+    @State private var buying: String?
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 12)]
+
+    // MARK: Premium backgrounds (paid): only the buyer sees them, in the chats they choose.
+    private func use(_ key: String) { conv.wallpaper = "scene:" + key; engine.save(); Haptics.success() }
+    private func buy(_ id: String, then slug: String) {
+        buying = id
+        Task {
+            await store.purchase(id)
+            if store.ownsWall(slug) { use(slug); Haptics.big() }
+            buying = nil
+        }
+    }
+    private func premiumTile(_ wl: SceneSpecs.Item) -> some View {
+        let owned = store.ownsWall(wl.slug), id = SceneSpecs.wallID(wl.slug), product = store.products[id]
+        let selected = conv.wallpaper.map { $0.hasPrefix("scene:") && SceneSpecs.slug(String($0.dropFirst(6))) == wl.slug } ?? false
+        return Button {
+            if owned { use(wl.slug) } else if product != nil { buy(id, then: wl.slug) }
+        } label: {
+            VStack(spacing: 6) {
+                SceneWallpaper(key: wl.slug, animated: false)
+                    .frame(height: 130)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(selected ? look.accent : Color(hex: 0xC99A3E).opacity(0.7), lineWidth: selected ? 3 : 1.2))
+                    .overlay(alignment: .bottomLeading) {
+                        Group {
+                            if buying == id { ProgressView().controlSize(.mini).tint(.white) }
+                            else if owned { Image(systemName: "checkmark.seal.fill") }
+                            else { Text(product?.displayPrice ?? "Soon") }
+                        }
+                        .font(.caption2.weight(.heavy)).padding(.horizontal, 7).padding(.vertical, 3)
+                        .foregroundStyle(Color(hex: 0xFFD778)).background(Capsule().fill(Color(hex: 0x120E0A))).padding(6)
+                    }
+                Text(wl.name).font(.caption.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center).foregroundStyle(Color.primary)
+                Text(owned ? (selected ? "In this chat" : "Tap to use") : (product != nil ? "Tap to buy" : "Coming soon")).font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(buying != nil || (!owned && product == nil))
+    }
+    private func comboRow(_ c: (wall: String, box: String)) -> some View {
+        let id = SceneSpecs.comboID(c.wall), product = store.products[id]
+        let wallName = SceneSpecs.walls.first { $0.slug == c.wall }?.name ?? "", boxTheme = RewardTheme.paid.first { $0.slug == c.box }
+        let have = store.ownsWall(c.wall) && (boxTheme.map { store.ownsTheme($0) } ?? false)
+        return HStack(spacing: 10) {
+            SceneWallpaper(key: c.wall, animated: false).frame(width: 34, height: 48).clipShape(RoundedRectangle(cornerRadius: 6))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(wallName).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                Text("+ chat box theme “\(SceneSpecs.boxName(c.box))”").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if have { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
+            else if buying == id { ProgressView() }
+            else {
+                Button(product?.displayPrice ?? "Soon") { buy(id, then: c.wall) }
+                    .buttonStyle(.borderedProminent).controlSize(.small).disabled(product == nil || buying != nil)
+            }
+        }
+    }
+    private var premiumSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Premium backgrounds").font(.headline)
+            Text("Buy once, yours forever. Only you see it, in the chats you choose.").font(.caption).foregroundStyle(.secondary)
+            LazyVGrid(columns: columns, spacing: 12) { ForEach(SceneSpecs.walls) { premiumTile($0) } }
+            if let w = conv.wallpaper, w.hasPrefix("scene:linen") {
+                HStack(spacing: 10) {
+                    Text("Linen colour").font(.caption).foregroundStyle(.secondary)
+                    ForEach(0..<SceneSpecs.linen.count, id: \.self) { i in
+                        Button { use(i == 0 ? "linen" : "linen#\(i)") } label: {
+                            Circle().fill(Color(hex: UInt32(SceneSpecs.linen[i].0, radix: 16) ?? 0)).frame(width: 30, height: 30).overlay(Circle().stroke(Color.gray.opacity(0.5), lineWidth: 1))
+                        }
+                    }
+                }
+            }
+            Text("Combos — background + matching chat box theme").font(.headline).padding(.top, 6)
+            ForEach(SceneSpecs.combos, id: \.wall) { comboRow($0) }
+            if let e = store.lastError { Text(e).font(.caption).foregroundStyle(.red) }
+            Button("Restore purchases") { Task { try? await AppStore.sync(); await store.refresh() } }.font(.subheadline)
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -429,10 +509,12 @@ struct ChatWallpaperPicker: View {
                         tile(key: "skin:\(s.rawValue)", title: s.title) { SkinArt(skin: s) }
                     }
                 }
+                premiumSection
             }
             .padding()
         }
         .lookScreen()
+        .task { await store.loadProducts() }
         .navigationTitle("Chat wallpaper")
         .onChange(of: photo) { _, item in
             Task {

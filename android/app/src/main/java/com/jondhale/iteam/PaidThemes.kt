@@ -18,7 +18,7 @@ import kotlin.math.sin
 
 /** Paid chat themes — same 12 scenes, IDs and prices as the iPhone (PaidThemes.swift). Buy once, yours forever. */
 enum class ThemeTier(val title: String, val price: String) {
-    SIMPLE("Simple", "₹49"), PREMIUM("Premium", "₹99"), DIAMOND("Diamond", "₹499");
+    SIMPLE("Simple", "₹49"), PREMIUM("Premium", "₹99"), DIAMOND("Diamond", "₹499"), SIGNATURE("Signature (new)", "₹300");
     val luxury get() = this != SIMPLE
 }
 
@@ -38,7 +38,7 @@ object PaidThemes {
         t(110, "Diamond Solitaire", 0xFF19203A, "diamond", ThemeTier.DIAMOND),
         t(111, "Ruby Heart", 0xFF32050F, "ruby", ThemeTier.DIAMOND),
         t(112, "24K Gold Bars", 0xFF46320A, "goldbars", ThemeTier.DIAMOND),
-    )
+    ) + SceneSpecs.boxes.mapIndexed { i, b -> t(201 + i, b.name, 0xFF000000 or SceneSpecs.first(b.layers, 1), b.slug, ThemeTier.SIGNATURE) }
     fun productID(th: RewardTheme) = th.slug?.let { "com.jondhale.iteam.theme.$it" }
     /** Bought themes (Google Play Billing comes with the Play release; until then owner, family & friends). */
     /** Selling is off for now: all 12 are free for everyone (same as iPhone's ThemeSale.on = false). */

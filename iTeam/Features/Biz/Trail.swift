@@ -274,15 +274,7 @@ private struct TrailPicker: View {
                     Picker("Kind", selection: $tab) { Text("Tasks").tag(0); Text("Meetings").tag(1); Text("Records").tag(2); Text("Stock").tag(3); Text("Builder").tag(4) }.pickerStyle(.segmented)
                     Picker("It is", selection: $direction) { Text("The next step (came out of this)").tag(0); Text("An earlier step (led to this)").tag(1) }
                 }
-                Section {
-                    switch tab {
-                    case 0: ForEach(tasks.filter { hit($0.title) && RecKey.task($0.id) != fromKey }.prefix(80)) { t in row(RecKey.task(t.id), t.title, t.createdAt.formatted(date: .abbreviated, time: .omitted)) }
-                    case 1: ForEach(meetings.filter { hit($0.title) && RecKey.meeting($0.id) != fromKey }.prefix(80)) { m in row(RecKey.meeting(m.id), m.title, m.start.formatted(date: .abbreviated, time: .shortened)) }
-                    case 2: ForEach(records.filter { hit($0.title) && RecKey.biz($0.id) != fromKey }.prefix(80)) { r in row(RecKey.biz(r.id), r.title, BizSpecs.spec(r.module)?.title ?? r.module) }
-                    case 4: ForEach(builds.filter { hit($0.title) && RecKey.build($0.id) != fromKey }.prefix(80)) { r in row(RecKey.build(r.id), r.title, r.kind.capitalized) }
-                    default: ForEach(reqs.filter { hit($0.title) && RecKey.req($0.id) != fromKey }.prefix(80)) { r in row(RecKey.req(r.id), "\(r.f("code")) \(r.title)", r.status) }
-                    }
-                }
+                Section { options }
             }
             .searchable(text: $search, prompt: "Search")
             .navigationTitle("Connect to…")
@@ -290,6 +282,16 @@ private struct TrailPicker: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }
+
+
+    @ViewBuilder private var options: some View {
+        if tab == 0 { taskRows } else if tab == 1 { meetingRows } else if tab == 2 { recordRows } else if tab == 4 { buildRows } else { reqRows }
+    }
+    private var taskRows: some View { ForEach(tasks.filter { hit($0.title) && RecKey.task($0.id) != fromKey }.prefix(80)) { t in row(RecKey.task(t.id), t.title, t.createdAt.formatted(date: .abbreviated, time: .omitted)) } }
+    private var meetingRows: some View { ForEach(meetings.filter { hit($0.title) && RecKey.meeting($0.id) != fromKey }.prefix(80)) { m in row(RecKey.meeting(m.id), m.title, m.start.formatted(date: .abbreviated, time: .shortened)) } }
+    private var recordRows: some View { ForEach(records.filter { hit($0.title) && RecKey.biz($0.id) != fromKey }.prefix(80)) { r in row(RecKey.biz(r.id), r.title, BizSpecs.spec(r.module)?.title ?? r.module) } }
+    private var buildRows: some View { ForEach(builds.filter { hit($0.title) && RecKey.build($0.id) != fromKey }.prefix(80)) { r in row(RecKey.build(r.id), r.title, r.kind.capitalized) } }
+    private var reqRows: some View { ForEach(reqs.filter { hit($0.title) && RecKey.req($0.id) != fromKey }.prefix(80)) { r in row(RecKey.req(r.id), "\(r.f("code")) \(r.title)", r.status) } }
 
     private func row(_ key: String, _ title: String, _ sub: String) -> some View {
         Button {

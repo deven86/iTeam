@@ -552,3 +552,15 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 - Leave notice rule: apply N days before (1/3/7/15/30/custom); later = unpaid even if approved; warnings for employee and admin.
 - Never run out: Always in stock, delivery time, usual quantity; days-left forecast; "Finishing or finished" list with one-tap pre-filled requirement; no duplicate if one is open; in the daily digest.
 - Not yet from these: escalation (stockist → procurement → owner after 24 h), expiry dates, "Not needed / Remind tomorrow", nickname shown in chat list/header, search inside the single-person dropdown pickers.
+
+## Decisions 4 Dec 2026 (owner)
+- Refunds: owner approves above a company limit; refunds run both ways (e.g. advocate returns a fee) in all modules.
+- Cancellation charge: company default % AND typed each time. Credit notes: keep both (credit or refund).
+- Accounts officer away: owner (or backup) may confirm; recorded under their name.
+- ▶ Views button beside Rooms opens the Views feed.
+
+## Built 4 Dec 2026 night — batch 2 (iPhone + Android), compile-checked, not uploaded
+- Trail: connect any task / meeting / record (legal matter, tenant, customer…) / stock requirement; strip ● —— ● —— ●; full story + share; private steps show 🔒. iPhone also: "Create a task from this", tap a step to open it.
+- Money (ledger) on tasks, records and requirements: advance paid/received, payment, refund both ways, cancellation charge, kept as credit; Claimed → (owner if above limit) → Confirmed by Accounts with proof; confirmed money posts to Finance; company "Money rules" (refund limit, cancellation %) on iPhone.
+- ▶ Views button beside Rooms.
+- Gaps: Android — no meetings in the Connect picker, no "create task from this", money rules (limit / %) can only be set on iPhone; Trail/Money not yet inside Builder, Finance, Attendance, CRM, Society, Gym screens; cancel-an-order flow does not yet ask refund / credit automatically; returns to stock on cancel not built; trail branches shown as a line not a tree; backup accounts officer = any admin.

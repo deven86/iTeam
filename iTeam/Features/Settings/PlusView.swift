@@ -55,7 +55,11 @@ struct PlusView: View {
                 Label("Supports a private app with no ads and no data selling", systemImage: "heart.fill")
                 Label("Cancel anytime in your Apple ID subscriptions", systemImage: "arrow.uturn.backward.circle")
             }
-            if !store.hasPlus {
+            if !store.hasPlus && store.products[Store.plusProductID] == nil {
+                Section {
+                    Label("Coming soon", systemImage: "clock").bold()
+                } footer: { Text("iTeam Plus will be available to buy shortly. iTeam Plus is a supporter badge. It does not verify identity.") }
+            } else if !store.hasPlus {
                 Section {
                     Button {
                         busy = true

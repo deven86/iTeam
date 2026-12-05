@@ -636,3 +636,8 @@ Owner's brief: terms accepted on joining a company (and again when they change);
 - Shown: chat attach panel (iPhone) and attach menu (Android), Settings → Clear downloaded files now asks first and explains, "How long files are kept" in Settings, Questions & answers on both, HR documents, leave attachments.
 - Android fix: opened files were kept in the system cache, which Android may empty when space is low. Moved to the app's own storage (old cache moved over once).
 - Offered, not built: HR documents auto-download and permanent copy like Documents folders.
+
+## 5 Dec 2026 — HR freeze on build 139 (owner's crash report)
+- Report: watchdog kill (0x8BADF00D) right after "module sheet hr"; main thread inside iTeam → SwiftData.
+- Cause (from the code, not symbolicated): the HR list read every member record (with its photo blob) many times per redraw — filter, sort and rows — and redrew on every sync. Same pattern in My portfolio and in the person's "Work" section (whole company's attendance summed on each redraw).
+- Fix: records are read once into small rows (rebuilt only when a record changes); list avatars use initials; Work is computed once; AttHRData is cached.

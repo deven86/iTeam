@@ -34,35 +34,78 @@ private struct HRFacts {
 
 // MARK: HR home
 
+/// One line of the HR list, worked out once (not on every redraw — reading every person's record with its photo on each
+/// redraw froze the screen, build 139).
+private struct HRPerson: Identifiable {
+    let id: String
+    let name: String
+    let designation: String
+    let facts: HRFacts
+    let termsOK: Bool
+}
+private struct HRBoard {
+    var companies: [(id: String, name: String, termsVer: Int)] = []
+    var companyID = ""
+    var companyName = ""
+    var termsVer = 1
+    var people: [HRPerson] = []
+}
+
 struct HRHomeView: View {
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.look) private var look
-    @Query(filter: #Predicate<AttRecord> { !$0.deleted && ($0.kind == "company" || $0.kind == "member" || $0.kind == "hr") }) private var records: [AttRecord]
+    /// Only used to notice changes; the records themselves are read once in `rebuild`.
+    @Query(filter: #Predicate<AttRecord> { $0.kind == "company" || $0.kind == "member" || $0.kind == "hr" }) private var records: [AttRecord]
     @AppStorage("activeCompanyID") private var companyID = ""
     @State private var search = ""
+    @State private var board = HRBoard()
+    @State private var loaded = false
 
-    private var companies: [AttRecord] {
-        records.filter { $0.kind == "company" && $0.company.isStaff(engine.me) }.sorted { $0.company.name < $1.company.name }
+    private var stamp: Int {
+        var h = Hasher(); h.combine(records.count); h.combine(companyID)
+        for r in records { h.combine(r.updatedAt) }
+        return h.finalize()
     }
-    private var company: AttRecord? { companies.first { $0.id == companyID } ?? companies.first }
+
+    private func rebuild() {
+        let me = engine.me
+        let all = records.filter { !$0.deleted }
+        let comps = all.filter { $0.kind == "company" }.map { ($0, $0.company) }.filter { $0.1.isStaff(me) }.sorted { $0.1.name < $1.1.name }
+        var b = HRBoard()
+        b.companies = comps.map { ($0.0.id, $0.1.name, $0.1.termsVer ?? 1) }
+        if let c = comps.first(where: { $0.0.id == companyID }) ?? comps.first {
+            b.companyID = c.0.id; b.companyName = c.1.name; b.termsVer = c.1.termsVer ?? 1
+            let byMember = Dictionary(grouping: all.filter { $0.kind == "hr" && $0.companyID == c.0.id }, by: \.memberID)
+            var people: [HRPerson] = []
+            for m in all where m.kind == "member" && m.companyID == c.0.id {
+                let d = m.member
+                guard d.isUser, d.active, d.accepted != false else { continue }
+                people.append(HRPerson(id: m.id, name: d.name.isEmpty ? engine.name(of: d.userID) : d.name, designation: d.designation,
+                                       facts: HRRead.facts(byMember[m.id] ?? []), termsOK: (d.termsVer ?? 0) >= b.termsVer))
+            }
+            b.people = people.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        }
+        board = b; loaded = true
+    }
 
     var body: some View {
         NavigationStack {
             Group {
-                if let c = company { list(c) } else { empty }
+                if !loaded { ProgressView() } else if board.companyID.isEmpty { empty } else { list }
             }
             .lookScreen()
             .navigationTitle("HR")
             .toolbar {
-                if companies.count > 1 {
+                if board.companies.count > 1 {
                     ToolbarItem(placement: .topBarLeading) {
                         Menu {
-                            ForEach(companies) { c in Button(c.company.name) { companyID = c.id } }
-                        } label: { Label(company?.company.name ?? "Company", systemImage: "building.2.fill").labelStyle(.titleAndIcon).font(.subheadline.weight(.semibold)) }
+                            ForEach(board.companies, id: \.id) { c in Button(c.name) { companyID = c.id } }
+                        } label: { Label(board.companyName, systemImage: "building.2.fill").labelStyle(.titleAndIcon).font(.subheadline.weight(.semibold)) }
                     }
                 }
             }
         }
+        .task(id: stamp) { rebuild() }
     }
 
     private var empty: some View {
@@ -82,57 +125,54 @@ struct HRHomeView: View {
         .frame(maxWidth: .infinity).padding(.vertical, 10).lookCard(cornerRadius: 14, padding: 4)
     }
 
-    private func list(_ c: AttRecord) -> some View {
-        let members = records.filter { $0.kind == "member" && $0.companyID == c.id && $0.member.isUser && $0.member.active && $0.member.accepted != false }
-            .sorted { HRRead.name($0, engine) < HRRead.name($1, engine) }
-        let items = records.filter { $0.kind == "hr" && $0.companyID == c.id }
-        let byMember = Dictionary(grouping: items, by: \.memberID)
-        let facts = members.map { HRRead.facts(byMember[$0.id] ?? []) }
-        let notAccepted = members.filter { !HRRead.termsOK($0, c.company) }.count
-        let shown = members.filter { search.isEmpty || HRRead.name($0, engine).localizedCaseInsensitiveContains(search) }
+    private var list: some View {
+        let people = board.people
+        let notAccepted = people.filter { !$0.termsOK }.count
+        let shown = search.isEmpty ? people : people.filter { $0.name.localizedCaseInsensitiveContains(search) }
         return List {
             Section {
                 HStack(spacing: 8) {
-                    tile("\(members.count)", "People", look.accent)
-                    tile("\(facts.reduce(0) { $0 + $1.warnings })", "Warnings in force", .orange)
-                    tile("\(facts.reduce(0) { $0 + $1.overdue })", "Overdue documents", .red)
+                    tile("\(people.count)", "People", look.accent)
+                    tile("\(people.reduce(0) { $0 + $1.facts.warnings })", "Warnings in force", .orange)
+                    tile("\(people.reduce(0) { $0 + $1.facts.overdue })", "Overdue documents", .red)
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
             if notAccepted > 0 {
                 Section { Label("\(notAccepted) \(notAccepted == 1 ? "person has" : "people have") not accepted the current terms yet", systemImage: "doc.badge.clock").foregroundStyle(.orange) }.lookRows()
             }
-            Section("People in \(c.company.name)") {
-                if members.isEmpty { Text("No iTeam users in this company yet. Add people in Attendance → People.").foregroundStyle(.secondary) }
-                ForEach(shown) { m in
-                    NavigationLink { HREmployeeView(companyID: c.id, memberID: m.id, staff: true) } label: { row(m, c.company, HRRead.facts(byMember[m.id] ?? [])) }
+            Section("People in \(board.companyName)") {
+                if people.isEmpty { Text("No iTeam users in this company yet. Add people in Attendance → People.").foregroundStyle(.secondary) }
+                ForEach(shown) { p in
+                    NavigationLink { HREmployeeView(companyID: board.companyID, memberID: p.id, staff: true) } label: { row(p) }
                 }
             }
             .lookRows()
             Section {
-                NavigationLink { HRTermsEditor(companyID: c.id) } label: { Label("Company terms (version \(c.company.termsVer ?? 1))", systemImage: "doc.plaintext") }
+                NavigationLink { HRTermsEditor(companyID: board.companyID) } label: { Label("Company terms (version \(board.termsVer))", systemImage: "doc.plaintext") }
                 NavigationLink { PortfolioView() } label: { Label("My portfolio", systemImage: "person.text.rectangle") }
             }
             .lookRows()
             Section {} footer: {
-                Text("Only the owner and admins of \(c.company.name) see this. To make someone HR, make them an admin in Attendance → People and give them the role “HR officer”.")
+                Text("Only the owner and admins of \(board.companyName) see this. To make someone HR, make them an admin in Attendance → People and give them the role “HR officer”.")
             }
         }
         .searchable(text: $search, prompt: "Search people")
         .refreshable { await engine.sync() }
     }
 
-    private func row(_ m: AttRecord, _ c: AttCompanyData, _ f: HRFacts) -> some View {
-        HStack(spacing: 10) {
-            AvatarView(name: HRRead.name(m, engine), imageData: m.member.photo, size: 40)
+    private func row(_ p: HRPerson) -> some View {
+        let f = p.facts
+        return HStack(spacing: 10) {
+            AvatarView(name: p.name, imageData: nil, size: 40)
             VStack(alignment: .leading, spacing: 3) {
-                Text(HRRead.name(m, engine)).font(.headline)
-                if !m.member.designation.isEmpty { Text(m.member.designation).font(.caption).foregroundStyle(.secondary) }
+                Text(p.name).font(.headline)
+                if !p.designation.isEmpty { Text(p.designation).font(.caption).foregroundStyle(.secondary) }
                 HStack(spacing: 8) {
                     if f.warnings > 0 { Label("\(f.warnings)", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
                     if f.overdue > 0 { Label("\(f.overdue) overdue", systemImage: "tray.and.arrow.up.fill").foregroundStyle(.red) }
                     else if f.pending > 0 { Label("\(f.pending) requested", systemImage: "tray.and.arrow.up").foregroundStyle(.secondary) }
-                    if !HRRead.termsOK(m, c) { Label("Terms pending", systemImage: "doc.badge.clock").foregroundStyle(.orange) }
+                    if !p.termsOK { Label("Terms pending", systemImage: "doc.badge.clock").foregroundStyle(.orange) }
                 }
                 .font(.caption2.weight(.semibold))
             }
@@ -148,8 +188,7 @@ struct HREmployeeView: View {
     let staff: Bool
     @EnvironmentObject var engine: SyncEngine
     @Query private var items: [AttRecord]
-    @Query(filter: #Predicate<TaskItem> { !$0.deleted }) private var tasks: [TaskItem]
-    @Query(filter: #Predicate<BuildRecord> { $0.kind == "req" && !$0.deleted }) private var reqs: [BuildRecord]
+    @State private var work: HRWork?
     @State private var issuing: String?
     @State private var addingDoc: String?
     @State private var fileError: String?
@@ -214,29 +253,41 @@ struct HREmployeeView: View {
         .lookRows()
     }
 
-    /// What this person is doing in the company right now — read from the other modules.
-    private func work(_ c: AttRecord, _ m: AttRecord) -> some View {
-        let uid = m.member.userID
+    /// What this person is doing in the company right now — read from the other modules, once (not on every redraw).
+    private func loadWork(_ c: AttRecord, _ m: AttRecord) {
+        let uid = m.member.userID, cid = c.id, mid = m.id
         let month = Att.monthDays(.now)
-        let sum = Att.summary(member: m, company: c.company, days: month, entries: engine.attAll("entry", company: c.id),
-                              leaves: engine.attAll("leave", company: c.id), holidays: engine.attAll("holiday", company: c.id))
-        let open = tasks.filter { $0.assignees.contains(uid) && $0.status != .done }
-        let raised = reqs.filter { $0.companyID == c.id && $0.f("a_r") == uid }
-        let points = engine.stockPoints(reqs.filter { $0.companyID == c.id }).first { $0.id == uid }?.points ?? 0
-        return Section("Work in \(c.company.name)") {
-            LabeledContent("Attendance this month", value: "\(sum.present) present · \(sum.n("late")) late · \(sum.n("absent")) absent · \(sum.n("leave") + sum.n("unpaid")) leave")
-            LabeledContent("Badge points", value: "\(points)")
-            LabeledContent("Requirements raised", value: "\(raised.count)")
-            DisclosureGroup("Tasks working on (\(open.count))") {
-                if open.isEmpty { Text("No open tasks in the chats you share.").font(.caption).foregroundStyle(.secondary) }
-                ForEach(open.prefix(12)) { t in
-                    NavigationLink { TaskDetailView(taskID: t.id) } label: {
-                        VStack(alignment: .leading) { Text(t.title); Text(t.status.title).font(.caption2).foregroundStyle(.secondary) }
+        let key = Att.key(month.first ?? .now).prefix(7)
+        let entries = engine.attAll("entry", company: cid).filter { $0.memberID == mid && $0.day.hasPrefix(key) }
+        let leaves = engine.attAll("leave", company: cid).filter { $0.memberID == mid }
+        let sum = Att.summary(member: m, company: c.company, days: month, entries: entries, leaves: leaves, holidays: engine.attAll("holiday", company: cid))
+        let ctx = engine.context
+        let reqs = ((try? ctx.fetch(FetchDescriptor<BuildRecord>(predicate: #Predicate { $0.kind == "req" && !$0.deleted && $0.companyID == cid }))) ?? [])
+        let tasks = ((try? ctx.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { !$0.deleted }))) ?? []).filter { $0.assignees.contains(uid) && $0.status != .done }
+        work = HRWork(attendance: "\(sum.present) present · \(sum.n("late")) late · \(sum.n("absent")) absent · \(sum.n("leave") + sum.n("unpaid")) leave",
+                      points: engine.stockPoints(reqs).first { $0.id == uid }?.points ?? 0,
+                      raised: reqs.filter { $0.f("a_r") == uid }.count,
+                      tasks: tasks.prefix(12).map { ($0.id, $0.title, $0.status.title) }, taskCount: tasks.count)
+    }
+
+    @ViewBuilder private func work(_ c: AttRecord, _ m: AttRecord) -> some View {
+        Section("Work in \(c.company.name)") {
+            if let w = work {
+                LabeledContent("Attendance this month", value: w.attendance)
+                LabeledContent("Badge points", value: "\(w.points)")
+                LabeledContent("Requirements raised", value: "\(w.raised)")
+                DisclosureGroup("Tasks working on (\(w.taskCount))") {
+                    if w.tasks.isEmpty { Text("No open tasks in the chats you share.").font(.caption).foregroundStyle(.secondary) }
+                    ForEach(w.tasks, id: \.0) { t in
+                        NavigationLink { TaskDetailView(taskID: t.0) } label: {
+                            VStack(alignment: .leading) { Text(t.1); Text(t.2).font(.caption2).foregroundStyle(.secondary) }
+                        }
                     }
                 }
-            }
+            } else { ProgressView() }
         }
         .lookRows()
+        .task { if work == nil { loadWork(c, m) } }
     }
 
     private func itemRow(_ r: AttRecord, color: Color) -> some View {
@@ -372,6 +423,7 @@ struct HREmployeeView: View {
 }
 
 private struct HRSheetID: Identifiable { let id: String }
+private struct HRWork { let attendance: String; let points: Int; let raised: Int; let tasks: [(String, String, String)]; let taskCount: Int }
 
 // MARK: Issue a warning / memo / disciplinary action / suggestion / document request
 
@@ -538,46 +590,68 @@ struct HRTermsEditor: View {
 
 struct PortfolioView: View {
     @EnvironmentObject var engine: SyncEngine
-    @Query(filter: #Predicate<AttRecord> { !$0.deleted && ($0.kind == "member" || $0.kind == "hr") }) private var records: [AttRecord]
+    /// Only used to notice changes; my own records are read once in `load`.
+    @Query(filter: #Predicate<AttRecord> { $0.kind == "member" || $0.kind == "hr" || $0.kind == "company" }) private var records: [AttRecord]
     @State private var reading: String?
+    @State private var cards: [Card] = []
+    @State private var loaded = false
+
+    struct Card: Identifiable { let id: String; let companyID: String; let company: String; let termsVer: Int; let ok: Bool; let warnings: Int; let pending: Int; let overdue: Int }
+
+    private var stamp: Int {
+        var h = Hasher(); h.combine(records.count)
+        for r in records { h.combine(r.updatedAt) }
+        return h.finalize()
+    }
+
+    private func load() {
+        let me = engine.me
+        let all = records.filter { !$0.deleted }
+        let hr = Dictionary(grouping: all.filter { $0.kind == "hr" }, by: \.memberID)
+        var out: [Card] = []
+        for m in all where m.kind == "member" {
+            let d = m.member
+            guard d.userID == me, d.accepted != false, let c = all.first(where: { $0.kind == "company" && $0.id == m.companyID }) else { continue }
+            let cd = c.company, f = HRRead.facts(hr[m.id] ?? [])
+            out.append(Card(id: m.id, companyID: c.id, company: cd.name, termsVer: cd.termsVer ?? 1, ok: (d.termsVer ?? 0) >= (cd.termsVer ?? 1),
+                            warnings: f.warnings, pending: f.pending, overdue: f.overdue))
+        }
+        cards = out.sorted { $0.company < $1.company }; loaded = true
+    }
 
     var body: some View {
-        let mine = records.filter { $0.kind == "member" && $0.member.userID == engine.me && $0.member.accepted != false }
         List {
-            if mine.isEmpty {
+            if loaded && cards.isEmpty {
                 ContentUnavailableView("No company yet", systemImage: "person.text.rectangle", description: Text("When a company adds you, its terms and your file appear here."))
             }
-            ForEach(mine) { m in
-                if let c = engine.attRecord(m.companyID), !c.deleted { card(c, m) }
-            }
+            ForEach(cards) { card($0) }
             Section {} footer: {
                 Text("Your portfolio is yours. Each company sees only the part for that company. Warnings that are not revoked are summarised for HR of a company you join later — that is part of the terms you accept.")
             }
         }
         .lookScreen()
         .navigationTitle("My portfolio").navigationBarTitleDisplayMode(.inline)
+        .task(id: stamp) { load() }
         .task { engine.hrShareHistory() }
         .sheet(item: Binding(get: { reading.map(HRSheetID.init) }, set: { reading = $0?.id })) { s in
-            if let c = engine.attRecord(s.id), let m = mine.first(where: { $0.companyID == s.id }) { HRTermsSheet(company: c, member: m) }
+            if let k = cards.first(where: { $0.companyID == s.id }), let c = engine.attRecord(k.companyID), let m = engine.attRecord(k.id) { HRTermsSheet(company: c, member: m) }
         }
     }
 
-    private func card(_ c: AttRecord, _ m: AttRecord) -> some View {
-        let f = HRRead.facts(records.filter { $0.kind == "hr" && $0.memberID == m.id })
-        let ok = HRRead.termsOK(m, c.company)
-        return Section(c.company.name) {
-            if !ok {
-                Button { reading = c.id } label: {
-                    Label("Read and accept the terms (version \(c.company.termsVer ?? 1))", systemImage: "doc.badge.clock").font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+    private func card(_ k: Card) -> some View {
+        Section(k.company) {
+            if !k.ok {
+                Button { reading = k.companyID } label: {
+                    Label("Read and accept the terms (version \(k.termsVer))", systemImage: "doc.badge.clock").font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
                 }
             } else {
-                Button { reading = c.id } label: { Label("Terms accepted — read again", systemImage: "checkmark.seal.fill").font(.caption).foregroundStyle(.green) }
+                Button { reading = k.companyID } label: { Label("Terms accepted — read again", systemImage: "checkmark.seal.fill").font(.caption).foregroundStyle(.green) }
             }
-            NavigationLink { HREmployeeView(companyID: c.id, memberID: m.id, staff: false) } label: {
+            NavigationLink { HREmployeeView(companyID: k.companyID, memberID: k.id, staff: false) } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("My file").font(.headline)
-                    Text("\(f.warnings) warning\(f.warnings == 1 ? "" : "s") in force · \(f.pending) document\(f.pending == 1 ? "" : "s") to upload" + (f.overdue > 0 ? " · \(f.overdue) OVERDUE" : ""))
-                        .font(.caption).foregroundStyle(f.overdue > 0 ? .red : .secondary)
+                    Text("\(k.warnings) warning\(k.warnings == 1 ? "" : "s") in force · \(k.pending) document\(k.pending == 1 ? "" : "s") to upload" + (k.overdue > 0 ? " · \(k.overdue) OVERDUE" : ""))
+                        .font(.caption).foregroundStyle(k.overdue > 0 ? .red : .secondary)
                 }
             }
         }

@@ -66,6 +66,7 @@ final class AttDecodeCache<T>: @unchecked Sendable {
 extension AttDecodeCache where T == AttCompanyData { static let company = AttDecodeCache<AttCompanyData>(limit: 200) }
 extension AttDecodeCache where T == AttMemberData { static let member = AttDecodeCache<AttMemberData>(limit: 400) }
 extension AttDecodeCache where T == AttEntryData { static let entry = AttDecodeCache<AttEntryData>(limit: 300) }
+extension AttDecodeCache where T == AttHRData { static let hr = AttDecodeCache<AttHRData>(limit: 1500) }
 extension AttDecodeCache where T == BuildData { static let build = AttDecodeCache<BuildData>() }
 extension AttDecodeCache where T == FinData { static let fin = AttDecodeCache<FinData>() }
 
@@ -494,7 +495,8 @@ struct AttHRData: Codable, Equatable {
 }
 
 extension AttRecord {
-    var hr: AttHRData { (try? JSONDecoder().decode(AttHRData.self, from: data)) ?? AttHRData() }
+    /// Decoded once per saved version (screens read it many times per redraw).
+    var hr: AttHRData { AttDecodeCache.hr.value(id, data) { (try? JSONDecoder().decode(AttHRData.self, from: self.data)) ?? AttHRData() } }
 }
 
 enum HR {

@@ -204,18 +204,19 @@ struct HREmployeeView: View {
     private func stamp(_ d: Date) -> String { d.formatted(date: .abbreviated, time: .omitted) }
 
     var body: some View {
+        let _ = probeTick("HREmployeeView.body")
         Group {
             if let c = company, let m = member { content(c, m) } else { ContentUnavailableView("Not available", systemImage: "person.slash") }
         }
         .lookScreen()
         .navigationTitle(member.map { HRRead.name($0, engine) } ?? "File").navigationBarTitleDisplayMode(.inline)
-        .sheet(item: Binding(get: { issuing.map(HRSheetID.init) }, set: { issuing = $0?.id })) { s in
+        .sheet(item: Binding(get: { issuing.map(HRSheetID.init) }, set: { probeTick("hr.issuing.set"); issuing = $0?.id })) { s in
             if let c = company, let m = member { HRIssueView(company: c, member: m, type: s.id, count: of(HR.levels).filter { $0.status != "revoked" }.count) }
         }
-        .sheet(item: Binding(get: { addingDoc.map(HRSheetID.init) }, set: { addingDoc = $0?.id })) { s in
+        .sheet(item: Binding(get: { addingDoc.map(HRSheetID.init) }, set: { probeTick("hr.addingDoc.set"); addingDoc = $0?.id })) { s in
             if let c = company, let m = member { HRDocAddView(company: c, member: m, staff: staff, reqID: s.id == "-" ? "" : s.id, reqTitle: items.first { $0.id == s.id }?.hr.title ?? "") }
         }
-        .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) { Button("OK") {} }
+        .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { probeTick("hr.fileError.set"); if !$0 { fileError = nil } })) { Button("OK") {} }
     }
 
     private func content(_ c: AttRecord, _ m: AttRecord) -> some View {

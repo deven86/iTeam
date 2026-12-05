@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import CoreData
 import UIKit
 
 // Simulator check run only (launch argument -probe, always together with -uiScreenshots sample data).
@@ -16,6 +17,44 @@ func probeLog(_ s: String) {
         let line = String(format: "%.1f  ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 10_000)) + s + "\n"
         if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
         else { try? Data(line.utf8).write(to: url) }
+    }
+}
+
+private let probeTickLock = NSLock()
+nonisolated(unsafe) private var probeTicks: [String: Int] = [:]
+/// Counts how often something happens and notes the 1st–3rd and then every 300th time (a loop shows up as a big number).
+func probeTick(_ name: String) {
+    guard Probe.on else { return }
+    probeTickLock.lock(); let n = (probeTicks[name] ?? 0) + 1; probeTicks[name] = n; probeTickLock.unlock()
+    if n <= 3 || n % 300 == 0 { probeLog("tick \(name) ×\(n)") }
+}
+
+/// Notes who changes the database when changes come in a burst (a screen that redraws forever is usually fed by one).
+enum ProbeStoreWatch {
+    nonisolated(unsafe) private static var count = 0
+    nonisolated(unsafe) private static var logged = 0
+    static func install() {
+        for name in [NSNotification.Name.NSManagedObjectContextObjectsDidChange, .NSManagedObjectContextDidSave, .NSManagedObjectContextWillSave] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { note in
+                guard Thread.isMainThread else { return }
+                count += 1
+                guard count <= 12 || (count % 150 == 0 && logged < 40) else { return }
+                logged += 1
+                var parts: [String] = []
+                for key in [NSInsertedObjectsKey, NSUpdatedObjectsKey, NSDeletedObjectsKey, NSRefreshedObjectsKey, NSInvalidatedObjectsKey] {
+                    guard let set = note.userInfo?[key] as? Set<NSManagedObject>, !set.isEmpty else { continue }
+                    let some = set.prefix(3).map { o -> String in
+                        let id = o.entity.attributesByName["id"] != nil ? (o.value(forKey: "id") as? String ?? "") : ""
+                        return "\(o.entity.name ?? "?")#\(id) \(o.changedValues().keys.sorted())"
+                    }
+                    parts.append("\(key)=\(set.count) [\(some.joined(separator: "; "))]")
+                }
+                let stack = Thread.callStackSymbols.filter { $0.contains("iTeam") }.prefix(12)
+                    .map { String($0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).joined(separator: " ").prefix(110)) }
+                probeLog("STORE #\(count) \(name.rawValue.replacingOccurrences(of: "NSManagingContext", with: "").replacingOccurrences(of: "Notification", with: "")) "
+                         + parts.joined(separator: " ") + " ← " + stack.joined(separator: " < "))
+            }
+        }
     }
 }
 
@@ -54,6 +93,7 @@ enum Probe {
         }
         mark("start")
         axOn()
+        ProbeStoreWatch.install()
         Task { @MainActor in
             await wait(6)
             await run()
@@ -226,6 +266,11 @@ enum Probe {
                 mark("record connect"); await tap("Connect to a meeting, task, record"); await wait(6)
                 mark("record connect closed"); dismissTop(); await wait(3)
             }
+        case "file":
+            mark("settings"); r.tab = .settings; await wait(4)
+            mark("tap my portfolio"); await tap("My portfolio"); await wait(8)
+            mark("tap my file"); await tap("My file"); await wait(10)
+            mark("back to portfolio"); pop(); await wait(3)
         case "tour":
             mark("chats"); r.go(.chats); await wait(4)
             if let id = UserDefaults.standard.string(forKey: "shot.team") { mark("chat"); r.show(conversation: id); await wait(5) }

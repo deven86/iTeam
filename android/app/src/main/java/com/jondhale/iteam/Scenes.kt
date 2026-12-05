@@ -63,6 +63,23 @@ object SceneSpecs {
         if (slug == "linen") { val v = linen[(parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, linen.size - 1)]; return listOf("grad ${v.first} ${v.second}", "weave ${v.third} 2 .25") }
         return walls.firstOrNull { it.slug == slug }?.layers
     }
+    /** Scenes with an open sky: on the Home screen their sky follows the time of day. */
+    val skyScenes = setOf("mumbai", "himalaya", "desert", "lanterns", "fireflies", "beach")
+    /** The scene for the Home screen at this time of day (0 morning, 1 afternoon, 2 evening, 3 night). */
+    fun homeLayers(key: String, part: Int): List<String> {
+        var layers = wallLayers(key) ?: return emptyList()
+        val p = part.coerceIn(0, 3)
+        if (key.split("#")[0] in skyScenes) {
+            val sky = listOf("grad FFD9B8 FFF6EC", "grad 6FB7F0 DDF0FF", "grad 3B2A6B F08A5D", "grad 050A24 1B1740")[p]
+            val body = listOf(listOf("glow .78 .3 34 FFAA50 .5 .5", "disc .78 .3 8 FFB35C"), listOf("glow .8 .12 30 FFF3B0 .6 .4", "disc .8 .12 7 FFE9A0"),
+                listOf("glow .24 .3 36 FF7A3D .5 .5", "disc .24 .3 9 FF8A4D"),
+                listOf("parts dot 50 FFFFFF twinkle .5 0 0 .6", "glow .78 .12 18 F4F1E0 .35 .6", "disc .78 .12 6 F4F1E0"))[p]
+            layers = layers.filter { l -> !l.startsWith("grad ") && !l.startsWith("glow ") && !(p != 3 && l.startsWith("parts ") && l.contains(" FFFFFF twinkle ")) }
+            layers = listOf(sky) + body + layers
+        }
+        val tint = listOf("band FFD9B8 0 1 .10", "", "band FF7A3D 0 1 .14", "band 050A24 0 1 .30")[p]
+        return if (tint.isEmpty()) layers else layers + tint
+    }
     fun first(layers: List<String>, i: Int): Long = layers.firstOrNull()?.split(" ")?.getOrNull(i)?.toLongOrNull(16) ?: 0L
 }
 

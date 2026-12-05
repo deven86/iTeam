@@ -393,6 +393,17 @@ fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
                 Text(tr("Sunrise, afternoon, sunset and night sky behind your chats."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Switch(sky, { sky = it; app.store.setPref("sky", it); app.changed() })
         }
+        // Home screen theme: on sale on iPhone; here "Coming soon" until Play billing (owner's people can use it).
+        val themesOpen = Rewards.allUnlocked(app.store)
+        var homeScene by remember { mutableStateOf(app.store.pref("homeScene", "")) }
+        Text(tr("Home screen theme") + (if (themesOpen) "" else " · " + tr("Coming soon")), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
+        Text(tr("Mumbai skyline, Himalayan dawn and more — changing through the day."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp)) {
+            if (themesOpen) FilterChip(homeScene.isEmpty(), { homeScene = ""; app.store.setPref("homeScene", ""); app.changed() }, label = { Text(tr("Sky (free)")) }, modifier = Modifier.padding(end = 6.dp))
+            SceneSpecs.walls.forEach { wl ->
+                FilterChip(homeScene == wl.slug, { homeScene = wl.slug; app.store.setPref("homeScene", wl.slug); app.changed() }, label = { Text(wl.name) }, enabled = themesOpen, modifier = Modifier.padding(end = 6.dp))
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text(tr("Dark mode at night"), fontWeight = FontWeight.SemiBold)
                 Text(tr("From 8 pm to 5 am."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

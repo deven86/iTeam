@@ -58,6 +58,25 @@ enum SceneSpecs {
     static func comboID(_ wallSlug: String) -> String { "com.jondhale.iteam.combo." + wallSlug }
     static var productIDs: [String] { walls.map { wallID($0.slug) } + combos.map { comboID($0.wall) } }
     static func boxName(_ slug: String) -> String { boxes.first { $0.slug == slug }?.name ?? "" }
+    /// Scenes with an open sky: on the Home screen their sky follows the time of day.
+    static let skyScenes: Set<String> = ["mumbai", "himalaya", "desert", "lanterns", "fireflies", "beach"]
+    /// The scene for the Home screen at this time of day (0 morning, 1 afternoon, 2 evening, 3 night).
+    static func homeLayers(_ key: String, part: Int) -> [String] {
+        guard var layers = wallLayers(key) else { return [] }
+        let p = min(max(part, 0), 3)
+        if skyScenes.contains(slug(key)) {
+            let sky = ["grad FFD9B8 FFF6EC", "grad 6FB7F0 DDF0FF", "grad 3B2A6B F08A5D", "grad 050A24 1B1740"][p]
+            let body = [["glow .78 .3 34 FFAA50 .5 .5", "disc .78 .3 8 FFB35C"], ["glow .8 .12 30 FFF3B0 .6 .4", "disc .8 .12 7 FFE9A0"],
+                        ["glow .24 .3 36 FF7A3D .5 .5", "disc .24 .3 9 FF8A4D"],
+                        ["parts dot 50 FFFFFF twinkle .5 0 0 .6", "glow .78 .12 18 F4F1E0 .35 .6", "disc .78 .12 6 F4F1E0"]][p]
+            layers = layers.filter { l in
+                !l.hasPrefix("grad ") && !l.hasPrefix("glow ") && !(p != 3 && l.hasPrefix("parts ") && l.contains(" FFFFFF twinkle "))
+            }
+            layers = [sky] + body + layers
+        }
+        let tint = ["band FFD9B8 0 1 .10", "", "band FF7A3D 0 1 .14", "band 050A24 0 1 .30"][p]
+        return tint.isEmpty ? layers : layers + [tint]
+    }
     static func first(_ layers: [String], _ i: Int) -> UInt32 {
         let a = (layers.first ?? "").split(separator: " ")
         return a.count > i ? UInt32(a[i], radix: 16) ?? 0 : 0

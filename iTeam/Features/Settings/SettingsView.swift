@@ -98,6 +98,9 @@ struct SettingsView: View {
                     Toggle(isOn: $skyOn) {
                         Label { VStack(alignment: .leading) { Text("Chat list background"); Text("Sunrise, afternoon, sunset and night sky behind your chats.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sun.horizon.fill") }
                     }
+                    NavigationLink { HomeScenePicker() } label: {
+                        Label { VStack(alignment: .leading) { Text("Home screen theme"); Text("Mumbai skyline, Himalayan dawn and more — changing through the day.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sparkles.rectangle.stack.fill") }
+                    }
                     Toggle(isOn: $nightDark) {
                         Label { VStack(alignment: .leading) { Text("Dark mode at night"); Text("From 8 pm to 5 am.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "moon.stars.fill") }
                     }

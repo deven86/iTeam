@@ -69,3 +69,13 @@ private fun DrawScope.sky(part: Int, w: Double, h: Double, t: Double, d: Float) 
             drawCircle(col(0x101A3D), 18 * d, Offset((w * 0.8 + 8 * d).toFloat(), (sh * 0.12 - 5 * d).toFloat())) }
     }
 }
+
+
+/** A premium Home screen theme behind the chat list; its sky follows the time of day (same as iPhone). */
+@androidx.compose.runtime.Composable
+fun SceneHomeBackdrop(key: String, modifier: Modifier = Modifier) {
+    var t by remember { mutableDoubleStateOf(0.0) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(100); t += 0.1 } }
+    val layers = remember(key, t.toLong() / 60) { SceneSpecs.homeLayers(key, dayPart()) }
+    Canvas(modifier) { paintScene(layers, size.width.toDouble(), size.height.toDouble(), t) }
+}

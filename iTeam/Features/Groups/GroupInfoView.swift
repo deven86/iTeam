@@ -464,6 +464,7 @@ struct ChatWallpaperPicker: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Premium backgrounds").font(.headline)
             Text("Buy once, yours forever. Only you see it, in the chats you choose.").font(.caption).foregroundStyle(.secondary)
+            NavigationLink { HomeScenePicker() } label: { Label("Also use one on the Home screen", systemImage: "sparkles.rectangle.stack.fill").font(.subheadline) }
             LazyVGrid(columns: columns, spacing: 12) { ForEach(SceneSpecs.walls) { premiumTile($0) } }
             if let w = conv.wallpaper, w.hasPrefix("scene:linen") {
                 HStack(spacing: 10) {

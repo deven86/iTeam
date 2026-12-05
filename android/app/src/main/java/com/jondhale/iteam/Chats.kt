@@ -98,7 +98,9 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     // Time-of-day sky (Settings → Appearance). Night sky only in dark mode.
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.3f
-    if (app.store.prefBool("sky", true) && (dayPart() != 3 || isDark)) SkyBackdrop(Modifier.fillMaxSize())
+    val homeScene = app.store.pref("homeScene", "")
+    if (homeScene.isNotEmpty() && Rewards.allUnlocked(app.store)) SceneHomeBackdrop(homeScene, Modifier.fillMaxSize())
+    else if (app.store.prefBool("sky", true) && (dayPart() != 3 || isDark)) SkyBackdrop(Modifier.fillMaxSize())
     Scaffold(containerColor = Color.Transparent, floatingActionButton = {
         FloatingActionButton({ adding = true }, containerColor = Brand, contentColor = Color.White, shape = CircleShape) { Icon(Icons.Default.Add, "Add contact") }
     }) { pad ->

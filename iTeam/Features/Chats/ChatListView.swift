@@ -14,6 +14,8 @@ struct ChatListView: View {
     @Query private var allContacts: [Contact]
     @ObservedObject private var rewards = Rewards.shared
     @AppStorage(SkySettings.backgroundKey) private var skyOn = true
+    @AppStorage(HomeScene.key) private var homeScene = ""
+    @ObservedObject private var themeStore = Store.shared
     @Environment(\.colorScheme) private var scheme
 
     enum Filter: String, CaseIterable, Identifiable {
@@ -227,7 +229,8 @@ struct ChatListView: View {
         .listSectionSpacing(.compact)
         .environment(\.defaultMinListRowHeight, 0)
         .lookScreen()
-        .modifier(SkyBackground(on: skyOn && look.style == .classic && !(DayPart.now() == .night && scheme == .light)))
+        .modifier(SkyBackground(on: skyOn && look.style == .classic && !(DayPart.now() == .night && scheme == .light),
+                                scene: look.style == .classic && !homeScene.isEmpty && themeStore.ownsWall(SceneSpecs.slug(homeScene)) ? homeScene : ""))
         .searchable(text: $search, prompt: "Search chats")
         .refreshable { await engine.sync(); await engine.refreshPresence(force: true) }
         .onAppear { CrashReporter.shared.crumb("chat list shown (\(conversations.count) chats)") }
@@ -564,8 +567,11 @@ struct Greeting: View {
 /// The time-of-day sky behind the chat list (classic look only; other looks have their own wallpaper).
 struct SkyBackground: ViewModifier {
     let on: Bool
+    /// A premium Home screen theme, when one is chosen and owned.
+    var scene = ""
     func body(content: Content) -> some View {
-        if on { content.scrollContentBackground(.hidden).background { TimeOfDayBackdrop() } } else { content }
+        if !scene.isEmpty { content.scrollContentBackground(.hidden).background { SceneHomeBackdrop(key: scene) } }
+        else if on { content.scrollContentBackground(.hidden).background { TimeOfDayBackdrop() } } else { content }
     }
 }
 

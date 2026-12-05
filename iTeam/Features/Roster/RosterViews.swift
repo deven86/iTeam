@@ -423,8 +423,6 @@ struct RosterHomeView: View {
             .navigationTitle("Roster")
             .toolbar { bar }
             .sheet(item: $sheet) { s in sheetView(s) }
-            .probe("roster.add") { sheet = .edit(newDraft(at: nil)) }
-            .probe("roster.close") { sheet = nil }
             .confirmationDialog("Copy last week's roster into this week?", isPresented: $copyAsk, titleVisibility: .visible) {
                 Button("Copy last week") { copyLastWeek() }
             } message: { Text("Work already entered this week is kept. People are asked to accept the copied work.") }

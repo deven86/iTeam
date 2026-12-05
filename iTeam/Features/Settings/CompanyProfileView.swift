@@ -43,7 +43,6 @@ struct CompaniesView: View {
         }
         .navigationTitle("Companies")
         .lookScreen()
-        .probePush("companies.first") { if let c = mine.first { CompanyProfileView(companyID: c.id) } }
         .onAppear { CrashReporter.shared.crumb("companies list") }
         .alert("New company", isPresented: $adding) {
             TextField("Company name", text: $newName)
@@ -148,7 +147,6 @@ struct CompanyProfileView: View {
         .toolbar { ToolbarItem(placement: .primaryAction) { ShareMenu(title: "\(c.name) report", text: { reportText }, label: "Report", module: "Company") } }
         .sheet(item: $editRole) { r in RoleEditor(role: r) { saveRole($0, delete: $1) } }
         .fullScreenCover(isPresented: $kiosk) { KioskProView(companyIDs: [companyID]) }
-        .probe("profile.kiosk") { kiosk = true }
         .onChange(of: logoItem) { _, item in
             Task {
                 if let data = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: data) {

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: "Which walk-throughs: real nested tour plain portfolio"
+        description: "Which walk-throughs: real tour"
         required: false
-        default: "real nested tour"
+        default: "real tour"
       devices:
         description: "phone, pad or both"
         required: false
@@ -79,7 +79,7 @@ jobs:
               sleep 2
               xcrun simctl launch "$U" com.jondhale.iteam -uiScreenshots -probe -scenario "$S" >/dev/null
               i=0; T0=$(date +%s); STEP=""; PREV=""; CHG=$T0; SAMP=0
-              while [ $(( $(date +%s) - T0 )) -lt 150 ]; do
+              while [ $(( $(date +%s) - T0 )) -lt 240 ]; do
                 i=$((i+1)); NOW=$(date +%s)
                 STEP=$(tr -c 'A-Za-z0-9' '_' < "$C/Documents/probe_step.txt" 2>/dev/null || true)
                 if [ "$STEP" != "$PREV" ]; then PREV="$STEP"; CHG=$NOW; fi

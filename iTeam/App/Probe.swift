@@ -3,8 +3,8 @@ import SwiftData
 import UIKit
 
 // Simulator check run only (launch argument -probe, always together with -uiScreenshots sample data).
-// The app walks through screens by itself; the build machine takes pictures from outside. Nothing here runs on a
-// real phone: every hook below is skipped unless the app was started with -probe.
+// The app walks through screens by itself, pressing real buttons by their spoken label (simulator only); the build
+// machine records video from outside. Nothing here runs on a real phone, and no screen carries a hook for it.
 
 private let probeQueue = DispatchQueue(label: "probe.log")
 
@@ -69,7 +69,6 @@ enum Probe {
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("probe_step.txt")
         try? Data(s.utf8).write(to: url)
     }
-    static func fire(_ name: String) { NotificationCenter.default.post(name: Notification.Name("probe." + name), object: nil) }
     // MARK: Real taps (simulator only): finds a control by its spoken label and presses it, as a finger would.
 
     private static var appWindows: [UIWindow] {
@@ -99,6 +98,7 @@ enum Probe {
         func walk(_ o: NSObject, _ depth: Int) {
             seen += 1
             if depth > 70 || seen > 6000 || out.count >= limit { return }
+            if o is UIPickerView || o is UIDatePicker || String(describing: type(of: o)).contains("Picker") { return }
             if o.isAccessibilityElement { if let l = o.accessibilityLabel, !l.isEmpty { out.append(String(l.prefix(40))) }; return }
             if let els = o.accessibilityElements { for e in els { if let e = e as? NSObject { walk(e, depth + 1) } } }
             if let v = o as? UIView { for sub in v.subviews where !sub.isHidden { walk(sub, depth + 1) } }
@@ -110,7 +110,9 @@ enum Probe {
         var seen = 0
         func walk(_ o: NSObject, _ depth: Int) -> NSObject? {
             seen += 1
-            if depth > 70 || seen > 8000 { return nil }
+            if depth > 70 || seen > 30000 { return nil }
+            // Date and wheel pickers hold thousands of entries (every month, day and year): never look inside them.
+            if o is UIPickerView || o is UIDatePicker || String(describing: type(of: o)).contains("Picker") { return nil }
             if o.isAccessibilityElement { return (o.accessibilityLabel ?? "").localizedCaseInsensitiveContains(label) ? o : nil }
             if let els = o.accessibilityElements { for e in els { if let e = e as? NSObject, let f = walk(e, depth + 1) { return f } } }
             if let v = o as? UIView { for sub in v.subviews.reversed() where !sub.isHidden { if let f = walk(sub, depth + 1) { return f } } }
@@ -170,9 +172,6 @@ enum Probe {
         probeLog("close the screen on top"); top.dismiss(animated: true)
     }
 
-    /// "plain": only the hooks on the Settings list work, so the screens being checked are exactly as people get them.
-    static var plain: Bool { scenario == "plain" }
-
     /// Goes back the way the Back button does (no hook on the screen itself).
     static func pop() {
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
@@ -188,22 +187,12 @@ enum Probe {
 
     private static func run() async {
         let r = Router.shared
+        let me = SyncEngine.shared.me
+        let company = ((try? SyncEngine.shared.context.fetch(FetchDescriptor<AttRecord>())) ?? [])
+            .filter { $0.kind == "company" && !$0.deleted && $0.company.isStaff(me) }.map { $0.company.name }.sorted().first ?? "Demo"
         switch scenario {
-        case "portfolio":
-            // The path reported as freezing: Settings → Companies → a company → back → back → My portfolio → My file.
-            mark("settings"); r.tab = .settings; await wait(4)
-            mark("companies"); fire("settings.companies"); await wait(4)
-            mark("company profile"); fire("companies.first"); await wait(5)
-            mark("back to companies"); pop(); await wait(3)
-            mark("back to settings"); pop(); await wait(3)
-            mark("my portfolio"); fire("settings.portfolio"); await wait(7)
-            mark("my file"); fire("portfolio.file"); await wait(8)
-            mark("hr module"); r.go(.hr); await wait(6)
         case "real":
-            // Pressed like a finger would: no hook on any screen, the app exactly as people get it.
-            let me = SyncEngine.shared.me
-            let company = ((try? SyncEngine.shared.context.fetch(FetchDescriptor<AttRecord>())) ?? [])
-                .filter { $0.kind == "company" && !$0.deleted && $0.company.isStaff(me) }.map { $0.company.name }.sorted().first ?? "Demo"
+            // The paths people reported, pressed like a finger would: no hook on any screen.
             mark("settings"); r.tab = .settings; await wait(4)
             mark("tap companies"); await tap("Companies, roles & kiosk"); await wait(6)
             mark("tap company"); await tap(company); await wait(6)
@@ -213,115 +202,43 @@ enum Probe {
             mark("tap my file"); await tap("My file"); await wait(8)
             mark("back to portfolio"); pop(); await wait(3)
             mark("back to settings 2"); pop(); await wait(3)
+            mark("hr module"); r.go(.hr); await wait(6)
+            // A second window on top of a module opened from the hub: it must stay, and so must the module.
             mark("builder"); r.go(.build); await wait(5)
             mark("tap project details"); await tap("Project details & documents"); await wait(5)
             mark("tap connect"); await tap("Connect to a meeting, task, record"); await wait(6)
             mark("close connect"); dismissTop(); await wait(3)
             mark("tap create task"); await tap("Create a task from this"); await wait(3)
-            mark("tap create"); await tap("Create"); await wait(4)
+            mark("tap create"); await tap("Create"); await wait(5)
             mark("tap task step"); await tap("Task, "); await wait(6)
             mark("close task"); dismissTop(); await wait(3)
             mark("roster"); r.go(.roster); await wait(5)
             mark("tap add work"); await tap("Add work"); await wait(6)
             mark("close add work"); dismissTop(); await wait(3)
-        case "plain":
-            // The same screens with no hook on them at all: each is opened from the Settings list and closed with Back.
-            mark("settings"); r.tab = .settings; await wait(4)
-            mark("companies"); fire("settings.companies"); await wait(6)
-            mark("back from companies"); pop(); await wait(3)
-            mark("company profile"); fire("settings.profile"); await wait(6)
-            mark("back from profile"); pop(); await wait(3)
-            mark("my portfolio"); fire("settings.portfolio"); await wait(8)
-            mark("back from portfolio"); pop(); await wait(3)
-            mark("my file"); fire("settings.file"); await wait(8)
-            mark("back from file"); pop(); await wait(3)
-            mark("my portfolio again"); fire("settings.portfolio"); await wait(6)
-        case "nested":
-            // A second sheet on top of a module opened from the hub: it must stay open, and the module must stay behind it.
-            mark("roster"); r.go(.roster); await wait(5)
-            mark("roster add work"); fire("roster.add"); await wait(6)
-            mark("roster add closed"); fire("roster.close"); await wait(3)
-            mark("builder"); r.go(.build); await wait(5)
-            mark("builder record"); fire("build.detail"); await wait(5)
-            mark("trail connect"); fire("trail.pick"); await wait(6)
-            mark("trail connect closed"); fire("trail.close"); await wait(3)
-            mark("trail new task"); fire("trail.task"); await wait(4)
-            mark("trail open step"); fire("trail.open"); await wait(6)
-            mark("trail step closed"); fire("trail.close"); await wait(3)
-            // The same on a record opened on top of everything (as from a notification).
+            // The same on a record opened on top of everything (as from a notification), with no module underneath.
+            mark("module closed"); r.closeModule(); await wait(3)
             let biz = ((try? SyncEngine.shared.context.fetch(FetchDescriptor<BizRecord>())) ?? [])
                 .first { !$0.deleted && $0.parentID.isEmpty && BizSpecs.spec($0.module) != nil }
-            mark("module closed"); pop(); r.closeModule(); await wait(3)
             if let b = biz {
                 mark("record on top"); r.openItem = Router.OpenItem(kind: "biz", module: b.module, id: b.id); await wait(5)
-                mark("record connect"); fire("trail.pick"); await wait(6)
-                mark("record connect closed"); fire("trail.close"); await wait(3)
-            } else { mark("no record"); await wait(2) }
+                mark("record connect"); await tap("Connect to a meeting, task, record"); await wait(6)
+                mark("record connect closed"); dismissTop(); await wait(3)
+            }
         case "tour":
             mark("chats"); r.go(.chats); await wait(4)
             if let id = UserDefaults.standard.string(forKey: "shot.team") { mark("chat"); r.show(conversation: id); await wait(5) }
             for (name, tab) in [("tasks", Router.TabID.tasks), ("attendance", .attendance), ("roster", .roster), ("hr", .hr), ("builder", .build),
-                                ("finance", .finance), ("views", .views), ("hub", .hub)] {
+                                ("finance", .finance), ("views", .views)] {
                 mark(name); r.go(tab); await wait(4)
             }
             mark("settings"); r.closeModule(); r.tab = .settings; await wait(4)
-            mark("companies"); if !(await tap("Companies, roles & kiosk")) { fire("settings.companies") }; await wait(4)
-            mark("company profile"); if !(await tap("Demo Traders")) { fire("companies.first") }; await wait(5)
-            mark("kiosk"); if !(await tap("Start Kiosk Pro")) { fire("profile.kiosk") }; await wait(7)
+            mark("companies"); await tap("Companies, roles & kiosk"); await wait(4)
+            mark("company profile"); await tap(company); await wait(5)
+            mark("kiosk"); await tap("Start Kiosk Pro"); await wait(6)
+            mark("kiosk settings"); await tap("Kiosk settings"); await wait(7)
         default:
             mark("unknown scenario"); await wait(2)
         }
-    }
-}
-
-extension View {
-    /// Simulator check run only: lets the walk-through press something on this screen.
-    func probe(_ name: String, _ action: @escaping () -> Void) -> some View { modifier(ProbeTap(name: name, action: action)) }
-    /// Simulator check run only: lets the walk-through open the next screen from here.
-    func probePush<D: View>(_ name: String, @ViewBuilder _ dest: @escaping () -> D) -> some View { modifier(ProbePush(name: name, dest: dest)) }
-}
-
-private struct ProbeTap: ViewModifier {
-    let name: String
-    let action: () -> Void
-    func body(content: Content) -> some View {
-        if Probe.on && !Probe.plain {
-            content.onReceive(NotificationCenter.default.publisher(for: Notification.Name("probe." + name))) { _ in probeLog("fire " + name); action() }
-        } else { content }
-    }
-}
-
-private struct ProbePush<D: View>: ViewModifier {
-    let name: String
-    let dest: () -> D
-    @State private var open = false
-    func body(content: Content) -> some View {
-        if Probe.on && (!Probe.plain || name.hasPrefix("settings.")) {
-            content
-                .navigationDestination(isPresented: $open) { dest() }
-                .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probe." + name))) { _ in probeLog("push " + name); open = true }
-        } else { content }
-    }
-}
-
-/// The first Builder record, for the walk-through.
-struct ProbeBuildFirst: View {
-    @Query(sort: \BuildRecord.createdAt) private var recs: [BuildRecord]
-    var body: some View {
-        if let r = recs.first(where: { $0.kind == "project" && !$0.deleted }) ?? recs.first(where: { !$0.deleted }) { BuildDetail(r: r) }
-        else { Text("No Builder record") }
-    }
-}
-
-/// My own file in the sample company that employs me, and the first company's profile, for the walk-through.
-struct ProbeMyFile: View {
-    var body: some View { HREmployeeView(companyID: "attc_probe_emp", memberID: "attm_probe_me", staff: false) }
-}
-struct ProbeFirstCompany: View {
-    @Query(filter: #Predicate<AttRecord> { $0.kind == "company" && !$0.deleted }) private var companies: [AttRecord]
-    @EnvironmentObject var engine: SyncEngine
-    var body: some View {
-        if let c = companies.first(where: { $0.company.isStaff(engine.me) }) ?? companies.first { CompanyProfileView(companyID: c.id) } else { Text("No company") }
     }
 }
 

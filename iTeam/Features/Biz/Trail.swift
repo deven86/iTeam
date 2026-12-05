@@ -142,8 +142,6 @@ struct TrailSection: View {
     let key: String
     let title: String
     let convID: String
-    /// Simulator check run only: the one Trail on the screen that the walk-through presses.
-    var probeTarget = false
     @EnvironmentObject var engine: SyncEngine
     @Query(filter: #Predicate<BizRecord> { $0.module == "trail" && !$0.deleted }, sort: \BizRecord.createdAt) private var links: [BizRecord]
     @State private var picking = false
@@ -300,10 +298,6 @@ struct TrailSection: View {
             Button { picking = true } label: { Label("Connect to a meeting, task, record…", systemImage: "link.badge.plus") }
                 .sheet(isPresented: $picking) { TrailPicker(fromKey: key, fromTitle: title, convID: convID) }
                 .sheet(item: $open) { n in NavigationStack { TrailOpen(node: n).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { open = nil } } } } }
-                .probe("trail.pick") { if probeTarget { picking = true } }
-                .probe("trail.open") { if probeTarget { open = nodes.first { $0.id != key } } }
-                .probe("trail.close") { if probeTarget { picking = false; open = nil } }
-                .probe("trail.task") { if probeTarget { makeTask() } }
             Button { newTask = true } label: { Label("Create a task from this", systemImage: "plus.rectangle.on.rectangle") }
                 .alert("Create a task from this?", isPresented: $newTask) {
                     Button("Create") { makeTask() }

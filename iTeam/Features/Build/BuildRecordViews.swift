@@ -361,7 +361,6 @@ struct BuildDetail: View {
     var body: some View {
         List {
             header
-            if Probe.on { TrailSection(key: RecKey.build(r.id), title: r.title, convID: project?.d.convID ?? "", probeTarget: true).lookRows() }   // simulator check run only
             fieldSections
             if !r.d.files.isEmpty { Section("Documents & photos") { BizFilesList(files: r.d.files) }.lookRows() }
             kindSections

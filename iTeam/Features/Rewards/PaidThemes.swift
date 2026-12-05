@@ -264,6 +264,8 @@ extension Store {
     func onSale(_ th: RewardTheme) -> Bool {
         ThemeSale.on && (th.tier != .signature || products[th.productID ?? ""] != nil)
     }
+    /// Premium backgrounds are shown once at least one is on sale (or to the owner).
+    var wallsLive: Bool { isOwner || SceneSpecs.walls.contains { products[SceneSpecs.wallID($0.slug)] != nil } }
     /// Owns this premium chat background: bought alone or in a combo, or the owner.
     func ownsWall(_ slug: String) -> Bool {
         isOwner || active.contains(SceneSpecs.wallID(slug)) || active.contains(SceneSpecs.comboID(slug))
@@ -288,11 +290,11 @@ struct PaidThemesSection: View {
                 Text(ThemeSale.on ? "Buy once, yours forever — on all your devices. Everyone sees it on your chat card."
                                   : "Coming soon — these will be available to buy shortly.").font(.caption).foregroundStyle(.secondary)
             }
-            ForEach(ThemeTier.allCases, id: \.self) { tier in
+            ForEach(ThemeTier.allCases.filter { !visible($0).isEmpty }, id: \.self) { tier in
                 Text(ThemeSale.on ? "\(tier.title) · \(tier.fallbackPrice)" : tier.title).font(.subheadline.weight(.bold))
                     .foregroundStyle(tier.luxury ? Color(hex: 0xC99A3E) : Color(hex: 0x2EA06E))
                 LazyVGrid(columns: cols, spacing: 12) {
-                    ForEach(RewardTheme.paid.filter { $0.tier == tier }) { th in tile(th) }
+                    ForEach(visible(tier)) { th in tile(th) }
                 }
             }
             if ThemeSale.on { HStack {
@@ -309,6 +311,11 @@ struct PaidThemesSection: View {
         .lookCard()
         .offerCodeRedemption(isPresented: $redeem) { _ in Task { await store.refresh() } }
         .task { if ThemeSale.on { await store.loadProducts() } }
+    }
+
+    /// New (Signature) themes stay hidden until Apple has their product, so nobody sees an empty "Coming soon" shelf.
+    private func visible(_ tier: ThemeTier) -> [RewardTheme] {
+        RewardTheme.paid.filter { $0.tier == tier && (tier != .signature || store.isOwner || store.products[$0.productID ?? ""] != nil) }
     }
 
     private func tile(_ th: RewardTheme) -> some View {

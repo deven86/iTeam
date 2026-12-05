@@ -465,7 +465,9 @@ struct ChatWallpaperPicker: View {
             Text("Premium backgrounds").font(.headline)
             Text("Buy once, yours forever. Only you see it, in the chats you choose.").font(.caption).foregroundStyle(.secondary)
             NavigationLink { HomeScenePicker() } label: { Label("Also use one on the Home screen", systemImage: "sparkles.rectangle.stack.fill").font(.subheadline) }
-            LazyVGrid(columns: columns, spacing: 12) { ForEach(SceneSpecs.walls) { premiumTile($0) } }
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(SceneSpecs.walls.filter { store.isOwner || store.products[SceneSpecs.wallID($0.slug)] != nil }) { premiumTile($0) }
+            }
             if let w = conv.wallpaper, w.hasPrefix("scene:linen") {
                 HStack(spacing: 10) {
                     Text("Linen colour").font(.caption).foregroundStyle(.secondary)
@@ -477,7 +479,7 @@ struct ChatWallpaperPicker: View {
                 }
             }
             Text("Combos — background + matching chat box theme").font(.headline).padding(.top, 6)
-            ForEach(SceneSpecs.combos, id: \.wall) { comboRow($0) }
+            ForEach(SceneSpecs.combos.filter { store.isOwner || store.products[SceneSpecs.comboID($0.wall)] != nil }, id: \.wall) { comboRow($0) }
             if let e = store.lastError { Text(e).font(.caption).foregroundStyle(.red) }
             Button("Restore purchases") { Task { try? await AppStore.sync(); await store.refresh() } }.font(.subheadline)
         }
@@ -511,7 +513,7 @@ struct ChatWallpaperPicker: View {
                         tile(key: "skin:\(s.rawValue)", title: s.title) { SkinArt(skin: s) }
                     }
                 }
-                premiumSection
+                if store.wallsLive { premiumSection }
             }
             .padding()
         }

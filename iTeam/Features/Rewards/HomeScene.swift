@@ -83,7 +83,9 @@ struct HomeScenePicker: View {
                 Text("Premium themes").font(.headline)
                 Text("The same background you buy for chats. On the Home screen it changes through the day: morning, afternoon, evening and night.")
                     .font(.caption).foregroundStyle(.secondary)
-                LazyVGrid(columns: columns, spacing: 12) { ForEach(SceneSpecs.walls) { tile($0) } }
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(SceneSpecs.walls.filter { store.isOwner || store.products[SceneSpecs.wallID($0.slug)] != nil }) { tile($0) }
+                }
                 if !chosen.isEmpty {
                     Text("Through the day").font(.headline)
                     ScrollView(.horizontal, showsIndicators: false) {

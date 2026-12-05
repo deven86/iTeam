@@ -237,6 +237,8 @@ final class SyncEngine: ObservableObject {
     static let readCacheOn = !CommandLine.arguments.contains("-noReadCache")
     private var contactCache: [String: Contact] = [:]
     private var conversationCache: [String: Conversation] = [:]
+    private var messageCache: [String: Message] = [:]
+    private var taskCache: [String: TaskItem] = [:]
     var attRecordCache: [String: AttRecord] = [:]
     var attListCache: [String: [AttRecord]] = [:]
 
@@ -244,6 +246,8 @@ final class SyncEngine: ObservableObject {
     func clearReadCache() {
         if !contactCache.isEmpty { contactCache.removeAll(keepingCapacity: true) }
         if !conversationCache.isEmpty { conversationCache.removeAll(keepingCapacity: true) }
+        if !messageCache.isEmpty { messageCache.removeAll(keepingCapacity: true) }
+        if !taskCache.isEmpty { taskCache.removeAll(keepingCapacity: true) }
         if !attRecordCache.isEmpty { attRecordCache.removeAll(keepingCapacity: true) }
         if !attListCache.isEmpty { attListCache.removeAll(keepingCapacity: true) }
     }
@@ -693,11 +697,17 @@ final class SyncEngine: ObservableObject {
     }
 
     func message(_ id: String) -> Message? {
-        try? context.fetch(FetchDescriptor<Message>(predicate: #Predicate { $0.id == id })).first
+        if Self.readCacheOn, let hit = messageCache[id], hit.modelContext != nil, !hit.isDeleted { return hit }
+        let found = try? context.fetch(FetchDescriptor<Message>(predicate: #Predicate { $0.id == id })).first
+        if Self.readCacheOn { if messageCache.count > 3000 { messageCache.removeAll() }; messageCache[id] = found }
+        return found
     }
 
     func task(_ id: String) -> TaskItem? {
-        try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == id })).first
+        if Self.readCacheOn, let hit = taskCache[id], hit.modelContext != nil, !hit.isDeleted { return hit }
+        let found = try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == id })).first
+        if Self.readCacheOn { if taskCache.count > 3000 { taskCache.removeAll() }; taskCache[id] = found }
+        return found
     }
 
     func approval(_ id: String) -> Approval? {

@@ -655,3 +655,16 @@ Owner's brief: terms accepted on joining a company (and again when they change);
 - Smart suggestions are plain rules on the phone (clashes, >10 h day, >48 h week, days not set, gaps, uneven load, uncovered hours, best free person for cover).
 - Linked: Attendance (companies, people, leave, punches), Tasks (link an entry), chat lines + Activity, week PDF (iPhone).
 - Not built yet: roster entries from Meetings/other modules automatically, reminders at the start of an entry, PDF export on Android, comments on an entry, asking for the in-charge inside the leave form itself.
+
+## 5 Dec 2026 (evening) — nine-point batch after build 140
+- Asked: portfolio still freezes; Android to match iPhone; Android UI check; chat themes behind/overlapping; second window closes itself (Builder connect, task from trail); more bug hunting; iPad UI; kiosk wallpaper, company and language; send PDFs inside iTeam.
+- Simulator walk-through (workflow "Simulator check (walk-through)", app flags -uiScreenshots -probe -scenario …): the app walks itself, the job records video; results go to the "probe" release (artifact downloads are blocked from here). The first XCUITest version was too slow and was removed. Simulator only: real buttons can be pressed by their label (Probe.tap).
+- Second window closing: modules from the hub now open in place inside the Settings tab (SettingsHost, "All modules" strip) instead of as a sheet under another sheet; Trail's sheets and alert sit on one row, not on the Section. Seen working in the walk-through video on iPhone: Roster → Add work, Builder record → Connect, Create task → open the step.
+- Themes: PersonTheme = tint under the name + picture in a 30-pt tail; themed list rows use under half the row; rows are static.
+- iPad: chat placeholder had a black background (now the look backdrop); list column 320–460 pt.
+- Kiosk (both): wallpaper (colours, owned scenes, photo), extra companies, language; settings behind device passcode.
+- Share (both): every share sheet first offers "Send in an iTeam chat" (own encrypted copy per chat) or the system share sheet.
+- Android gaps closed: Roster week PDF, open the linked task from a roster entry, attach and open HR documents, HR file PDF.
+- Backup: encryption rests after every chunk (iOS flagged "too much CPU" on 139).
+- Freeze watchdog now records where the screen thread is (MainThreadSampler), up to 6 samples per freeze.
+- NOT done / not proven: Android has no sample-data mode, so its screens were not looked at (code only). Full Android = iPhone parity is a long list, not one batch.

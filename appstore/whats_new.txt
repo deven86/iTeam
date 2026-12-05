@@ -1,5 +1,10 @@
 New in this update
 
+• Modules open on the full screen: a second window (Connect, Add work, a task from a trail) no longer closes by itself
+• Kiosk: choose the wallpaper, the companies it serves and the language
+• Send any PDF or report straight into an iTeam chat
+• Chat themes: the name is always readable and the picture no longer covers the last message
+• iPad: chats have the same backdrop as the rest of the app and a wider list
 • New: Roster. Plan every half-hour of the day, week, month and year; people accept work and mark it done, the admin closes the day, and charge is handed over on leave
 • New: How to use iTeam, an illustrated guide in Settings
 • New: HR & Portfolio. Company terms to accept, warnings and memos, documents asked for with a time limit, and each person's file in one place

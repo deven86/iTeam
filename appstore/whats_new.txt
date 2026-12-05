@@ -1,5 +1,6 @@
 New in this update
 
+• New: HR & Portfolio. Company terms to accept, warnings and memos, documents asked for with a time limit, and each person's file in one place
 • Stock Pro: raise a requirement with its own QR and follow it through procurement, vendor, accounts and delivery back to stock
 • Approve right from the notification: requirements and payments waiting for you have an Approve button
 • Companies: company profile with logo, people and roles; roles start when the person accepts the invitation

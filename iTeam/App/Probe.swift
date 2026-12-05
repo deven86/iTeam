@@ -98,7 +98,7 @@ enum Probe {
         func walk(_ o: NSObject, _ depth: Int) {
             seen += 1
             if depth > 70 || seen > 6000 || out.count >= limit { return }
-            if o is UIPickerView || o is UIDatePicker || String(describing: type(of: o)).contains("Picker") { return }
+            if o is UIPickerView || o is UIDatePicker { return }
             if o.isAccessibilityElement { if let l = o.accessibilityLabel, !l.isEmpty { out.append(String(l.prefix(40))) }; return }
             if let els = o.accessibilityElements { for e in els { if let e = e as? NSObject { walk(e, depth + 1) } } }
             if let v = o as? UIView { for sub in v.subviews where !sub.isHidden { walk(sub, depth + 1) } }
@@ -112,7 +112,7 @@ enum Probe {
             seen += 1
             if depth > 70 || seen > 30000 { return nil }
             // Date and wheel pickers hold thousands of entries (every month, day and year): never look inside them.
-            if o is UIPickerView || o is UIDatePicker || String(describing: type(of: o)).contains("Picker") { return nil }
+            if o is UIPickerView || o is UIDatePicker { return nil }
             if o.isAccessibilityElement { return (o.accessibilityLabel ?? "").localizedCaseInsensitiveContains(label) ? o : nil }
             if let els = o.accessibilityElements { for e in els { if let e = e as? NSObject, let f = walk(e, depth + 1) { return f } } }
             if let v = o as? UIView { for sub in v.subviews.reversed() where !sub.isHidden { if let f = walk(sub, depth + 1) { return f } } }
@@ -187,6 +187,8 @@ enum Probe {
 
     private static func run() async {
         let r = Router.shared
+        // A first-run question that came up by itself would hide the buttons: put it away first.
+        if topController?.presentingViewController != nil { dismissTop(); await wait(1.5) }
         let me = SyncEngine.shared.me
         let company = ((try? SyncEngine.shared.context.fetch(FetchDescriptor<AttRecord>())) ?? [])
             .filter { $0.kind == "company" && !$0.deleted && $0.company.isStaff(me) }.map { $0.company.name }.sorted().first ?? "Demo"

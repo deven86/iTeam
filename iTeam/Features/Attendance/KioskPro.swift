@@ -81,7 +81,10 @@ struct KioskProView: View {
     @State private var lastBackupCheck = Date.distantPast
     @State private var setPinFor: AttRecord?
     @State private var newPin = ""
-    private let cols = [GridItem(.adaptive(minimum: 120), spacing: 14)]
+    @Environment(\.horizontalSizeClass) private var hSize
+    /// iPad at the door: bigger name tiles, easier to hit from a step away.
+    private var big: Bool { hSize == .regular }
+    private var cols: [GridItem] { [GridItem(.adaptive(minimum: big ? 190 : 120), spacing: big ? 18 : 14)] }
 
     init(companyIDs: [String]) {
         self.companyIDs = companyIDs
@@ -216,10 +219,10 @@ struct KioskProView: View {
                 ForEach(members(c)) { m in
                     Button { tap(m) } label: {
                         VStack(spacing: 6) {
-                            AvatarView(name: name(m), imageData: m.member.photo, size: 64)
-                            Text(name(m)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
+                            AvatarView(name: name(m), imageData: m.member.photo, size: big ? 100 : 64)
+                            Text(name(m)).font(big ? .title3.weight(.semibold) : .subheadline.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
                         }
-                        .frame(maxWidth: .infinity).padding(10).personTheme(m.member.userID).lookCard(padding: 4)
+                        .frame(maxWidth: .infinity).padding(big ? 18 : 10).personTheme(m.member.userID).lookCard(padding: 4)
                     }
                     .buttonStyle(PressStyle())
                 }

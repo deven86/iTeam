@@ -48,7 +48,7 @@ enum ScreenshotMode {
         let modules = ModuleRegistry.shared
         for m in [ModuleRegistry.build, ModuleRegistry.stock] { modules.setOn(m, true) }
         BuildDemo.create(engine)
-        UserDefaults.standard.set(true, forKey: "presence.asked")   // no first-run question in the middle of the walk-through
+        for k in ["presence.asked", "birthday.asked"] { UserDefaults.standard.set(true, forKey: k) }   // no first-run question in the middle of the walk-through
         Rewards.shared.probeThemes(["demo_asha": 1, "demo_rahul": 3, "demo_meera": 2, "demo_vikram": 5]); Rewards.shared.chosen = 4
         guard let ctx = engine.context else { return }
         // A company owned by someone else, where I am an employee who has not accepted the new terms yet.

@@ -1,5 +1,6 @@
 New in this update
 
+• Fixed: My portfolio → My file (and a person's file in HR) froze the app
 • Modules open on the full screen: a second window (Connect, Add work, a task from a trail) no longer closes by itself
 • Kiosk: choose the wallpaper, the companies it serves and the language
 • Send any PDF or report straight into an iTeam chat

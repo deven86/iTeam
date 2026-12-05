@@ -668,3 +668,10 @@ Owner's brief: terms accepted on joining a company (and again when they change);
 - Backup: encryption rests after every chunk (iOS flagged "too much CPU" on 139).
 - Freeze watchdog now records where the screen thread is (MainThreadSampler), up to 6 samples per freeze.
 - NOT done / not proven: Android has no sample-data mode, so its screens were not looked at (code only). Full Android = iPhone parity is a long list, not one batch.
+
+## 6 Dec 2026 — the "My file" freeze found (simulator, real button presses)
+- Reproduced exactly as reported: Settings → My portfolio → My file never opens; the screen thread spins forever (HREmployeeView redrawn ~85 times a second, 16,000+ times).
+- Cause: the screen's body asked the database for the company and member by id (engine.attRecord → context.fetch) on every redraw. Each fetch posts a "context changed" notice; the screen's own @Query hears it and redraws; the redraw fetches again. Nothing was waiting to be saved and saving did not stop it.
+- Fix: lookups by id (contact, chat, attendance record and lists, message, task) are answered from memory until the next save (SyncEngine lookup cache; -noReadCache switches it off for comparison runs). Fewer database reads everywhere, and a redraw can no longer feed itself through these lookups.
+- Rule for new screens: never call context.fetch (or an engine lookup that is not cached) from a view's body when the view also has an @Query. Read once into @State (.task) or derive from the @Query.
+- Earlier wrong turn, kept for the record: pushing a screen with navigationDestination(isPresented:) from a test hook froze the Companies list in the simulator. That was the hook, not the app; the hooks were removed and the walk-through now presses the real buttons.

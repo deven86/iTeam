@@ -209,6 +209,8 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 var cardOpen by remember { mutableStateOf(false) }
                 Row1(Icons.Default.Badge, "My business card", "Your details + iTeam QR to share") { cardOpen = true }
                 if (cardOpen) BusinessCardDialog(app) { cardOpen = false }
+                val guideCtx = androidx.compose.ui.platform.LocalContext.current
+                Row1(Icons.Default.MenuBook, "How to use iTeam", "The illustrated user guide (PDF)") { openGuide(guideCtx) }
                 var faqOpen by remember { mutableStateOf(false) }
                 Row1(Icons.Default.Help, "Questions & answers", "Common questions about iTeam") { faqOpen = true }
                 if (faqOpen) AlertDialog({ faqOpen = false }, confirmButton = { TextButton({ faqOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Questions & answers")) }, text = {
@@ -645,4 +647,16 @@ object AppVersion {
     }.getOrNull()
     /** Website APK: the website's minimum or the owner's; Play build: only the owner's (Play hosts the update). */
     val mustUpdate get() = maxOf(if (BuildConfig.PLAY) 0 else minCode, configMin) > BuildConfig.VERSION_CODE
+}
+
+
+/** "How to use iTeam": the user guide PDF that ships inside the app, opened in the phone's PDF viewer. */
+fun openGuide(ctx: android.content.Context) {
+    runCatching {
+        val out = java.io.File(java.io.File(ctx.cacheDir, "open").also { it.mkdirs() }, "iTeam-guide.pdf")
+        ctx.assets.open("guide/iTeamGuide.pdf").use { i -> out.outputStream().use { o -> i.copyTo(o) } }
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", out)
+        ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf")
+            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "How to use iTeam").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure { android.widget.Toast.makeText(ctx, "No app to open PDF files was found on this phone.", android.widget.Toast.LENGTH_LONG).show() }
 }

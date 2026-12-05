@@ -116,6 +116,7 @@ fun ModulesHub(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                     listOf(Color(0xFFF7971E), Color(0xFF8E2DE2)), moduleIcon("build")) { open(Page.Builder) }
                 ModuleTile(tr("Stock & Inventory"), "Items, QR stickers, receive / issue, low stock", listOf(Color(0xFF1D976C), Color(0xFF93F9B9)), Icons.Default.Inventory2) { open(Page.Stock) }
                 ModuleTile(tr("HR & Portfolio"), "People's files: terms, warnings, documents, tasks and attendance", listOf(Color(0xFF4568DC), Color(0xFFB06AB3)), Icons.Default.Badge) { open(Page.HR) }
+                ModuleTile(tr("Roster"), "Half-hour work plan: day, week, month, year; accept, done, handover, close", listOf(Color(0xFF0F9B8E), Color(0xFF3A7BD5)), Icons.Default.DateRange) { open(Page.Roster) }
             }
             items(BizSpecs.all.filter { it.module in shown }, key = { it.module }) { s ->
                 val n = counts[s.module] ?: 0

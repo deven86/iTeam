@@ -458,6 +458,32 @@ private fun Sync.attWrite(it: JSONObject, existing: Rec?, from: String, eventAt:
                 if (existing != null && existing.s("by").ifEmpty { existing.owner } != from) return null
             }
         }
+        "roster" -> {
+            // Owner and admins write anything. A person adds their own work, answers and finishes work given to them
+            // (without changing it), and hands over or takes charge. Same rules as iPhone.
+            c ?: return null
+            if (!isStaff(c, from)) {
+                if (from.isEmpty()) return null
+                when (data.optString("type", "work").ifEmpty { "work" }) {
+                    "work" -> {
+                        if (data.optString("userID") != from) return null
+                        if (existing != null) {
+                            val old = existing.d
+                            if (old.optString("userID") != from) return null
+                            if (existing.s("by").ifEmpty { existing.owner } != from &&
+                                (deleted || old.optInt("start") != data.optInt("start") || old.optInt("end") != data.optInt("end") ||
+                                    old.optString("title") != data.optString("title") || existing.s("day") != it.optString("day"))) return null
+                        }
+                    }
+                    "cover" -> {
+                        if (data.optString("userID") != from && data.optString("toUser") != from) return null
+                        if (existing != null && existing.d.optString("userID") != from && existing.d.optString("toUser") != from) return null
+                    }
+                    else -> return null
+                }
+            }
+            status = Roster.status(data)
+        }
         else -> return null
     }
     val p = JSONObject().put("id", it.optString("id")).put("kind", kind).put("companyID", if (kind == "company") it.optString("id") else it.optString("companyID"))
@@ -485,11 +511,15 @@ private fun Sync.attLine(r: Rec, isNew: Boolean, oldStatus: String?, oldEntry: J
         "entry" -> "🗑 $who deleted ${attName(r.s("memberID"))}'s attendance for $dayText"
         "leave" -> "🌴 $who cancelled ${attName(r.s("memberID"))}'s leave request"
         "holiday" -> "🎌 $who removed the holiday “${r.d.optString("name")}”"
+        "roster" -> { val d = r.d
+            if (d.optBoolean("quiet") || d.optString("type") == "close") "" else if (d.optString("type") == "cover") "🤝 $who cancelled the handover of ${d.optString("name")}'s charge"
+            else "🗑 $who removed “${d.optString("title")}” from ${d.optString("name")}'s roster ($dayText)" }
         "hr" -> if (r.d.optString("type") == "history") "" else "🗑 $who removed the ${HR.label(r.d.optString("type")).lowercase()} “${r.d.optString("title")}” from ${attName(r.s("memberID"))}'s file"
         else -> ""
     }
     if (r.deleted) return ""
     return when (r.ak) {
+        "roster" -> rosterLine(r, isNew, oldStatus, who, dayText)
         "hr" -> { val h = r.d; val nm = attName(r.s("memberID")); val t = h.optString("title")
             if (r.status == "revoked" && oldStatus != "revoked") "↩︎ $who revoked the ${HR.label(h.optString("type")).lowercase()} “$t” — $nm"
             else if (!isNew) "" else when (h.optString("type")) {
@@ -753,4 +783,117 @@ fun Sync.hrShareHistory() {
         if (text == (old?.d?.optString("notes") ?: "")) continue
         hrSave(c, m, old, JSONObject().put("type", "history").put("title", "Warnings from other companies").put("notes", text))
     }
+}
+
+
+// ---------------------------------------------------------------- Roster (AttRecord kind "roster"), same data and rules as iPhone
+
+object Roster {
+    val tags = listOf("Work", "Shift", "Duty", "Meeting", "Field", "Training", "On call", "Break")
+    fun time(m: Int): String {
+        val h = (m / 60) % 24; val mm = m % 60
+        val h12 = if (h % 12 == 0) 12 else h % 12
+        return "$h12:${if (mm < 10) "0" else ""}$mm ${if (h < 12) "AM" else "PM"}"
+    }
+    fun span(a: Int, b: Int) = time(a) + " – " + time(b)
+    fun hours(minutes: Int) = if (minutes % 60 == 0) "${minutes / 60} h" else "${minutes / 60}.5 h"
+    fun status(d: JSONObject): String {
+        val type = d.optString("type", "work").ifEmpty { "work" }
+        if (type == "close") return "closed"
+        return when (d.optInt("accept", 1)) { 0 -> "waiting"; 2 -> "declined"; else -> if (type == "work" && d.optBoolean("done")) "done" else "accepted" }
+    }
+    /** A complete record body, so the iPhone reads every field. */
+    fun data(type: String = "work") = JSONObject().put("type", type).put("userID", "").put("name", "").put("start", 570).put("end", 600).put("title", "")
+        .put("tag", "Work").put("notes", "").put("byName", "").put("accept", 1).put("reason", "").put("done", false).put("doneBy", "")
+        .put("link", "").put("linkTitle", "").put("toUser", "").put("toName", "").put("toMember", "").put("toDay", "").put("leaveID", "")
+        .put("quiet", false).put("batch", "")
+
+    class Part(val start: Int, val end: Int, val title: String, val tag: String)
+    class Template(val id: String, val name: String, val about: String, val parts: List<Part>)
+    val templates = listOf(
+        Template("office", "Office day", "9:30 AM – 6:00 PM with lunch", listOf(Part(570, 780, "Desk work", "Work"), Part(780, 810, "Lunch", "Break"), Part(810, 1080, "Desk work", "Work"))),
+        Template("morning", "Morning shift", "6:00 AM – 2:00 PM", listOf(Part(360, 600, "Morning shift", "Shift"), Part(600, 630, "Break", "Break"), Part(630, 840, "Morning shift", "Shift"))),
+        Template("evening", "Evening shift", "2:00 PM – 10:00 PM", listOf(Part(840, 1080, "Evening shift", "Shift"), Part(1080, 1110, "Break", "Break"), Part(1110, 1320, "Evening shift", "Shift"))),
+        Template("night", "Night shift", "10:00 PM – midnight; add the morning part on the next day", listOf(Part(1320, 1440, "Night shift", "Shift"))),
+        Template("hospital", "Hospital / clinic duty", "8:00 AM – 8:00 PM: rounds, OPD, ward", listOf(Part(480, 570, "Ward rounds", "Duty"), Part(570, 780, "OPD", "Duty"),
+            Part(780, 810, "Lunch", "Break"), Part(810, 1020, "Ward duty", "Duty"), Part(1020, 1200, "Emergency on call", "On call"))),
+        Template("school", "School / college day", "8:00 AM – 3:00 PM: periods and duties", listOf(Part(480, 510, "Assembly duty", "Duty"), Part(510, 660, "Teaching periods", "Work"),
+            Part(660, 690, "Recess duty", "Duty"), Part(690, 810, "Teaching periods", "Work"), Part(810, 840, "Lunch", "Break"), Part(840, 900, "Corrections and preparation", "Work"))),
+        Template("security", "Security — 12 hours", "8:00 AM – 8:00 PM at the gate", listOf(Part(480, 780, "Gate duty", "Duty"), Part(780, 810, "Meal break", "Break"), Part(810, 1200, "Gate duty and rounds", "Duty"))),
+        Template("shop", "Shop / counter", "10:00 AM – 9:00 PM", listOf(Part(600, 630, "Open and clean", "Work"), Part(630, 840, "Counter", "Work"), Part(840, 870, "Lunch", "Break"),
+            Part(870, 1230, "Counter", "Work"), Part(1230, 1260, "Cash and closing", "Work"))),
+        Template("site", "Site work", "8:00 AM – 5:00 PM on site", listOf(Part(480, 510, "Toolbox talk and attendance", "Meeting"), Part(510, 780, "Site work", "Field"),
+            Part(780, 810, "Lunch", "Break"), Part(810, 1020, "Site work", "Field"))),
+        Template("court", "Court day (advocate)", "10:00 AM – 6:30 PM: court, clients, drafting", listOf(Part(600, 660, "Board and file check", "Work"), Part(660, 840, "Court hearings", "Field"),
+            Part(840, 870, "Lunch", "Break"), Part(870, 990, "Client meetings", "Meeting"), Part(990, 1110, "Drafting", "Work"))),
+    )
+}
+
+private fun rosterShort(key: String): String = java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(java.util.Date(AttData.date(key)))
+
+private fun rosterLine(r: Rec, isNew: Boolean, oldStatus: String?, who: String, dayText: String): String {
+    val d = r.d
+    if (d.optBoolean("quiet")) return ""
+    val name = d.optString("name"); val title = d.optString("title"); val toName = d.optString("toName"); val reason = d.optString("reason")
+    val whenText = dayText + " · " + Roster.span(d.optInt("start"), d.optInt("end"))
+    return when (d.optString("type", "work").ifEmpty { "work" }) {
+        "close" -> if (isNew) "🔒 $who closed the roster for $dayText" + (if (d.optString("notes").isEmpty()) "" else " — " + d.optString("notes")) else ""
+        "cover" -> {
+            val toDay = d.optString("toDay")
+            val days = if (toDay.isEmpty() || toDay == r.s("day")) dayText else dayText + "–" + rosterShort(toDay)
+            if (isNew) "🤝 $who asked $toName to take charge for $name ($days) — waiting for them to accept"
+            else if (oldStatus == r.status) "🤝 $who changed who takes charge for $name ($days) — now $toName"
+            else when (r.status) {
+                "accepted" -> "✅ $toName took charge for $name ($days)"
+                "declined" -> "❌ $toName cannot take charge for $name ($days)" + (if (reason.isEmpty()) "" else " — $reason") + " — an admin has to assign someone"
+                else -> "🤝 $who asked $toName to take charge for $name ($days)"
+            }
+        }
+        else -> if (isNew) {
+            if (d.optString("batch").isNotEmpty()) "🗓 $who ${d.optString("batch")}"
+            else if (d.optInt("accept", 1) == 0) "🗓 $who gave $name work: “$title” ($whenText) — waiting for them to accept"
+            else "🗓 $who added “$title” to $name's roster ($whenText)"
+        } else if (oldStatus == r.status) "" else when (r.status) {
+            "accepted" -> if (oldStatus == "done") "↩︎ $who marked “$title” as not done ($whenText)" else "✅ $name accepted “$title” ($whenText)"
+            "declined" -> "❌ $name declined “$title” ($whenText)" + (if (reason.isEmpty()) "" else " — $reason")
+            "done" -> "✔️ ${d.optString("doneBy").ifEmpty { name }} marked “$title” done ($whenText)"
+            else -> ""
+        }
+    }
+}
+
+/** Roster records go to the admins (their group) and straight to every person they concern. */
+fun Sync.rosterSend(items: List<JSONObject>, c: JSONObject, people: List<String>, loud: Boolean = false, preview: String? = null) {
+    if (items.isEmpty()) return
+    val body = { ev("attendance", JSONObject().put("items", JSONArray(items))) }
+    val direct = people.filter { it.isNotEmpty() && it != me }.toMutableSet()
+    var sent = false
+    if (isStaff(c, me)) {
+        val g = store.conv(c.optString("adminConvID"))
+        val viaGroup = g != null && !g.left && runCatching { send(g.id, body(), loud, preview) }.isSuccess
+        sent = viaGroup
+        if (viaGroup) direct.removeAll { isStaff(c, it) }
+        else { val owner = c.optString("ownerID"); if (owner.isNotEmpty() && owner != me) direct.add(owner) }
+    } else {
+        for (staff in listOf(c.optString("ownerID")) + (c.optJSONArray("admins")?.strings() ?: emptyList())) if (staff.isNotEmpty() && staff != me) direct.add(staff)
+    }
+    for (u in direct.sorted()) {
+        if (store.contacts[u] == null) continue
+        if (runCatching { send(ensureDirect(u), body(), loud, preview) }.isSuccess) sent = true
+    }
+    if (!sent) sendLocal(items)
+}
+
+fun Sync.rosterItem(company: String, memberID: String, day: String, existing: Rec?, data: JSONObject, deleted: Boolean = false): JSONObject {
+    val d = JSONObject(data.toString())
+    if (d.optString("byName").isEmpty()) d.put("byName", store.myName)
+    val id = existing?.id ?: if (d.optString("type") == "close") "attros_close_${company}_$day" else "attros_" + newID()
+    return attItem(id, "roster", company, memberID, day, Roster.status(d), deleted, d, existing?.s("by")?.ifEmpty { existing.owner } ?: me)
+}
+
+fun Sync.rosterSave(company: Rec, memberID: String, day: String, existing: Rec?, data: JSONObject, deleted: Boolean = false, loud: Boolean = false) {
+    val item = rosterItem(company.id, memberID, day, existing, data, deleted)
+    val text = if (!loud) null else if (data.optString("type") == "cover") "🤝 Take charge for ${data.optString("name")}?"
+        else "🗓 ${data.optString("title")} — ${Roster.span(data.optInt("start"), data.optInt("end"))}"
+    rosterSend(listOf(item), company.d, listOf(data.optString("userID"), data.optString("toUser")), loud, text)
 }

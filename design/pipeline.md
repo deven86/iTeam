@@ -643,3 +643,15 @@ Owner's brief: terms accepted on joining a company (and again when they change);
 - Fix: records are read once into small rows (rebuilt only when a record changes); list avatars use initials; Work is computed once; AttHRData is cached.
 
 - 5 Dec: crash report decoded with build 139 symbols. Freeze 1 = HR person screen (HREmployeeView header/work read on every redraw; fixed by snapshot commit). Freeze 2 = Attendance people list (AttMembersView -> AttData.entry searched every punch for every row); fixed with a member|day index. Not uploaded yet.
+
+## Standing rule (5 Dec 2026): the user guide
+- "How to use iTeam" in Settings (both apps) opens the user guide PDF that ships inside the app: iTeam/Resources/Guide/iTeamGuide.pdf and android/app/src/main/assets/guide/iTeamGuide.pdf.
+- The guide is built by `sh tools/guide/build.sh` (tools/guide/build.py). EVERY change people can see must also update the guide and rebuild it in the same batch. Owner module and power access stay out of the guide.
+
+## 5 Dec 2026 — Roster module (both platforms, not uploaded)
+- AttRecord kind "roster": type work / cover / close. Half-hour entries per person per day; Day, Week, Month, Year views; repeat for week / month / 3 months / year; ready-made professional days; copy last week.
+- Work given by owner/admin needs the person to accept; declined work is given to someone else. Person marks done; owner/admin closes the day (reopen possible).
+- Leave with roster work → handover of charge to a colleague who accepts; if they cannot, admin assigns.
+- Smart suggestions are plain rules on the phone (clashes, >10 h day, >48 h week, days not set, gaps, uneven load, uncovered hours, best free person for cover).
+- Linked: Attendance (companies, people, leave, punches), Tasks (link an entry), chat lines + Activity, week PDF (iPhone).
+- Not built yet: roster entries from Meetings/other modules automatically, reminders at the start of an entry, PDF export on Android, comments on an entry, asking for the in-charge inside the leave form itself.

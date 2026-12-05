@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: "Which walk-throughs: portfolio nested tour"
+        description: "Which walk-throughs: plain nested tour portfolio"
         required: false
-        default: "portfolio nested tour"
+        default: "plain nested tour portfolio"
       devices:
         description: "phone, pad or both"
         required: false
@@ -71,27 +71,39 @@ jobs:
             for S in ${{ github.event.inputs.scenarios }}; do
               D="out/${N}_${S}"; mkdir -p "$D"
               rm -f "$C/Documents/probe_log.txt" "$C/Documents/probe_step.txt"
+              xcrun simctl io "$U" recordVideo --codec=h264 --force "$D/raw.mp4" > "$D/rec.log" 2>&1 &
+              REC=$!
+              sleep 2
               xcrun simctl launch "$U" com.jondhale.iteam -uiScreenshots -probe -scenario "$S" >/dev/null
-              i=0; T0=$(date +%s); STEP=""; SAME=0; PREV=""
-              while [ $(( $(date +%s) - T0 )) -lt 170 ]; do
-                i=$((i+1))
+              i=0; T0=$(date +%s); STEP=""; PREV=""; CHG=$T0; SAMP=0
+              while [ $(( $(date +%s) - T0 )) -lt 130 ]; do
+                i=$((i+1)); NOW=$(date +%s)
                 STEP=$(tr -c 'A-Za-z0-9' '_' < "$C/Documents/probe_step.txt" 2>/dev/null || true)
-                F="$D/$(printf %03d $i)_${STEP:-none}.jpg"
-                xcrun simctl io "$U" screenshot --type=jpeg "$F" >/dev/null 2>&1 || true
+                if [ "$STEP" != "$PREV" ]; then PREV="$STEP"; CHG=$NOW; fi
+                [ "$STEP" = "END" ] && break
                 P=$(pgrep -x iTeam | head -1)
                 if [ -z "$P" ]; then echo "::error title=$N $S::the app stopped at step '$STEP'"; break; fi
-                if [ $((i % 5)) -eq 0 ]; then
+                if [ $((i % 3)) -eq 0 ]; then xcrun simctl io "$U" screenshot --type=jpeg "$D/$(printf %03d $i)_${STEP:-none}.jpg" >/dev/null 2>&1 || true; fi
+                # The same step for far too long = the screen thread is stuck: note what it is doing.
+                if [ $((NOW - CHG)) -gt 20 ] && [ $((NOW - SAMP)) -gt 14 ]; then
+                  SAMP=$NOW
+                  echo "::warning title=$N $S::stuck at step '$STEP' for $((NOW - CHG))s"
                   sample "$P" 1 -mayDie -file "$D/raw.txt" >/dev/null 2>&1 || true
-                  [ -f "$D/raw.txt" ] && awk '/Thread_[0-9a-f]+/{n++} n<2' "$D/raw.txt" | head -220 > "$D/sample_$(printf %03d $i)_${STEP:-none}.txt"; rm -f "$D/raw.txt"
+                  [ -f "$D/raw.txt" ] && awk '/Thread_[0-9a-f]+/{n++} n<2' "$D/raw.txt" | head -260 > "$D/sample_$(printf %03d $i)_${STEP:-none}.txt"; rm -f "$D/raw.txt"
                 fi
-                [ "$STEP" = "END" ] && break
-                sleep 0.8
+                sleep 1
               done
-              echo "::notice title=$N $S::$i pictures, last step '$STEP', $(( $(date +%s) - T0 ))s"
+              sleep 1
+              kill -INT $REC 2>/dev/null || true; wait $REC 2>/dev/null || true
+              echo "::notice title=$N $S::last step '$STEP' after $(( $(date +%s) - T0 ))s"
               cp "$C/Documents/probe_log.txt" "$D/log.txt" 2>/dev/null || true
-              grep -E "FROZEN" "$D/log.txt" 2>/dev/null | head -6 | cut -c1-400 | while IFS= read -r l; do echo "::warning title=$N $S freeze::$l"; done
+              grep -E "FROZEN" "$D/log.txt" 2>/dev/null | head -4 | cut -c1-300 | while IFS= read -r l; do echo "::warning title=$N $S freeze::$l"; done
               xcrun simctl terminate "$U" com.jondhale.iteam || true
-              for f in "$D"/*.jpg; do sips -Z "$Z" -s formatOptions 55 "$f" >/dev/null 2>&1 || true; done
+              # Smaller video (fits 1920x1080); keep the original only if that fails.
+              if [ -s "$D/raw.mp4" ]; then
+                avconvert --preset Preset1920x1080 --source "$D/raw.mp4" --output "$D/video.mp4" >/dev/null 2>&1 && rm -f "$D/raw.mp4" || mv "$D/raw.mp4" "$D/video.mp4"
+              fi
+              for f in "$D"/*.jpg; do [ -f "$f" ] && sips -Z "$Z" -s formatOptions 55 "$f" >/dev/null 2>&1 || true; done
             done
             ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i iteam | head -3 | while read f; do echo "::warning title=crash::$f"; cp ~/Library/Logs/DiagnosticReports/"$f" out/ 2>/dev/null || true; done
             xcrun simctl shutdown "$U" || true

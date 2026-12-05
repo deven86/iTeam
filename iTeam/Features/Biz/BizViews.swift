@@ -575,6 +575,7 @@ struct BizParentView: View {
         let isClient = r.subjectID == engine.me && r.ownerID != engine.me
         let bal = children.reduce(0) { $0 + BizMath.contribution($1, spec) }
         return List {
+            if Probe.on { TrailSection(key: RecKey.biz(r.id), title: r.title, convID: r.convID, probeTarget: true).lookRows() }   // simulator check run only
             header(r, mine: mine, balance: bal)
             ForEach(spec.children, id: \.id) { k in
                 let list = children.filter { $0.kind == k.id }.sorted { ($0.date ?? $0.due ?? $0.createdAt) > ($1.date ?? $1.due ?? $1.createdAt) }

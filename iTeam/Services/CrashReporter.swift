@@ -257,7 +257,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
                 if Self.foreground && gap > 2.5 {
                     if Self.frozenSince == nil { Self.frozenSince = Self.beat; Self.sampled = false; Self.samples = [] }
                     // Where is the main thread stuck? Look once a second (it is paused for a fraction of a millisecond, no signal).
-                    if Self.samples.count < 6, let line = MainThreadSampler.sample() { Self.samples.append("+\(Int(gap))s  " + line) }
+                    if Self.samples.count < 6, let line = MainThreadSampler.sample() { Self.samples.append("+\(Int(gap))s  " + line); probeLog("FROZEN +\(Int(gap))s " + line) }
                     if !Self.sampled || Self.samples.count <= 6 {
                         Self.sampled = true
                         let looks = Self.samples.isEmpty ? "" : "Screen thread, newest call first (iTeam+number is decoded with this build's symbols):\n" + Self.samples.joined(separator: "\n") + "\n\n"

@@ -48,6 +48,7 @@ enum ScreenshotMode {
         let modules = ModuleRegistry.shared
         for m in [ModuleRegistry.build, ModuleRegistry.stock] { modules.setOn(m, true) }
         BuildDemo.create(engine)
+        Rewards.shared.probeThemes(["demo_asha": 1, "demo_rahul": 3, "demo_meera": 2, "demo_vikram": 5]); Rewards.shared.chosen = 4
         guard let ctx = engine.context else { return }
         // A company owned by someone else, where I am an employee who has not accepted the new terms yet.
         let cid = "attc_probe_emp"
@@ -81,6 +82,7 @@ enum ScreenshotMode {
     /// Opens the requested screen once the UI is on screen.
     static func route() {
         guard on else { return }
+        if Probe.on, CommandLine.arguments.contains("-scenario") { Task { @MainActor in Probe.start() }; return }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
             let router = Router.shared

@@ -633,6 +633,7 @@ struct PortfolioView: View {
         .navigationTitle("My portfolio").navigationBarTitleDisplayMode(.inline)
         .task(id: stamp) { load() }
         .task { engine.hrShareHistory() }
+        .probePush("portfolio.file") { if let k = cards.first { HREmployeeView(companyID: k.companyID, memberID: k.id, staff: false) } }
         .sheet(item: Binding(get: { reading.map(HRSheetID.init) }, set: { reading = $0?.id })) { s in
             if let k = cards.first(where: { $0.companyID == s.id }), let c = engine.attRecord(k.companyID), let m = engine.attRecord(k.id) { HRTermsSheet(company: c, member: m) }
         }

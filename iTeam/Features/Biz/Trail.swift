@@ -293,22 +293,30 @@ struct TrailSection: View {
                 }
                 .font(.caption.bold())
             }
+            // The sheets hang on this one row. On the Section they were copied onto every row of it, so one tap
+            // asked for the same sheet several times at once.
             Button { picking = true } label: { Label("Connect to a meeting, task, record…", systemImage: "link.badge.plus") }
+                .sheet(isPresented: $picking) { TrailPicker(fromKey: key, fromTitle: title, convID: convID) }
+                .sheet(item: $open) { n in NavigationStack { TrailOpen(node: n).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { open = nil } } } } }
+                .probe("trail.pick") { picking = true }
+                .probe("trail.open") { open = nodes.first { $0.id != key } }
+                .probe("trail.close") { picking = false; open = nil }
+                .probe("trail.task") { makeTask() }
             Button { newTask = true } label: { Label("Create a task from this", systemImage: "plus.rectangle.on.rectangle") }
+                .alert("Create a task from this?", isPresented: $newTask) {
+                    Button("Create") { makeTask() }
+                    Button("Cancel", role: .cancel) {}
+                } message: { Text("A task named “\(title)” is created in the same chat and connected as the next step. You can rename and assign it in Tasks.") }
         } header: { Text("Trail") } footer: {
             if ns.isEmpty { Text("Connect what led to this and what came out of it, so the whole story is in one line: meeting —— task —— matter.") }
         }
-        .sheet(isPresented: $picking) { TrailPicker(fromKey: key, fromTitle: title, convID: convID) }
-        .sheet(item: $open) { n in NavigationStack { TrailOpen(node: n).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { open = nil } } } } }
-        .alert("Create a task from this?", isPresented: $newTask) {
-            Button("Create") {
-                var d = SyncEngine.TaskDraft(); d.title = title; d.notes = "From: \(RecKey.label(key)) “\(title)”"
-                let id = engine.createTask(d, in: engine.conversation(convID))
-                engine.trailConnect(from: key, fromTitle: title, to: RecKey.task(id), toTitle: title, convID: convID)
-                Haptics.success()
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("A task named “\(title)” is created in the same chat and connected as the next step. You can rename and assign it in Tasks.") }
+    }
+
+    private func makeTask() {
+        var d = SyncEngine.TaskDraft(); d.title = title; d.notes = "From: \(RecKey.label(key)) “\(title)”"
+        let id = engine.createTask(d, in: engine.conversation(convID))
+        engine.trailConnect(from: key, fromTitle: title, to: RecKey.task(id), toTitle: title, convID: convID)
+        Haptics.success()
     }
 
     private var story: String {
@@ -461,11 +469,11 @@ struct LedgerSection: View {
                 }
             }
             Button { adding = true } label: { Label("Advance, payment, refund or cancellation…", systemImage: "indianrupeesign.circle") }
+                .sheet(isPresented: $adding) { LedgerAdd(key: key, title: title, convID: convID, company: company) }
+                .sheet(item: $confirming) { r in LedgerDecide(r: r) }
         } header: { Text("Money") } footer: {
             Text("Anyone can enter money at any stage; it is only a claim until Accounts confirms it with proof. Confirmed money goes to Finance. Refunds above the company limit need the owner first.")
         }
-        .sheet(isPresented: $adding) { LedgerAdd(key: key, title: title, convID: convID, company: company) }
-        .sheet(item: $confirming) { r in LedgerDecide(r: r) }
     }
 
     private func stat(_ l: String, _ v: Double) -> some View {

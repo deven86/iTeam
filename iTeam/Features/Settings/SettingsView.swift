@@ -284,6 +284,8 @@ struct SettingsView: View {
             .listStyle(.insetGrouped)
             .lookScreen()
             .navigationTitle("Settings")
+            .probePush("settings.companies") { CompaniesView() }
+            .probePush("settings.portfolio") { PortfolioView() }
             .sheet(isPresented: $showQR) { AddContactView() }
             .sheet(isPresented: $showOwnerVerify) { OwnerVerifyView() }
             .sheet(isPresented: $editProfile) { NavigationStack { EditProfileView() } }

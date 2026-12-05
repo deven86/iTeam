@@ -327,10 +327,14 @@ final class Rewards: ObservableObject {
     @Published var chosen = UserDefaults.standard.integer(forKey: "rewards.theme") { didSet { UserDefaults.standard.set(chosen, forKey: "rewards.theme") } }
     /// Others' chosen themes (userID → theme id), from the relay.
     @Published private(set) var others: [String: Int] = [:]
+    /// Simulator check run only: sample people get themes so themed rows can be looked at.
+    func probeThemes(_ m: [String: Int]) { if Probe.on { probeOverride = m; objectWillChange.send() } }
+    private var probeOverride: [String: Int] = [:]
     /// Others' birthdays ("MM-dd"), from their theme record — their card shows Happy birthday on the day.
     @Published private(set) var birthdays: [String: String] = [:]
     /// The theme to show on someone's card today.
     func theme(for user: String) -> Int {
+        if let p = probeOverride[user] { return p }
         if let b = birthdays[user], !b.isEmpty, b == Birthday.today { return RewardTheme.birthdayID }
         return others[user] ?? 0
     }
@@ -410,12 +414,14 @@ struct RewardPill: View {
 /// A person's theme behind the right side of their chat card, fading into the card.
 struct ThemeCardBackdrop: View {
     let themeID: Int
+    /// Only the chat list moves. Other lists (members, attendance, contacts) stay still, so long lists cost nothing.
+    var animated = true
     var body: some View {
         if let th = RewardTheme.byID(themeID) {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
                 // Gentle movement at a low frame rate: only the small canvas redraws, never the row.
-                ThemeScene(theme: th, animated: true, fps: 8)
+                ThemeScene(theme: th, animated: animated, fps: 8)
                     .frame(width: 210)
                     .frame(maxHeight: .infinity)
                     .mask(LinearGradient(colors: [.clear, .black.opacity(0.9), .black], startPoint: .leading, endPoint: .trailing))
@@ -439,8 +445,19 @@ struct PersonTheme: ViewModifier {
             guard let u = userID, !u.isEmpty else { return 0 }
             return u == engine.me ? rewards.chosen : rewards.theme(for: u)
         }()
-        if id > 0 {
-            content.background { ThemeCardBackdrop(themeID: id).opacity(0.85).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).padding(.horizontal, -8).padding(.vertical, -4) }
+        if id > 0, let th = RewardTheme.byID(id) {
+            // The plate is exactly as big as the name (plus a hair), so it can never spill over the text beside it
+            // or slide under the bar above it. The scene fades in from the left, keeping the name readable.
+            content.background {
+                ThemeScene(theme: th, animated: false)
+                    .mask(LinearGradient(stops: [.init(color: .black.opacity(0.10), location: 0), .init(color: .black.opacity(0.45), location: 0.5),
+                                                 .init(color: .black, location: 1)], startPoint: .leading, endPoint: .trailing))
+                    .opacity(0.8)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .padding(.horizontal, -5).padding(.vertical, -2)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
         } else { content }
     }
 }
@@ -454,7 +471,8 @@ struct PersonRowTheme: ViewModifier {
             guard let u = userID, !u.isEmpty else { return 0 }
             return u == engine.me ? rewards.chosen : rewards.theme(for: u)
         }()
-        content.listRowBackground(id > 0 ? ThemeRowBackground(themeID: id) : nil)
+        // Only themed rows set a background: people without a theme keep the look's normal row.
+        if id > 0 { content.listRowBackground(ThemeRowBackground(themeID: id, animated: false)) } else { content }
     }
 }
 
@@ -467,11 +485,12 @@ extension View {
 
 struct ThemeRowBackground: View {
     let themeID: Int
+    var animated = true
     @Environment(\.look) private var look
     var body: some View {
         ZStack {
             LookRowFill()
-            ThemeCardBackdrop(themeID: themeID).opacity(0.9)
+            ThemeCardBackdrop(themeID: themeID, animated: animated).opacity(0.9)
         }
     }
 }

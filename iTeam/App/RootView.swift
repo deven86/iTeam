@@ -99,6 +99,16 @@ struct RootView: View {
         sizeClass == .regular ? available : modules.barTabs(available: available)
     }
 
+    /// `available` reads every top-level record. The tab list asked for it once per tab (about 45 times a redraw);
+    /// now it is worked out once at the top of each redraw and kept here for the tabs to read.
+    private final class BarNow { var bar: [Router.TabID] = []; var available: [Router.TabID] = [] }
+    @State private var now = BarNow()
+    private func refreshBar() {
+        let a = available
+        now.available = a
+        now.bar = sizeClass == .regular ? a : modules.barTabs(available: a)
+    }
+
     @State private var restoreOffer: Backup.Found?
     @AppStorage("birthday.asked") private var birthdayAsked = false
 
@@ -118,6 +128,7 @@ struct RootView: View {
             // Dedicated kiosk device: the kiosk is the whole app until the owner exits it.
             KioskProView(companyIDs: [kioskLock])
         } else {
+            let _ = refreshBar()
             decorated(tabView)
                 .overlay(alignment: .top) { WaitingBar() }
         }
@@ -135,9 +146,9 @@ struct RootView: View {
             moduleTabs3
 
             Tab("Settings", systemImage: "gearshape.fill", value: Router.TabID.settings) {
-                SettingsView()
+                SettingsHost()
             }
-            .badge(inBar.contains(.activity) ? 0 : unreadActivity.count)
+            .badge(now.bar.contains(.activity) ? 0 : unreadActivity.count)
         }
         .tabViewStyle(.sidebarAdaptable)
     }
@@ -149,40 +160,40 @@ struct RootView: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .views) }
         }
         .badge(newPosts)
-        .hidden(!inBar.contains(.views))
+        .hidden(!now.bar.contains(.views))
 
         Tab("Rooms", systemImage: "person.3.sequence.fill", value: Router.TabID.rooms) {
             RoomsHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .rooms) }
         }
         .badge(rooms.unreadTotal)
-        .hidden(!inBar.contains(.rooms))
+        .hidden(!now.bar.contains(.rooms))
 
         Tab("Events", systemImage: "party.popper.fill", value: Router.TabID.events) {
             EventsHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .events) }
         }
-        .hidden(!inBar.contains(.events))
+        .hidden(!now.bar.contains(.events))
 
         Tab("Safety", systemImage: "sos.circle.fill", value: Router.TabID.safety) {
             SafetyView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .safety) }
         }
-        .hidden(!inBar.contains(.safety))
+        .hidden(!now.bar.contains(.safety))
 
         Tab("Doctor", systemImage: "stethoscope", value: Router.TabID.doctor) {
             DoctorHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .doctor) }
         }
         .badge(rxToReview.count)
-        .hidden(!inBar.contains(.doctor))
+        .hidden(!now.bar.contains(.doctor))
 
         ForEach(BizSpecs.all, id: \.module) { spec in
             Tab(spec.title, systemImage: spec.icon, value: spec.tab) {
                 BizHomeView(spec: spec)
                     .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: spec.tab) }
             }
-            .hidden(!inBar.contains(spec.tab))
+            .hidden(!now.bar.contains(spec.tab))
         }
 
     }
@@ -193,35 +204,35 @@ struct RootView: View {
             CRMHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .crm) }
         }
-        .hidden(!inBar.contains(.crm))
+        .hidden(!now.bar.contains(.crm))
 
         Tab("Society", systemImage: "building.2.crop.circle.fill", value: Router.TabID.society) {
             SocietyHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .society) }
         }
-        .hidden(!inBar.contains(.society))
+        .hidden(!now.bar.contains(.society))
 
         Tab("Builder", systemImage: "building.columns.fill", value: Router.TabID.build) {
             BuildHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .build) }
         }
-        .hidden(!inBar.contains(.build))
+        .hidden(!now.bar.contains(.build))
 
         Tab("Stock", systemImage: "shippingbox.fill", value: Router.TabID.stock) {
             StockHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .stock) }
         }
-        .hidden(!inBar.contains(.stock))
+        .hidden(!now.bar.contains(.stock))
 
         Tab("HR", systemImage: "person.2.badge.gearshape.fill", value: Router.TabID.hr) {
             HRHomeView()
         }
-        .hidden(!inBar.contains(.hr))
+        .hidden(!now.bar.contains(.hr))
 
         Tab("Roster", systemImage: "calendar.day.timeline.left", value: Router.TabID.roster) {
             RosterHomeView()
         }
-        .hidden(!inBar.contains(.roster))
+        .hidden(!now.bar.contains(.roster))
     }
 
     @TabContentBuilder<Router.TabID>
@@ -230,73 +241,70 @@ struct RootView: View {
             MeetingsHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .meetings) }
         }
-        .hidden(!inBar.contains(.meetings))
+        .hidden(!now.bar.contains(.meetings))
 
         Tab("Survey", systemImage: "list.clipboard.fill", value: Router.TabID.survey) {
             SurveyHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .survey) }
         }
-        .hidden(!inBar.contains(.survey))
+        .hidden(!now.bar.contains(.survey))
 
 
         Tab("Finance", systemImage: "indianrupeesign.circle.fill", value: Router.TabID.finance) {
             FinanceHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .finance) }
         }
-        .hidden(!inBar.contains(.finance))
+        .hidden(!now.bar.contains(.finance))
 
         Tab("Attendance", systemImage: "person.badge.clock.fill", value: Router.TabID.attendance) {
             AttendanceHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .attendance) }
         }
-        .hidden(!inBar.contains(.attendance))
+        .hidden(!now.bar.contains(.attendance))
 
         Tab("Tasks", systemImage: "checklist", value: Router.TabID.tasks) {
             TaskDashboardView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .tasks) }
         }
-        .hidden(!inBar.contains(.tasks))
+        .hidden(!now.bar.contains(.tasks))
 
         Tab("Care", systemImage: "heart.text.square.fill", value: Router.TabID.care) {
             CareHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .care) }
         }
         .badge(rxToReview.count)
-        .hidden(!inBar.contains(.care))
+        .hidden(!now.bar.contains(.care))
 
         Tab("Gym", systemImage: "dumbbell.fill", value: Router.TabID.gym) {
             GymModuleView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .gym) }
         }
-        .hidden(!inBar.contains(.gym))
+        .hidden(!now.bar.contains(.gym))
 
         Tab("Mind", systemImage: "leaf.fill", value: Router.TabID.mind) {
             MindHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .mind) }
         }
-        .hidden(!inBar.contains(.mind))
+        .hidden(!now.bar.contains(.mind))
 
         Tab("Activity", systemImage: "bell.fill", value: Router.TabID.activity) {
             ActivityView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .activity) }
         }
         .badge(unreadActivity.count)
-        .hidden(!inBar.contains(.activity))
+        .hidden(!now.bar.contains(.activity))
     }
 
     private func decorated<V: View>(_ v: V) -> some View {
         v
-            .onAppear { router.barTabs = inBar; router.availableTabs = available; BarUsage.arrange(modules, available: available) }
-            .onChange(of: available) { _, a in router.availableTabs = a }
-            .onChange(of: inBar) { _, bar in
+            .onAppear { router.barTabs = now.bar; router.availableTabs = now.available; BarUsage.arrange(modules, available: now.available) }
+            .onChange(of: now.available) { _, a in router.availableTabs = a }
+            .onChange(of: now.bar) { _, bar in
                 router.barTabs = bar
                 // A tab that just left the bar reopens inside the hub instead of vanishing.
                 if [Router.TabID.views, .events, .rooms, .doctor, .safety, .khata, .tuition, .rent, .legal, .clinic, .bills, .kids, .travel, .petcare, .admissions, .vendors, .home, .lostfound, .procurement, .grievance, .research, .farm, .survey, .crm, .society, .build, .stock, .meetings, .attendance, .finance, .tasks, .care, .gym, .mind, .activity].contains(router.tab), !bar.contains(router.tab) {
                     router.tab = .chats
                 }
-            }
-            .sheet(item: $router.moduleSheet) { t in
-                ModulesHubView.content(t).presentationDragIndicator(.visible)
             }
             .sheet(isPresented: Binding(get: { router.openMyDay != nil }, set: { if !$0 { router.openMyDay = nil } })) {
                 NavigationStack { MyDayView(evening: router.openMyDay == "evening") }
@@ -336,6 +344,31 @@ struct RootView: View {
                 await offerRestoreIfFresh()
                 await engine.sync()
             }
+    }
+}
+
+/// The Settings tab — or, after a module tile is tapped, that module in the same place.
+///
+/// Modules used to open as a sheet over Settings. A second sheet opened from inside one (Connect in a Trail, a step,
+/// Raise requirement) then closed the module underneath it. Shown in place, every sheet a module opens is a
+/// first-level sheet, exactly as for the modules in the bottom bar.
+struct SettingsHost: View {
+    @EnvironmentObject var router: Router
+
+    var body: some View {
+        ZStack {
+            // Settings stays alive underneath, so its scroll position is still there on the way back.
+            SettingsView()
+                .opacity(router.moduleSheet == nil ? 1 : 0)
+                .allowsHitTesting(router.moduleSheet == nil)
+                .accessibilityHidden(router.moduleSheet != nil)
+            if let t = router.moduleSheet {
+                ModulesHubView.opened(t)
+                    .id(t)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.28), value: router.moduleSheet)
     }
 }
 
@@ -393,6 +426,11 @@ struct ModulesHubView: View {
     /// Every module, with its "Connected to" strip (jump straight to the modules its data also lives in).
     static func content(_ t: Router.TabID) -> some View {
         inner(t).safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: t) }
+    }
+
+    /// A module opened from the Modules tiles: the same screen, with a way back in the strip at the bottom.
+    static func opened(_ t: Router.TabID) -> some View {
+        inner(t).safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: t, back: true) }
     }
 
     @ViewBuilder

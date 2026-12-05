@@ -34,6 +34,7 @@ struct BuildHomeView: View {
             .toolbar { toolbar }
             .refreshable { await engine.sync() }
             .sheet(item: $sheet) { s in sheetView(s) }
+            .probePush("build.detail") { ProbeBuildFirst() }
         }
     }
 

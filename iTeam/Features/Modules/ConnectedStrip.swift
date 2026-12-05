@@ -38,14 +38,26 @@ enum ModuleLinks {
 
 struct ConnectedStrip: View {
     let tab: Router.TabID
+    /// Opened from the Modules tiles: the strip starts with the way back to all modules.
+    var back = false
     @EnvironmentObject var router: Router
     @Environment(\.look) private var look
     var body: some View {
         let ls = ModuleLinks.links(tab).filter { router.availableTabs.contains($0) && $0 != tab }
-        if !ls.isEmpty {
+        if !ls.isEmpty || back {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    Text("Connected to").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    if back {
+                        Button { Haptics.tap(); router.closeModule() } label: {
+                            Label("All modules", systemImage: "chevron.left")
+                                .font(.caption.weight(.bold))
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                                .background(look.accent.opacity(0.16), in: Capsule())
+                                .foregroundStyle(look.accent)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if !ls.isEmpty { Text("Connected to").font(.caption2.weight(.semibold)).foregroundStyle(.secondary) }
                     ForEach(ls, id: \.self) { t in
                         let info = ModulesHubView.tileInfo(t)
                         Button {

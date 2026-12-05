@@ -124,8 +124,21 @@ final class Router: ObservableObject {
     @Published var availableTabs: [TabID] = [.tasks, .activity]
     /// The module shown inside the Modules hub, if any.
     @Published var hubOpen: TabID? { didSet { if let m = hubOpen { BarUsage.record(m) } } }
-    /// A module that isn't in the bottom bar, opened as a sheet (from Settings → Modules or a notification).
-    @Published var moduleSheet: TabID? { didSet { if let m = moduleSheet { BarUsage.record(m) } } }
+    /// A module that isn't in the bottom bar, opened in place inside the Settings tab (from Settings → Modules or a notification).
+    @Published var moduleSheet: TabID? {
+        didSet {
+            guard let m = moduleSheet else { return }
+            BarUsage.record(m)
+            // It is shown inside the Settings tab: go there, and remember where to return.
+            if tab != .settings { moduleReturn = tab; tab = .settings }
+        }
+    }
+    /// The tab to go back to when a module opened from elsewhere is closed.
+    var moduleReturn: TabID?
+    func closeModule() {
+        moduleSheet = nil
+        if let r = moduleReturn { moduleReturn = nil; tab = r }
+    }
     @Published var openConversation: String?
     /// An exact item to open on top of everything (from a notification or Activity).
     @Published var openItem: OpenItem?

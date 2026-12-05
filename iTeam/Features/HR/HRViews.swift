@@ -261,7 +261,7 @@ struct HREmployeeView: View {
         let entries = engine.attAll("entry", company: cid).filter { $0.memberID == mid && $0.day.hasPrefix(key) }
         let leaves = engine.attAll("leave", company: cid).filter { $0.memberID == mid }
         let sum = Att.summary(member: m, company: c.company, days: month, entries: entries, leaves: leaves, holidays: engine.attAll("holiday", company: cid))
-        let ctx = engine.context
+        guard let ctx = engine.context else { return }
         let reqs = ((try? ctx.fetch(FetchDescriptor<BuildRecord>(predicate: #Predicate { $0.kind == "req" && !$0.deleted && $0.companyID == cid }))) ?? [])
         let tasks = ((try? ctx.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { !$0.deleted }))) ?? []).filter { $0.assignees.contains(uid) && $0.status != .done }
         work = HRWork(attendance: "\(sum.present) present · \(sum.n("late")) late · \(sum.n("absent")) absent · \(sum.n("leave") + sum.n("unpaid")) leave",

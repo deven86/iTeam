@@ -19,6 +19,7 @@ extension EventApplier {
     }
 
     func applyAttendance(_ p: AttPayload, _ e: Event, conv: Conversation?, personal: Bool) -> Result {
+        defer { AttChanges.shared.bump() }
         let from = e.from
         var count = 0
         var toGroup: [AttItem] = []
@@ -363,6 +364,16 @@ extension EventApplier {
 }
 
 // MARK: - Actions
+
+/// Tells a screen that company, people, HR or roster records changed — without the screen keeping a database query
+/// open. Two screens on top of each other that each kept a query on these records made each other redraw forever
+/// (My portfolio → My file, HR → a person's file): that was the freeze.
+@MainActor
+final class AttChanges: ObservableObject {
+    static let shared = AttChanges()
+    @Published private(set) var stamp = 0
+    func bump() { stamp &+= 1 }
+}
 
 @MainActor
 extension SyncEngine {

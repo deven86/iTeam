@@ -284,6 +284,21 @@ enum Probe {
             mark("tap my portfolio"); await tap("My portfolio"); await wait(8)
             mark("tap my file"); await tap("My file"); await wait(10)
             mark("back to portfolio"); pop(); await wait(3)
+            mark("back to settings"); pop(); await wait(3)
+            // Other screens stacked on screens of the same records.
+            mark("attendance"); r.go(.attendance); await wait(5)
+            mark("tap members"); await tap("Members ("); await wait(6)
+            mark("tap a member"); await tap("Asha Patil"); await wait(6)
+            mark("back to members"); pop(); await wait(3)
+            mark("back to attendance"); pop(); await wait(3)
+            mark("tap leaves"); await tap("Leaves"); await wait(5)
+            mark("back from leaves"); pop(); await wait(3)
+            mark("hr module"); r.go(.hr); await wait(5)
+            mark("tap company terms"); await tap("Company terms"); await wait(5)
+            mark("back from terms"); pop(); await wait(3)
+            mark("roster"); r.go(.roster); await wait(5)
+            mark("tap roster person"); await tap("Meera Joshi"); await wait(6)
+            mark("close roster entry"); dismissTop(); await wait(3)
         case "tour":
             mark("chats"); r.go(.chats); await wait(4)
             if let id = UserDefaults.standard.string(forKey: "shot.team") { mark("chat"); r.show(conversation: id); await wait(5) }

@@ -54,22 +54,22 @@ private struct HRBoard {
 struct HRHomeView: View {
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.look) private var look
-    /// Only used to notice changes; the records themselves are read once in `rebuild`.
-    @Query(filter: #Predicate<AttRecord> { $0.kind == "company" || $0.kind == "member" || $0.kind == "hr" }) private var records: [AttRecord]
+    /// No database query on this screen (see AttChanges): the records are read in `rebuild`, again when they change.
+    @ObservedObject private var changes = AttChanges.shared
     @AppStorage("activeCompanyID") private var companyID = ""
     @State private var search = ""
     @State private var board = HRBoard()
     @State private var loaded = false
 
     private var stamp: Int {
-        var h = Hasher(); h.combine(records.count); h.combine(companyID)
-        for r in records { h.combine(r.updatedAt) }
+        var h = Hasher(); h.combine(changes.stamp); h.combine(companyID)
         return h.finalize()
     }
 
     private func rebuild() {
         let me = engine.me
-        let all = records.filter { !$0.deleted }
+        guard let ctx = engine.context else { return }
+        let all = (try? ctx.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { ($0.kind == "company" || $0.kind == "member" || $0.kind == "hr") && !$0.deleted }))) ?? []
         let comps = all.filter { $0.kind == "company" }.map { ($0, $0.company) }.filter { $0.1.isStaff(me) }.sorted { $0.1.name < $1.1.name }
         var b = HRBoard()
         b.companies = comps.map { ($0.0.id, $0.1.name, $0.1.termsVer ?? 1) }
@@ -187,29 +187,36 @@ struct HREmployeeView: View {
     let memberID: String
     let staff: Bool
     @EnvironmentObject var engine: SyncEngine
-    @Query private var items: [AttRecord]
+    /// No database query on this screen: it is read once, and again when these records change (see AttChanges).
+    @ObservedObject private var changes = AttChanges.shared
+    @State private var items: [AttRecord] = []
+    @State private var company: AttRecord?
+    @State private var member: AttRecord?
+    @State private var loaded = false
     @State private var work: HRWork?
     @State private var issuing: String?
     @State private var addingDoc: String?
     @State private var fileError: String?
 
-    init(companyID: String, memberID: String, staff: Bool) {
-        self.companyID = companyID; self.memberID = memberID; self.staff = staff
-        _items = Query(filter: #Predicate<AttRecord> { $0.kind == "hr" && $0.memberID == memberID && !$0.deleted }, sort: \AttRecord.createdAt, order: .reverse)
+    private func reload() {
+        company = engine.attRecord(companyID)
+        member = engine.attRecord(memberID)
+        items = engine.hrItems(company: companyID, member: memberID)
+        loaded = true
     }
-
-    private var company: AttRecord? { engine.attRecord(companyID) }
-    private var member: AttRecord? { engine.attRecord(memberID) }
     private func of(_ types: [String]) -> [AttRecord] { items.filter { types.contains($0.hr.type) } }
     private func stamp(_ d: Date) -> String { d.formatted(date: .abbreviated, time: .omitted) }
 
     var body: some View {
         let _ = probeTick("HREmployeeView.body")
         Group {
-            if let c = company, let m = member { content(c, m) } else { ContentUnavailableView("Not available", systemImage: "person.slash") }
+            if let c = company, let m = member { content(c, m) }
+            else if loaded { ContentUnavailableView("Not available", systemImage: "person.slash") }
+            else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .lookScreen()
         .navigationTitle(member.map { HRRead.name($0, engine) } ?? "File").navigationBarTitleDisplayMode(.inline)
+        .task(id: changes.stamp) { reload() }
         .sheet(item: Binding(get: { issuing.map(HRSheetID.init) }, set: { issuing = $0?.id })) { s in
             if let c = company, let m = member { HRIssueView(company: c, member: m, type: s.id, count: of(HR.levels).filter { $0.status != "revoked" }.count) }
         }
@@ -591,23 +598,18 @@ struct HRTermsEditor: View {
 
 struct PortfolioView: View {
     @EnvironmentObject var engine: SyncEngine
-    /// Only used to notice changes; my own records are read once in `load`.
-    @Query(filter: #Predicate<AttRecord> { $0.kind == "member" || $0.kind == "hr" || $0.kind == "company" }) private var records: [AttRecord]
+    /// No database query on this screen (see AttChanges): my records are read in `load`, again when they change.
+    @ObservedObject private var changes = AttChanges.shared
     @State private var reading: String?
     @State private var cards: [Card] = []
     @State private var loaded = false
 
     struct Card: Identifiable { let id: String; let companyID: String; let company: String; let termsVer: Int; let ok: Bool; let warnings: Int; let pending: Int; let overdue: Int }
 
-    private var stamp: Int {
-        var h = Hasher(); h.combine(records.count)
-        for r in records { h.combine(r.updatedAt) }
-        return h.finalize()
-    }
-
     private func load() {
         let me = engine.me
-        let all = records.filter { !$0.deleted }
+        guard let ctx = engine.context else { return }
+        let all = (try? ctx.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { ($0.kind == "member" || $0.kind == "hr" || $0.kind == "company") && !$0.deleted }))) ?? []
         let hr = Dictionary(grouping: all.filter { $0.kind == "hr" }, by: \.memberID)
         var out: [Card] = []
         for m in all where m.kind == "member" {
@@ -632,7 +634,7 @@ struct PortfolioView: View {
         }
         .lookScreen()
         .navigationTitle("My portfolio").navigationBarTitleDisplayMode(.inline)
-        .task(id: stamp) { load() }
+        .task(id: changes.stamp) { load() }
         .task { engine.hrShareHistory() }
         .sheet(item: Binding(get: { reading.map(HRSheetID.init) }, set: { reading = $0?.id })) { s in
             if let k = cards.first(where: { $0.companyID == s.id }), let c = engine.attRecord(k.companyID), let m = engine.attRecord(k.id) { HRTermsSheet(company: c, member: m) }

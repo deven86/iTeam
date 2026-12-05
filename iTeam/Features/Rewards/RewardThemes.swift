@@ -418,13 +418,19 @@ struct ThemeCardBackdrop: View {
     var animated = true
     var body: some View {
         if let th = RewardTheme.byID(themeID) {
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                // Gentle movement at a low frame rate: only the small canvas redraws, never the row.
-                ThemeScene(theme: th, animated: animated, fps: 8)
-                    .frame(width: 210)
-                    .frame(maxHeight: .infinity)
-                    .mask(LinearGradient(colors: [.clear, .black.opacity(0.9), .black], startPoint: .leading, endPoint: .trailing))
+            // The picture takes less than half of the row and fades in slowly, so the name and the last message
+            // (which sit on the left) are never covered by a bright sky — also in a narrow iPad side column.
+            GeometryReader { g in
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    // Gentle movement at a low frame rate: only the small canvas redraws, never the row.
+                    ThemeScene(theme: th, animated: animated, fps: 8)
+                        .frame(width: min(210, g.size.width * 0.46))
+                        .frame(maxHeight: .infinity)
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.35), location: 0.5),
+                                                     .init(color: .black, location: 0.88), .init(color: .black, location: 1)],
+                                             startPoint: .leading, endPoint: .trailing))
+                }
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -446,17 +452,24 @@ struct PersonTheme: ViewModifier {
             return u == engine.me ? rewards.chosen : rewards.theme(for: u)
         }()
         if id > 0, let th = RewardTheme.byID(id) {
-            // The plate is exactly as big as the name (plus a hair), so it can never spill over the text beside it
-            // or slide under the bar above it. The scene fades in from the left, keeping the name readable.
-            content.background {
-                ThemeScene(theme: th, animated: false)
-                    .mask(LinearGradient(stops: [.init(color: .black.opacity(0.10), location: 0), .init(color: .black.opacity(0.45), location: 0.5),
-                                                 .init(color: .black, location: 1)], startPoint: .leading, endPoint: .trailing))
-                    .opacity(0.8)
-                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    .padding(.horizontal, -5).padding(.vertical, -2)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+            // The name always stays readable: under the text the scene is only a faint tint, and the picture itself
+            // sits in a short tail after the name. Nothing is drawn above or below the line, so the plate can never
+            // slide under a bar or over the next line. A wide box (a card) has room, so it gets no tail.
+            content.background(alignment: .leading) {
+                GeometryReader { g in
+                    let tail: CGFloat = g.size.width > 180 ? 0 : 30
+                    let w = g.size.width + tail + 8
+                    ThemeScene(theme: th, animated: false)
+                        .frame(width: w, height: g.size.height + 4)
+                        .mask(LinearGradient(stops: [.init(color: .black.opacity(0.10), location: 0),
+                                                     .init(color: .black.opacity(tail > 0 ? 0.20 : 0.45), location: tail > 0 ? max(0.05, (g.size.width - 4) / w) : 0.55),
+                                                     .init(color: .black, location: 1)], startPoint: .leading, endPoint: .trailing))
+                        .opacity(0.85)
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .offset(x: -4, y: -2)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
         } else { content }
     }

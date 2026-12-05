@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: "Which walk-throughs: plain nested tour portfolio"
+        description: "Which walk-throughs: real nested tour plain portfolio"
         required: false
-        default: "plain nested tour portfolio"
+        default: "real nested tour"
       devices:
         description: "phone, pad or both"
         required: false
@@ -64,6 +64,9 @@ jobs:
             xcrun simctl bootstatus "$U" -b
             xcrun simctl ui "$U" appearance light || true
             xcrun simctl install "$U" "$APP"
+            # Lets the walk-through press real buttons by their label.
+            xcrun simctl spawn "$U" defaults write com.apple.Accessibility AccessibilityEnabled -bool true || true
+            xcrun simctl spawn "$U" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool true || true
             # First launch only warms up (sample data is created).
             xcrun simctl launch "$U" com.jondhale.iteam -uiScreenshots -probe >/dev/null; sleep 25
             xcrun simctl terminate "$U" com.jondhale.iteam || true
@@ -76,7 +79,7 @@ jobs:
               sleep 2
               xcrun simctl launch "$U" com.jondhale.iteam -uiScreenshots -probe -scenario "$S" >/dev/null
               i=0; T0=$(date +%s); STEP=""; PREV=""; CHG=$T0; SAMP=0
-              while [ $(( $(date +%s) - T0 )) -lt 130 ]; do
+              while [ $(( $(date +%s) - T0 )) -lt 150 ]; do
                 i=$((i+1)); NOW=$(date +%s)
                 STEP=$(tr -c 'A-Za-z0-9' '_' < "$C/Documents/probe_step.txt" 2>/dev/null || true)
                 if [ "$STEP" != "$PREV" ]; then PREV="$STEP"; CHG=$NOW; fi

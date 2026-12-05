@@ -53,6 +53,7 @@ enum Probe {
             Task { @MainActor in beat += 1; label.text = "\(step) · \(beat)" }
         }
         mark("start")
+        axOn()
         Task { @MainActor in
             await wait(6)
             await run()
@@ -69,6 +70,88 @@ enum Probe {
         try? Data(s.utf8).write(to: url)
     }
     static func fire(_ name: String) { NotificationCenter.default.post(name: Notification.Name("probe." + name), object: nil) }
+    // MARK: Real taps (simulator only): finds a control by its spoken label and presses it, as a finger would.
+
+    private static var appWindows: [UIWindow] {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).filter { $0 !== window && !$0.isHidden }
+    }
+    private static var topController: UIViewController? {
+        var vc = (appWindows.first(where: \.isKeyWindow) ?? appWindows.first)?.rootViewController
+        while let p = vc?.presentedViewController { vc = p }
+        return vc
+    }
+    static func axOn() {
+        #if targetEnvironment(simulator)
+        let root = ProcessInfo.processInfo.environment["IPHONE_SIMULATOR_ROOT"] ?? ""
+        for path in [root + "/usr/lib/libAccessibility.dylib", "/usr/lib/libAccessibility.dylib"] {
+            if let h = dlopen(path, RTLD_NOW), let sym = dlsym(h, "_AXSSetAutomationEnabled") {
+                typealias Fn = @convention(c) (Int32) -> Void
+                unsafeBitCast(sym, to: Fn.self)(1)
+                probeLog("accessibility switched on")
+                return
+            }
+        }
+        probeLog("accessibility could not be switched on")
+        #endif
+    }
+    private static func labels(in root: NSObject, limit: Int = 60) -> [String] {
+        var out: [String] = [], seen = 0
+        func walk(_ o: NSObject, _ depth: Int) {
+            seen += 1
+            if depth > 70 || seen > 6000 || out.count >= limit { return }
+            if o.isAccessibilityElement { if let l = o.accessibilityLabel, !l.isEmpty { out.append(String(l.prefix(40))) }; return }
+            if let els = o.accessibilityElements { for e in els { if let e = e as? NSObject { walk(e, depth + 1) } } }
+            if let v = o as? UIView { for sub in v.subviews where !sub.isHidden { walk(sub, depth + 1) } }
+        }
+        walk(root, 0)
+        return out
+    }
+    private static func element(_ label: String) -> NSObject? {
+        var seen = 0
+        func walk(_ o: NSObject, _ depth: Int) -> NSObject? {
+            seen += 1
+            if depth > 70 || seen > 8000 { return nil }
+            if o.isAccessibilityElement { return (o.accessibilityLabel ?? "").localizedCaseInsensitiveContains(label) ? o : nil }
+            if let els = o.accessibilityElements { for e in els { if let e = e as? NSObject, let f = walk(e, depth + 1) { return f } } }
+            if let v = o as? UIView { for sub in v.subviews.reversed() where !sub.isHidden { if let f = walk(sub, depth + 1) { return f } } }
+            return nil
+        }
+        guard let v = topController?.view else { return nil }
+        return walk(v, 0) ?? (topController?.view.window).flatMap { walk($0, 0) }
+    }
+    private static func bigScroll() -> UIScrollView? {
+        var best: UIScrollView?
+        func walk(_ v: UIView) {
+            if let s = v as? UIScrollView, s.window != nil, s.isScrollEnabled, s.bounds.height > 250, s.contentSize.height > s.bounds.height + 20,
+               s.bounds.width * s.bounds.height > (best.map { $0.bounds.width * $0.bounds.height } ?? 0) { best = s }
+            for sub in v.subviews where !sub.isHidden { walk(sub) }
+        }
+        if let v = topController?.view { walk(v) }
+        return best
+    }
+    /// Presses the control whose label contains this text; scrolls the screen's list down until it turns up.
+    @discardableResult
+    static func tap(_ label: String) async -> Bool {
+        for _ in 0..<16 {
+            if let e = element(label) {
+                let ok = e.accessibilityActivate()
+                probeLog("tap “\(label)” → \(ok ? "pressed" : "found, but it did not respond") [\(type(of: e))]")
+                return ok
+            }
+            guard let sv = bigScroll() else { break }
+            let maxY = sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom
+            if sv.contentOffset.y >= maxY - 1 { break }
+            sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: min(maxY, sv.contentOffset.y + sv.bounds.height * 0.6)), animated: false)
+            await wait(0.6)
+        }
+        probeLog("tap “\(label)” → NOT FOUND. On screen: " + (topController?.view).map { labels(in: $0).joined(separator: " | ") }.map { String($0.prefix(900)) }.orEmptyText)
+        return false
+    }
+    static func dismissTop() {
+        guard let top = topController, top.presentingViewController != nil else { probeLog("close: nothing on top"); return }
+        probeLog("close the screen on top"); top.dismiss(animated: true)
+    }
+
     /// "plain": only the hooks on the Settings list work, so the screens being checked are exactly as people get them.
     static var plain: Bool { scenario == "plain" }
 
@@ -98,6 +181,31 @@ enum Probe {
             mark("my portfolio"); fire("settings.portfolio"); await wait(7)
             mark("my file"); fire("portfolio.file"); await wait(8)
             mark("hr module"); r.go(.hr); await wait(6)
+        case "real":
+            // Pressed like a finger would: no hook on any screen, the app exactly as people get it.
+            let me = SyncEngine.shared.me
+            let company = ((try? SyncEngine.shared.context.fetch(FetchDescriptor<AttRecord>())) ?? [])
+                .filter { $0.kind == "company" && !$0.deleted && $0.company.isStaff(me) }.map { $0.company.name }.sorted().first ?? "Demo"
+            mark("settings"); r.tab = .settings; await wait(4)
+            mark("tap companies"); await tap("Companies, roles & kiosk"); await wait(6)
+            mark("tap company"); await tap(company); await wait(6)
+            mark("back to companies"); pop(); await wait(3)
+            mark("back to settings"); pop(); await wait(3)
+            mark("tap my portfolio"); await tap("My portfolio"); await wait(8)
+            mark("tap my file"); await tap("My file"); await wait(8)
+            mark("back to portfolio"); pop(); await wait(3)
+            mark("back to settings 2"); pop(); await wait(3)
+            mark("builder"); r.go(.build); await wait(5)
+            mark("tap project details"); await tap("Project details & documents"); await wait(5)
+            mark("tap connect"); await tap("Connect to a meeting, task, record"); await wait(6)
+            mark("close connect"); dismissTop(); await wait(3)
+            mark("tap create task"); await tap("Create a task from this"); await wait(3)
+            mark("tap create"); await tap("Create"); await wait(4)
+            mark("tap task step"); await tap("Task, "); await wait(6)
+            mark("close task"); dismissTop(); await wait(3)
+            mark("roster"); r.go(.roster); await wait(5)
+            mark("tap add work"); await tap("Add work"); await wait(6)
+            mark("close add work"); dismissTop(); await wait(3)
         case "plain":
             // The same screens with no hook on them at all: each is opened from the Settings list and closed with Back.
             mark("settings"); r.tab = .settings; await wait(4)
@@ -125,6 +233,7 @@ enum Probe {
             // The same on a record opened on top of everything (as from a notification).
             let biz = ((try? SyncEngine.shared.context.fetch(FetchDescriptor<BizRecord>())) ?? [])
                 .first { !$0.deleted && $0.parentID.isEmpty && BizSpecs.spec($0.module) != nil }
+            mark("module closed"); pop(); r.closeModule(); await wait(3)
             if let b = biz {
                 mark("record on top"); r.openItem = Router.OpenItem(kind: "biz", module: b.module, id: b.id); await wait(5)
                 mark("record connect"); fire("trail.pick"); await wait(6)
@@ -138,9 +247,9 @@ enum Probe {
                 mark(name); r.go(tab); await wait(4)
             }
             mark("settings"); r.closeModule(); r.tab = .settings; await wait(4)
-            mark("companies"); fire("settings.companies"); await wait(3)
-            mark("company profile"); fire("companies.first"); await wait(4)
-            mark("kiosk"); fire("profile.kiosk"); await wait(6)
+            mark("companies"); if !(await tap("Companies, roles & kiosk")) { fire("settings.companies") }; await wait(4)
+            mark("company profile"); if !(await tap("Demo Traders")) { fire("companies.first") }; await wait(5)
+            mark("kiosk"); if !(await tap("Start Kiosk Pro")) { fire("profile.kiosk") }; await wait(7)
         default:
             mark("unknown scenario"); await wait(2)
         }
@@ -196,4 +305,8 @@ struct ProbeFirstCompany: View {
     var body: some View {
         if let c = companies.first(where: { $0.company.isStaff(engine.me) }) ?? companies.first { CompanyProfileView(companyID: c.id) } else { Text("No company") }
     }
+}
+
+private extension Optional where Wrapped == String {
+    var orEmptyText: String { self ?? "(nothing)" }
 }

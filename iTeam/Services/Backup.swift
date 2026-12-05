@@ -358,6 +358,12 @@ final class Backup: ObservableObject {
         try w.write(contentsOf: Data("ITB2".utf8))
         while try autoreleasepool(invoking: { () throws -> Bool in
             guard let raw = try r.read(upToCount: chunk), !raw.isEmpty else { return false }
+            let began = CFAbsoluteTimeGetCurrent()
+            defer {
+                // Rest after every chunk, so a big backup never keeps a processor core busy for long (iOS flags, and in
+                // the background stops, an app that does). The backup takes longer; the phone stays cool and usable.
+                Thread.sleep(forTimeInterval: min(0.8, (CFAbsoluteTimeGetCurrent() - began) * 1.2))
+            }
             let d = (try? (raw as NSData).compressed(using: .lzfse) as Data) ?? raw
             guard let box = try AES.GCM.seal(d, using: key).combined else { throw BackupError.damaged }
             var n = UInt32(box.count).littleEndian

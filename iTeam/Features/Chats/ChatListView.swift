@@ -67,10 +67,16 @@ struct ChatListView: View {
             if sizeClass == .regular {
                 NavigationSplitView {
                     decorated(List(selection: $selection) { listContent })
+                        .navigationSplitViewColumnWidth(min: 320, ideal: 390, max: 460)
                 } detail: {
                     NavigationStack {
                         if let selection { ChatView(convID: selection).id(selection) }
-                        else { EmptyStateView(icon: "bubble.left.and.bubble.right", title: "Pick a chat", message: "Or start a new one with the compose button.") }
+                        else {
+                            // Same backdrop as every other screen (it used to be plain black on iPad).
+                            EmptyStateView(icon: "bubble.left.and.bubble.right", title: "Pick a chat", message: "Or start a new one with the compose button.")
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .lookScreen()
+                        }
                     }
                 }
             } else {

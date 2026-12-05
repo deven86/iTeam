@@ -132,16 +132,34 @@ enum Probe {
     /// Presses the control whose label contains this text; scrolls the screen's list down until it turns up.
     @discardableResult
     static func tap(_ label: String) async -> Bool {
-        for _ in 0..<16 {
+        // A system alert: its buttons do not answer to a press by label, so run the button's own action.
+        if let alert = topController as? UIAlertController, let action = alert.actions.first(where: { ($0.title ?? "").localizedCaseInsensitiveContains(label) }) {
+            #if targetEnvironment(simulator)
+            typealias Handler = @convention(block) (UIAlertAction) -> Void
+            let block = action.value(forKey: "handler")
+            alert.dismiss(animated: true)
+            if let block { unsafeBitCast(block as AnyObject, to: Handler.self)(action) }
+            probeLog("tap “\(label)” → pressed [alert button]")
+            return true
+            #endif
+        }
+        var wentToTop = false
+        for _ in 0..<22 {
             if let e = element(label) {
                 let ok = e.accessibilityActivate()
                 probeLog("tap “\(label)” → \(ok ? "pressed" : "found, but it did not respond") [\(type(of: e))]")
                 return ok
             }
             guard let sv = bigScroll() else { break }
+            let minY = -sv.adjustedContentInset.top
             let maxY = sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom
+            if !wentToTop {
+                // Not on the part of the list that is showing: start again from the top and page down.
+                wentToTop = true
+                if sv.contentOffset.y > minY + 1 { sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: minY), animated: false); await wait(0.7); continue }
+            }
             if sv.contentOffset.y >= maxY - 1 { break }
-            sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: min(maxY, sv.contentOffset.y + sv.bounds.height * 0.6)), animated: false)
+            sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: min(maxY, sv.contentOffset.y + sv.bounds.height * 0.55)), animated: false)
             await wait(0.6)
         }
         probeLog("tap “\(label)” → NOT FOUND. On screen: " + (topController?.view).map { labels(in: $0).joined(separator: " | ") }.map { String($0.prefix(900)) }.orEmptyText)

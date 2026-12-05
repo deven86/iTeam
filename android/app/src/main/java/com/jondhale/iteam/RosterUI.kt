@@ -35,7 +35,7 @@ private val RLeaveC = Color(0xFF8E44AD)
 
 data class RSlot(val id: String, val memberID: String, val userID: String, val name: String, val day: String, val start: Int, val end: Int,
                  val title: String, val tag: String, val notes: String, val status: String, val by: String, val byName: String, val reason: String,
-                 val doneBy: String, val linkTitle: String) {
+                 val doneBy: String, val linkTitle: String, val link: String = "") {
     val minutes: Int get() = if (status == "declined") 0 else maxOf(end - start, 0)
 }
 data class RCover(val id: String, val memberID: String, val userID: String, val name: String, val toUser: String, val toName: String,
@@ -110,7 +110,7 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
                     r.s("day"), d.optString("toDay"), r.status, d.optString("reason"), d.optString("notes")))
                 else -> if (isStaff || d.optString("userID") == me) sl.add(RSlot(r.id, r.s("memberID"), d.optString("userID"), d.optString("name"), r.s("day"),
                     d.optInt("start"), d.optInt("end"), d.optString("title"), d.optString("tag", "Work"), d.optString("notes"), r.status,
-                    r.s("by").ifEmpty { r.owner }, d.optString("byName"), d.optString("reason"), d.optString("doneBy"), d.optString("linkTitle")))
+                    r.s("by").ifEmpty { r.owner }, d.optString("byName"), d.optString("reason"), d.optString("doneBy"), d.optString("linkTitle"), d.optString("link")))
             }
         }
         slots = sl.sortedWith(compareBy({ it.day }, { it.start })); covers = cv; closed = cl
@@ -283,7 +283,15 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     var person by remember { mutableStateOf("") }
     var dialog by remember { mutableStateOf<RDialog?>(null) }
 
-    Scaffold(topBar = { PremiumTopBar(tr("Roster"), onBack) }) { pad ->
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Scaffold(topBar = { PremiumTopBar(tr("Roster"), onBack) {
+        // The week on paper (or sent in a chat): every person, every day, every half-hour block.
+        if (company != null) IconButton({ runCatching {
+            val bb = RBoard(app, company, date); val week = rWeek(date)
+            val who = if (!bb.isStaff) bb.people.filter { it.id == bb.myMember } else if (person.isEmpty()) bb.people else bb.people.filter { it.id == person }
+            Reports.share(ctx, "Roster", company.d.optString("name") + " — " + rFmt(week[0], "d MMM") + " – " + rFmt(week[6], "d MMM yyyy"), rosterWeekLines(bb, week, who))
+        } }) { Text("PDF", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+    } }) { pad ->
         if (company == null) {
             Column(Modifier.padding(pad).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tr("Roster"), fontWeight = FontWeight.Bold, fontSize = 20.sp)
@@ -535,7 +543,7 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
 
         when (val d = dialog) {
             is RDialog.Edit -> RosterEditDialog(app, b, company, d) { dialog = null }
-            is RDialog.Slot -> RosterSlotDialog(app, b, company, d.id, { s -> dialog = RDialog.Edit(s.id, s.memberID, AttData.date(s.day), s.start) }) { dialog = null }
+            is RDialog.Slot -> RosterSlotDialog(app, b, company, d.id, { s -> dialog = RDialog.Edit(s.id, s.memberID, AttData.date(s.day), s.start) }, { id -> dialog = null; open(Page.Task(id)) }) { dialog = null }
             is RDialog.Cover -> RosterCoverDialog(app, b, company, d.id, "", "", "") { dialog = null }
             is RDialog.NewCover -> RosterCoverDialog(app, b, company, "", d.member, d.day, d.toDay) { dialog = null }
             is RDialog.Close -> RosterCloseDialog(app, b, company, d.day) { dialog = null }
@@ -718,7 +726,7 @@ private fun RosterEditDialog(app: AppState, b: RBoard, company: Rec, e: RDialog.
 }
 
 @Composable
-private fun RosterSlotDialog(app: AppState, b: RBoard, company: Rec, id: String, edit: (RSlot) -> Unit, onClose: () -> Unit) {
+private fun RosterSlotDialog(app: AppState, b: RBoard, company: Rec, id: String, edit: (RSlot) -> Unit, openTask: (String) -> Unit, onClose: () -> Unit) {
     val s = b.slots.firstOrNull { it.id == id }
     if (s == null) { AlertDialog(onDismissRequest = onClose, text = { Text(tr("This work was removed.")) }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } }); return }
     var reason by remember { mutableStateOf("") }
@@ -746,7 +754,12 @@ private fun RosterSlotDialog(app: AppState, b: RBoard, company: Rec, id: String,
             Text(tr("Given by") + ": " + (if (s.by == s.userID) tr("Self") else s.byName))
             Text(statusText, fontWeight = FontWeight.SemiBold, color = when (s.status) { "done" -> ROk; "declined" -> RBad; "waiting" -> RWarn; else -> MaterialTheme.colorScheme.onSurface })
             if (s.notes.isNotEmpty()) Text(s.notes, Modifier.padding(top = 4.dp))
-            if (s.linkTitle.isNotEmpty()) Text("🔗 " + tr("Task") + ": ${s.linkTitle}", Modifier.padding(top = 4.dp))
+            if (s.linkTitle.isNotEmpty()) {
+                val tid = s.link.removePrefix("task:")
+                val there = s.link.startsWith("task:") && app.store.taskList().any { it.id == tid }
+                Text("🔗 " + tr("Task") + ": ${s.linkTitle}" + if (there) "  ›" else "", (if (there) Modifier.clickable { openTask(tid) } else Modifier).padding(top = 4.dp),
+                    color = if (there) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            }
             b.punches[s.memberID]?.let { Text("🕘 $it", fontSize = 12.sp, color = ROk) }
             if (closed) Text("🔒 " + tr("The day is closed."), Modifier.padding(top = 8.dp), color = Color.Gray)
             else {
@@ -940,4 +953,25 @@ private fun RosterTemplateDialog(app: AppState, b: RBoard, company: Rec, date: L
         }
         onClose()
     }, enabled = members.isNotEmpty()) { Text(tr("Add")) } }, dismissButton = { TextButton(onClose) { Text(tr("Cancel")) } })
+}
+
+/** The week as plain lines for the PDF: person, then each day with its blocks, hours and what is still open. */
+private fun rosterWeekLines(b: RBoard, week: List<Long>, who: List<RPerson>): List<String> {
+    val out = mutableListOf<String>()
+    for (p in who) {
+        var total = 0
+        out += ""; out += p.name.uppercase() + (if (p.role.isNotEmpty()) "  ·  " + p.role else "")
+        for (d in week) {
+            val k = AttData.key(d); val sl = b.slots(p.id, k).sortedBy { it.start }
+            val lv = b.leave(p.id, k)
+            if (sl.isEmpty() && lv == null) { if (!b.isOff(d)) out += "  " + rShort(k) + ": —"; continue }
+            total += b.minutes(p.id, k)
+            out += "  " + rShort(k) + "  ·  " + Roster.hours(b.minutes(p.id, k)) + (if (lv != null) "  ·  ON LEAVE" else "") + (b.cover(p.id, k)?.let { "  ·  charge with " + it.toName } ?: "")
+            for (s in sl) out += "      " + Roster.span(s.start, s.end) + "   " + s.title + "  [" + s.tag + "]  " +
+                when (s.status) { "done" -> "✓ done"; "declined" -> "✗ declined"; "waiting" -> "… waiting"; else -> "" }
+        }
+        out += "  Week total: " + Roster.hours(total)
+    }
+    if (out.isEmpty()) out += "No work planned this week."
+    return out
 }

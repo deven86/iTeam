@@ -111,7 +111,11 @@ fun HRFileScreen(app: AppState, companyID: String, memberID: String, staff: Bool
     var addDoc by remember { mutableStateOf<String?>(null) }
     val uid = m.d.optString("userID")
     fun of(vararg t: String) = items.filter { it.d.optString("type") in t }
-    Scaffold(topBar = { PremiumTopBar(memberName(app, m), onBack) }) { pad ->
+    val ctxFile = androidx.compose.ui.platform.LocalContext.current
+    Scaffold(topBar = { PremiumTopBar(memberName(app, m), onBack) {
+        IconButton({ runCatching { Reports.share(ctxFile, "HR & Portfolio", memberName(app, m) + " — " + company.d.optString("name"), hrFileLines(app, company, m, items, staff)) } }) {
+            Text("PDF", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+    } }) { pad ->
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp)) {
             item {
                 Text(listOf(m.d.optString("designation"), m.d.optString("department"), company.d.optString("name")).filter { it.isNotEmpty() }.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -175,7 +179,7 @@ fun HRFileScreen(app: AppState, companyID: String, memberID: String, staff: Bool
             }
             item {
                 TextButton({ addDoc = "-" }) { Text("➕ " + tr(if (staff) "Add a document for company records" else "Add a certificate, biodata or report")) }
-                Text(tr("Visible to the owner and HR of this company and to the person only. Files are attached from iPhone for now; on Android you add the details."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Visible to the owner and HR of this company and to the person only."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("🕒 " + tr(FileKeep.short), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
             if (staff) of("history").firstOrNull()?.d?.optString("notes")?.takeIf { it.isNotEmpty() }?.let { h ->
@@ -191,6 +195,7 @@ fun HRFileScreen(app: AppState, companyID: String, memberID: String, staff: Bool
 @Composable
 private fun HRItemRow(app: AppState, r: Rec, company: Rec, m: Rec, canChange: Boolean, revoke: Boolean) {
     val h = r.d; val revoked = r.status == "revoked"
+    val ctx = androidx.compose.ui.platform.LocalContext.current; val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Row { Text(HR.icon(h.optString("type")) + " " + HR.label(h.optString("type")) + if (revoked) " · REVOKED" else "", fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 color = if (revoked) MaterialTheme.colorScheme.onSurfaceVariant else if (h.optString("type") == "warning") Warn else if (h.optString("type") in HR.levels) Bad else MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
@@ -198,7 +203,10 @@ private fun HRItemRow(app: AppState, r: Rec, company: Rec, m: Rec, canChange: Bo
         Text(h.optString("title"), fontWeight = FontWeight.SemiBold)
         if (h.optString("notes").isNotEmpty()) Text(h.optString("notes"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(tr("By") + " " + h.optString("byName").ifEmpty { app.store.name(r.s("by").ifEmpty { r.owner }) }, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        h.optJSONArray("files")?.let { a -> (0 until a.length()).forEach { i -> Text("📎 " + (a.optJSONObject(i)?.optString("name") ?: "file") + " — " + tr("open on iPhone"), fontSize = 11.sp) } }
+        Att.list(h.optJSONArray("files")).forEach { att ->
+            Text("📎 " + att.name, Modifier.clickable { app.run(scope) { val f = Media.load(ctx, app.sync.cloudKit, att); Media.open(ctx, f, att) } }.padding(vertical = 3.dp),
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+        }
         if (canChange) Row {
             if (revoke && !revoked) TextButton({ app.bg { app.sync.hrSave(company, m, r, JSONObject(h.toString()).put("revokedBy", app.store.myName), "revoked") } }) { Text(tr("Revoke")) }
             TextButton({ app.bg { app.sync.hrSave(company, m, r, h, r.status, deleted = true) } }) { Text(tr("Delete")) }
@@ -238,15 +246,29 @@ private fun HRIssueDialog(app: AppState, company: Rec, m: Rec, type: String, onC
 private fun HRDocDialog(app: AppState, company: Rec, m: Rec, staff: Boolean, reqID: String, reqTitle: String, onClose: () -> Unit) {
     var title by remember { mutableStateOf(reqTitle) }; var notes by remember { mutableStateOf("") }
     var cat by remember { mutableStateOf(if (reqTitle.contains("health", true)) "Health reports" else if (staff && reqID.isEmpty()) "Company records" else HR.docCats[0]) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var picked by remember { mutableStateOf<android.net.Uri?>(null) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { u -> if (u != null) picked = u }
     AlertDialog(onDismissRequest = onClose, title = { Text(tr("Add document")) }, text = {
         Column {
             OutlinedTextField(title, { title = it }, label = { Text(tr("Title (e.g. B.Com certificate)")) }, modifier = Modifier.fillMaxWidth())
             Row(Modifier.horizontalScroll(rememberScrollState())) { HR.docCats.forEach { c -> FilterChip(cat == c, { cat = c }, { Text(c) }, Modifier.padding(end = 6.dp)) } }
             OutlinedTextField(notes, { notes = it }, label = { Text(tr("Details: number, issued by, date…")) }, modifier = Modifier.fillMaxWidth())
-            Text(tr("To attach the file itself, add it from an iPhone for now."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton({ pick.launch("*/*") }) { Text(if (picked == null) "📎 " + tr("Attach the file (photo, PDF…)") else "📎 " + tr("File chosen — tap to change")) }
+            Text("🕒 " + tr(FileKeep.short), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }, confirmButton = { TextButton({
-        app.bg { app.sync.hrSave(company, m, null, JSONObject().put("type", "doc").put("title", title.trim()).put("notes", notes.trim()).put("category", cat).put("reqID", reqID)) }
+        val uri = picked
+        app.bg {
+            val d = JSONObject().put("type", "doc").put("title", title.trim()).put("notes", notes.trim()).put("category", cat).put("reqID", reqID)
+            if (uri != null) {
+                // Encrypted on this phone, uploaded once; the record carries only the key and the name.
+                val pr = Media.file(ctx, uri)
+                app.sync.cloudKit.uploadBlob(pr.blob.first, pr.blob.second)
+                d.put("files", org.json.JSONArray().put(pr.att.json()))
+            }
+            app.sync.hrSave(company, m, null, d)
+        }
         onClose()
     }, enabled = title.isNotBlank()) { Text(tr("Save")) } }, dismissButton = { TextButton(onClose) { Text(tr("Cancel")) } })
 }
@@ -293,4 +315,33 @@ fun HRTermsDialog(app: AppState, company: Rec, m: Rec, onClose: () -> Unit) {
         }
     }, confirmButton = { if (!ok) TextButton({ app.bg { app.sync.hrAcceptTerms(company, m) }; onClose() }) { Text(tr("I have read and I accept")) } },
         dismissButton = { TextButton(onClose) { Text(tr("Close")) } })
+}
+
+/** A person's file as plain lines for the PDF. The person's own copy leaves out what only HR sees. */
+private fun hrFileLines(app: AppState, company: Rec, m: Rec, items: List<Rec>, staff: Boolean): List<String> {
+    val out = mutableListOf<String>()
+    out += listOf(m.d.optString("designation"), m.d.optString("department"), company.d.optString("name")).filter { it.isNotEmpty() }.joinToString(" · ")
+    out += if (HR.termsOK(m, company.d)) "Terms accepted" + (m.d.dateMs("termsAt")?.let { " on " + dateText(it) } ?: "") else "Current terms NOT accepted (version " + company.d.optInt("termsVer", 1) + ")"
+    fun block(title: String, types: List<String>) {
+        val l = items.filter { it.d.optString("type") in types }
+        out += ""; out += title.uppercase() + " (" + l.size + ")"
+        if (l.isEmpty()) out += "  None"
+        for (r in l) {
+            val h = r.d
+            val state = if (r.status == "revoked") "  [REVOKED]" else if (h.optString("type") == "request") (if (HR.done(r, items)) "  [uploaded]" else if (HR.overdue(r, items)) "  [OVERDUE]" else "  [waiting]") else ""
+            out += "  " + dateText(r.created) + "  ·  " + HR.label(h.optString("type")) + "  ·  " + h.optString("title") + state
+            if (h.optString("notes").isNotEmpty()) h.optString("notes").split("\n").forEach { out += "      " + it }
+            val files = Att.list(h.optJSONArray("files"))
+            if (files.isNotEmpty()) out += "      Files: " + files.joinToString(", ") { it.name }
+            out += "      By " + h.optString("byName").ifEmpty { app.store.name(r.s("by").ifEmpty { r.owner }) }
+        }
+    }
+    block("Warnings, memos & action", listOf("warning", "memo", "disciplinary"))
+    block("Suggestions from HR", listOf("suggestion"))
+    block("Documents HR asked for", listOf("request"))
+    block("Certificates, biodata & reports", listOf("doc"))
+    if (staff) items.firstOrNull { it.d.optString("type") == "history" }?.d?.optString("notes")?.takeIf { it.isNotEmpty() }?.let { h ->
+        out += ""; out += "WARNINGS FROM OTHER COMPANIES"; h.split("\n").forEach { out += "  " + it }
+    }
+    return out
 }

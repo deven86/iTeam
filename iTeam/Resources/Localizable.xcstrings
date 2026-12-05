@@ -4657,6 +4657,22 @@
     }
    }
   },
+  "Attach the file (photo, PDF…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ाइल जोड़ें (फ़ोटो, PDF…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फाइल जोडा (फोटो, PDF…)"
+     }
+    }
+   }
+  },
   "Attach the scanned pages": {
    "localizations": {
     "hi": {
@@ -15117,6 +15133,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तक्रार नोंदवा"
+     }
+    }
+   }
+  },
+  "File chosen — tap to change": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ाइल चुनी गई — बदलने के लिए टैप करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फाइल निवडली — बदलण्यासाठी टॅप करा"
      }
     }
    }
@@ -42941,6 +42973,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "जांभळा"
+     }
+    }
+   }
+  },
+  "Visible to the owner and HR of this company and to the person only.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केवल इस कंपनी के मालिक, HR और उस व्यक्ति को दिखता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त या कंपनीचे मालक, HR आणि त्या व्यक्तीलाच दिसते."
      }
     }
    }

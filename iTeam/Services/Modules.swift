@@ -358,6 +358,23 @@ final class ModuleRegistry: ObservableObject {
         previews: [.buildStock, .buildForm],
         note: "Business core module — free for life.")
 
+    static let hr = ModuleInfo(
+        id: "hr", title: "HR & Portfolio",
+        tagline: "Every person's file in one place: terms accepted, warnings and memos, documents asked for and uploaded, tasks, attendance and badge points.",
+        icon: "person.2.badge.gearshape.fill", colors: [0x4568DC, 0xB06AB3], availability: .included,
+        productID: nil, fallbackPrice: "Free",
+        problems: ["Warnings are given by word of mouth and forgotten",
+                   "Certificates and health reports are asked for again and again",
+                   "Nobody can see a person's attendance, tasks and record together"],
+        benefits: ["People accept the company's terms when they join, and again when the terms change",
+                   "Warning → memo → disciplinary action, each noted in the person's portfolio; revoke or delete any time",
+                   "Ask for a document with a time limit — it turns red when late, with one-tap reminder or warning",
+                   "Certificates, biodata, health reports and achievements, added by the person or by HR",
+                   "Attendance this month, open tasks, requirements raised and badge points for each person",
+                   "Only the owner, admins and the person see a file — nothing leaves the company"],
+        previews: [.buildStock, .buildForm],
+        note: "Business core module — free for life. Uses the companies and people you already have in Attendance.")
+
     static let build = ModuleInfo(
         id: "build", title: "Builder & Infra",
         tagline: "Run a construction or real-estate company: projects, buildings, units, sales, partners, stock with QR stickers, machines, tests, approvals and an easy FSI calculator.",
@@ -475,7 +492,7 @@ final class ModuleRegistry: ObservableObject {
         benefits: ["Badges for 5 active users, 1, 3 and 10 active teams", "Premium themes and recognition — never cash for installs"],
         previews: [.assistant], note: "Premium · in development.")
 
-    static let all: [ModuleInfo] = [businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, farm, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace, calls, webApp, crush, rewards]
+    static let all: [ModuleInfo] = [hr, businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, farm, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace, calls, webApp, crush, rewards]
 
     @Published private var enabled: [String: Bool]
     /// Modules the user wants in the iPhone bottom bar, in order (Router.TabID raw values).

@@ -110,6 +110,8 @@ extension EventApplier {
                 // The person only answers the invitation.
                 var d = existing.member
                 d.accepted = inc.accepted
+                // Their own kiosk PIN and their acceptance of the company's terms are theirs to set too.
+                d.pinHash = inc.pinHash; d.termsVer = inc.termsVer; d.termsAt = inc.termsAt
                 data = AttItem.enc(d); status = existing.status; deleted = existing.deleted
             } else { return nil }
 
@@ -154,6 +156,15 @@ extension EventApplier {
             guard let c else { return nil }
             if !c.isStaff(from) { guard existing == nil, !it.deleted else { return nil } }
 
+        case "hr":
+            // Owner and admins (HR) write anything. The person adds only their own documents and history,
+            // and changes or removes only what they added themselves.
+            guard let c, let inc = try? JSONDecoder().decode(AttHRData.self, from: it.data) else { return nil }
+            if !c.isStaff(from) {
+                guard let m = attFetch(it.memberID), m.member.userID == from, ["doc", "history"].contains(inc.type) else { return nil }
+                if let existing { guard existing.by == from else { return nil } }
+            }
+
         default:
             return nil
         }
@@ -190,10 +201,24 @@ extension EventApplier {
             case "entry": return "🗑 \(who) deleted \(attName(r.memberID))'s attendance for \(dayText)"
             case "leave": return "🌴 \(who) cancelled \(attName(r.memberID))'s leave request"
             case "holiday": return "🎌 \(who) removed the holiday “\(r.holiday.name)”"
+            case "hr": return r.hr.type == "history" ? "" : "🗑 \(who) removed the \(HR.label(r.hr.type).lowercased()) “\(r.hr.title)” from \(attName(r.memberID))'s file"
             default: return ""
             }
         }
         switch r.kind {
+        case "hr":
+            let h = r.hr, name = attName(r.memberID)
+            if r.status == "revoked" && oldStatus != "revoked" { return "↩︎ \(who) revoked the \(HR.label(h.type).lowercased()) “\(h.title)” — \(name)" }
+            guard isNew else { return "" }
+            switch h.type {
+            case "warning": return "⚠️ \(who) issued a warning to \(name) — \(h.title)"
+            case "memo": return "📄 \(who) issued a memo to \(name) — \(h.title)"
+            case "disciplinary": return "⚖️ \(who) referred \(name) for disciplinary action — \(h.title)"
+            case "suggestion": return "💡 \(who) suggested to \(name): \(h.title)"
+            case "request": return "📥 \(who) asked \(name) to upload “\(h.title)”" + (h.due.map { " by \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "")
+            case "doc": return "📎 \(who) added “\(h.title)” to \(name)'s portfolio (\(h.category))"
+            default: return ""
+            }
         case "voice":
             let v = r.voice
             return isNew ? "📣 New \(v.label.lowercased()) in “\(c.name)”\(v.name.isEmpty ? "" : " from \(v.name)")" : "📣 \(who) marked a \(v.label.lowercased()) \(r.status.lowercased())"
@@ -258,6 +283,7 @@ extension EventApplier {
         case "change", "holiday": kind = r.status == "pending" && c.ownerID == me ? .approval : nil
         case "member": kind = mineUser && isNew ? .taskAssigned : nil
         case "entry": kind = mineUser && c.isStaff(from) ? .taskUpdated : nil
+        case "hr": kind = line.isEmpty ? nil : ((mineUser && c.isStaff(from)) || (c.isStaff(me) && !c.isStaff(from)) ? .taskUpdated : nil)
         default: kind = nil
         }
         if let kind { ctx.insert(ActivityItem(kind: kind, text: line, convID: conv.id, actorID: from, date: at)) }
@@ -342,6 +368,58 @@ extension SyncEngine {
             if c.ownerID == me, let rec = attRecord(id) { attSendInvite(company: company, member: rec) }
         } else {
             attSend([item], company: c, about: d.userID)
+        }
+    }
+
+    // MARK: HR file
+
+    /// Saves one item in a person's company file. Owner / admins: it goes to the admins' group and to the person.
+    /// The person: it goes to the owner and admins.
+    func hrSave(company: AttRecord, member: AttRecord, existing: AttRecord? = nil, _ data: AttHRData, status: String = "",
+                deleted: Bool = false, uploads: [String: String] = [:]) {
+        var d = data
+        if d.byName.isEmpty { d.byName = myName }
+        d.userID = member.member.userID
+        let item = AttItem(id: existing?.id ?? "atthr_" + UUID().uuidString, kind: "hr", companyID: company.id, memberID: member.id,
+                           day: existing?.day ?? Att.key(.now), status: status, deleted: deleted, data: AttItem.enc(d), by: existing?.by ?? me)
+        let isNew = existing == nil && d.type != "history"
+        let name = member.member.name.isEmpty ? self.name(of: member.member.userID) : member.member.name
+        attSend([item], company: company.company, about: member.member.userID, loud: isNew,
+                preview: isNew ? "\(HR.label(d.type)): \(d.title) — \(name)" : nil, uploads: uploads)
+    }
+
+    /// Everything in one person's file for one company, newest first.
+    func hrItems(company: String, member: String) -> [AttRecord] {
+        attAll("hr", company: company).filter { $0.memberID == member && !$0.deleted }.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    /// The person accepts the company's current terms.
+    func hrAcceptTerms(company: AttRecord, member: AttRecord) {
+        var d = member.member
+        d.termsVer = company.company.termsVer ?? 1; d.termsAt = .now
+        attSaveMember(company: company, existing: member, d)
+        hrShareHistory()
+        Haptics.success()
+    }
+
+    /// My warnings travel with me: each company whose terms I accepted gets a short summary of warnings from my other companies.
+    func hrShareHistory() {
+        let mine = ((try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "member" && !$0.deleted }))) ?? [])
+            .filter { $0.member.userID == me && $0.member.accepted == true }
+        for m in mine {
+            guard let c = attRecord(m.companyID), !c.deleted, m.member.termsVer != nil, !c.company.isStaff(me) else { continue }
+            var lines: [String] = []
+            for other in mine where other.companyID != m.companyID {
+                let cname = attRecord(other.companyID)?.company.name ?? "another company"
+                for w in hrItems(company: other.companyID, member: other.id) where HR.levels.contains(w.hr.type) && w.status != "revoked" {
+                    lines.append("\(w.createdAt.formatted(date: .abbreviated, time: .omitted)) · \(HR.label(w.hr.type)) · \(w.hr.title) · \(cname)")
+                }
+            }
+            let text = lines.sorted().joined(separator: "\n")
+            let old = attAll("hr", company: m.companyID).first { $0.memberID == m.id && $0.hr.type == "history" && $0.by == me && !$0.deleted }
+            if text == (old?.hr.notes ?? "") { continue }
+            var d = AttHRData(); d.type = "history"; d.title = "Warnings from other companies"; d.notes = text
+            hrSave(company: c, member: m, existing: old, d)
         }
     }
 
@@ -432,6 +510,8 @@ extension SyncEngine {
         guard let comp = attRecord(m.companyID) else { return }
         var d = m.member
         d.accepted = accept
+        // Joining is accepting the company's terms as they stand now.
+        if accept { d.termsVer = comp.company.termsVer ?? 1; d.termsAt = .now }
         attSend([AttItem(id: m.id, kind: "member", companyID: m.companyID, status: m.status, data: AttItem.enc(d), by: me)],
                 company: comp.company, loud: true, preview: accept ? "✅ \(myName) joined “\(comp.company.name)” attendance" : nil)
     }

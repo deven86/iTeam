@@ -169,6 +169,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.CardGiftcard, "Rewards and themes") { open(Page.Rewards) }
                 Row1(Icons.Default.Business, "Companies, roles & kiosk", "Company profile, people & roles, report, Kiosk Pro") { open(Page.Companies) }
                 Row1(Icons.Default.Lock, "My kiosk PIN", "Set or change your own PIN for the company kiosk") { kioskPin = true }
+                Row1(Icons.Default.Badge, "My portfolio", "Company terms, your warnings, documents asked for and your certificates") { open(Page.Portfolio) }
                 Row1(Icons.Default.Storefront, "Module Store", "Add or remove modules — all free on Android") { open(Page.ModuleStore) }
                 Row1(Icons.Default.Palette, "Appearance", "${LookState.look.name} · ${modeName(LookState.mode)}") { open(Page.Appearance) }
                 Row1(Icons.Default.ViewWeek, "Bottom bar", store.prefList("pinned", listOf("tasks", "views")).joinToString(" · ") { id -> tabOptions.firstOrNull { it.id == id }?.title ?: id }) { open(Page.BottomBar) }

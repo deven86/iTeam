@@ -161,8 +161,9 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                     Column(Modifier.padding(14.dp)) {
                         Text(c.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("Duty ${AttData.clock(m.dutyStart(c))}–${AttData.clock(m.dutyEnd(c))} · Today: ${AttData.label(st)}", style = MaterialTheme.typography.bodySmall)
+                        if (!m.d.has("accepted")) Text(tr("By joining you accept the company's terms: attendance and work in this company are visible to it, the owner and HR can issue warnings noted in your portfolio and ask for documents. Read all of them in Settings → My portfolio."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                         if (!m.d.has("accepted")) Row(Modifier.padding(top = 8.dp)) {
-                            Button({ app.run(scope) { app.sync.attAnswerInvite(m, true) } }) { Text(tr("Accept")) }; Spacer(Modifier.width(8.dp))
+                            Button({ app.run(scope) { app.sync.attAnswerInvite(m, true) } }) { Text(tr("Accept terms & join")) }; Spacer(Modifier.width(8.dp))
                             OutlinedButton({ app.run(scope) { app.sync.attAnswerInvite(m, false) } }) { Text(tr("Decline")) }
                         } else if (m.d.optBoolean("accepted")) {
                             val inAt = today?.d?.optDoubleOrNull("inAt"); val outAt = today?.d?.optDoubleOrNull("outAt")

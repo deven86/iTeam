@@ -756,6 +756,13 @@ struct AttMyView: View {
             if m.member.accepted == nil && m.member.isUser {
                 invite(data, m)
             } else {
+                if (m.member.termsVer ?? 0) < (data.c.termsVer ?? 1) {
+                    Section {
+                        NavigationLink { PortfolioView() } label: {
+                            Label("Read and accept \(data.c.name)'s terms", systemImage: "doc.badge.clock").font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+                        }
+                    }
+                }
                 today(data, m)
                 Section { AttendanceBadgeRow(days: data.entries.filter { $0.memberID == m.id && $0.entry.inAt != nil }.count) }
                 Section {
@@ -786,8 +793,13 @@ struct AttMyView: View {
                 Label("\(engine.name(of: data.c.ownerID)) added you to “\(data.c.name)” attendance", systemImage: "building.2.fill").font(.headline)
                 Text("You'll punch in and out here, apply for leave and see your own record. Only you, the owner and the admins see your attendance.")
                     .font(.subheadline).foregroundStyle(.secondary)
+                DisclosureGroup("Terms you accept by joining (\(HR.standardTerms.count) points)") {
+                    ForEach(Array(HR.standardTerms.enumerated()), id: \.offset) { i, t in Text("\(i + 1). \(t)").font(.caption) }
+                    if let own = data.c.terms, !own.isEmpty { Text(own).font(.caption) }
+                }
+                .font(.subheadline.weight(.semibold))
                 HStack {
-                    Button("Accept") { engine.attAnswerInvite(m, accept: true) }.buttonStyle(.glassProminent)
+                    Button("Accept terms & join") { engine.attAnswerInvite(m, accept: true) }.buttonStyle(.glassProminent)
                     Button("Decline", role: .destructive) { engine.attAnswerInvite(m, accept: false) }.buttonStyle(.glass)
                 }
             }

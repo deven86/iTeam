@@ -57,7 +57,7 @@ fun Rec.dutyStart(c: JSONObject) = if (d.has("dutyStart") && !d.isNull("dutyStar
 fun Rec.dutyEnd(c: JSONObject) = if (d.has("dutyEnd") && !d.isNull("dutyEnd")) d.optInt("dutyEnd") else c.optInt("dutyEnd", 1110)
 val Rec.memberName: String get() = listOf(d.optString("first"), d.optString("last")).filter { it.isNotEmpty() }.joinToString(" ")
 fun isStaff(c: JSONObject, user: String) = user == c.optString("ownerID") || (c.optJSONArray("admins")?.strings()?.contains(user) ?: false)
-private fun JSONObject.dateMs(k: String): Long? = optDoubleOrNull(k)?.let { SwiftDate.toMillis(it) }
+fun JSONObject.dateMs(k: String): Long? = optDoubleOrNull(k)?.let { SwiftDate.toMillis(it) }
 
 /** The day's status for one member, like the iPhone's Att.status. */
 fun attStatus(member: Rec, c: JSONObject, day: Long, entry: Rec?, leaves: List<Rec>, holidays: List<Rec>): String {
@@ -228,6 +228,8 @@ fun Sync.attSetAdmin(company: Rec, m: Rec, on: Boolean) {
 fun Sync.attAnswerInvite(m: Rec, accept: Boolean) {
     val c = attCompany(m.s("companyID")) ?: return
     val d = JSONObject(m.d.toString()).put("accepted", accept)
+    // Joining is accepting the company's terms as they stand now.
+    if (accept) d.put("termsVer", c.optInt("termsVer", 1)).put("termsAt", SwiftDate.now())
     attSend(listOf(attItem(m.id, "member", m.s("companyID"), status = m.status, data = d, by = me)), c, loud = true,
         preview = if (accept) "✅ ${store.myName} joined “${c.optString("name")}” attendance" else null)
 }
@@ -394,6 +396,8 @@ private fun Sync.attWrite(it: JSONObject, existing: Rec?, from: String, eventAt:
                 existing != null && existing.d.optString("userID") == from && from.isNotEmpty() -> {
                     val d = JSONObject(existing.d.toString())
                     if (data.has("accepted")) d.put("accepted", data.get("accepted")) else d.remove("accepted")
+                    // Their own kiosk PIN and their acceptance of the company's terms are theirs to set too.
+                    for (k in listOf("pinHash", "termsVer", "termsAt")) if (data.has(k)) d.put(k, data.get(k))
                     data = d; status = existing.status; deleted = existing.deleted
                 }
                 else -> return null
@@ -444,6 +448,16 @@ private fun Sync.attWrite(it: JSONObject, existing: Rec?, from: String, eventAt:
             c ?: return null
             if (!isStaff(c, from) && (existing != null || deleted)) return null
         }
+        "hr" -> {
+            // Owner and admins (HR) write anything. The person adds only their own documents and history,
+            // and changes or removes only what they added themselves.
+            c ?: return null
+            if (!isStaff(c, from)) {
+                val m = store.att[it.optString("memberID")] ?: return null
+                if (m.d.optString("userID") != from || data.optString("type") !in listOf("doc", "history")) return null
+                if (existing != null && existing.s("by").ifEmpty { existing.owner } != from) return null
+            }
+        }
         else -> return null
     }
     val p = JSONObject().put("id", it.optString("id")).put("kind", kind).put("companyID", if (kind == "company") it.optString("id") else it.optString("companyID"))
@@ -471,10 +485,22 @@ private fun Sync.attLine(r: Rec, isNew: Boolean, oldStatus: String?, oldEntry: J
         "entry" -> "🗑 $who deleted ${attName(r.s("memberID"))}'s attendance for $dayText"
         "leave" -> "🌴 $who cancelled ${attName(r.s("memberID"))}'s leave request"
         "holiday" -> "🎌 $who removed the holiday “${r.d.optString("name")}”"
+        "hr" -> if (r.d.optString("type") == "history") "" else "🗑 $who removed the ${HR.label(r.d.optString("type")).lowercase()} “${r.d.optString("title")}” from ${attName(r.s("memberID"))}'s file"
         else -> ""
     }
     if (r.deleted) return ""
     return when (r.ak) {
+        "hr" -> { val h = r.d; val nm = attName(r.s("memberID")); val t = h.optString("title")
+            if (r.status == "revoked" && oldStatus != "revoked") "↩︎ $who revoked the ${HR.label(h.optString("type")).lowercase()} “$t” — $nm"
+            else if (!isNew) "" else when (h.optString("type")) {
+                "warning" -> "⚠️ $who issued a warning to $nm — $t"
+                "memo" -> "📄 $who issued a memo to $nm — $t"
+                "disciplinary" -> "⚖️ $who referred $nm for disciplinary action — $t"
+                "suggestion" -> "💡 $who suggested to $nm: $t"
+                "request" -> "📥 $who asked $nm to upload “$t”" + (h.dateMs("due")?.let { " by ${dateText(it)}" } ?: "")
+                "doc" -> "📎 $who added “$t” to $nm's portfolio (${h.optString("category")})"
+                else -> ""
+            } }
         "voice" -> { val l = if (r.d.optString("type") == "feedback") "feedback" else "grievance"
             if (isNew) "📣 New $l in “$name”" + r.d.optString("name").let { n -> if (n.isEmpty()) "" else " from $n" } else "📣 $who marked a $l ${r.status.lowercase()}" }
         "company" -> if (isNew) "🏢 $who set up attendance for “$name”" else "🏢 $who updated the attendance settings of “$name”"
@@ -662,4 +688,69 @@ fun Sync.attArchive(company: Rec, on: Boolean) {
     val d = JSONObject(company.d.toString())
     if (on) d.put("archived", true) else d.remove("archived")
     attSaveCompany(company, d)
+}
+
+
+// ---------------------------------------------------------------- HR file (AttRecord kind "hr"), same rules as iPhone
+
+object HR {
+    val levels = listOf("warning", "memo", "disciplinary")
+    val docCats = listOf("Certificates", "Biodata & resume", "Health reports", "Achievements", "Company records", "Other")
+    fun label(t: String) = when (t) { "warning" -> "Warning"; "memo" -> "Memo"; "disciplinary" -> "Disciplinary action"; "suggestion" -> "Suggestion"
+        "request" -> "Document request"; "doc" -> "Document"; else -> "Note" }
+    fun icon(t: String) = when (t) { "warning" -> "⚠️"; "memo" -> "📄"; "disciplinary" -> "⚖️"; "suggestion" -> "💡"; "request" -> "📥"; else -> "📎" }
+    val standardTerms = listOf(
+        "Your attendance (time, and location or photo when the company asks for it at punch-in) is recorded for this company.",
+        "Tasks, requirements and other work you do in this company's chats and modules are visible to the company.",
+        "Your badge points from work in this company are visible to the owner and HR.",
+        "The owner and HR can issue warnings, memos and disciplinary action. These are noted in your portfolio and you can see them.",
+        "HR can ask you to upload documents (for example a health certificate) by a date. A request not answered in time can lead to a warning.",
+        "Documents you add to your portfolio for this company (certificates, biodata, health reports) are visible to its owner and HR only.",
+        "Warnings that are not revoked stay in your portfolio. When you join another company on iTeam and accept its terms, its HR can see a summary of them.",
+        "The owner and HR see only data connected to this company — not your personal chats or your work in other companies.",
+        "You can leave the company at any time from Attendance. Records already shared with the company stay with the company.")
+    fun termsOK(m: Rec, c: JSONObject) = m.d.optInt("termsVer", 0) >= c.optInt("termsVer", 1)
+    fun done(req: Rec, items: List<Rec>) = items.any { it.d.optString("type") == "doc" && it.d.optString("reqID") == req.id }
+    fun overdue(req: Rec, items: List<Rec>): Boolean { val due = req.d.dateMs("due") ?: return false; return !done(req, items) && due < AttData.date(AttData.key(System.currentTimeMillis())) }
+    fun warnings(items: List<Rec>) = items.count { it.d.optString("type") in levels && it.status != "revoked" }
+}
+
+fun Sync.hrItems(company: String, member: String) = attAll("hr", company).filter { it.s("memberID") == member && !it.deleted }.sortedByDescending { it.created }
+
+fun Sync.hrSave(company: Rec, member: Rec, existing: Rec?, data: JSONObject, status: String = "", deleted: Boolean = false) {
+    val d = JSONObject(data.toString())
+    if (d.optString("byName").isEmpty()) d.put("byName", store.myName)
+    d.put("userID", member.d.optString("userID"))
+    for (k in listOf("title", "notes", "category", "reqID", "revokedBy")) if (!d.has(k)) d.put(k, "")
+    if (!d.has("files")) d.put("files", JSONArray())
+    val item = attItem(existing?.id ?: ("atthr_" + newID()), "hr", company.id, member.id, existing?.s("day") ?: AttData.key(System.currentTimeMillis()), status, deleted, d,
+        existing?.s("by")?.ifEmpty { existing.owner } ?: me)
+    val isNew = existing == null && d.optString("type") != "history"
+    attSend(listOf(item), company.d, about = member.d.optString("userID"), loud = isNew,
+        preview = if (isNew) "${HR.label(d.optString("type"))}: ${d.optString("title")} — ${member.memberName.ifEmpty { store.name(member.d.optString("userID")) }}" else null)
+}
+
+fun Sync.hrAcceptTerms(company: Rec, member: Rec) {
+    val d = JSONObject(member.d.toString()).put("termsVer", company.d.optInt("termsVer", 1)).put("termsAt", SwiftDate.now())
+    attSaveMember(company, member, d)
+    hrShareHistory()
+}
+
+/** My warnings travel with me: each company whose terms I accepted gets a short summary of warnings from my other companies. */
+fun Sync.hrShareHistory() {
+    val mine = store.attList().filter { it.ak == "member" && !it.deleted && it.d.optString("userID") == me && it.d.optBoolean("accepted") }
+    for (m in mine) {
+        val c = store.attRec(m.s("companyID")) ?: continue
+        if (c.deleted || !m.d.has("termsVer") || isStaff(c.d, me)) continue
+        val lines = mutableListOf<String>()
+        for (o in mine) if (o.s("companyID") != m.s("companyID")) {
+            val cname = store.attRec(o.s("companyID"))?.d?.optString("name") ?: "another company"
+            hrItems(o.s("companyID"), o.id).filter { it.d.optString("type") in HR.levels && it.status != "revoked" }
+                .forEach { w -> lines += "${dateText(w.created)} · ${HR.label(w.d.optString("type"))} · ${w.d.optString("title")} · $cname" }
+        }
+        val text = lines.sorted().joinToString("\n")
+        val old = attAll("hr", m.s("companyID")).firstOrNull { it.s("memberID") == m.id && it.d.optString("type") == "history" && !it.deleted && it.s("by").ifEmpty { it.owner } == me }
+        if (text == (old?.d?.optString("notes") ?: "")) continue
+        hrSave(c, m, old, JSONObject().put("type", "history").put("title", "Warnings from other companies").put("notes", text))
+    }
 }

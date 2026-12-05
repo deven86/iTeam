@@ -49,7 +49,7 @@ object ReqFlow {
 }
 
 val companyRolePresets = listOf("CEO", "Owner", "Director", "Manager", "Accounts officer", "Stockist", "Procurement officer", "Vendor & supply manager",
-    "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer", "Backup accounts officer")
+    "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer", "Backup accounts officer", "HR officer")
 
 private val voiceUnits = setOf("bag", "bags", "kg", "kilo", "kilos", "gram", "grams", "litre", "litres", "liter", "liters", "nos", "piece", "pieces", "box", "boxes", "packet", "packets",
     "ton", "tons", "tonne", "metre", "meter", "meters", "feet", "foot", "dozen", "bundle", "bundles", "roll", "rolls", "bottle", "bottles", "truck", "brass",

@@ -110,6 +110,9 @@ struct AttCompanyData: Codable, Equatable {
     var archived: Bool? = nil
     /// Company profile: who does what (CEO, accounts officer, stockist, librarian…), on iTeam or not.
     var roles: [CompanyRole]? = nil
+    /// The company's own terms for its people, and their version (a new version asks everyone to accept again).
+    var terms: String? = nil
+    var termsVer: Int? = nil
     /// Kiosk Pro: which modules the shared kiosk shows ("attendance", "stockreq", "stockcheck", "track").
     var kioskModules: [String]? = nil
     /// Other modules linked to this company in its profile and report (e.g. "admissions").
@@ -128,7 +131,7 @@ struct CompanyRole: Codable, Hashable, Identifiable {
     var name = ""
     var phone = ""
     static let presets = ["CEO", "Owner", "Director", "Manager", "Accounts officer", "Stockist", "Procurement officer", "Vendor & supply manager",
-                          "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer", "Backup accounts officer"]
+                          "Librarian", "Engineer", "Doctor", "Sales person", "Admission officer", "HR", "Pet caretaker", "Grievance / complaint officer", "Backup accounts officer", "HR officer"]
 }
 
 enum LeaveRule {
@@ -191,6 +194,9 @@ struct AttMemberData: Codable, Equatable {
     var accepted: Bool? = nil
     var active = true
     var joined: Date? = nil
+    /// Which version of the company's terms this person accepted, and when.
+    var termsVer: Int? = nil
+    var termsAt: Date? = nil
 
     var name: String { [first, last].filter { !$0.isEmpty }.joined(separator: " ") }
     var isUser: Bool { !userID.isEmpty }
@@ -449,4 +455,74 @@ enum Att {
     static func newSecret() -> String {
         SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }.base64EncodedString()
     }
+}
+
+
+// MARK: - HR file: one item in a person's company portfolio (AttRecord kind "hr")
+
+struct AttHRData: Codable, Equatable {
+    /// "warning", "memo", "disciplinary", "suggestion", "request" (HR asks for a document), "doc", "history"
+    var type = "warning"
+    var title = ""
+    var notes = ""
+    /// Documents: which folder.
+    var category = ""
+    /// Requests: upload by this date.
+    var due: Date? = nil
+    var files: [AttachmentRef] = []
+    /// A document uploaded in answer to this request.
+    var reqID = ""
+    var byName = ""
+    var revokedBy = ""
+    /// The person the item is about.
+    var userID = ""
+
+    init() {}
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        type = (try? c.decodeIfPresent(String.self, forKey: .type)) ?? "warning"
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        notes = (try? c.decodeIfPresent(String.self, forKey: .notes)) ?? ""
+        category = (try? c.decodeIfPresent(String.self, forKey: .category)) ?? ""
+        due = try? c.decodeIfPresent(Date.self, forKey: .due)
+        files = (try? c.decodeIfPresent([AttachmentRef].self, forKey: .files)) ?? []
+        reqID = (try? c.decodeIfPresent(String.self, forKey: .reqID)) ?? ""
+        byName = (try? c.decodeIfPresent(String.self, forKey: .byName)) ?? ""
+        revokedBy = (try? c.decodeIfPresent(String.self, forKey: .revokedBy)) ?? ""
+        userID = (try? c.decodeIfPresent(String.self, forKey: .userID)) ?? ""
+    }
+}
+
+extension AttRecord {
+    var hr: AttHRData { (try? JSONDecoder().decode(AttHRData.self, from: data)) ?? AttHRData() }
+}
+
+enum HR {
+    /// The ladder: warning → memo → disciplinary action (goes to the grievance officer).
+    static let levels = ["warning", "memo", "disciplinary"]
+    static let docCats = ["Certificates", "Biodata & resume", "Health reports", "Achievements", "Company records", "Other"]
+    static func label(_ t: String) -> String {
+        switch t {
+        case "warning": "Warning"; case "memo": "Memo"; case "disciplinary": "Disciplinary action"
+        case "suggestion": "Suggestion"; case "request": "Document request"; case "doc": "Document"; default: "Note"
+        }
+    }
+    static func icon(_ t: String) -> String {
+        switch t {
+        case "warning": "exclamationmark.triangle.fill"; case "memo": "doc.text.fill"; case "disciplinary": "hammer.fill"
+        case "suggestion": "lightbulb.fill"; case "request": "tray.and.arrow.up.fill"; default: "doc.fill"
+        }
+    }
+    /// What every person agrees to when they join a company on iTeam.
+    static let standardTerms: [String] = [
+        "Your attendance (time, and location or photo when the company asks for it at punch-in) is recorded for this company.",
+        "Tasks, requirements and other work you do in this company's chats and modules are visible to the company.",
+        "Your badge points from work in this company are visible to the owner and HR.",
+        "The owner and HR can issue warnings, memos and disciplinary action. These are noted in your portfolio and you can see them.",
+        "HR can ask you to upload documents (for example a health certificate) by a date. A request not answered in time can lead to a warning.",
+        "Documents you add to your portfolio for this company (certificates, biodata, health reports) are visible to its owner and HR only.",
+        "Warnings that are not revoked stay in your portfolio. When you join another company on iTeam and accept its terms, its HR can see a summary of them.",
+        "The owner and HR see only data connected to this company — not your personal chats or your work in other companies.",
+        "You can leave the company at any time from Attendance. Records already shared with the company stay with the company."
+    ]
 }

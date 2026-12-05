@@ -182,8 +182,6 @@ struct HRHomeView: View {
 
 // MARK: One person's file (HR view, and the person's own view of it)
 
-@MainActor enum HRProbe { static var n = 0 }
-
 struct HREmployeeView: View {
     let companyID: String
     let memberID: String
@@ -207,26 +205,18 @@ struct HREmployeeView: View {
 
     var body: some View {
         let _ = probeTick("HREmployeeView.body")
-        let _ = { () -> Void in
-            // Simulator check run only: what is waiting to be saved while this screen redraws, and does saving stop it?
-            guard Probe.on else { return }
-            HRProbe.n += 1
-            if [1, 2, 3, 200, 400].contains(HRProbe.n) { probeStoreState("file redraw \(HRProbe.n)") }
-            if HRProbe.n == 600 { probeStoreState("file redraw 600", trySave: true) }
-            if [601, 602, 900].contains(HRProbe.n) { probeStoreState("file redraw \(HRProbe.n)") }
-        }()
         Group {
             if let c = company, let m = member { content(c, m) } else { ContentUnavailableView("Not available", systemImage: "person.slash") }
         }
         .lookScreen()
         .navigationTitle(member.map { HRRead.name($0, engine) } ?? "File").navigationBarTitleDisplayMode(.inline)
-        .sheet(item: Binding(get: { issuing.map(HRSheetID.init) }, set: { probeTick("hr.issuing.set"); issuing = $0?.id })) { s in
+        .sheet(item: Binding(get: { issuing.map(HRSheetID.init) }, set: { issuing = $0?.id })) { s in
             if let c = company, let m = member { HRIssueView(company: c, member: m, type: s.id, count: of(HR.levels).filter { $0.status != "revoked" }.count) }
         }
-        .sheet(item: Binding(get: { addingDoc.map(HRSheetID.init) }, set: { probeTick("hr.addingDoc.set"); addingDoc = $0?.id })) { s in
+        .sheet(item: Binding(get: { addingDoc.map(HRSheetID.init) }, set: { addingDoc = $0?.id })) { s in
             if let c = company, let m = member { HRDocAddView(company: c, member: m, staff: staff, reqID: s.id == "-" ? "" : s.id, reqTitle: items.first { $0.id == s.id }?.hr.title ?? "") }
         }
-        .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { probeTick("hr.fileError.set"); if !$0 { fileError = nil } })) { Button("OK") {} }
+        .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) { Button("OK") {} }
     }
 
     private func content(_ c: AttRecord, _ m: AttRecord) -> some View {

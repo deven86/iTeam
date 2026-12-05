@@ -202,6 +202,7 @@ extension EventApplier {
             r = AttRecord(id: it.id, kind: it.kind)
             r.createdAt = eventAt
             ctx.insert(r)
+            engine.clearReadCache()   // a new record: lists kept from before would miss it
         }
         defer { if existing == nil && (it.kind == "company" || it.kind == "member") { try? ctx.save() } }
         r.companyID = it.kind == "company" ? it.id : it.companyID
@@ -366,10 +367,17 @@ extension EventApplier {
 @MainActor
 extension SyncEngine {
     func attAll(_ kind: String, company: String) -> [AttRecord] {
-        (try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == kind && $0.companyID == company }))) ?? []
+        let key = kind + "|" + company
+        if Self.readCacheOn, let hit = attListCache[key], !hit.contains(where: { $0.modelContext == nil }) { return hit }
+        let found = (try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == kind && $0.companyID == company }))) ?? []
+        if Self.readCacheOn { if attListCache.count > 600 { attListCache.removeAll() }; attListCache[key] = found }
+        return found
     }
     func attRecord(_ id: String) -> AttRecord? {
-        try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.id == id })).first
+        if Self.readCacheOn, let hit = attRecordCache[id], hit.modelContext != nil, !hit.isDeleted { return hit }
+        let found = try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.id == id })).first
+        if Self.readCacheOn { if attRecordCache.count > 6000 { attRecordCache.removeAll() }; attRecordCache[id] = found }
+        return found
     }
 
     /// Sends attendance changes to the right people only:

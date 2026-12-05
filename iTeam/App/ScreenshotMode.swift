@@ -43,6 +43,12 @@ enum ScreenshotMode {
 
     /// The simulator check run (-probe): extra sample records so HR, My portfolio, Roster and Builder have something to show.
     static let probe = CommandLine.arguments.contains("-probe")
+    /// Simulator check run only: keep the sample data in a file, like a real phone does (never possible on a phone).
+    #if targetEnvironment(simulator)
+    static let probeDisk = CommandLine.arguments.contains("-probeDisk")
+    #else
+    static let probeDisk = false
+    #endif
 
     private static func probeData(_ engine: SyncEngine) {
         let modules = ModuleRegistry.shared

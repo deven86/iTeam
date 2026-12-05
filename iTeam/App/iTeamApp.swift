@@ -18,7 +18,7 @@ struct iTeamApp: App {
         Backup.applyPendingRestore()
         let schema = Schema(ITeamSchema.models)
         // The local store is never mirrored to iCloud by SwiftData; CloudKit only carries encrypted events.
-        let config = ScreenshotMode.on ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let config = ScreenshotMode.on && !ScreenshotMode.probeDisk ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
                                        : ModelConfiguration(schema: schema, cloudKitDatabase: .none)
         // First launch after an update: the database is being upgraded (or briefly busy), so opening can
         // fail once. Try again a few times; never crash. (TestFlight crash: iTeamApp.swift:27, try! here.)

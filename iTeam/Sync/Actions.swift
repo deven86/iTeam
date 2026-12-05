@@ -686,6 +686,7 @@ extension SyncEngine {
     }
 
     func eraseLocalData() {
+        clearReadCache()
         try? context.delete(model: Message.self)
         try? context.delete(model: Conversation.self)
         try? context.delete(model: Contact.self)

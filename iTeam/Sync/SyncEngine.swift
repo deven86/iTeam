@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import CoreData
 import CloudKit
 import CryptoKit
 import Network
@@ -81,6 +82,8 @@ final class SyncEngine: ObservableObject {
 
     func attach(_ container: ModelContainer) {
         context = container.mainContext
+        clearReadCache()
+        watchSaves()
         monitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
             Task { @MainActor in
@@ -222,7 +225,37 @@ final class SyncEngine: ObservableObject {
         if failedUploads != f { failedUploads = f }
     }
 
-    func save() { try? context?.save() }
+    func save() { try? context?.save(); clearReadCache() }
+
+    // MARK: - Lookup cache
+    //
+    // Screens ask "who is this person / which company / which chat" by id many times on every redraw. Asking the
+    // database each time is slow — and on some screens (HR → a person's file, My portfolio → My file) every question
+    // made the screen redraw, which asked again: the screen froze for good. Answers are now kept until the next save.
+
+    /// Off with the launch argument -noReadCache (simulator check runs compare with and without).
+    static let readCacheOn = !CommandLine.arguments.contains("-noReadCache")
+    private var contactCache: [String: Contact] = [:]
+    private var conversationCache: [String: Conversation] = [:]
+    var attRecordCache: [String: AttRecord] = [:]
+    var attListCache: [String: [AttRecord]] = [:]
+
+    /// Forget every kept answer (after a save, an insert or a delete).
+    func clearReadCache() {
+        if !contactCache.isEmpty { contactCache.removeAll(keepingCapacity: true) }
+        if !conversationCache.isEmpty { conversationCache.removeAll(keepingCapacity: true) }
+        if !attRecordCache.isEmpty { attRecordCache.removeAll(keepingCapacity: true) }
+        if !attListCache.isEmpty { attListCache.removeAll(keepingCapacity: true) }
+    }
+    private func watchSaves() {
+        // Any save of the database (also the automatic ones) can add or remove records.
+        for name in [ModelContext.didSave, Notification.Name.NSManagedObjectContextDidSave] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+                if Thread.isMainThread { MainActor.assumeIsolated { self?.clearReadCache() } }
+                else { Task { @MainActor in self?.clearReadCache() } }
+            }
+        }
+    }
 
     // MARK: - Sending
 
@@ -646,11 +679,17 @@ final class SyncEngine: ObservableObject {
     // MARK: - Lookups
 
     func contact(_ id: String) -> Contact? {
-        try? context.fetch(FetchDescriptor<Contact>(predicate: #Predicate { $0.userID == id })).first
+        if Self.readCacheOn, let hit = contactCache[id], hit.modelContext != nil, !hit.isDeleted { return hit }
+        let found = try? context.fetch(FetchDescriptor<Contact>(predicate: #Predicate { $0.userID == id })).first
+        if Self.readCacheOn { if contactCache.count > 4000 { contactCache.removeAll() }; contactCache[id] = found }
+        return found
     }
 
     func conversation(_ id: String) -> Conversation? {
-        try? context.fetch(FetchDescriptor<Conversation>(predicate: #Predicate { $0.id == id })).first
+        if Self.readCacheOn, let hit = conversationCache[id], hit.modelContext != nil, !hit.isDeleted { return hit }
+        let found = try? context.fetch(FetchDescriptor<Conversation>(predicate: #Predicate { $0.id == id })).first
+        if Self.readCacheOn { if conversationCache.count > 4000 { conversationCache.removeAll() }; conversationCache[id] = found }
+        return found
     }
 
     func message(_ id: String) -> Message? {

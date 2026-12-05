@@ -1,0 +1,28 @@
+# Only for the simulator check run (.github/workflows/ui-probe.yml). The app that ships is built from project.yml alone.
+include:
+  - project.yml
+
+targets:
+  iTeamProbe:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: iTeamProbe
+    dependencies:
+      - target: iTeam
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jondhale.iteam.probe
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: iTeam
+
+schemes:
+  iTeamProbe:
+    build:
+      targets:
+        iTeam: all
+        iTeamProbe: [test]
+    test:
+      config: Debug
+      targets:
+        - iTeamProbe

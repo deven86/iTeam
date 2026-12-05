@@ -448,10 +448,10 @@ struct RosterHomeView: View {
                         Button("Close this day", systemImage: "lock") { sheet = .close(dayKey) }
                         Button("Smart suggestions (\(board.suggestions.count))", systemImage: "lightbulb") { sheet = .suggest }
                     }
-                } label: { Image(systemName: "ellipsis.circle") }
+                } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("More roster actions")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { sheet = .edit(newDraft(at: nil)) } label: { Image(systemName: "plus") }
+                Button { sheet = .edit(newDraft(at: nil)) } label: { Image(systemName: "plus") }.accessibilityLabel("Add work")
             }
         }
     }

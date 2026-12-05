@@ -1,0 +1,101 @@
+name: UI probe (simulator)
+
+# Runs the app on the iPhone and iPad simulators with sample data (never real data), opens the screens people
+# reported as freezing or closing, and saves pictures plus "where is the app busy" samples as a download.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Run only this test (for example test1_NestedSheets). Empty = all."
+        required: false
+        default: ""
+      devices:
+        description: "phone, pad or both"
+        required: false
+        default: "both"
+
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select Xcode 26
+        run: |
+          echo "::notice title=xcodes::$(ls -d /Applications/Xcode*.app | xargs -n1 basename | tr '\n' ' ')"
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$X" ]; then echo "::error title=xcode::No Xcode 26 on this runner"; exit 1; fi
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+          uname -m
+      - name: Generate project (with the probe target)
+        run: brew install xcodegen && xcodegen generate --spec project-probe.yml
+      - name: Pick simulators
+        run: |
+          pick() { xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          d=json.load(sys.stdin)['devices']
+          c=[(rt,x) for rt,v in d.items() if 'iOS' in rt for x in v if re.search(sys.argv[1], x['name'])]
+          c.sort(key=lambda t: (t[0], t[1]['name']))
+          print(c[-1][1]['udid'] if c else '')" "$1"; }
+          echo "PHONE=$(pick 'iPhone 1[6-9] Pro Max')" >> "$GITHUB_ENV"
+          echo "PAD=$(pick 'iPad Pro 13')" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep -E "iPhone 1[6-9] Pro Max|iPad Pro 13|-- iOS" | head -12
+      - name: Build for testing
+        run: |
+          set +e
+          xcodebuild build-for-testing -project iTeam.xcodeproj -scheme iTeamProbe -configuration Debug \
+            -destination "platform=iOS Simulator,id=$PHONE" -derivedDataPath dd \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_REQUIRED=NO > "$RUNNER_TEMP/build.log" 2>&1
+          s=$?; set -e
+          if [ $s -ne 0 ]; then grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -25 | while IFS= read -r l; do echo "::error title=compile::$l"; done; tail -30 "$RUNNER_TEMP/build.log"; exit $s; fi
+          echo "::notice title=build::BUILD SUCCEEDED"
+      - name: Run the probe
+        run: |
+          mkdir -p out/samples
+          # Every 6 seconds, note what the app's threads are doing (1-second sample). A frozen screen shows up here by name.
+          ( i=0; while sleep 6; do i=$((i+1)); P=$(pgrep -x iTeam | head -1); [ -n "$P" ] && sample "$P" 1 -mayDie -file "out/samples/s_$(printf %04d $i).txt" >/dev/null 2>&1; done ) &
+          SAMPLER=$!
+          ONLY="${{ github.event.inputs.only }}"
+          WHICH="${{ github.event.inputs.devices }}"
+          for DEV in "$PHONE:phone" "$PAD:pad"; do
+            U=${DEV%%:*}; N=${DEV##*:}
+            if [ "$WHICH" != "both" ] && [ "$WHICH" != "$N" ]; then continue; fi
+            [ -n "$U" ] || { echo "::warning title=device::no $N simulator"; continue; }
+            xcrun simctl boot "$U" || true
+            xcrun simctl bootstatus "$U" -b
+            xcrun simctl ui "$U" appearance light || true
+            ARGS=""; [ -n "$ONLY" ] && ARGS="-only-testing:iTeamProbe/ProbeTests/$ONLY"
+            set +e
+            xcodebuild test-without-building -project iTeam.xcodeproj -scheme iTeamProbe -destination "platform=iOS Simulator,id=$U" \
+              -derivedDataPath dd -resultBundlePath "out/$N.xcresult" $ARGS > "out/$N.log" 2>&1
+            echo "::notice title=$N::xcodebuild test exit $?"
+            set -e
+            grep -E "PROBE: " "out/$N.log" | sed 's/^.*PROBE: //' | grep -v "^shot " | head -80 | while IFS= read -r l; do echo "::notice title=$N::$l"; done
+            grep -E "error:|Test Case .* (passed|failed)" "out/$N.log" | tail -12 || true
+            mkdir -p "out/$N"
+            xcrun xcresulttool export attachments --path "out/$N.xcresult" --output-path "out/$N" || echo "::warning title=export::could not export attachments for $N"
+            rm -rf "out/$N.xcresult"
+            xcrun simctl shutdown "$U" || true
+          done
+          kill $SAMPLER || true
+          # Keep only samples where the main thread is doing real work (not waiting for events).
+          python3 - <<'PY'
+          import glob, os, re
+          keep = 0
+          for f in sorted(glob.glob('out/samples/*.txt')):
+              t = open(f, errors='replace').read()
+              m = re.search(r'Thread_\d+\s+DispatchQueue_1: com\.apple\.main-thread.*?\n(.*?)(?=\n\s+\d+ Thread_|\nTotal number in stack|\Z)', t, re.S)
+              main = m.group(1) if m else ''
+              idle = 'mach_msg2_trap' in main and main.count('\n') < 30
+              if idle: os.remove(f)
+              else: keep += 1
+          print('busy samples kept:', keep)
+          PY
+          ls out | head; du -sh out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-probe
+          path: out
+          retention-days: 5

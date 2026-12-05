@@ -216,6 +216,8 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
     nonisolated(unsafe) private static var foreground = true
     nonisolated(unsafe) private static var frozenSince: Date?
     nonisolated(unsafe) private static var sampled = false
+    /// Where the screen thread was, once a second while it stays frozen (up to 6 looks per freeze).
+    nonisolated(unsafe) private static var samples: [String] = []
     nonisolated(unsafe) private static var lastMemCrumb = 200
     private var watching = false
 
@@ -226,6 +228,9 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         RunLoop.main.add(t, forMode: .common)   // keeps beating while you scroll
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { _ in Task { @MainActor in CrashReporter.shared.refreshContext() } }
         Thread.detachNewThread {
+            MainThreadSampler.prepare()
+            Thread.sleep(forTimeInterval: 4)
+            _ = MainThreadSampler.sample()      // one look while the app is idle, so nothing is set up for the first time during a freeze
             while true {
                 Thread.sleep(forTimeInterval: 1)
                 // Redraw loop? (a screen redrawing dozens of times a second)
@@ -250,11 +255,13 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
                 }
                 let gap = Date().timeIntervalSince(Self.beat)
                 if Self.foreground && gap > 2.5 {
-                    if Self.frozenSince == nil { Self.frozenSince = Self.beat; Self.sampled = false }
-                    if gap > 5 && !Self.sampled {
+                    if Self.frozenSince == nil { Self.frozenSince = Self.beat; Self.sampled = false; Self.samples = [] }
+                    // Where is the main thread stuck? Look once a second (it is paused for a fraction of a millisecond, no signal).
+                    if Self.samples.count < 6, let line = MainThreadSampler.sample() { Self.samples.append("+\(Int(gap))s  " + line) }
+                    if !Self.sampled || Self.samples.count <= 6 {
                         Self.sampled = true
-                        // Where is the main thread stuck? Ask it once per freeze.
-                        UserDefaults.standard.set("Last steps before the freeze:\n" + (UserDefaults.standard.stringArray(forKey: "crash.crumbs") ?? []).suffix(12).joined(separator: "\n"), forKey: "crash.frozenStack")
+                        let looks = Self.samples.isEmpty ? "" : "Screen thread, newest call first (iTeam+number is decoded with this build's symbols):\n" + Self.samples.joined(separator: "\n") + "\n\n"
+                        UserDefaults.standard.set(looks + "Last steps before the freeze:\n" + (UserDefaults.standard.stringArray(forKey: "crash.crumbs") ?? []).suffix(12).joined(separator: "\n"), forKey: "crash.frozenStack")
                     }
                     UserDefaults.standard.set(Int(gap), forKey: "crash.frozenFor")   // still frozen if the app dies now
                 } else if let f = Self.frozenSince {

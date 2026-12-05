@@ -22,5 +22,4 @@ New in this update
 • Daily digest every morning (switch it off in Settings)
 • Your chat theme now shows behind your name across the app
 • Premium chat themes — Simple, Premium and Diamond — buy once and keep them
-• Apple Health is clearly shown in Gym & Training and in Settings → Permissions
 • Faster scrolling and many fixes

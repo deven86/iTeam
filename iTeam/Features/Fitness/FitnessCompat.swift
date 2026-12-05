@@ -118,7 +118,15 @@ struct HealthStrip: View {
     @Environment(\.modelContext) private var context
     @AppStorage("health.connected") private var connected = false
 
+    #if !ITEAM_HEALTH
+    var body: some View { EmptyView() }
+    #else
     var body: some View {
+        // Shown only in builds that include Apple Health.
+        if health.isAvailable { strip }
+    }
+
+    private var strip: some View {
         Group {
             if connected {
                 VStack(spacing: 6) {
@@ -181,6 +189,7 @@ struct HealthStrip: View {
         }
         .frame(maxWidth: .infinity)
     }
+    #endif
 }
 
 struct DayValue: Identifiable, Hashable {
@@ -231,7 +240,9 @@ struct ExerciseHistory {
 }
 
 
+#if ITEAM_HEALTH
 /// What iTeam reads from and writes to Apple Health, in plain words (shown wherever Health is used).
 enum AppleHealthInfo {
     static let short = "Gym & Training uses Apple Health (HealthKit): it reads steps, active energy, workouts, sleep, heart rate, weight and water, and saves your meals, water, weight and mindful minutes. Your health data stays on your iPhone and is never sent to iTeam's servers."
 }
+#endif

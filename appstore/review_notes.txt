@@ -13,5 +13,6 @@ New in 1.0.1: Business Autopilot (Settings > AI > Autopilot) is OFF by default. 
 
 New in 1.0.3 (fixes for the previous review):
 - Background audio mode removed (the app has no background audio).
-- Apple Health (HealthKit) is used by the Gym & Training module: open Modules > Gym & Training > My training (the Apple Health card at the top shows "Connect Apple Health" / "From Apple Health" with what is read and written), and Settings > Permissions has an "Apple Health (HealthKit) — used by Gym & Training" row explaining the data used.
+- HealthKit has been removed completely (Guideline 2.5.1): no HealthKit entitlement, no NSHealth usage keys, no HealthKit framework or API calls in the binary, and no mention in the app or the store text. Gym & Training now uses only what the user types in.
+- Sign in with Apple (Guideline 4): after Sign in with Apple the app no longer asks for a name or email. The name from Apple is used automatically; the profile screen only shows it with an optional field and Continue is always enabled.
 - Store text and app text no longer mention other platforms.

@@ -1,3 +1,4 @@
+#if ITEAM_HEALTH
 import Foundation
 import HealthKit
 import SwiftData
@@ -343,3 +344,48 @@ extension HKWorkoutActivityType {
         }
     }
 }
+#else
+import Foundation
+import SwiftData
+
+// Apple Health is switched off in this build (App Review 2.5.1, Dec 2026): no HealthKit code is compiled or linked.
+// Gym & Training works with what you enter in iTeam. To bring Apple Health back, add the ITEAM_HEALTH compile flag,
+// the HealthKit entitlement and the two NSHealth… usage texts in project.yml.
+enum HealthMetric { case stepCount, activeEnergyBurned, bodyMass, heartRate }
+struct HealthUnit { static func count() -> HealthUnit { HealthUnit() }; static func kilocalorie() -> HealthUnit { HealthUnit() } }
+
+@MainActor
+final class HealthKitManager: ObservableObject {
+    static let shared = HealthKitManager()
+    static let blank = HealthKitManager(blank: true)
+    let isBlank: Bool
+    init(blank: Bool = false) { isBlank = blank }
+
+    @Published var isAuthorized = false
+    @Published var steps: Double = 0
+    @Published var activeCalories: Double = 0
+    @Published var exerciseMinutes: Double = 0
+    @Published var heartRate: Double = 0
+    @Published var restingHeartRate: Double = 0
+    @Published var hrv: Double = 0
+    @Published var sleepHours: Double = 0
+    @Published var waterLitres: Double = 0
+    @Published var weightKg: Double = 0
+    @Published var stepsYesterday: Double = 0
+    @Published var sleepYesterday: Double = 0
+    @Published var weeklyActiveCalories: [Double] = Array(repeating: 0, count: 7)
+
+    var isAvailable: Bool { false }
+    func requestAuthorization() async {}
+    func refreshToday() async {}
+    func dailySeries(_ id: HealthMetric, unit: HealthUnit, days: Int, average: Bool = false) async -> [DayValue] { [] }
+    func sleepSeries(days: Int) async -> [DayValue] { [] }
+    func saveInBody(_ scan: InBodyScan) async {}
+    func saveMindful(start: Date, end: Date) async {}
+    func saveWeight(kg: Double, date: Date = .now) async {}
+    func importWorkouts(into context: ModelContext, notify: Bool) async -> Int { 0 }
+    func saveFood(_ entry: FoodEntry) async {}
+    func saveWater(ml: Double) async {}
+    func liveHeartRate() async -> Int { 0 }
+}
+#endif

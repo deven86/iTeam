@@ -83,10 +83,12 @@ struct OnboardingView: View {
                 case .success(let auth):
                     if let cred = auth.credential as? ASAuthorizationAppleIDCredential {
                         Owner.check(cred)
+                        // Apple gives the name only the first time: keep it, and reuse it on later sign-ins.
                         if let n = cred.fullName {
                             let full = PersonNameComponentsFormatter().string(from: n).trimmingCharacters(in: .whitespaces)
-                            if !full.isEmpty { name = full }
+                            if !full.isEmpty { name = full; _ = Keychain.set(Data(full.utf8), account: "apple.name") }
                         }
+                        if name.isEmpty { name = Self.fallbackName() }
                     }
                     withAnimation { step = .icloud }
                     Task { await checkICloud() }
@@ -160,7 +162,9 @@ struct OnboardingView: View {
             }
             Text("Apple doesn't share your Apple ID photo with apps, so pick one here.")
                 .font(.caption2).foregroundStyle(look.textSecondary)
-            TextField("Your name", text: $name)
+            Text("From your Apple ID. You can change it now or later in Settings.")
+                .font(.caption2).foregroundStyle(look.textSecondary)
+            TextField("Your name (optional)", text: $name)
                 .textContentType(.name)
                 .font(.title3)
                 .padding(14)
@@ -183,8 +187,19 @@ struct OnboardingView: View {
                 Group { if busy { ProgressView() } else { Text("Continue") } }.frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent).controlSize(.large)
-            .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || busy)
+            .disabled(busy)
         }
+    }
+
+    /// A name without asking: the one Apple gave before, else the start of the shared email, else a neutral default.
+    static func fallbackName() -> String {
+        if let d = Keychain.get("apple.name"), let s = String(data: d, encoding: .utf8), !s.isEmpty { return s }
+        if !MyDetails.email.isEmpty, !MyDetails.isRelay, let first = MyDetails.email.split(separator: "@").first {
+            let words = first.split(whereSeparator: { ".-_".contains($0) }).map { $0.prefix(1).uppercased() + $0.dropFirst() }
+            let n = words.joined(separator: " ").filter { !$0.isNumber }.trimmingCharacters(in: .whitespaces)
+            if n.count >= 2 { return n }
+        }
+        return "iTeam user"
     }
 
     /// Pick a look now (can be changed any time in Settings → Appearance).
@@ -322,7 +337,8 @@ struct OnboardingView: View {
         busy = true
         error = nil
         defer { busy = false }
-        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if clean.isEmpty { clean = Self.fallbackName() }
         let key = E2E.identity ?? E2E.createIdentity()
         do {
             try await engine.cloud.saveProfile(userID: userID, name: clean, publicKey: E2E.publicKeyString(key), avatar: MyDetails.photoContactsOnly ? nil : avatar)

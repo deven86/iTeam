@@ -97,7 +97,7 @@ struct FitnessView: View {
 
             if logs.isEmpty {
                 ContentUnavailableView("No workouts yet", systemImage: "figure.run",
-                                       description: Text("Workouts from Apple Watch and other fitness apps appear here automatically once Apple Health is connected."))
+                                       description: Text("Log a workout and it appears here."))
                     .glassCard()
             }
             ForEach(logs.prefix(100)) { log in

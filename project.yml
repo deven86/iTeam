@@ -54,8 +54,6 @@ targets:
         NSSpeechRecognitionUsageDescription: iTeam turns what you say into text to fill a form (for example a stock requirement) when you tap "Fill by voice".
         NSLocationWhenInUseUsageDescription: iTeam uses your location for Check In, to find places and estimate when you'll arrive, and to confirm you're at the office when you punch in for attendance.
         NSLocationAlwaysAndWhenInUseUsageDescription: With Always, iTeam can tell the person you checked in with that you arrived, even when iTeam is closed.
-        NSHealthShareUsageDescription: iTeam reads your steps, workouts, heart rate, sleep and weight from Apple Health for the Gym & Training module.
-        NSHealthUpdateUsageDescription: iTeam saves your workouts, meals, water and weight to Apple Health so all your apps stay in sync.
         NSCalendarsWriteOnlyAccessUsageDescription: iTeam adds events you're invited to into your calendar when you tap "Add to Apple Calendar".
         NSCalendarsFullAccessUsageDescription: iTeam reads the holidays in your calendar to warn you when a hearing, meeting or event falls on a holiday. Nothing leaves your phone.
         NSAppleMusicUsageDescription: iTeam can show the song you're playing in Apple Music to your contacts, only if you turn it on in Privacy.
@@ -95,8 +93,6 @@ targets:
         com.apple.developer.icloud-container-environment: Production
         com.apple.developer.applesignin:
           - Default
-        com.apple.developer.healthkit: true
-        com.apple.developer.healthkit.access: []
         com.apple.security.application-groups:
           - group.com.jondhale.iteam
         com.apple.developer.game-center: true

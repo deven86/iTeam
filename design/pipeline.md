@@ -616,3 +616,8 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 - Owner: the premium backgrounds were wanted on the front (chat list) screen too, with the same morning / afternoon / evening / night effect. Kept in chats as well.
 - Settings → Appearance → Home screen theme (also linked from Chat wallpaper → Premium backgrounds). Same purchase as the chat background; no extra product.
 - Open-sky scenes (Mumbai, Himalaya, Desert, Lanterns, Fireflies, Beach) get the time-of-day sky, sun / moon and stars; the others get a light tint by time of day. Classic look only. Android: Coming soon (owner's people can use it).
+
+## 5 Dec 2026 — App Review rejection of 1.0.3 (build 134) and fixes
+- Guideline 4 (Sign in with Apple): the app asked for a name after Sign in with Apple. Fixed: name from Apple is used (remembered in Keychain for later sign-ins), else a default; the name field is optional and Continue is always enabled.
+- Guideline 2.5.1 (HealthKit): owner chose to REMOVE Apple Health. No entitlement, no NSHealth keys, no HealthKit import/linking, no wording in app or store text. The old code is kept behind the ITEAM_HEALTH compile flag (HealthKitManager.swift) for a later version; a stub with the same methods keeps Gym & Training working with manual entries.
+- To do in App Store Connect by the owner if declared: App Privacy → remove "Health & Fitness" data if it is listed only because of Apple Health.

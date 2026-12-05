@@ -1,4 +1,6 @@
+#if ITEAM_HEALTH
 import HealthKit
+#endif
 import SwiftUI
 import AVFoundation
 import Photos
@@ -55,7 +57,8 @@ struct PermissionsView: View {
             } footer: {
                 Text("You can change these any time here or in the iPhone Settings app.")
             }
-            if HKHealthStore.isHealthDataAvailable() {
+            #if ITEAM_HEALTH
+            if HealthKitManager.shared.isAvailable {
                 Section {
                     HStack(spacing: 12) {
                         Image(systemName: "heart.text.square.fill").font(.title3).foregroundStyle(.pink).frame(width: 30)
@@ -71,6 +74,7 @@ struct PermissionsView: View {
                     Text("Change what iTeam can read or write any time in the Health app → your photo → Apps → iTeam Chat.")
                 }
             }
+            #endif
             if onboarding {
                 Button { onDone?() } label: { Text("Continue").frame(maxWidth: .infinity) }
                     .buttonStyle(.glassProminent).controlSize(.large)

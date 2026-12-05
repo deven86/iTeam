@@ -114,9 +114,11 @@ struct InBodyImportView: View {
                             more("Right Leg (lean)", x.rightLegKg, "kg"); more("Left Leg (lean)", x.leftLegKg, "kg")
                         }
                     }
+                    #if ITEAM_HEALTH
                     Section {
                         Toggle("Also save weight & body fat to Apple Health", isOn: $saveToHealth)
                     }
+                    #endif
                 }
             }
             .navigationTitle("InBody Scan")

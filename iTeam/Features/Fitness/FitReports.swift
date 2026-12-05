@@ -1,6 +1,8 @@
 import SwiftUI
 import SwiftData
+#if ITEAM_HEALTH
 import HealthKit
+#endif
 
 // MARK: - Night review (saved on this phone)
 

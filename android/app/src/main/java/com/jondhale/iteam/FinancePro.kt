@@ -161,8 +161,7 @@ object FinPro {
 $v</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>"""
         val dir = java.io.File(ctx.cacheDir, "open").apply { mkdirs() }
         val file = java.io.File(dir, "Tally $company.xml").apply { writeText(xml) }
-        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
-        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/xml").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Tally export"))
+        InAppShare.offer(file, "text/xml", "Tally export")
     }
 
     /** Reads date, description, amount from each CSV line; matches entries by amount within 3 days, adds the rest. */

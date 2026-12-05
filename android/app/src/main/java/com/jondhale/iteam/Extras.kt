@@ -218,10 +218,65 @@ object Reports {
         val f = File(dir, "${module} – ${title}.pdf".replace("/", "-"))
         f.outputStream().use { doc.writeTo(it) }
         doc.close()
-        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
-        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share $module report"))
+        // Ask first: send it in an iTeam chat, or hand it to another app.
+        InAppShare.offer(f, "application/pdf", "Share $module report")
     }
+}
+
+/** A file made inside iTeam (PDF report, export) waiting to be shared: in an iTeam chat, or with another app. */
+object InAppShare {
+    class Pending(val file: File, val mime: String, val title: String)
+    var pending by androidx.compose.runtime.mutableStateOf<Pending?>(null)
+    fun offer(file: File, mime: String, title: String) { pending = Pending(file, mime, title) }
+
+    fun outside(ctx: Context, p: Pending) {
+        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", p.file)
+        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(p.mime).putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), p.title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/** Shown on top of any screen when a report or export is ready to share. */
+@Composable
+fun InAppShareDialog(app: AppState) {
+    val p = InAppShare.pending ?: return
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val convs = remember(app.tick) { app.store.convList().filter { !it.left }.sortedByDescending { it.updated }.take(60) }
+    var picked by remember { mutableStateOf(setOf<String>()) }
+    var note by remember { mutableStateOf("") }
+    var search by remember { mutableStateOf("") }
+    AlertDialog(onDismissRequest = { InAppShare.pending = null }, title = { Text(tr("Share")) }, text = {
+        Column(Modifier.heightIn(max = 480.dp)) {
+            Text("📄 " + p.file.name, fontSize = 13.sp, maxLines = 2)
+            TextButton({ InAppShare.pending = null; InAppShare.outside(ctx, p) }) { Text("↗ " + tr("Share outside iTeam (WhatsApp, Mail, Print, Files…)")) }
+            Text(tr("Send in an iTeam chat"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+            OutlinedTextField(search, { search = it }, label = { Text(tr("Search chats")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(note, { note = it }, label = { Text(tr("Add a note (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            LazyColumn(Modifier.weight(1f, fill = false)) {
+                items(convs.filter { search.isBlank() || it.title.contains(search.trim(), ignoreCase = true) }, key = { it.id }) { c ->
+                    Row(Modifier.fillMaxWidth().clickable { picked = if (c.id in picked) picked - c.id else picked + c.id }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(c.id in picked, null); Spacer(Modifier.width(8.dp)); Text(c.title, maxLines = 1)
+                    }
+                }
+            }
+            Text(tr("The file is end-to-end encrypted, like every message.") + " " + FileKeep.short, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }, confirmButton = {
+        TextButton({
+            val ids = picked.toList(); val caption = note.trim()
+            InAppShare.pending = null
+            app.bg {
+                val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", p.file)
+                var ok = 0
+                for (id in ids) {
+                    // Each chat gets its own encrypted copy.
+                    runCatching { val m = Media.file(ctx, uri); app.sync.sendText(id, caption, null, listOf(m.att), mapOf(m.blob)); ok++ }
+                        .onFailure { app.toast = "Not sent: ${it.message}" }
+                }
+                if (ok > 0) { app.toast = tr("Sent"); app.hurry(); app.changed() }
+            }
+        }, enabled = picked.isNotEmpty()) { Text(tr("Send") + (if (picked.isEmpty()) "" else " (${picked.size})")) }
+    }, dismissButton = { TextButton({ InAppShare.pending = null }) { Text(tr("Cancel")) } })
 }
 
 /** Toolbar button: "Export report (PDF)". */

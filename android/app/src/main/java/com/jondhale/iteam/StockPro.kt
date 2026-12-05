@@ -612,10 +612,26 @@ fun kioskPinHash(pin: String) = if (pin.isEmpty()) "" else MessageDigest.getInst
 /** Kiosk Pro on Android: same rules as iPhone — PIN, owner-chosen modules, 45-second logout, 5 wrong PINs lock for 15 minutes. */
 @Composable
 fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
-    val rec = remember(app.tick) { app.store.attRec(companyID) } ?: run { onExit(); return }
+    val startID = companyID
+    // This device only: wallpaper, the other companies people may choose here, and the language.
+    var wall by remember { mutableStateOf(app.store.pref("kiosk.wall")) }
+    var wallVer by remember { mutableIntStateOf(0) }
+    var extraPref by remember { mutableStateOf(app.store.pref("kiosk.companies")) }
+    var langCode by remember { mutableStateOf(L10n.lang) }
+    var settingsOpen by remember { mutableStateOf(false) }
+    var langOpen by remember { mutableStateOf(false) }
+    val meID = app.store.me
+    val companies = remember(app.tick, extraPref) {
+        val extra = extraPref.split(",").filter { it.isNotEmpty() }
+        app.store.attList().filter { it.ak == "company" && !it.deleted && (it.id == startID || (it.id in extra && isStaff(it.d, meID))) }.sortedBy { it.d.optString("name").lowercase() }
+    }
+    var current by remember { mutableStateOf(startID) }
+    if (companies.none { it.id == current }) current = startID
+    val companyID = current
+    val rec = remember(app.tick, companyID) { app.store.attRec(companyID) } ?: run { onExit(); return }
     val c = rec.d
-    val members = remember(app.tick) { app.sync.attAll("member", companyID).filter { !it.deleted }.sortedBy { mName(app, it) } }
-    val stores = remember(app.tick) { app.store.buildList().filter { it.bkind == "store" && !it.deleted && it.companyID == companyID } }
+    val members = remember(app.tick, companyID) { app.sync.attAll("member", companyID).filter { !it.deleted }.sortedBy { mName(app, it) } }
+    val stores = remember(app.tick, companyID) { app.store.buildList().filter { it.bkind == "store" && !it.deleted && it.companyID == companyID } }
     val mods = c.optJSONArray("kioskModules")?.strings() ?: listOf("attendance", "stockreq", "track", "grievance", "feedback")
     var member by remember { mutableStateOf<Rec?>(null) }
     var pinFor by remember { mutableStateOf<Rec?>(null) }
@@ -647,11 +663,38 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
     LaunchedEffect(member) { while (member != null) { delay(5000); if (raiseIn == null && actOn == null && voiceType == null && System.currentTimeMillis() - last > 45_000) logout() } }
     LaunchedEffect(banner) { if (banner != null) { delay(3000); banner = null } }
     androidx.activity.compose.BackHandler { exit = true }
-    Scaffold(topBar = { PremiumTopBar(c.optString("name") + " · Kiosk", { exit = true }) }) { pad ->
-        Column(Modifier.padding(pad).padding(16.dp).fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); last = System.currentTimeMillis() } } }) {
+    val ctxK = LocalContext.current
+    val wallBitmap = remember(wall, wallVer) { if (wall == "photo") runCatching { android.graphics.BitmapFactory.decodeFile(java.io.File(ctxK.filesDir, "kiosk_wall.jpg").path) }.getOrNull() else null }
+    val wallBrush = KioskWalls.gradients.firstOrNull { "grad:" + it.first == wall }?.let { g -> androidx.compose.ui.graphics.Brush.linearGradient(g.second.map { Color(it) }) }
+    val hasWall = wallBitmap != null || wallBrush != null
+    Box(Modifier.fillMaxSize().then(if (wallBrush != null) Modifier.background(wallBrush) else Modifier)) {
+    if (wallBitmap != null) androidx.compose.foundation.Image(wallBitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+    key(langCode) {
+    Scaffold(containerColor = if (hasWall) Color.Transparent else MaterialTheme.colorScheme.background,
+        topBar = { PremiumTopBar(c.optString("name") + " · " + tr("Kiosk"), { exit = true }) {
+            Box {
+                TextButton({ langOpen = true }) { Text("🌐") }
+                DropdownMenu(langOpen, { langOpen = false }) {
+                    L10n.languages.forEach { (code, name) -> DropdownMenuItem({ Text((if (L10n.lang == code) "✓ " else "") + name) }, {
+                        langOpen = false
+                        ctxK.getSharedPreferences("iteam.ui", android.content.Context.MODE_PRIVATE).edit().putString("lang", code).apply()
+                        L10n.load(ctxK, code); langCode = code
+                    }) }
+                }
+            }
+            TextButton({ deviceAuthFirst { ok -> if (ok) settingsOpen = true } }) { Text("⚙️") }
+        } }) { pad ->
+        Column(Modifier.padding(pad).padding(if (hasWall) 10.dp else 0.dp).clip(RoundedCornerShape(if (hasWall) 22.dp else 0.dp))
+            .background(if (hasWall) MaterialTheme.colorScheme.surface.copy(alpha = 0.88f) else Color.Transparent).padding(16.dp).fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); last = System.currentTimeMillis() } } }) {
             banner?.let { Text(it, Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF2EB872)).padding(14.dp), color = Color.White, fontWeight = FontWeight.Bold) }
             val m = member
             if (m == null) {
+                if (companies.size > 1) {
+                    Text(tr("Choose your company"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 6.dp)) {
+                        companies.forEach { co -> FilterChip(co.id == companyID, { current = co.id; pin = "" }, { Text(co.d.optString("name")) }, Modifier.padding(end = 6.dp)) }
+                    }
+                }
                 Text(tr("Tap your name"), fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(vertical = 10.dp))
                 TextButton({ vName = ""; vPhone = ""; visitor = true }) { Text("🙋 " + tr("Not a member? Log in as a visitor")) }
                 Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -700,6 +743,9 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
             }
         }
     }
+    }
+    }
+    if (settingsOpen) KioskSettingsDialog(app, startID, wall, { w -> wall = w; wallVer++; app.store.setPref("kiosk.wall", w) }, extraPref, { e -> extraPref = e; app.store.setPref("kiosk.companies", e) }) { settingsOpen = false }
     pinFor?.let { mm ->
         AlertDialog({ pinFor = null }, title = { Text(mName(app, mm)) }, text = {
             OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text(tr("Kiosk PIN")) }, singleLine = true,
@@ -828,4 +874,59 @@ private fun Sync.stockLevelText(m: Rec): String {
 /** An open requirement already raised for this item (so nobody raises it twice). */
 fun Sync.stockOpenReq(m: Rec): Rec? = store.buildList().firstOrNull {
     it.bkind == "req" && !it.deleted && ReqFlow.isOpen(it) && (it.f("itemID") == m.id || (it.projectID == m.projectID && it.btitle.equals(m.btitle, true)))
+}
+
+
+// ---------------------------------------------------------------- Kiosk: wallpaper and companies (this device only)
+
+object KioskWalls {
+    val gradients: List<Pair<String, List<Long>>> = listOf(
+        "Violet" to listOf(0xFF4B2FBF, 0xFFB06AB3), "Ocean" to listOf(0xFF0F9B8E, 0xFF3A7BD5), "Sunrise" to listOf(0xFFF7971E, 0xFFFFD200),
+        "Forest" to listOf(0xFF11998E, 0xFF38EF7D), "Rose" to listOf(0xFFF0567A, 0xFF7B3FE4), "Night" to listOf(0xFF0F2027, 0xFF2C5364))
+
+    /** Saves the chosen picture, scaled down, as this device's kiosk wallpaper. */
+    fun savePhoto(ctx: android.content.Context, uri: android.net.Uri): Boolean = runCatching {
+        val src = ctx.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) } ?: return false
+        val scale = minOf(1f, 2000f / maxOf(src.width, src.height))
+        val bmp = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(src, (src.width * scale).toInt(), (src.height * scale).toInt(), true) else src
+        java.io.File(ctx.filesDir, "kiosk_wall.jpg").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+        true
+    }.getOrDefault(false)
+}
+
+@Composable
+private fun KioskSettingsDialog(app: AppState, startID: String, wall: String, setWall: (String) -> Unit, extraPref: String, setExtra: (String) -> Unit, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val me = app.store.me
+    val mine = remember(app.tick) { app.store.attList().filter { it.ak == "company" && !it.deleted && isStaff(it.d, me) }.sortedBy { it.d.optString("name").lowercase() } }
+    val extra = extraPref.split(",").filter { it.isNotEmpty() }.toSet()
+    val hasPhoto = java.io.File(ctx.filesDir, "kiosk_wall.jpg").exists()
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null && KioskWalls.savePhoto(ctx, uri)) setWall("photo")
+    }
+    AlertDialog(onDismissRequest = onClose, title = { Text(tr("Kiosk settings")) }, text = {
+        Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+            Text(tr("Wallpaper behind the kiosk"), fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().clickable { setWall("") }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { RadioButton(wall.isEmpty(), null); Spacer(Modifier.width(8.dp)); Text(tr("App look")) }
+            KioskWalls.gradients.forEach { (name, colors) ->
+                Row(Modifier.fillMaxWidth().clickable { setWall("grad:$name") }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(wall == "grad:$name", null); Spacer(Modifier.width(8.dp))
+                    Box(Modifier.size(width = 44.dp, height = 26.dp).clip(RoundedCornerShape(6.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(colors.map { Color(it) })))
+                    Spacer(Modifier.width(10.dp)); Text(tr(name))
+                }
+            }
+            if (hasPhoto) Row(Modifier.fillMaxWidth().clickable { setWall("photo") }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { RadioButton(wall == "photo", null); Spacer(Modifier.width(8.dp)); Text(tr("Your photo")) }
+            TextButton({ pick.launch("image/*") }) { Text("🖼 " + tr("Choose a photo (logo wall, shop front…)")) }
+            Text(tr("Companies on this kiosk"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+            mine.forEach { co ->
+                val fixed = co.id == startID
+                Row(Modifier.fillMaxWidth().clickable(enabled = !fixed) { setExtra((if (co.id in extra) extra - co.id else extra + co.id).sorted().joinToString(",")) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(fixed || co.id in extra, null, enabled = !fixed); Spacer(Modifier.width(8.dp)); Text(co.d.optString("name"))
+                }
+            }
+            Text(tr("With more than one company switched on, people first choose their company, then tap their name. Only companies where you are the owner or an admin can be added."),
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Anyone can also change the language from the globe button on the kiosk."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        }
+    }, confirmButton = { TextButton(onClose) { Text(tr("Done")) } })
 }

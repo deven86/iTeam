@@ -305,7 +305,7 @@ struct FitReportsView: View {
             if working { Section { HStack { ProgressView(); Text("Preparing…") } } }
         }
         .navigationTitle("Reports")
-        .sheet(isPresented: $show) { ShareSheet(items: items) }
+        .sheet(isPresented: $show) { ShareChooser(items: items).presentationDetents([.medium, .large]) }
     }
 
     private func range(pdf: Bool) async {

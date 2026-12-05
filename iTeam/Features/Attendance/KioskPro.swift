@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import PhotosUI
 
 // MARK: - Kiosk Pro: a shared company device
 //
@@ -60,6 +61,13 @@ struct KioskProView: View {
     @Query private var att: [AttRecord]
     @Query(filter: #Predicate<BuildRecord> { !$0.deleted && ($0.kind == "store" || $0.kind == "req") }) private var build: [BuildRecord]
     @State private var companyID = ""
+    /// Wallpaper behind the kiosk on this device: "" app look · "sky" · "grad:<name>" · "scene:<slug>" · "photo".
+    @AppStorage("kiosk.wall") private var wall = ""
+    @AppStorage("kiosk.wallVer") private var wallVer = 0
+    /// Other companies of the same owner / admin that people may choose on this kiosk (comma-separated ids).
+    @AppStorage("kiosk.companies") private var extraCompanies = ""
+    @AppStorage("app.lang") private var lang = "system"
+    @State private var settings = false
     @State private var member: AttRecord?
     @State private var pinFor: AttRecord?
     @State private var pin = ""
@@ -80,7 +88,12 @@ struct KioskProView: View {
         _att = Query(filter: #Predicate<AttRecord> { !$0.deleted && ($0.kind == "company" || $0.kind == "member") })
     }
 
-    private var companies: [AttRecord] { att.filter { $0.kind == "company" && companyIDs.contains($0.id) } }
+    private var companies: [AttRecord] {
+        let extra = Set(extraCompanies.split(separator: ",").map(String.init))
+        let me = engine.me
+        return att.filter { $0.kind == "company" && (companyIDs.contains($0.id) || (extra.contains($0.id) && $0.company.isStaff(me))) }
+            .sorted { $0.company.name.localizedCaseInsensitiveCompare($1.company.name) == .orderedAscending }
+    }
     private var company: AttRecord? { companies.first { $0.id == companyID } ?? (companies.count == 1 ? companies.first : nil) }
     private var mods: [String] { company?.company.kioskModules ?? ["attendance", "stockreq", "track", "grievance", "feedback"] }
     private func members(_ c: AttRecord) -> [AttRecord] { att.filter { $0.kind == "member" && $0.companyID == c.id }.sorted { name($0) < name($1) } }
@@ -91,7 +104,8 @@ struct KioskProView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
-                    clock
+                    clock.padding(.horizontal, 18).padding(.vertical, 10)
+                        .background { if !wall.isEmpty { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.ultraThinMaterial) } }
                     if let banner {
                         Text(banner).font(.headline).foregroundStyle(.white).padding().frame(maxWidth: .infinity)
                             .background(Color.green.gradient, in: RoundedRectangle(cornerRadius: 14))
@@ -102,7 +116,7 @@ struct KioskProView: View {
                 }
                 .padding()
             }
-            .lookScreen()
+            .modifier(KioskWall(wall: wall, version: wallVer))
             .navigationTitle(company?.company.name ?? "Kiosk")
             .onAppear { CrashReporter.shared.crumb("kiosk pro") }
             .navigationBarTitleDisplayMode(.inline)
@@ -110,10 +124,21 @@ struct KioskProView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Exit kiosk") { Task { if await DeviceAuth.check("Exit Kiosk Pro") { kioskLock = ""; dismiss() } } }
                 }
-                if member == nil, companies.count > 1, !companyID.isEmpty {
-                    ToolbarItem(placement: .primaryAction) { Button("Companies") { companyID = "" } }
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if member == nil, companies.count > 1, !companyID.isEmpty {
+                        Button("Companies", systemImage: "building.2") { companyID = "" }
+                    }
+                    // Anyone at the kiosk may change the language.
+                    Menu {
+                        ForEach(AppLanguage.options, id: \.0) { o in
+                            Button { lang = o.0; Haptics.tap() } label: { if lang == o.0 { Label(o.1, systemImage: "checkmark") } else { Text(o.1) } }
+                        }
+                    } label: { Label("Language", systemImage: "globe") }
+                    // Wallpaper and which companies appear here: the owner / admin only.
+                    Button("Kiosk settings", systemImage: "gearshape") { Task { if await DeviceAuth.check("Change the kiosk settings") { settings = true } } }
                 }
             }
+            .sheet(isPresented: $settings) { KioskSettingsView(fixed: companyIDs) }
             .sheet(item: $pinFor) { m in pinPad(m) }
             .sheet(item: $setPinFor) { m in
                 NavigationStack {
@@ -148,6 +173,9 @@ struct KioskProView: View {
         .interactiveDismissDisabled()
         .simultaneousGesture(TapGesture().onEnded { lastTouch = .now })
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true; if companies.count == 1 { companyID = companies[0].id } }
+        .onChange(of: extraCompanies) { _, _ in
+            if companies.count == 1 { companyID = companies[0].id } else if member == nil { companyID = "" }
+        }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { _ in
             if member != nil, raiseIn == nil, actOn == nil, voiceType == nil, Date.now.timeIntervalSince(lastTouch) > 45 { logout() }
@@ -168,7 +196,7 @@ struct KioskProView: View {
 
     private var companyPicker: some View {
         VStack(spacing: 14) {
-            Text("Choose your company").font(.title3.bold())
+            Text("Choose your company").font(.title3.bold()).modifier(KioskCaption(on: !wall.isEmpty))
             LazyVGrid(columns: cols, spacing: 14) {
                 ForEach(companies) { c in
                     Button { companyID = c.id; Haptics.tap() } label: {
@@ -183,7 +211,7 @@ struct KioskProView: View {
 
     private func people(_ c: AttRecord) -> some View {
         VStack(spacing: 14) {
-            Text("Tap your name").font(.title3.bold())
+            Text("Tap your name").font(.title3.bold()).modifier(KioskCaption(on: !wall.isEmpty))
             LazyVGrid(columns: cols, spacing: 14) {
                 ForEach(members(c)) { m in
                     Button { tap(m) } label: {
@@ -340,5 +368,139 @@ struct KioskProView: View {
     private func show(_ s: String) {
         withAnimation(.snappy) { banner = s }
         Task { @MainActor in try? await Task.sleep(for: .seconds(3)); withAnimation { if banner == s { banner = nil } } }
+    }
+}
+
+
+// MARK: - Kiosk wallpaper, companies and language (this device only)
+
+/// A soft plate behind loose text so it stays readable on a wallpaper.
+private struct KioskCaption: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.padding(.horizontal, 14).padding(.vertical, 6).background(.ultraThinMaterial, in: Capsule()) } else { content }
+    }
+}
+
+struct KioskWall: ViewModifier {
+    let wall: String
+    let version: Int
+    func body(content: Content) -> some View {
+        if wall.isEmpty { content.lookScreen() }
+        else { content.scrollContentBackground(.hidden).background { KioskBackdrop(wall: wall, version: version).ignoresSafeArea() } }
+    }
+}
+
+struct KioskBackdrop: View {
+    let wall: String
+    let version: Int
+    static let gradients: [(name: String, colors: [UInt32])] = [
+        ("Violet", [0x4B2FBF, 0xB06AB3]), ("Ocean", [0x0F9B8E, 0x3A7BD5]), ("Sunrise", [0xF7971E, 0xFFD200]),
+        ("Forest", [0x11998E, 0x38EF7D]), ("Rose", [0xF0567A, 0x7B3FE4]), ("Night", [0x0F2027, 0x2C5364]),
+    ]
+
+    var body: some View {
+        if wall == "sky" {
+            TimeOfDayBackdrop()
+        } else if wall == "photo", let img = WallpaperStore.image("kiosk", version: version) {
+            GeometryReader { geo in
+                Image(uiImage: img).resizable().scaledToFill().frame(width: geo.size.width, height: geo.size.height).clipped()
+                    .overlay(Color.black.opacity(0.12))
+            }
+        } else if wall.hasPrefix("scene:") {
+            SceneHomeBackdrop(key: String(wall.dropFirst(6)))
+        } else if wall.hasPrefix("grad:"), let g = Self.gradients.first(where: { "grad:" + $0.name == wall }) {
+            LinearGradient(colors: g.colors.map { Color(hex: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing)
+        } else {
+            LookBackdrop()
+        }
+    }
+}
+
+/// Opened from the kiosk after Face ID / passcode: wallpaper, the companies people may choose here, and the language.
+struct KioskSettingsView: View {
+    /// The company the kiosk was started from: always shown.
+    let fixed: [String]
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.look) private var look
+    @ObservedObject private var store = Store.shared
+    @Query(filter: #Predicate<AttRecord> { $0.kind == "company" && !$0.deleted }) private var all: [AttRecord]
+    @AppStorage("kiosk.wall") private var wall = ""
+    @AppStorage("kiosk.wallVer") private var wallVer = 0
+    @AppStorage("kiosk.companies") private var extraCompanies = ""
+    @AppStorage("app.lang") private var lang = "system"
+    @State private var photo: PhotosPickerItem?
+    private let columns = [GridItem(.adaptive(minimum: 92), spacing: 12)]
+
+    private var mine: [AttRecord] {
+        let me = engine.me
+        return all.filter { $0.company.isStaff(me) }.sorted { $0.company.name.localizedCaseInsensitiveCompare($1.company.name) == .orderedAscending }
+    }
+    private var extra: Set<String> { Set(extraCompanies.split(separator: ",").map(String.init)) }
+
+    private func swatch<V: View>(_ id: String, _ title: String, @ViewBuilder _ art: () -> V) -> some View {
+        Button { wall = id; Haptics.tap() } label: {
+            VStack(spacing: 5) {
+                art().frame(height: 110).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(wall == id ? look.accent : Color.secondary.opacity(0.3), lineWidth: wall == id ? 3 : 1))
+                Text(title).font(.caption2.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        swatch("", "App look") { LookBackdrop() }
+                        swatch("sky", "Sky by time of day") { LinearGradient(colors: [Color(hex: 0x7EC8FF), Color(hex: 0xFFE7B8)], startPoint: .top, endPoint: .bottom) }
+                        ForEach(KioskBackdrop.gradients, id: \.name) { g in
+                            swatch("grad:" + g.name, g.name) { LinearGradient(colors: g.colors.map { Color(hex: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing) }
+                        }
+                        ForEach(SceneSpecs.walls.filter { store.isOwner || store.ownsWall($0.slug) }) { wl in
+                            swatch("scene:" + wl.slug, wl.name) {
+                                Canvas { g, size in var g = g; ScenePainter.paint(SceneSpecs.homeLayers(wl.slug, part: DayPart.now().rawValue), &g, size.width, size.height, 3) }
+                            }
+                        }
+                        if let img = WallpaperStore.image("kiosk", version: wallVer) {
+                            swatch("photo", "Your photo") { Image(uiImage: img).resizable().scaledToFill() }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    PhotosPicker(selection: $photo, matching: .images) { Label("Choose a photo (logo wall, shop front…)", systemImage: "photo.on.rectangle") }
+                } header: { Text("Wallpaper behind the kiosk") } footer: {
+                    Text("Only on this device. Premium backgrounds you own appear here too and change through the day.")
+                }
+                Section {
+                    ForEach(mine) { c in
+                        let isFixed = fixed.contains(c.id)
+                        Toggle(isOn: Binding(get: { isFixed || extra.contains(c.id) }, set: { on in
+                            var e = extra
+                            if on { e.insert(c.id) } else { e.remove(c.id) }
+                            extraCompanies = e.sorted().joined(separator: ",")
+                        })) { Text(c.company.name) }
+                        .disabled(isFixed)
+                    }
+                } header: { Text("Companies on this kiosk") } footer: {
+                    Text("With more than one company switched on, people first choose their company, then tap their name. Only companies where you are the owner or an admin can be added.")
+                }
+                Section {
+                    Picker("Language", selection: $lang) { ForEach(AppLanguage.options, id: \.0) { Text($0.1).tag($0.0) } }
+                } footer: { Text("Anyone can also change the language from the globe button on the kiosk.") }
+            }
+            .navigationTitle("Kiosk settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .onChange(of: photo) { _, item in
+                guard let item else { return }
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self), WallpaperStore.save(data, key: "kiosk") { wallVer += 1; wall = "photo"; Haptics.success() }
+                    photo = nil
+                }
+            }
+        }
     }
 }

@@ -261,6 +261,102 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
 
+/// Shown wherever something is shared (a PDF, a report, a file, text): send it straight into one or more iTeam chats,
+/// or hand it to the iPhone share sheet (WhatsApp, Mail, Print, Save to Files…).
+struct ShareChooser: View {
+    let items: [Any]
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.look) private var look
+    @Query(filter: #Predicate<Conversation> { !$0.left }, sort: \Conversation.lastActivity, order: .reverse) private var convs: [Conversation]
+    @State private var picked: Set<String> = []
+    @State private var search = ""
+    @State private var note = ""
+    @State private var outside = false
+    @State private var problem: String?
+
+    private var files: [URL] { items.compactMap { $0 as? URL }.filter(\.isFileURL) }
+    private var what: String {
+        if let f = files.first { return files.count == 1 ? f.lastPathComponent : "\(files.count) files" }
+        if items.contains(where: { $0 is UIImage }) { return "Picture" }
+        return (items.compactMap { $0 as? String }.first ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    private var shown: [Conversation] {
+        let q = search.trimmingCharacters(in: .whitespaces).lowercased()
+        return Array((q.isEmpty ? convs : convs.filter { $0.title.lowercased().contains(q) }).prefix(60))
+    }
+
+    var body: some View {
+        if outside {
+            ShareSheet(items: items)
+        } else {
+            NavigationStack {
+                List {
+                    Section {
+                        Label(what, systemImage: files.isEmpty ? "text.alignleft" : "doc.richtext").font(.subheadline).lineLimit(2)
+                        Button { outside = true } label: { Label("Share outside iTeam (WhatsApp, Mail, Print, Files…)", systemImage: "square.and.arrow.up") }
+                    }
+                    Section {
+                        if !files.isEmpty { TextField("Add a note (optional)", text: $note) }
+                        ForEach(shown) { c in
+                            Button {
+                                if picked.contains(c.id) { picked.remove(c.id) } else { picked.insert(c.id) }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    AvatarView(name: c.title, imageData: nil, size: 34, isGroup: c.isGroup)
+                                    Text(c.title).foregroundStyle(Color.primary).lineLimit(1)
+                                    Spacer()
+                                    Image(systemName: picked.contains(c.id) ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(picked.contains(c.id) ? look.accent : look.textSecondary)
+                                }
+                            }
+                        }
+                    } header: { Text("Send in an iTeam chat") } footer: {
+                        Text("The file is end-to-end encrypted, like every message. \(FileKeep.short)")
+                    }
+                }
+                .searchable(text: $search, prompt: "Search chats")
+                .navigationTitle("Share")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Send\(picked.isEmpty ? "" : " (\(picked.count))")") { send() }.disabled(picked.isEmpty)
+                    }
+                }
+                .alert(problem ?? "", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) { Button("OK") {} }
+            }
+        }
+    }
+
+    private func send() {
+        let texts = items.compactMap { $0 as? String } + items.compactMap { $0 as? URL }.filter { !$0.isFileURL }.map(\.absoluteString)
+        var sent = 0
+        for c in convs where picked.contains(c.id) {
+            // Each chat gets its own encrypted copy, so it arrives whole for iPhone and Android people alike.
+            var refs: [AttachmentRef] = []
+            var uploads: [String: String] = [:]
+            for f in files {
+                do { let p = try Attachments.prepareFile(f); refs.append(p.ref); uploads[p.upload.0] = p.upload.1 }
+                catch { problem = "\(f.lastPathComponent): \(error.localizedDescription)" }
+            }
+            for img in items.compactMap({ $0 as? UIImage }) {
+                if let data = img.jpegData(compressionQuality: 0.9), let p = try? Attachments.prepareImage(data) { refs.append(p.ref); uploads[p.upload.0] = p.upload.1 }
+            }
+            let text = ([note.trimmingCharacters(in: .whitespacesAndNewlines)] + texts).filter { !$0.isEmpty }.joined(separator: "\n\n")
+            guard !refs.isEmpty || !text.isEmpty else { continue }
+            if refs.count <= 1 {
+                engine.sendText(text, in: c, attachments: refs, uploads: uploads)
+            } else {
+                // One message per file, the note on the first.
+                for (i, r) in refs.enumerated() { engine.sendText(i == 0 ? text : "", in: c, attachments: [r], uploads: uploads.filter { $0.key == r.blob }) }
+            }
+            sent += 1
+        }
+        if sent > 0 { Haptics.big(); if problem == nil { dismiss() } }
+    }
+}
+
 struct ShareItems: Identifiable {
     let id = UUID()
     let items: [Any]
@@ -269,7 +365,7 @@ struct ShareItems: Identifiable {
 extension View {
     /// Presents the share sheet when `items` is set.
     func shareSheet(_ items: Binding<ShareItems?>) -> some View {
-        sheet(item: items) { s in ShareSheet(items: s.items).presentationDetents([.medium, .large]) }
+        sheet(item: items) { s in ShareChooser(items: s.items).presentationDetents([.medium, .large]) }
     }
 }
 

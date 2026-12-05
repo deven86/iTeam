@@ -254,6 +254,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
         }
         Box(Modifier.weight(1f)) { Home(app, status, openConv, pastedInvite) }
     }
+    InAppShareDialog(app)
     app.toast?.let { msg ->
         LaunchedEffect(msg) { delay(3500); app.toast = null }
         Box(Modifier.fillMaxSize().padding(bottom = 96.dp), contentAlignment = Alignment.BottomCenter) {

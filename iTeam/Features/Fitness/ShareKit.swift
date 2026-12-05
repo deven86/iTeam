@@ -169,7 +169,7 @@ struct ShareMenuButton<Card: View>: View {
         } label: {
             Image(systemName: "square.and.arrow.up")
         }
-        .sheet(isPresented: $show) { ShareSheet(items: items) }
+        .sheet(isPresented: $show) { ShareChooser(items: items).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $toChat) {
             if let prepared { NavigationStack { SendCardToChatSheet(text: text?() ?? name, prepared: prepared) } }
         }

@@ -29,6 +29,18 @@ func probeTick(_ name: String) {
     if n <= 3 || n % 300 == 0 { probeLog("tick \(name) ×\(n)") }
 }
 
+/// What is waiting to be saved, and whether a save goes through.
+@MainActor func probeStoreState(_ at: String, trySave: Bool = false) {
+    guard Probe.on, let ctx = SyncEngine.shared.context else { return }
+    func name(_ m: any PersistentModel) -> String { "\(type(of: m))" + ((m as? AttRecord).map { "#\($0.id)/\($0.kind)" } ?? "") }
+    let ins = ctx.insertedModelsArray, chg = ctx.changedModelsArray, del = ctx.deletedModelsArray
+    probeLog("STATE \(at): hasChanges=\(ctx.hasChanges) autosave=\(ctx.autosaveEnabled) inserted=\(ins.count) \(ins.prefix(4).map(name)) changed=\(chg.count) \(chg.prefix(4).map(name)) deleted=\(del.count) \(del.prefix(4).map(name))")
+    if trySave {
+        do { try ctx.save(); probeLog("STATE \(at): save went through, hasChanges now \(ctx.hasChanges)") }
+        catch { probeLog("STATE \(at): SAVE FAILED \(error)") }
+    }
+}
+
 /// Notes who changes the database when changes come in a burst (a screen that redraws forever is usually fed by one).
 enum ProbeStoreWatch {
     nonisolated(unsafe) private static var count = 0
@@ -51,6 +63,7 @@ enum ProbeStoreWatch {
                 }
                 let stack = Thread.callStackSymbols.filter { $0.contains("iTeam") }.prefix(12)
                     .map { String($0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).joined(separator: " ").prefix(110)) }
+                parts.append("keys=\((note.userInfo ?? [:]).keys.map { "\($0)" }.sorted())")
                 probeLog("STORE #\(count) \(name.rawValue.replacingOccurrences(of: "NSManagingContext", with: "").replacingOccurrences(of: "Notification", with: "")) "
                          + parts.joined(separator: " ") + " ← " + stack.joined(separator: " < "))
             }

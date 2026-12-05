@@ -182,6 +182,8 @@ struct HRHomeView: View {
 
 // MARK: One person's file (HR view, and the person's own view of it)
 
+@MainActor enum HRProbe { static var n = 0 }
+
 struct HREmployeeView: View {
     let companyID: String
     let memberID: String
@@ -205,6 +207,14 @@ struct HREmployeeView: View {
 
     var body: some View {
         let _ = probeTick("HREmployeeView.body")
+        let _ = { () -> Void in
+            // Simulator check run only: what is waiting to be saved while this screen redraws, and does saving stop it?
+            guard Probe.on else { return }
+            HRProbe.n += 1
+            if [1, 2, 3, 200, 400].contains(HRProbe.n) { probeStoreState("file redraw \(HRProbe.n)") }
+            if HRProbe.n == 600 { probeStoreState("file redraw 600", trySave: true) }
+            if [601, 602, 900].contains(HRProbe.n) { probeStoreState("file redraw \(HRProbe.n)") }
+        }()
         Group {
             if let c = company, let m = member { content(c, m) } else { ContentUnavailableView("Not available", systemImage: "person.slash") }
         }

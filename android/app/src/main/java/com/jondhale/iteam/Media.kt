@@ -112,7 +112,16 @@ object Media {
     fun voice(ctx: Context, f: File, seconds: Double): Prepared =
         prepare(f.readBytes(), "Voice note.m4a", "audio/mp4", "audio", duration = seconds, cache = cacheDir(ctx))
 
-    fun cacheDir(ctx: Context) = File(ctx.cacheDir, "att").also { it.mkdirs() }
+    /** Opened files are kept in the app's own storage (not the cache Android may empty when space is low).
+     *  Files already in the old cache folder are moved over once. */
+    fun cacheDir(ctx: Context): File {
+        val dir = File(ctx.filesDir, "att")
+        if (!dir.exists()) {
+            dir.mkdirs()
+            File(ctx.cacheDir, "att").takeIf { it.isDirectory }?.listFiles()?.forEach { f -> runCatching { if (!f.renameTo(File(dir, f.name))) { f.copyTo(File(dir, f.name), true); f.delete() } } }
+        }
+        return dir
+    }
 
     fun thumb(att: Att): Bitmap? = att.thumb?.let { E2E.unb64(it) }?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
 

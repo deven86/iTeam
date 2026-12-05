@@ -859,6 +859,7 @@ struct AttachPanel: View {
             .padding(.horizontal, 16).padding(.top, 24)
             Toggle(isOn: $original) { Label("Send photos in original quality", systemImage: "photo.badge.checkmark") }
                 .padding(16)
+            FileKeepNote().padding(.horizontal, 16).padding(.bottom, 12)
         }
     }
 }

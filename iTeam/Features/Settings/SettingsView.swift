@@ -23,6 +23,7 @@ struct SettingsView: View {
     @State private var editProfile = false
     @State private var previews = AppGroup.showPreviews
     @State private var notifStatus: UNAuthorizationStatus = .notDetermined
+    @State private var confirmClear = false
     @State private var cacheSize = 0
     @State private var exportURL: URL?
     @State private var confirmErase = false
@@ -247,7 +248,13 @@ struct SettingsView: View {
                     }
                     SyncStatusCard().listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                     LabeledContent("Downloaded files", value: Fmt.bytes(cacheSize))
-                    Button("Clear downloaded files") { Attachments.clearCache(); cacheSize = 0 }
+                    Button("Clear downloaded files") { confirmClear = true }
+                        .confirmationDialog("Clear downloaded files?", isPresented: $confirmClear, titleVisibility: .visible) {
+                            Button("Clear \(Fmt.bytes(cacheSize))", role: .destructive) { Attachments.clearCache(); cacheSize = 0 }
+                        } message: {
+                            Text("Photos, videos and files received more than \(FileKeep.days) days ago can't be downloaded again after this — they are no longer on iCloud. Case papers in Documents folders are kept.")
+                        }
+                    DisclosureGroup("How long files are kept") { Text(FileKeep.full).font(.caption).foregroundStyle(.secondary) }
                     NavigationLink { StorageManageView() } label: { Label("Manage storage (free iCloud space)", systemImage: "internaldrive") }
                     Button {
                         exportURL = DataExport.make(context: engine.context, me: engine.me)

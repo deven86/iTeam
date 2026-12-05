@@ -176,6 +176,7 @@ fun HRFileScreen(app: AppState, companyID: String, memberID: String, staff: Bool
             item {
                 TextButton({ addDoc = "-" }) { Text("➕ " + tr(if (staff) "Add a document for company records" else "Add a certificate, biodata or report")) }
                 Text(tr("Visible to the owner and HR of this company and to the person only. Files are attached from iPhone for now; on Android you add the details."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("🕒 " + tr(FileKeep.short), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
             if (staff) of("history").firstOrNull()?.d?.optString("notes")?.takeIf { it.isNotEmpty() }?.let { h ->
                 item { SectionHeader(tr("Warnings from other companies")); h.split("\n").forEach { Text(it, fontSize = 12.sp) } }

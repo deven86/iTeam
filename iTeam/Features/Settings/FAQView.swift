@@ -9,6 +9,7 @@ enum FAQ {
         ("How do I back up?", "Settings → Backup. iPhone saves an encrypted, compressed copy to your own iCloud (or Google Drive / OneDrive / Files).  or the phone with your password."),
         ("I got a new phone — how do I get my chats?", "Sign in with the same Apple ID (iPhone), then Settings → Backup → Restore."),
         ("Why does a photo show 'tap to download'?", "To save data and space, photos and videos download when you tap them. Files older than 45 days on iCloud can't be downloaded — keep important ones in a Documents folder (case file)."),
+        ("How long are files kept? What if I don't open them?", FileKeep.full),
         ("How do I free iCloud space?", "Settings → Storage & sync → Manage storage. Delete media or old chats from this phone."),
         ("How does attendance with QR and selfie work?", "The owner sets Punch rules (QR live / today's printed QR, selfie, how long photos are kept). Employees open Attendance → Punch in, scan the QR and take a selfie."),
         ("How do I leave a company?", "Attendance → your company → Resign from company. You leave its chats and stop punching; your past records stay."),

@@ -630,3 +630,9 @@ Owner's brief: terms accepted on joining a company (and again when they change);
 - Warnings "common to all HR": done with consent — the person's phone shares a summary of un-revoked warnings from other companies with each company whose terms they accepted (type "history"). It is stated in the terms.
 - Also fixed: a person can now really set their own kiosk PIN (the applier used to drop it).
 - Not in v1: PDF export of a file; HR-only private notes; resume parsing; attendance graph inside the file (counts only); file upload from Android (details only, files from iPhone); files expire from iCloud after 45 days like other attachments; HR who is not an admin; search across people by warning.
+
+## 5 Dec 2026 — file retention made visible (owner asked)
+- One wording (FileKeep on both platforms): opened files stay on that phone; server keeps files 45 days; never-opened files can't be downloaded after that; copies are lost on Clear downloaded files / reinstall / new phone; Documents folders keep case papers.
+- Shown: chat attach panel (iPhone) and attach menu (Android), Settings → Clear downloaded files now asks first and explains, "How long files are kept" in Settings, Questions & answers on both, HR documents, leave attachments.
+- Android fix: opened files were kept in the system cache, which Android may empty when space is low. Moved to the app's own storage (old cache moved over once).
+- Offered, not built: HR documents auto-download and permanent copy like Documents folders.

@@ -600,7 +600,7 @@ struct AttLeaveEditor: View {
                     if let rule = LeaveRule.ruleText(company.company) { Text(rule) }
                 }
             }
-            Section("Attachments (medical certificate, letter…)") {
+            Section {
                 ForEach(d.files) { f in Label(f.name, systemImage: f.kind == "image" ? "photo" : "doc") }
                     .onDelete { d.files.remove(atOffsets: $0) }
                 Button("Add document or photo", systemImage: "paperclip") {
@@ -618,7 +618,7 @@ struct AttLeaveEditor: View {
                         }
                     }
                 }
-            }
+            } header: { Text("Attachments (medical certificate, letter…)") } footer: { FileKeepNote() }
             if staff { Section { Toggle("Approve now", isOn: $approveNow) } footer: { Text("Approved leave shows on the employee's calendar and in payable days.") } }
         }
         .navigationTitle(staff ? "Record leave" : "Apply for leave")

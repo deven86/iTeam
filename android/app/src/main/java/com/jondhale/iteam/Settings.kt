@@ -549,7 +549,17 @@ fun BackupScreen(app: AppState, onBack: () -> Unit) {
 }
 
 
+/** One wording, used everywhere a person adds or opens files. */
+object FileKeep {
+    const val short = "Files stay on the server for 45 days. Each phone keeps its own copy once the file is opened there — open important files within 45 days on every phone that needs them."
+    const val full = "• When you open a file, this phone keeps its own copy. It opens from the phone after that — even after 45 days and without internet.\n" +
+        "• Files stay on the server for 45 days. A phone that never opened a file in that time can't download it any more.\n" +
+        "• A copy on a phone is lost if you clear iTeam's storage, uninstall iTeam or move to a new phone (a backup keeps chats, not files).\n" +
+        "• For anything important, open it in time on each phone."
+}
+
 val FAQ_ITEMS = listOf(
+    "How long are files kept? What if I don't open them?" to FileKeep.full,
     "How do I add someone?" to "Chats → ＋ → show your QR code, scan theirs, or share your invite link. They tap it and you're connected.",
     "Can I chat with iPhone users?" to "Yes. The iPhone user turns on Settings → Talk to Android users once. Then add each other by QR or link.",
     "A message didn't arrive after someone reinstalled iTeam" to "Their phone made a new security key. Add them again with their QR code or link — new messages will then work. Old messages on a deleted app can't come back without a backup.",

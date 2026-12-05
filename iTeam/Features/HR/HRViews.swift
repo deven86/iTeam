@@ -356,7 +356,10 @@ struct HREmployeeView: View {
             if docs.isEmpty { Text("No documents yet.").foregroundStyle(.secondary) }
             Button { addingDoc = "-" } label: { Label(staff ? "Add a document for company records" : "Add a certificate, biodata or report", systemImage: "plus") }
         } header: { Text("Certificates, biodata & reports") } footer: {
-            Text("Visible to the owner and HR of this company and to the person only. Files are kept in iCloud for 45 days — open a file once on each phone that should keep it.")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Visible to the owner and HR of this company and to the person only.")
+                FileKeepNote()
+            }
         }
         .lookRows()
     }
@@ -457,7 +460,7 @@ struct HRDocAddView: View {
                     Picker("Folder", selection: $category) { ForEach(HR.docCats, id: \.self) { Text($0) } }
                     TextField("Notes (optional)", text: $notes, axis: .vertical)
                 }
-                Section("File") {
+                Section {
                     ForEach(files) { f in Label(f.name, systemImage: f.kind == "image" ? "photo" : "doc") }
                         .onDelete { files.remove(atOffsets: $0) }
                     Button("Add document or photo", systemImage: "paperclip") {
@@ -473,7 +476,7 @@ struct HRDocAddView: View {
                             }
                         }
                     }
-                }
+                } header: { Text("File") } footer: { FileKeepNote(text: "HR: open each document on your phone within \(FileKeep.days) days so it stays with you. A new HR admin can't open files older than \(FileKeep.days) days — ask the person to upload again.") }
             }
             .navigationTitle(reqID.isEmpty ? "Add document" : "Upload").navigationBarTitleDisplayMode(.inline)
             .toolbar {

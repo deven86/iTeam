@@ -255,6 +255,9 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                             leadingIcon = { Icon(Icons.Default.Photo, null) })
                         DropdownMenuItem({ Text(tr("Document")) }, { attachMenu = false; pickFile.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Default.Description, null) })
                         DropdownMenuItem({ Text(tr("Task")) }, { attachMenu = false; newTask = true }, leadingIcon = { Icon(Icons.Default.AddTask, null) })
+                        HorizontalDivider()
+                        Text("🕒 " + tr(FileKeep.short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.widthIn(max = 280.dp).padding(horizontal = 14.dp, vertical = 8.dp))
                         DropdownMenuItem({ Text(tr("Recommend a contact")) }, { attachMenu = false; recommend = true }, leadingIcon = { Icon(Icons.Default.PersonAddAlt, null) })
                         DropdownMenuItem({ Text(tr("View-once photo")) }, { attachMenu = false; extra = "once" }, leadingIcon = { Icon(Icons.Default.VisibilityOff, null) })
                         DropdownMenuItem({ Text(tr("😌 Relax 15 min")) }, { attachMenu = false; app.run(scope) { app.sync.relax(convID, 15) } }, leadingIcon = { Icon(Icons.Default.Spa, null) })

@@ -1,5 +1,7 @@
 New in this update
 
+• New: Roster. Plan every half-hour of the day, week, month and year; people accept work and mark it done, the admin closes the day, and charge is handed over on leave
+• New: How to use iTeam, an illustrated guide in Settings
 • New: HR & Portfolio. Company terms to accept, warnings and memos, documents asked for with a time limit, and each person's file in one place
 • Stock Pro: raise a requirement with its own QR and follow it through procurement, vendor, accounts and delivery back to stock
 • Approve right from the notification: requirements and payments waiting for you have an Approve button

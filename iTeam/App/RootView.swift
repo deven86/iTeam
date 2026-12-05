@@ -81,6 +81,7 @@ struct RootView: View {
         if modules.isOn(ModuleRegistry.build) || inBuild { a.append(.build) }
         if modules.isOn(ModuleRegistry.stock) || inStore { a.append(.stock) }
         if modules.isOn(ModuleRegistry.hr) { a.append(.hr) }
+        if modules.isOn(ModuleRegistry.roster) { a.append(.roster) }
         if modules.isOn(ModuleRegistry.attendance) || (inAttendance && modules.isVisible(ModuleRegistry.attendance)) { a.append(.attendance) }
         // Paid modules appear once bought (or unlocked for the owner / TestFlight testing) — or when
         // someone else shared a profile with you, because members use shared profiles free.
@@ -216,6 +217,11 @@ struct RootView: View {
             HRHomeView()
         }
         .hidden(!inBar.contains(.hr))
+
+        Tab("Roster", systemImage: "calendar.day.timeline.left", value: Router.TabID.roster) {
+            RosterHomeView()
+        }
+        .hidden(!inBar.contains(.roster))
     }
 
     @TabContentBuilder<Router.TabID>
@@ -417,6 +423,7 @@ struct ModulesHubView: View {
         case .build: BuildHomeView()
         case .stock: StockHomeView()
         case .hr: HRHomeView()
+        case .roster: RosterHomeView()
         case .tasks: TaskDashboardView()
         case .care: CareHomeView()
         case .gym: GymModuleView()
@@ -509,6 +516,7 @@ struct ModulesHubView: View {
         case .build: ("Builder & Infra", ModuleRegistry.build.icon, ModuleRegistry.build.colors)
         case .stock: ("Stock", ModuleRegistry.stock.icon, ModuleRegistry.stock.colors)
         case .hr: ("HR", ModuleRegistry.hr.icon, ModuleRegistry.hr.colors)
+        case .roster: ("Roster", ModuleRegistry.roster.icon, ModuleRegistry.roster.colors)
         case .khata, .tuition, .rent, .legal, .clinic, .bills, .kids, .travel, .petcare, .admissions, .vendors, .home, .lostfound, .procurement, .grievance, .research, .farm:
             BizSpecs.all.first { $0.tab == t }.map { ($0.title, $0.icon, $0.colors) } ?? ("", "square", [0, 0])
         case .tasks: ("Tasks", ModuleRegistry.businessTasks.icon, ModuleRegistry.businessTasks.colors)

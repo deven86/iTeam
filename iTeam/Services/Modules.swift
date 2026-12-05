@@ -375,6 +375,24 @@ final class ModuleRegistry: ObservableObject {
         previews: [.buildStock, .buildForm],
         note: "Business core module — free for life. Uses the companies and people you already have in Attendance.")
 
+    static let roster = ModuleInfo(
+        id: "roster", title: "Roster",
+        tagline: "Plan every half-hour of the working day for yourself or your team — daily, weekly, monthly and yearly — with acceptance, done marks, charge handover on leave and day closing.",
+        icon: "calendar.day.timeline.left", colors: [0x0F9B8E, 0x3A7BD5], availability: .included,
+        productID: nil, fallbackPrice: "Free",
+        problems: ["Nobody knows who is doing what at 11:30 on Tuesday",
+                   "When someone is on leave their work simply stops",
+                   "The day ends without knowing which work was actually done"],
+        benefits: ["Day, week, month and year views; every half-hour of the day is set or shown as empty",
+                   "Work given by an admin starts only after the person accepts it; declined work is given to someone else",
+                   "Each person marks their work done; the admin checks and closes the day",
+                   "On leave, charge is handed to a colleague who accepts — if they cannot, the admin assigns an in-charge",
+                   "Smart suggestions: clashes, days over 10 hours, weeks over 48 hours, days not set, uneven load, hours nobody covers",
+                   "Ready-made days for office, shifts, hospital, school, security, shop, site and court; copy last week in one tap",
+                   "Uses the companies, people, leave and punches you already have in Attendance; links work to tasks; PDF of the week"],
+        previews: [.buildStock, .buildForm],
+        note: "Business core module — free for life. Works for one person too: “Just for me”.")
+
     static let build = ModuleInfo(
         id: "build", title: "Builder & Infra",
         tagline: "Run a construction or real-estate company: projects, buildings, units, sales, partners, stock with QR stickers, machines, tests, approvals and an easy FSI calculator.",
@@ -492,7 +510,7 @@ final class ModuleRegistry: ObservableObject {
         benefits: ["Badges for 5 active users, 1, 3 and 10 active teams", "Premium themes and recognition — never cash for installs"],
         previews: [.assistant], note: "Premium · in development.")
 
-    static let all: [ModuleInfo] = [hr, businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, farm, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace, calls, webApp, crush, rewards]
+    static let all: [ModuleInfo] = [hr, roster, businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, farm, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace, calls, webApp, crush, rewards]
 
     @Published private var enabled: [String: Bool]
     /// Modules the user wants in the iPhone bottom bar, in order (Router.TabID raw values).

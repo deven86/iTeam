@@ -165,6 +165,34 @@ extension EventApplier {
                 if let existing { guard existing.by == from else { return nil } }
             }
 
+        case "roster":
+            // Owner and admins write anything. A person adds their own work, answers and finishes work given to them
+            // (without changing it), and hands over or takes charge.
+            guard let c, let inc = try? JSONDecoder().decode(AttRosterData.self, from: it.data) else { return nil }
+            if !c.isStaff(from) {
+                guard !from.isEmpty else { return nil }
+                switch inc.type {
+                case "work":
+                    guard inc.userID == from else { return nil }
+                    if let existing {
+                        let old = existing.roster
+                        guard old.userID == from else { return nil }
+                        if existing.by != from {
+                            guard !it.deleted, old.start == inc.start, old.end == inc.end, old.title == inc.title, existing.day == it.day else { return nil }
+                        }
+                    }
+                case "cover":
+                    guard inc.userID == from || inc.toUser == from else { return nil }
+                    if let existing {
+                        let old = existing.roster
+                        guard old.userID == from || old.toUser == from else { return nil }
+                    }
+                default:
+                    return nil
+                }
+            }
+            status = Roster.status(inc)
+
         default:
             return nil
         }
@@ -201,11 +229,17 @@ extension EventApplier {
             case "entry": return "🗑 \(who) deleted \(attName(r.memberID))'s attendance for \(dayText)"
             case "leave": return "🌴 \(who) cancelled \(attName(r.memberID))'s leave request"
             case "holiday": return "🎌 \(who) removed the holiday “\(r.holiday.name)”"
+            case "roster":
+                let d = r.roster
+                if d.quiet || d.type == "close" { return "" }
+                return d.type == "cover" ? "🤝 \(who) cancelled the handover of \(d.name)'s charge" : "🗑 \(who) removed “\(d.title)” from \(d.name)'s roster (\(dayText))"
             case "hr": return r.hr.type == "history" ? "" : "🗑 \(who) removed the \(HR.label(r.hr.type).lowercased()) “\(r.hr.title)” from \(attName(r.memberID))'s file"
             default: return ""
             }
         }
         switch r.kind {
+        case "roster":
+            return rosterLine(r, isNew: isNew, oldStatus: oldStatus, who: who, dayText: dayText)
         case "hr":
             let h = r.hr, name = attName(r.memberID)
             if r.status == "revoked" && oldStatus != "revoked" { return "↩︎ \(who) revoked the \(HR.label(h.type).lowercased()) “\(h.title)” — \(name)" }
@@ -274,6 +308,38 @@ extension EventApplier {
         }
     }
 
+    private func rosterLine(_ r: AttRecord, isNew: Bool, oldStatus: String?, who: String, dayText: String) -> String {
+        let d = r.roster
+        if d.quiet { return "" }
+        let when = dayText + " · " + Roster.span(d.start, d.end)
+        switch d.type {
+        case "close":
+            return isNew ? "🔒 \(who) closed the roster for \(dayText)\(d.notes.isEmpty ? "" : " — " + d.notes)" : ""
+        case "cover":
+            let days = d.toDay.isEmpty || d.toDay == r.day ? dayText : dayText + "–" + Att.date(d.toDay).formatted(.dateTime.day().month(.abbreviated))
+            if isNew { return "🤝 \(who) asked \(d.toName) to take charge for \(d.name) (\(days)) — waiting for them to accept" }
+            guard oldStatus != r.status else { return "🤝 \(who) changed who takes charge for \(d.name) (\(days)) — now \(d.toName)" }
+            switch r.status {
+            case "accepted": return "✅ \(d.toName) took charge for \(d.name) (\(days))"
+            case "declined": return "❌ \(d.toName) cannot take charge for \(d.name) (\(days))\(d.reason.isEmpty ? "" : " — " + d.reason) — an admin has to assign someone"
+            default: return "🤝 \(who) asked \(d.toName) to take charge for \(d.name) (\(days))"
+            }
+        default:
+            if isNew {
+                if !d.batch.isEmpty { return "🗓 \(who) \(d.batch)" }
+                return d.accept == 0 ? "🗓 \(who) gave \(d.name) work: “\(d.title)” (\(when)) — waiting for them to accept"
+                                     : "🗓 \(who) added “\(d.title)” to \(d.name)'s roster (\(when))"
+            }
+            guard oldStatus != r.status else { return "" }
+            switch r.status {
+            case "accepted": return oldStatus == "done" ? "↩︎ \(who) marked “\(d.title)” as not done (\(when))" : "✅ \(d.name) accepted “\(d.title)” (\(when))"
+            case "declined": return "❌ \(d.name) declined “\(d.title)” (\(when))\(d.reason.isEmpty ? "" : " — " + d.reason)"
+            case "done": return "✔️ \(d.doneBy.isEmpty ? d.name : d.doneBy) marked “\(d.title)” done (\(when))"
+            default: return ""
+            }
+        }
+    }
+
     private func attActivity(_ r: AttRecord, line: String, from: String, company c: AttCompanyData, conv: Conversation, at: Date, isNew: Bool) {
         guard from != me else { return }
         let mineUser = attFetch(r.kind == "member" ? r.id : r.memberID)?.member.userID == me
@@ -283,6 +349,11 @@ extension EventApplier {
         case "change", "holiday": kind = r.status == "pending" && c.ownerID == me ? .approval : nil
         case "member": kind = mineUser && isNew ? .taskAssigned : nil
         case "entry": kind = mineUser && c.isStaff(from) ? .taskUpdated : nil
+        case "roster":
+            let d = r.roster
+            if d.type == "cover" { kind = d.toUser == me && r.status == "waiting" ? .approval : ((d.userID == me || c.isStaff(me)) ? .taskUpdated : nil) }
+            else if d.type == "work" { kind = d.userID == me ? (isNew ? .taskAssigned : .taskUpdated) : (c.isStaff(me) ? .taskUpdated : nil) }
+            else { kind = nil }
         case "hr": kind = line.isEmpty ? nil : ((mineUser && c.isStaff(from)) || (c.isStaff(me) && !c.isStaff(from)) ? .taskUpdated : nil)
         default: kind = nil
         }
@@ -386,6 +457,44 @@ extension SyncEngine {
         let name = member.member.name.isEmpty ? self.name(of: member.member.userID) : member.member.name
         attSend([item], company: company.company, about: member.member.userID, loud: isNew,
                 preview: isNew ? "\(HR.label(d.type)): \(d.title) — \(name)" : nil, uploads: uploads)
+    }
+
+    // MARK: Roster
+
+    /// Roster records go to the admins (their group) and straight to every person they concern.
+    func rosterSend(_ items: [AttItem], company c: AttCompanyData, people: [String], loud: Bool = false, preview: String? = nil) {
+        guard !items.isEmpty else { return }
+        let body = Event.Body.attendance(AttPayload(items: items))
+        var direct = Set(people.filter { !$0.isEmpty && $0 != me })
+        var sent = false
+        if c.isStaff(me) {
+            if let g = conversation(c.adminConvID), !g.left { send(body, in: g, loud: loud, preview: preview); sent = true }
+            direct = direct.filter { !c.isStaff($0) || conversation(c.adminConvID) == nil }
+        } else {
+            for staff in [c.ownerID] + c.admins where staff != me { direct.insert(staff) }
+        }
+        for user in direct.sorted() {
+            guard let ct = contact(user), !ct.blocked else { continue }
+            send(body, in: directConversation(with: ct), loud: loud, preview: preview)
+            sent = true
+        }
+        if !sent { sendPersonal(body) }
+    }
+
+    func rosterItem(company: String, memberID: String, day: String, existing: AttRecord? = nil, _ data: AttRosterData, deleted: Bool = false) -> AttItem {
+        var d = data
+        if d.byName.isEmpty { d.byName = myName }
+        let id = existing?.id ?? (d.type == "close" ? "attros_close_\(company)_\(day)" : "attros_" + UUID().uuidString)
+        return AttItem(id: id, kind: "roster", companyID: company, memberID: memberID, day: day, status: Roster.status(d),
+                       deleted: deleted, data: AttItem.enc(d), by: existing?.by ?? me)
+    }
+
+    /// Saves one roster record (work, handover or day close).
+    func rosterSave(company: AttRecord, memberID: String, day: String, existing: AttRecord? = nil, _ data: AttRosterData,
+                    deleted: Bool = false, loud: Bool = false) {
+        let item = rosterItem(company: company.id, memberID: memberID, day: day, existing: existing, data, deleted: deleted)
+        let text: String? = loud ? (data.type == "cover" ? "🤝 Take charge for \(data.name)?" : "🗓 \(data.title) — \(Roster.span(data.start, data.end))") : nil
+        rosterSend([item], company: company.company, people: [data.userID, data.toUser], loud: loud, preview: text)
     }
 
     /// Everything in one person's file for one company, newest first.

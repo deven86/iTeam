@@ -67,6 +67,7 @@ extension AttDecodeCache where T == AttCompanyData { static let company = AttDec
 extension AttDecodeCache where T == AttMemberData { static let member = AttDecodeCache<AttMemberData>(limit: 400) }
 extension AttDecodeCache where T == AttEntryData { static let entry = AttDecodeCache<AttEntryData>(limit: 300) }
 extension AttDecodeCache where T == AttHRData { static let hr = AttDecodeCache<AttHRData>(limit: 1500) }
+extension AttDecodeCache where T == AttRosterData { static let roster = AttDecodeCache<AttRosterData>(limit: 6000) }
 extension AttDecodeCache where T == BuildData { static let build = AttDecodeCache<BuildData>() }
 extension AttDecodeCache where T == FinData { static let fin = AttDecodeCache<FinData>() }
 
@@ -526,5 +527,124 @@ enum HR {
         "Warnings that are not revoked stay in your portfolio. When you join another company on iTeam and accept its terms, its HR can see a summary of them.",
         "The owner and HR see only data connected to this company — not your personal chats or your work in other companies.",
         "You can leave the company at any time from Attendance. Records already shared with the company stay with the company."
+    ]
+}
+
+
+// MARK: - Roster: who does what, half-hour by half-hour (AttRecord kind "roster")
+
+struct AttRosterData: Codable, Equatable {
+    /// "work" (one piece of work for one person on `day`), "cover" (charge handed to someone else), "close" (the day is closed).
+    var type = "work"
+    /// work: the person doing it. cover: the person who is away.
+    var userID = ""
+    var name = ""
+    /// Minutes after midnight, in half-hours.
+    var start = 570
+    var end = 600
+    var title = ""
+    /// Work, Shift, Break, Meeting, Field, On call, Training, Duty
+    var tag = "Work"
+    var notes = ""
+    var byName = ""
+    /// 0 waiting · 1 accepted · 2 declined
+    var accept = 1
+    var reason = ""
+    var done = false
+    var doneAt: Date? = nil
+    var doneBy = ""
+    /// "task:<id>" or "meeting:<id>" — the item this work belongs to.
+    var link = ""
+    var linkTitle = ""
+    /// cover: who takes charge, and until which day (record.day is the first day).
+    var toUser = ""
+    var toName = ""
+    var toMember = ""
+    var toDay = ""
+    var leaveID = ""
+    /// Sent with other entries: no separate line in the chat.
+    var quiet = false
+    /// First entry of a set: the line to show for the whole set.
+    var batch = ""
+
+    init() {}
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        func s(_ k: CodingKeys) -> String { (try? c.decodeIfPresent(String.self, forKey: k)) ?? "" }
+        type = s(.type).isEmpty ? "work" : s(.type)
+        userID = s(.userID); name = s(.name)
+        start = (try? c.decodeIfPresent(Int.self, forKey: .start)) ?? 570
+        end = (try? c.decodeIfPresent(Int.self, forKey: .end)) ?? 600
+        title = s(.title); tag = s(.tag).isEmpty ? "Work" : s(.tag); notes = s(.notes); byName = s(.byName)
+        accept = (try? c.decodeIfPresent(Int.self, forKey: .accept)) ?? 1
+        reason = s(.reason)
+        done = (try? c.decodeIfPresent(Bool.self, forKey: .done)) ?? false
+        doneAt = try? c.decodeIfPresent(Date.self, forKey: .doneAt)
+        doneBy = s(.doneBy); link = s(.link); linkTitle = s(.linkTitle)
+        toUser = s(.toUser); toName = s(.toName); toMember = s(.toMember); toDay = s(.toDay); leaveID = s(.leaveID)
+        quiet = (try? c.decodeIfPresent(Bool.self, forKey: .quiet)) ?? false
+        batch = s(.batch)
+    }
+}
+
+extension AttRecord {
+    var roster: AttRosterData { AttDecodeCache.roster.value(id, data) { (try? JSONDecoder().decode(AttRosterData.self, from: self.data)) ?? AttRosterData() } }
+}
+
+enum Roster {
+    static let tags = ["Work", "Shift", "Duty", "Meeting", "Field", "Training", "On call", "Break"]
+
+    static func time(_ m: Int) -> String {
+        let h = (m / 60) % 24, mm = m % 60
+        let ap = h < 12 ? "AM" : "PM"
+        let h12 = h % 12 == 0 ? 12 : h % 12
+        return "\(h12):\(mm < 10 ? "0" : "")\(mm) \(ap)"
+    }
+    static func span(_ a: Int, _ b: Int) -> String { time(a) + " – " + time(b) }
+    static func hours(_ minutes: Int) -> String {
+        minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes / 60).5 h"
+    }
+    /// The status word kept on the record, so lists and chat lines need not decode the data.
+    static func status(_ d: AttRosterData) -> String {
+        if d.type == "close" { return "closed" }
+        if d.accept == 0 { return "waiting" }
+        if d.accept == 2 { return "declined" }
+        return d.type == "work" && d.done ? "done" : "accepted"
+    }
+
+    struct Template: Identifiable {
+        let id: String
+        let name: String
+        let about: String
+        /// start, end, title, tag
+        let parts: [(Int, Int, String, String)]
+    }
+    /// Ready-made days for common kinds of work. Every one can be changed after it is added.
+    static let templates: [Template] = [
+        Template(id: "office", name: "Office day", about: "9:30 AM – 6:00 PM with lunch",
+                 parts: [(570, 780, "Desk work", "Work"), (780, 810, "Lunch", "Break"), (810, 1080, "Desk work", "Work")]),
+        Template(id: "morning", name: "Morning shift", about: "6:00 AM – 2:00 PM",
+                 parts: [(360, 600, "Morning shift", "Shift"), (600, 630, "Break", "Break"), (630, 840, "Morning shift", "Shift")]),
+        Template(id: "evening", name: "Evening shift", about: "2:00 PM – 10:00 PM",
+                 parts: [(840, 1080, "Evening shift", "Shift"), (1080, 1110, "Break", "Break"), (1110, 1320, "Evening shift", "Shift")]),
+        Template(id: "night", name: "Night shift", about: "10:00 PM – midnight; add the morning part on the next day",
+                 parts: [(1320, 1440, "Night shift", "Shift")]),
+        Template(id: "hospital", name: "Hospital / clinic duty", about: "8:00 AM – 8:00 PM: rounds, OPD, ward",
+                 parts: [(480, 570, "Ward rounds", "Duty"), (570, 780, "OPD", "Duty"), (780, 810, "Lunch", "Break"),
+                         (810, 1020, "Ward duty", "Duty"), (1020, 1200, "Emergency on call", "On call")]),
+        Template(id: "school", name: "School / college day", about: "8:00 AM – 3:00 PM: periods and duties",
+                 parts: [(480, 510, "Assembly duty", "Duty"), (510, 660, "Teaching periods", "Work"), (660, 690, "Recess duty", "Duty"),
+                         (690, 810, "Teaching periods", "Work"), (810, 840, "Lunch", "Break"), (840, 900, "Corrections and preparation", "Work")]),
+        Template(id: "security", name: "Security — 12 hours", about: "8:00 AM – 8:00 PM at the gate",
+                 parts: [(480, 780, "Gate duty", "Duty"), (780, 810, "Meal break", "Break"), (810, 1200, "Gate duty and rounds", "Duty")]),
+        Template(id: "shop", name: "Shop / counter", about: "10:00 AM – 9:00 PM",
+                 parts: [(600, 630, "Open and clean", "Work"), (630, 840, "Counter", "Work"), (840, 870, "Lunch", "Break"),
+                         (870, 1230, "Counter", "Work"), (1230, 1260, "Cash and closing", "Work")]),
+        Template(id: "site", name: "Site work", about: "8:00 AM – 5:00 PM on site",
+                 parts: [(480, 510, "Toolbox talk and attendance", "Meeting"), (510, 780, "Site work", "Field"), (780, 810, "Lunch", "Break"),
+                         (810, 1020, "Site work", "Field")]),
+        Template(id: "court", name: "Court day (advocate)", about: "10:00 AM – 6:30 PM: court, clients, drafting",
+                 parts: [(600, 660, "Board and file check", "Work"), (660, 840, "Court hearings", "Field"), (840, 870, "Lunch", "Break"),
+                         (870, 990, "Client meetings", "Meeting"), (990, 1110, "Drafting", "Work")]),
     ]
 }

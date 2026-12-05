@@ -80,6 +80,7 @@ struct SettingsView: View {
                         Label { HStack { Text("Rewards and themes"); Spacer(); RewardPill() } } icon: { Image(systemName: "gift.fill") }
                     }
                     NavigationLink { MomentsView() } label: { Label("iTeam Moments", systemImage: "sparkles") }
+                    NavigationLink { GuideView() } label: { Label("How to use iTeam", systemImage: "book.fill") }
                     NavigationLink { FAQView() } label: { Label("Questions & answers", systemImage: "questionmark.bubble.fill") }
                     NavigationLink { ComplaintsView(all: false) } label: { Label("Help & grievances", systemImage: "exclamationmark.bubble.fill") }
                     if Admin.shared.isAdmin(engine.me) {

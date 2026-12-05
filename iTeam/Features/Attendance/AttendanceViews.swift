@@ -13,13 +13,20 @@ struct AttData {
     let holidays: [AttRecord]
     let changes: [AttRecord]
     let archived: [AttRecord]
+    /// Punches by "member|day", so a list of people does not search every punch for every row.
+    private let entryIndex: [String: AttRecord]
 
     init(_ recs: [AttRecord], companyID: String) {
         let live = recs.filter { !$0.deleted }
         company = recs.first { $0.kind == "company" && $0.id == companyID }
         c = company?.company ?? AttCompanyData()
         members = live.filter { $0.kind == "member" }.sorted { $0.member.name.localizedCaseInsensitiveCompare($1.member.name) == .orderedAscending }
-        entries = live.filter { $0.kind == "entry" }
+        let punches = live.filter { $0.kind == "entry" }
+        entries = punches
+        var idx: [String: AttRecord] = [:]
+        idx.reserveCapacity(punches.count)
+        for e in punches { let k = e.memberID + "|" + e.day; if idx[k] == nil { idx[k] = e } }
+        entryIndex = idx
         leaves = live.filter { $0.kind == "leave" }.sorted { $0.leave.from > $1.leave.from }
         holidays = live.filter { $0.kind == "holiday" }.sorted { $0.day < $1.day }
         changes = live.filter { $0.kind == "change" }.sorted { $0.updatedAt > $1.updatedAt }
@@ -29,8 +36,7 @@ struct AttData {
     var active: [AttRecord] { members.filter { $0.member.active } }
 
     func entry(_ m: AttRecord, _ day: Date) -> AttRecord? {
-        let k = Att.key(day)
-        return entries.first { $0.memberID == m.id && $0.day == k }
+        entryIndex[m.id + "|" + Att.key(day)]
     }
     func status(_ m: AttRecord, _ day: Date) -> String {
         Att.status(member: m, company: c, day: day, entry: entry(m, day), leaves: leaves, holidays: holidays)

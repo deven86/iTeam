@@ -641,3 +641,5 @@ Owner's brief: terms accepted on joining a company (and again when they change);
 - Report: watchdog kill (0x8BADF00D) right after "module sheet hr"; main thread inside iTeam → SwiftData.
 - Cause (from the code, not symbolicated): the HR list read every member record (with its photo blob) many times per redraw — filter, sort and rows — and redrew on every sync. Same pattern in My portfolio and in the person's "Work" section (whole company's attendance summed on each redraw).
 - Fix: records are read once into small rows (rebuilt only when a record changes); list avatars use initials; Work is computed once; AttHRData is cached.
+
+- 5 Dec: crash report decoded with build 139 symbols. Freeze 1 = HR person screen (HREmployeeView header/work read on every redraw; fixed by snapshot commit). Freeze 2 = Attendance people list (AttMembersView -> AttData.entry searched every punch for every row); fixed with a member|day index. Not uploaded yet.

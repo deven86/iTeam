@@ -12,7 +12,19 @@ def call(m, p, body=None, ok=(200, 201, 204)):
 aid = call("GET", "/apps?filter[bundleId]=com.jondhale.iteam")["data"][0]["id"]
 v = next(x for x in call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS")["data"] if x["attributes"]["versionString"] == E["VERSION"])
 vid = v["id"]; print("version state:", v["attributes"]["appStoreState"])
-subs = call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
+# Attach the newest processed build of this version (a rejected version still points at the old build).
+blds = call("GET", f"/builds?filter[app]={aid}&filter[preReleaseVersion.version]={E['VERSION']}&filter[processingState]=VALID&sort=-uploadedDate&limit=1")["data"]
+if blds:
+    b = blds[0]
+    if call("PATCH", f"/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": b["id"]}}) is None: raise SystemExit(1)
+    print("::notice title=Build::" + b["attributes"]["version"] + " attached to " + E["VERSION"])
+else:
+    print("::warning title=Build::no processed build found for " + E["VERSION"])
+# Reuse an open submission: a draft, or the rejected one waiting for an answer (Apple allows only one open).
+subs = []
+for st in ("READY_FOR_REVIEW", "UNRESOLVED_ISSUES"):
+    subs = call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]={st}")["data"]
+    if subs: print("using submission in state", st); break
 sid = subs[0]["id"] if subs else call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
       "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}})["data"]["id"]
 items = call("GET", f"/reviewSubmissions/{sid}/items")["data"]

@@ -271,7 +271,7 @@ private fun NewCompanyDialog(app: AppState, onDone: () -> Unit) {
 @Composable
 private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
     val comp = app.store.attRec(m.s("companyID")) ?: return
-    val types = comp.d.optJSONArray("leaveTypes")?.strings() ?: listOf("Casual", "Sick", "Earned")
+    val types = comp.d.optJSONArray("leaveTypes")?.strings()?.filter { it.isNotBlank() }?.ifEmpty { null } ?: listOf("Casual", "Sick", "Earned")
     var type by remember { mutableStateOf(types.first()) }
     var from by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var to by remember { mutableLongStateOf(System.currentTimeMillis()) }

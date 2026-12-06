@@ -55,7 +55,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     }
     override fun onStop() {
         super.onStop(); stoppedAt = System.currentTimeMillis()
-        Store.get(this).flushIfChanged()      // Android may close the app any time after this: nothing may be left unwritten
+        Store.get(this).flushSoon()      // Android may close the app any time after this: write now (in the background, so leaving never stalls)
     }
     override fun onStart() {
         super.onStart()

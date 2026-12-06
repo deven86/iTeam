@@ -242,8 +242,10 @@ class Store private constructor(private val ctx: Context) {
             }
         }
     }
-    /** Writes only if something is waiting (app going to the background, background work ending). */
+    /** Writes only if something is waiting (background work ending, a crash). Waits for the write. */
     fun flushIfChanged() { if (changed.get()) runCatching { flush() } }
+    /** The same without waiting, for the screen's thread (the app leaving the screen): written on the background thread now. */
+    fun flushSoon() { if (changed.get()) saver.execute { runCatching { flush() } } }
 
     /** Stops all writing for the rest of this run: the file on disk now belongs to a restore, or must stay deleted. */
     fun freeze() { synchronized(writeLock) { frozen = true; changed.set(false) } }

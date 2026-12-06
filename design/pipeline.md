@@ -714,3 +714,4 @@ Owner's brief: terms accepted on joining a company (and again when they change);
 - Fix (iPhone): matters in a group chat I am a member of are listed, counted and reminded like my own, including hearings a teammate adds; a deleted record opened from a link shows "Deleted by … — not in lists, totals or the cause list" and the owner gets Restore (restore now travels to the team: the applier undeletes when the owner sends deleted=false). Android already lists team matters.
 - Not proven which of the two it was on his phone: the next build shows it either way.
 - iPhone: "‹ All modules" moved from the bottom strip to the top left of a module opened from the Modules tiles (the "Connected to" strip stays at the bottom). Android already has its back arrow at the top left. Guide updated.
+- 11:28: back button put back at the bottom on his request (at the top it covered the company picker).

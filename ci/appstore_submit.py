@@ -15,7 +15,7 @@ vid = v["id"]; print("version state:", v["attributes"]["appStoreState"])
 if E.get("ACTION") == "list":
     for st in ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES", "CANCELING", "COMPLETING"):
         for d in call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]={st}")["data"]:
-            items = call("GET", f"/reviewSubmissions/{d['id']}/items?include=appStoreVersion,inAppPurchaseV2")
+            items = call("GET", f"/reviewSubmissions/{d['id']}/items")
             kinds = []
             for it in items.get("data", []):
                 rel = it.get("relationships", {})

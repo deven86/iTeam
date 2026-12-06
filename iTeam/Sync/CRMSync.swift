@@ -149,6 +149,13 @@ extension SyncEngine {
 
     /// Companies I own or belong to — the same list Attendance uses.
     func crmCompanies() -> [(id: String, name: String)] {
+        // Screens ask for this on every redraw (the company menu): kept until the next save.
+        if Self.readCacheOn, let hit = companiesCache { return hit }
+        let found = crmCompaniesNow()
+        if Self.readCacheOn { companiesCache = found }
+        return found
+    }
+    private func crmCompaniesNow() -> [(id: String, name: String)] {
         let all = (try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { ($0.kind == "company" || $0.kind == "member") && !$0.deleted }))) ?? []
         let companies = all.filter { $0.kind == "company" }
         let mine = Set(all.filter { $0.kind == "member" && $0.member.userID == me && $0.member.accepted != false }.map(\.companyID))

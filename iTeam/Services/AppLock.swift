@@ -12,7 +12,9 @@ final class AppLock: ObservableObject {
         }
     }
 
-    var biometryName: String {
+    /// Asked once per launch: Settings shows this name on every redraw, and asking the system each time was the
+    /// slowest thing on that screen (it sits behind every module opened from the Modules list).
+    private static let biometry: String = {
         let ctx = LAContext()
         _ = ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
         switch ctx.biometryType {
@@ -21,7 +23,8 @@ final class AppLock: ObservableObject {
         case .opticID: return "Optic ID"
         default: return "Passcode"
         }
-    }
+    }()
+    var biometryName: String { Self.biometry }
 
     func lock() { if lockEnabled { isUnlocked = false } }
 

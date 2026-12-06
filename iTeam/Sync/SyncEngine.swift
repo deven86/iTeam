@@ -241,6 +241,7 @@ final class SyncEngine: ObservableObject {
     private var taskCache: [String: TaskItem] = [:]
     var attRecordCache: [String: AttRecord] = [:]
     var attListCache: [String: [AttRecord]] = [:]
+    var companiesCache: [(id: String, name: String)]?
 
     /// Forget every kept answer (after a save, an insert or a delete).
     func clearReadCache() {
@@ -250,6 +251,7 @@ final class SyncEngine: ObservableObject {
         if !taskCache.isEmpty { taskCache.removeAll(keepingCapacity: true) }
         if !attRecordCache.isEmpty { attRecordCache.removeAll(keepingCapacity: true) }
         if !attListCache.isEmpty { attListCache.removeAll(keepingCapacity: true) }
+        companiesCache = nil
     }
     private func watchSaves() {
         // Any save of the database (also the automatic ones) can add or remove records.

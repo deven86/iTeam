@@ -40,7 +40,11 @@ import SwiftData
         set { filesData = try? JSONEncoder().encode(newValue) }
     }
     var extra: [String: String] {
-        get { extraData.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:] }
+        get {
+            // Decoded once per saved version (lists and the matter sheet read this many times per redraw).
+            guard let d = extraData else { return [:] }
+            return AttDecodeCache.bizExtra.value(id, d) { (try? JSONDecoder().decode([String: String].self, from: d)) ?? [:] }
+        }
         set { extraData = try? JSONEncoder().encode(newValue) }
     }
 }

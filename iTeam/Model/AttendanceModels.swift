@@ -37,8 +37,8 @@ import CryptoKit
         set { store(newValue) }
     }
     var entry: AttEntryData { get { AttDecodeCache.entry.value(id, data) { self.load(AttEntryData.self) ?? AttEntryData() } } set { store(newValue) } }
-    var leave: AttLeaveData { get { load(AttLeaveData.self) ?? AttLeaveData() } set { store(newValue) } }
-    var holiday: AttHolidayData { get { load(AttHolidayData.self) ?? AttHolidayData() } set { store(newValue) } }
+    var leave: AttLeaveData { get { AttDecodeCache.leave.value(id, data) { self.load(AttLeaveData.self) ?? AttLeaveData() } } set { store(newValue) } }
+    var holiday: AttHolidayData { get { AttDecodeCache.holiday.value(id, data) { self.load(AttHolidayData.self) ?? AttHolidayData() } } set { store(newValue) } }
     var change: AttChangeData { get { load(AttChangeData.self) ?? AttChangeData() } set { store(newValue) } }
     /// kind "voice": a grievance / complaint or feedback filed in a company. status: Open, Under review, Resolved, Closed.
     var voice: AttVoiceData { get { load(AttVoiceData.self) ?? AttVoiceData() } set { store(newValue) } }
@@ -47,25 +47,40 @@ import CryptoKit
 /// Small thread-safe cache of decoded records, keyed by record id and checked against the stored bytes.
 final class AttDecodeCache<T>: @unchecked Sendable {
     private var items: [String: (Data, T)] = [:]
+    private var bytes = 0
     private let lock = NSLock()
     private let limit: Int
-    /// Records that carry photos keep a small limit so memory stays low.
-    init(limit: Int = 3000) { self.limit = limit }
+    private let maxBytes: Int
+    /// Bounded by count and by the size of the stored bytes (records with photos are big), so memory stays low.
+    init(limit: Int = 3000, maxBytes: Int = 24_000_000) { self.limit = limit; self.maxBytes = maxBytes }
     func value(_ id: String, _ data: Data, _ make: () -> T) -> T {
         lock.lock()
         if let hit = items[id], hit.0 == data { lock.unlock(); return hit.1 }
         lock.unlock()
         let v = make()
         lock.lock()
-        if items.count > limit { items.removeAll() }
+        if let old = items[id] { bytes -= old.0.count }
+        if items.count >= limit || bytes + data.count > maxBytes {
+            // Make room by dropping about half — never everything. A list slightly larger than the cache used to empty
+            // it on every pass, so every redraw decoded every record again (a month of attendance for 20 people did).
+            for k in Array(items.keys.prefix(max(1, items.count / 2))) {
+                if let o = items.removeValue(forKey: k) { bytes -= o.0.count }
+            }
+        }
         items[id] = (data, v)
+        bytes += data.count
         lock.unlock()
         return v
     }
 }
-extension AttDecodeCache where T == AttCompanyData { static let company = AttDecodeCache<AttCompanyData>(limit: 200) }
-extension AttDecodeCache where T == AttMemberData { static let member = AttDecodeCache<AttMemberData>(limit: 400) }
-extension AttDecodeCache where T == AttEntryData { static let entry = AttDecodeCache<AttEntryData>(limit: 300) }
+extension AttDecodeCache where T == AttCompanyData { static let company = AttDecodeCache<AttCompanyData>(limit: 500) }
+extension AttDecodeCache where T == AttMemberData { static let member = AttDecodeCache<AttMemberData>(limit: 2500, maxBytes: 40_000_000) }
+// A month for a company is members × days: the old limit of 300 emptied the cache again and again.
+extension AttDecodeCache where T == AttEntryData { static let entry = AttDecodeCache<AttEntryData>(limit: 8000, maxBytes: 48_000_000) }
+extension AttDecodeCache where T == AttLeaveData { static let leave = AttDecodeCache<AttLeaveData>(limit: 4000) }
+extension AttDecodeCache where T == AttHolidayData { static let holiday = AttDecodeCache<AttHolidayData>(limit: 1000) }
+/// The extra fields of a business record (company, the Law Pro matter sheet…): read many times per redraw.
+extension AttDecodeCache where T == [String: String] { static let bizExtra = AttDecodeCache<[String: String]>(limit: 8000, maxBytes: 12_000_000) }
 extension AttDecodeCache where T == AttHRData { static let hr = AttDecodeCache<AttHRData>(limit: 1500) }
 extension AttDecodeCache where T == AttRosterData { static let roster = AttDecodeCache<AttRosterData>(limit: 6000) }
 extension AttDecodeCache where T == BuildData { static let build = AttDecodeCache<BuildData>() }

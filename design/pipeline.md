@@ -687,3 +687,15 @@ Owner's brief: terms accepted on joining a company (and again when they change);
 - Case team (iPhone only for now): picks iTeam users, makes a group "⚖️ <matter>", re-sends the matter and its entries into it and clears the client link — a record lives in one chat. Papers filed before the team was made are not re-sent yet.
 - Fees: already reach Finance (FinanceSync turns legal fees into lines with a link back).
 - Connections: ModuleLinks now appends Tasks, Meetings, Finance, Attendance to every module's "Connected to" strip (both platforms). Record level (Trail + Money + Comments): Tasks, Meetings, every record module, Builder, Stock, CRM, Gym and now Events. Still without a record-level Trail: Polls, Approvals, Attendance leave, Roster entries, HR items, Society, Care.
+
+## 6 Dec 2026 — performance pass before upload
+- Asked: check overall performance, fix what is found, upload.
+- How: read the hot paths, plus a profile run of the simulator walk-through (workflow input profile=yes: a one-second note of the screen thread every few seconds, app functions ranked). The simulator has little data and software drawing, so it shows per-redraw waste, not real-phone speed.
+- Found and fixed:
+  - AttDecodeCache emptied itself completely whenever it passed its limit. Attendance entries had a limit of 300 (they carry selfies), so a month for 20 people (600 entries) re-decoded every entry, photos included, on every redraw. Now bounded by bytes as well as count, drops half instead of all; entries 8000 / 48 MB, members 2500 / 40 MB. Leaves and holidays are cached too.
+  - BizRecord.extra was JSON-decoded on every read (company filter, Law Pro matter sheet, charts). Now cached per saved version.
+  - Every record-module home queried every record of every module (trail and money links included) and filtered in memory several times per redraw. The query is now the module's own records.
+  - The company menu fetched and decoded all companies and members on every redraw (crmCompanies). Kept until the next save.
+  - Settings created a system authentication context on every redraw to print "Face ID" (the largest app-side cost in the profile; Settings now sits behind every hub module). Asked once per launch.
+  - Earlier in this batch: lookups by id from memory, bottom-bar list once per redraw, backup paced, themed rows static.
+- Not measured: Android (no profile tool here), and real-phone timings. The freeze watchdog in the build names the function if a stall happens on a phone.

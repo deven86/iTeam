@@ -208,11 +208,14 @@ struct BizHomeView: View {
         given = spec
         _role = AppStorage(wrappedValue: "", BizRole.key(spec.module))
         _allCompanies = AppStorage(wrappedValue: spec.module == "legal", "biz.allCompanies." + spec.module)
+        let module = spec.module
+        _all = Query(filter: #Predicate<BizRecord> { $0.module == module && !$0.deleted }, sort: \BizRecord.updatedAt, order: .reverse)
     }
     @EnvironmentObject var engine: SyncEngine
     @EnvironmentObject var modules: ModuleRegistry
     @Environment(\.look) private var look
-    @Query(filter: #Predicate<BizRecord> { !$0.deleted }, sort: \BizRecord.updatedAt, order: .reverse) private var all: [BizRecord]
+    /// Only this module's records (it used to read every record of every module, trail and money links included).
+    @Query private var all: [BizRecord]
     @State private var search = ""
     @State private var adding = false
     @State private var editing: BizRecord?

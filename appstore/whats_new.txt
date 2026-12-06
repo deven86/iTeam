@@ -1,5 +1,8 @@
 New in this update
 
+• New: Law Pro — matter sheet, deadlines & limitation, orders, daily cause list, a team on a case, companies and analysis
+• New: Archive finished work — frees a full phone and keeps every record
+• Faster: Attendance months, Legal and other record modules, Settings; every module links to Tasks, Meetings, Finance and Attendance
 • Fixed: My portfolio → My file (and a person's file in HR) froze the app
 • Modules open on the full screen: a second window (Connect, Add work, a task from a trail) no longer closes by itself
 • Kiosk: choose the wallpaper, the companies it serves and the language

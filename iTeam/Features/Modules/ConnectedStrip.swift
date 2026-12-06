@@ -2,7 +2,14 @@ import SwiftUI
 
 /// "Connected to": the core modules a module's data also lives in, one tap away (Gym → Care, Finance; Legal → Finance, Meetings…).
 enum ModuleLinks {
+    /// Every module reaches the core modules, and the core modules reach each other: the module's own list first,
+    /// then Tasks, Meetings, Finance and Attendance when they are not in it yet.
     static func links(_ t: Router.TabID) -> [Router.TabID] {
+        var l = own(t)
+        for core in [Router.TabID.tasks, .meetings, .finance, .attendance] where core != t && !l.contains(core) { l.append(core) }
+        return l
+    }
+    private static func own(_ t: Router.TabID) -> [Router.TabID] {
         switch t {
         case .tasks: [.finance, .meetings, .attendance]
         case .gym: [.care, .finance, .bills]

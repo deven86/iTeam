@@ -299,6 +299,21 @@ enum Probe {
             mark("roster"); r.go(.roster); await wait(5)
             mark("tap roster person"); await tap("Meera Joshi"); await wait(6)
             mark("close roster entry"); dismissTop(); await wait(3)
+        case "law":
+            // Law Pro and the archive screen, as a person would open them.
+            mark("legal"); r.go(.legal); await wait(5)
+            mark("law pro on"); await tap("Law Pro"); await wait(4)
+            mark("cause list"); await tap("Cause list & diary"); await wait(6)
+            mark("back to legal"); pop(); await wait(3)
+            mark("matter"); await tap("Patil"); await wait(7)
+            mark("add team"); await tap("Add a team"); await wait(5)
+            mark("close team"); dismissTop(); await wait(3)
+            mark("back from matter"); pop(); await wait(3)
+            mark("graphs"); await tap("Graphs & insights"); await wait(6)
+            mark("back from graphs"); pop(); await wait(2)
+            mark("settings"); r.closeModule(); r.tab = .settings; await wait(4)
+            mark("manage storage"); await tap("Manage storage"); await wait(5)
+            mark("archive"); await tap("Archive finished work"); await wait(7)
         case "tour":
             mark("chats"); r.go(.chats); await wait(4)
             if let id = UserDefaults.standard.string(forKey: "shot.team") { mark("chat"); r.show(conversation: id); await wait(5) }

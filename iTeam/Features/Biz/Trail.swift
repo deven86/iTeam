@@ -18,6 +18,7 @@ enum RecKey {
     static func biz(_ id: String) -> String { "biz:" + id }
     static func req(_ id: String) -> String { "req:" + id }
     static func build(_ id: String) -> String { "build:" + id }
+    static func event(_ id: String) -> String { "event:" + id }
     static func parts(_ key: String) -> (type: String, id: String) {
         let p = key.split(separator: ":", maxSplits: 1).map(String.init)
         return (p.first ?? "", p.count > 1 ? p[1] : "")
@@ -30,6 +31,7 @@ enum RecKey {
         case "build": "hammer.fill"
         case "crm": "person.crop.circle.badge.checkmark"
         case "gym": "dumbbell.fill"
+        case "event": "calendar.badge.plus"
         default: "folder.fill"
         }
     }
@@ -39,6 +41,7 @@ enum RecKey {
         case "meeting": "Meeting"
         case "req": "Requirement"
         case "build": "Builder"
+        case "event": "Event"
         case "crm": "Lead"
         case "gym": "Gym member"
         default: "Record"
@@ -341,6 +344,7 @@ private struct TrailOpen: View {
         case "build": if let r = engine.bRecord(id) { BuildDetail(r: r) } else { Text("Not available") }
         case "crm": CRMLeadDetailView(leadID: id)
         case "gym": GymMemberView(memberID: id)
+        case "event": EventDetailView(eventID: id)
         default:
             if let r = biz.first, let spec = BizSpecs.spec(r.module) { BizParentView(spec: spec, recordID: r.id) } else { Text("Not available") }
         }

@@ -22,10 +22,12 @@ object ModuleLinks {
         Page.Gym -> "gym"; Page.Care -> "care"; Page.Doctor -> "doctor"; Page.Events -> "events"; Page.Meetings -> "meetings"; Page.Builder -> "build"
         Page.Survey -> "survey"; Page.Stock -> "stock"; is Page.BizModule -> p.module; else -> null
     }
-    fun links(id: String): List<String> = when (id) {
+    /** Every module reaches the core modules, and the core modules reach each other (same rule as iPhone). */
+    fun links(id: String): List<String> = (own(id) + listOf("tasks", "meetings", "finance", "attendance")).distinct().filter { it != id }
+    private fun own(id: String): List<String> = when (id) {
         "tasks" -> listOf("finance", "meetings", "attendance")
         "gym" -> listOf("care", "finance", "bills")
-        "legal" -> listOf("finance", "meetings", "bills")
+        "legal" -> listOf("tasks", "meetings", "finance", "bills")
         "clinic" -> listOf("care", "finance", "bills")
         "doctor" -> listOf("care")
         "tuition" -> listOf("finance", "bills", "attendance")

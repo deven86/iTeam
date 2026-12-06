@@ -113,6 +113,22 @@
     }
    }
   },
+  "+ Tomorrow": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "+ कल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "+ उद्या"
+     }
+    }
+   }
+  },
   "+15 min": {
    "localizations": {
     "hi": {
@@ -209,6 +225,22 @@
     }
    }
   },
+  "1 · Make the archive file and save it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 · आर्काइव फ़ाइल बनाएँ और सेव करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 · संग्रह फाइल तयार करा आणि सेव्ह करा"
+     }
+    }
+   }
+  },
   "1. console.cloud.google.com → sign in → create a project (e.g. \"iLife\").": {
    "localizations": {
     "hi": {
@@ -253,6 +285,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "15 मिनिटे आधी"
+     }
+    }
+   }
+  },
+  "2 · Remove these files from this phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "2 · ये फ़ाइलें इस फ़ोन से हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "2 · या फाइल्स या फोनमधून काढा"
      }
     }
    }
@@ -1121,6 +1169,22 @@
     }
    }
   },
+  "Acts & sections": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अधिनियम और धाराएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अधिनियम आणि कलमे"
+     }
+    }
+   }
+  },
   "Add": {
    "localizations": {
     "hi": {
@@ -1421,6 +1485,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पायरी जोडा"
+     }
+    }
+   }
+  },
+  "Add a team (iTeam users)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम जोड़ें (iTeam उपयोगकर्ता)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम जोडा (iTeam वापरकर्ते)"
      }
     }
    }
@@ -2769,6 +2849,22 @@
     }
    }
   },
+  "Advocate in charge": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रभारी अधिवक्ता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रभारी वकील"
+     }
+    }
+   }
+  },
   "Advocate(s) / terms": {
    "localizations": {
     "hi": {
@@ -3005,6 +3101,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुढील 7 दिवस सर्व ठीक"
+     }
+    }
+   }
+  },
+  "All companies": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सभी कंपनियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व कंपन्या"
      }
     }
    }
@@ -3549,6 +3661,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोणताही देश"
+     }
+    }
+   }
+  },
+  "Any time": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कभी भी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केव्हाही"
      }
     }
    }
@@ -4177,6 +4305,22 @@
     }
    }
   },
+  "Archive finished work": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूरा हुआ काम आर्काइव करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूर्ण झालेले काम संग्रहित करा"
+     }
+    }
+   }
+  },
   "Archive — cancelled": {
    "localizations": {
     "hi": {
@@ -4221,6 +4365,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मॉड्यूलमधील संग्रह"
+     }
+    }
+   }
+  },
+  "Archives made on this phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस फ़ोन पर बने आर्काइव"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या फोनवर केलेले संग्रह"
      }
     }
    }
@@ -6305,6 +6465,22 @@
     }
    }
   },
+  "CNR number": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "CNR नंबर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "CNR क्रमांक"
+     }
+    }
+   }
+  },
   "CRM": {
    "localizations": {
     "hi": {
@@ -6833,6 +7009,54 @@
     }
    }
   },
+  "Case number": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस नंबर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस क्रमांक"
+     }
+    }
+   }
+  },
+  "Case team": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस टीम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस टीम"
+     }
+    }
+   }
+  },
+  "Case type": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस का प्रकार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केसचा प्रकार"
+     }
+    }
+   }
+  },
   "Cash": {
    "localizations": {
     "hi": {
@@ -6925,6 +7149,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कारण / स्थिती (उदा. घशाचा संसर्ग)"
+     }
+    }
+   }
+  },
+  "Cause list & diary": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉज़ लिस्ट और डायरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉज लिस्ट आणि डायरी"
      }
     }
    }
@@ -9937,6 +10177,22 @@
     }
    }
   },
+  "Court / bench": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न्यायालय / पीठ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न्यायालय / खंडपीठ"
+     }
+    }
+   }
+  },
   "Cow": {
    "localizations": {
     "hi": {
@@ -10721,6 +10977,22 @@
     }
    }
   },
+  "Date passed — write what happened": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तारीख निकल गई — क्या हुआ लिखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तारीख होऊन गेली — काय झाले ते लिहा"
+     }
+    }
+   }
+  },
   "Dated": {
    "localizations": {
     "hi": {
@@ -10877,6 +11149,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "डेडलाइन रिमाइंडर — ऑफलाइनही चालतात"
+     }
+    }
+   }
+  },
+  "Deadlines & limitation": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंतिम तिथियाँ और परिसीमा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुदती आणि मर्यादा कालावधी"
      }
     }
    }
@@ -15233,6 +15521,22 @@
     }
    }
   },
+  "Filing date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दाखिल करने की तारीख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दाखल तारीख"
+     }
+    }
+   }
+  },
   "Filter": {
    "localizations": {
     "hi": {
@@ -15405,6 +15709,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "एक पूर्ण करा → पुढचे आपोआप येईल"
+     }
+    }
+   }
+  },
+  "Finished": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूरा हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूर्ण झाले"
+     }
+    }
+   }
+  },
+  "Finished work found": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूरा हुआ काम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूर्ण झालेले काम"
      }
     }
    }
@@ -16161,6 +16497,22 @@
     }
    }
   },
+  "Free on this phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस फ़ोन में खाली जगह"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या फोनमध्ये रिकामी जागा"
+     }
+    }
+   }
+  },
   "Free. You play turn by turn — each move arrives like a message, so you can be anywhere.": {
    "localizations": {
     "hi": {
@@ -16173,6 +16525,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मोफत. तुम्ही पाळीपाळीने खेळता — प्रत्येक चाल मेसेजसारखी येते, त्यामुळे तुम्ही कुठेही असू शकता."
+     }
+    }
+   }
+  },
+  "Freed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाली हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोकळे झाले"
      }
     }
    }
@@ -16605,6 +16973,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मिळवा — मोफत"
+     }
+    }
+   }
+  },
+  "Gist of the order": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश का सार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेशाचा सारांश"
      }
     }
    }
@@ -19681,6 +20065,22 @@
     }
    }
   },
+  "Judge": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न्यायाधीश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न्यायाधीश"
+     }
+    }
+   }
+  },
   "Judgment / case law": {
    "localizations": {
     "hi": {
@@ -20209,6 +20609,22 @@
     }
    }
   },
+  "Later": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बाद में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नंतर"
+     }
+    }
+   }
+  },
   "Laundry": {
    "localizations": {
     "hi": {
@@ -20253,6 +20669,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "लॉन्ड्री / धोब्याचे नाव, फोन, पावती क्र."
+     }
+    }
+   }
+  },
+  "Law Pro": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉ प्रो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लॉ प्रो"
      }
     }
    }
@@ -21281,6 +21713,22 @@
     }
    }
   },
+  "Make team": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम बनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम तयार करा"
+     }
+    }
+   }
+  },
   "Male": {
    "localizations": {
     "hi": {
@@ -21757,6 +22205,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रकरण / पक्षकार"
+     }
+    }
+   }
+  },
+  "Matter sheet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मामले का विवरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रकरणाचा तपशील"
      }
     }
    }
@@ -27969,6 +28433,22 @@
     }
    }
   },
+  "Opposite advocate": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विपक्षी अधिवक्ता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विरुद्ध बाजूचे वकील"
+     }
+    }
+   }
+  },
   "Optional. Without this, each line is fetched the first time a session plays it, then saved. Keep iLife open while preparing.": {
    "localizations": {
     "hi": {
@@ -28049,6 +28529,38 @@
     }
    }
   },
+  "Order": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश"
+     }
+    }
+   }
+  },
+  "Order date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश की तारीख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेशाची तारीख"
+     }
+    }
+   }
+  },
   "Ordered": {
    "localizations": {
     "hi": {
@@ -28061,6 +28573,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ऑर्डर केले"
+     }
+    }
+   }
+  },
+  "Orders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश"
      }
     }
    }
@@ -29501,6 +30029,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पाळीव प्राण्याचे नाव"
+     }
+    }
+   }
+  },
+  "Petitioner / plaintiff": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "याचिकाकर्ता / वादी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "याचिकाकर्ता / वादी"
      }
     }
    }
@@ -33249,6 +33793,22 @@
     }
    }
   },
+  "Remove these files from this phone?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ये फ़ाइलें इस फ़ोन से हटाएँ?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या फाइल्स या फोनमधून काढायच्या?"
+     }
+    }
+   }
+  },
   "Remove video / GIF": {
    "localizations": {
     "hi": {
@@ -34193,6 +34753,22 @@
     }
    }
   },
+  "Respondent / defendant": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रतिवादी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रतिवादी"
+     }
+    }
+   }
+  },
   "Response": {
    "localizations": {
     "hi": {
@@ -35069,6 +35645,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वर्कआउट सेव्ह करा"
+     }
+    }
+   }
+  },
+  "Saved": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेव हो गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेव्ह झाले"
      }
     }
    }
@@ -39873,6 +40465,22 @@
     }
    }
   },
+  "Their files on this phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इनकी फ़ाइलें इस फ़ोन पर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यांच्या फाइल्स या फोनवर"
+     }
+    }
+   }
+  },
   "Their messages": {
    "localizations": {
     "hi": {
@@ -40845,6 +41453,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आजची औषधे"
+     }
+    }
+   }
+  },
+  "Tomorrow": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उद्या"
      }
     }
    }
@@ -43521,6 +44145,22 @@
     }
    }
   },
+  "We appear for": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हम किसकी ओर से"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आम्ही कोणातर्फे"
+     }
+    }
+   }
+  },
   "We'll add the tools for your work. Pick any that fit — you can change this later in the Module Store.": {
    "localizations": {
     "hi": {
@@ -44109,6 +44749,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "याचा अर्थ"
+     }
+    }
+   }
+  },
+  "What to archive": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या आर्काइव करना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय संग्रहित करायचे"
      }
     }
    }
@@ -46273,6 +46929,38 @@
     }
    }
   },
+  "files": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ाइलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फाइल्स"
+     }
+    }
+   }
+  },
+  "freed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाली हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोकळे झाले"
+     }
+    }
+   }
+  },
   "https://facetime.apple.com/join#…": {
    "localizations": {
     "hi": {
@@ -46669,6 +47357,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आराम करत आहेत, पर्यंत:"
+     }
+    }
+   }
+  },
+  "items": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आइटम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बाबी"
      }
     }
    }

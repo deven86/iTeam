@@ -281,6 +281,8 @@ struct EventDetailView: View {
                     Label("Event album", systemImage: "photo.on.rectangle.angled")
                 }
             }
+            // Connect this event to a task, meeting or record, keep its money and comments with it.
+            RecordExtras(key: RecKey.event(ev.id), title: ev.title, convID: ev.convID).lookRows()
             if !ev.deleted && ev.hostID != engine.me {
                 Section("Your answer") {
                     HStack {

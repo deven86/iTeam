@@ -12,13 +12,17 @@ adb install -g -r "$APK" >> "$OUT/result.txt" 2>&1 || { cat "$OUT/result.txt"; e
 adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
 adb shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+# The emulator's own home screen app sometimes stops answering on a slow machine; its "isn't responding" box would
+# cover the pictures. Such boxes are hidden (iTeam's own crashes and freezes are still caught: see below).
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+adb shell settings put global anr_show_background 0 >/dev/null 2>&1 || true
 adb logcat -c
 
 start() { adb shell am start -n "$PKG/$ACT" --ez probe true --ei from "$1" >/dev/null 2>&1; }
 ack()   { adb shell "run-as $PKG sh -c 'echo $1 > files/probe_ack.txt'" >/dev/null 2>&1; }
 step()  { adb shell "run-as $PKG cat files/probe_step.txt" 2>/dev/null | tr -d '\r'; }
 
-last=""; same=0; crashes=0; frozen=0; shots=0
+last=""; same=0; crashes=0; frozen=0; shots=0; up=0; t0=0
 start 0
 SECONDS=0
 while [ $SECONDS -lt 1500 ]; do
@@ -27,6 +31,8 @@ while [ $SECONDS -lt 1500 ]; do
   cur=$(step)
   n=${cur%% *}; name=${cur#* }
   case "$n" in ''|*[!0-9]*) n="" ;; esac
+  # Android takes a moment to start the app: no process in the first 25 s after a start is not a crash.
+  if [ -n "$pid" ]; then up=1; elif [ $up -eq 0 ] && [ $((SECONDS - t0)) -lt 25 ]; then continue; fi
   if [ -z "$pid" ]; then
     crashes=$((crashes + 1))
     echo "CRASH  step ${n:-?} ${name:-(before the first step)}" | tee -a "$OUT/result.txt"
@@ -34,7 +40,7 @@ while [ $SECONDS -lt 1500 ]; do
     adb logcat -d -t 400 > "$OUT/log_at_crash_${n:-start}.txt" 2>/dev/null
     adb logcat -c
     [ $crashes -gt 30 ] && { echo "too many crashes, stopping" | tee -a "$OUT/result.txt"; break; }
-    start $(( ${n:--1} + 1 )); sleep 4; last="$cur"; same=0      # wait for a new step, not the one that crashed
+    start $(( ${n:--1} + 1 )); sleep 4; last="$cur"; same=0; up=0; t0=$SECONDS      # wait for a new step, not the one that crashed
     continue
   fi
   [ -z "$n" ] && { same=$((same + 1)); [ $same -gt 120 ] && { echo "never started" | tee -a "$OUT/result.txt"; break; }; continue; }
@@ -42,6 +48,7 @@ while [ $SECONDS -lt 1500 ]; do
     last="$cur"; same=0
     [ "$name" = "END" ] && { echo "END reached" | tee -a "$OUT/result.txt"; break; }
     sleep 1.6                                   # let the screen draw
+    adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
     file=$(printf '%03d' "$n")_$(echo "$name" | tr ' /' '__').png
     adb exec-out screencap -p > "$OUT/$file" 2>/dev/null && shots=$((shots + 1))
     echo "ok     step $n $name" >> "$OUT/result.txt"
@@ -54,7 +61,7 @@ while [ $SECONDS -lt 1500 ]; do
       adb exec-out screencap -p > "$OUT/frozen_$(printf '%03d' "$n").png" 2>/dev/null
       adb logcat -d -t 400 > "$OUT/log_at_freeze_$n.txt" 2>/dev/null
       adb shell am force-stop "$PKG"; sleep 1
-      start $(( n + 1 )); sleep 4; last="$cur"; same=0
+      start $(( n + 1 )); sleep 4; last="$cur"; same=0; up=0; t0=$SECONDS
     fi
   fi
 done
@@ -71,4 +78,60 @@ if [ -n "$a" ] && [ "$a" = "$b" ]; then echo "KEPT after closing and reopening: 
 else echo "LOST after closing and reopening: before [$a] after [$b]" | tee -a "$OUT/result.txt"; fi
 grep -E "PROBE|FATAL EXCEPTION|AndroidRuntime|ANR in" "$OUT/logcat.txt" | tail -n 400 > "$OUT/probe_lines.txt" || true
 echo "pictures: $shots · crashes: $crashes · frozen: $frozen · seconds: $SECONDS" | tee -a "$OUT/result.txt"
+
+# ---- Part 2: press real buttons (make a record, add to it, edit it, make a PDF) ---------------------------------
+ui()    { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; }
+shot()  { adb exec-out screencap -p > "$OUT/press_$1.png" 2>/dev/null; }
+alive() { [ -n "$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ]; }
+press() {   # press "words" [which]
+  ui
+  if grep -q "isn't responding" "$OUT/ui.xml" 2>/dev/null; then   # a system box over the screen: answer "Wait"
+    w=$(python3 ci/ui_find.py "$OUT/ui.xml" "Wait"); [ -n "$w" ] && adb shell input tap $w; sleep 1; ui
+    grep -q "iTeam" "$OUT/ui.xml" && grep -q "isn't responding" "$OUT/ui.xml" && echo "ANR: iTeam not responding" | tee -a "$OUT/result.txt"
+  fi
+  xy=$(python3 ci/ui_find.py "$OUT/ui.xml" "$1" "${2:-0}")
+  if [ -n "$xy" ]; then adb shell input tap $xy; echo "pressed  $1" >> "$OUT/result.txt"
+  else echo "NOT FOUND to press: $1" | tee -a "$OUT/result.txt"; shot "missing_$(echo "$1" | tr -c 'A-Za-z0-9' '_')"; fi
+  sleep 1.3
+}
+seen()  { ui; if python3 ci/ui_find.py "$OUT/ui.xml" "$1" >/dev/null; then echo "seen     $1" >> "$OUT/result.txt"; else echo "NOT SEEN: $1" | tee -a "$OUT/result.txt"; shot "notseen_$(echo "$1" | tr -c 'A-Za-z0-9' '_')"; fi; }
+typed() { adb shell input text "$1"; sleep 0.8; }
+open_page() { adb shell am force-stop "$PKG"; adb logcat -c; adb shell am start -n "$PKG/$ACT" --ez probe true --es page "$1" >/dev/null 2>&1; sleep 7; }
+check() { if alive; then echo "still running after: $1" >> "$OUT/result.txt"; else echo "CRASH during: $1" | tee -a "$OUT/result.txt"; adb logcat -d -b crash > "$OUT/crash_press_$(echo "$1" | tr -c 'A-Za-z0-9' '_').txt" 2>/dev/null; fi; }
+
+echo "--- pressing buttons ---" >> "$OUT/result.txt"
+adb shell settings put secure show_ime_with_hard_keyboard 0 >/dev/null 2>&1 || true     # no on-screen keyboard over the buttons
+open_page legal
+press "New matter"; shot a1_new_matter
+press "Matter / parties"; typed "Pressed%smatter"
+press "Save"; check "saving a new matter"
+seen "Pressed matter"; shot a2_matter_saved
+press "Pressed matter"; shot a3_matter_open
+press "Add"; shot a4_add_hearing
+press "Purpose"; typed "Arguments"
+press "Save"; check "saving a hearing"
+seen "Arguments"; shot a5_hearing_saved
+press "Edit"; shot a6_edit_matter
+press "Save"; check "saving an edited matter"
+seen "Pressed matter"
+press "Connect to a meeting"; shot a7_connect; check "opening Connect"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 1
+shot a8_back_on_module; seen "Pressed matter"
+
+open_page lawdiary
+press "PDF"; sleep 3; shot b1_cause_list_pdf; check "making the cause list PDF"
+seen "Send in an iTeam chat"
+press "Cancel"
+
+open_page khata
+press "New customer"; press "Name"; typed "Pressed%scustomer"; press "Save"; check "saving a customer"
+seen "Pressed customer"; shot c1_customer_saved
+
+# Written to disk? Close, reopen, look again.
+sleep 2; open_page legal
+seen "Pressed matter"; shot d1_after_reopen
+adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
+grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
+echo "--- pressing done ---" | tee -a "$OUT/result.txt"
 exit 0

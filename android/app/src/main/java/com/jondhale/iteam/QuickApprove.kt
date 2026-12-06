@@ -46,7 +46,8 @@ class QuickApproveReceiver : BroadcastReceiver() {
                     .setContentTitle(if (done) tr("Approved ✓") else tr("Open iTeam to finish"))
                     .setContentText(if (done) tr("Saved and sent to the team.") else tr("This step needs details or another person — tap to open it."))
                     .setAutoCancel(true).setContentIntent(open).build()
-                NotificationManagerCompat.from(ctx).notify(nid + 1, note)
+                if (android.os.Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    NotificationManagerCompat.from(ctx).notify(nid + 1, note)
             }
             runCatching { Store.get(ctx).flushIfChanged() }     // the approval must be on disk before Android lets the app go
             pending.finish()

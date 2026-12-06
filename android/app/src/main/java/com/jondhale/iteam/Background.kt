@@ -46,6 +46,7 @@ object Notify {
 
     /** Once every 12 hours at most: "sign in again", because messages are paused until then. */
     fun signInNeeded(ctx: Context) {
+        if (Probe.on) return      // emulator check: there is no sign-in there, and the banner would cover the pictures
         val prefs = ctx.getSharedPreferences("notify", Context.MODE_PRIVATE)
         if (System.currentTimeMillis() - prefs.getLong("signin", 0) < 12 * 3_600_000L) return
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return

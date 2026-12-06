@@ -15,12 +15,14 @@ import java.io.File
 object Probe {
     var on = false; private set
     var from = 0; private set
+    /** "Open this screen and stay there" (the script outside then presses its buttons): `--es page legal`. */
+    var page = ""; private set
     private var dir: File? = null
 
     fun start(a: Activity, store: Store) {
         val debuggable = (a.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (!debuggable || a.intent?.getBooleanExtra("probe", false) != true) return
-        on = true; from = a.intent.getIntExtra("from", 0); dir = a.filesDir
+        on = true; from = a.intent.getIntExtra("from", 0); page = a.intent.getStringExtra("page") ?: ""; dir = a.filesDir
         if (store.me.isEmpty()) { store.me = "probe_me"; store.myName = "Asha Probe" }
         if (store.identity == null) store.identity = E2E.newIdentity()
         store.setPref("onboard.done", "1")
@@ -76,6 +78,11 @@ object Probe {
             sync.createTask(self, "File GST return", "", emptyList(), System.currentTimeMillis() - 86_400_000L, 2, false)
         }
         s.setPref("probe.seeded", "1")
+    }
+
+    fun pageToOpen(): Page? = when (page) {
+        "legal" -> Page.BizModule("legal"); "lawdiary" -> Page.LawDiary; "finance" -> Page.Finance; "tasks" -> Page.TasksPage
+        "khata" -> Page.BizModule("khata"); "archive" -> Page.Archive; else -> null
     }
 
     /** Every screen that can be opened without a second person: name → screen (null = the tabs). */

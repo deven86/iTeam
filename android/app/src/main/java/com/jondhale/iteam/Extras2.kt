@@ -292,6 +292,8 @@ class ReminderReceiver : BroadcastReceiver() {
         val open = PendingIntent.getActivity(ctx, 7, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(ctx, "reminders").setSmallIcon(R.drawable.ic_stat).setContentTitle(i.getStringExtra("title"))
             .setContentText(i.getStringExtra("body")).setAutoCancel(true).setContentIntent(open).build()
+        // Android 13+: without the notification permission nothing can be shown (checked, not left to fail).
+        if (android.os.Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         runCatching { NotificationManagerCompat.from(ctx).notify(i.getIntExtra("id", 0), n) }
     }
 }

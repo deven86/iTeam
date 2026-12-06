@@ -232,7 +232,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                         }
                         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf((if (spec.parent != null) "${parents.size}" else "${mine.size}") to (spec.parent?.plural ?: spec.flat?.plural ?: "Entries"),
-                                money(balance) to spec.balanceLabel, "${upcoming.size}" to tr("Next 7 days")).forEach { (v, l) ->
+                                money(balance) to spec.balanceLabel, "${upcoming.size}" to tr("Next 7 days"))
+                                .filter { it.second.isNotEmpty() }      // a module without money (Lost & Found, Grievances) showed a bare "₹0"
+                                .forEach { (v, l) ->
                                 Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.18f)).padding(10.dp)) {
                                     Text(v, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                                     Text(l, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall, maxLines = 1)

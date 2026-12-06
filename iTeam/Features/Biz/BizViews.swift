@@ -453,7 +453,8 @@ struct BizHomeView: View {
     private var stats: some View {
         HStack(spacing: 10) {
             tile("\(tops.count)", spec.parent?.plural ?? spec.children.first?.plural ?? "", "person.2.fill")
-            tile(BizSpecs.money(max(balance, 0)), spec.balanceLabel, "indianrupeesign")
+            // A module without money (Lost & Found, Grievances, Research) showed a bare "₹0" with no label.
+            if !spec.balanceLabel.isEmpty { tile(BizSpecs.money(max(balance, 0)), spec.balanceLabel, "indianrupeesign") }
             tile("\(upcoming.count)", "Next 7 days", "calendar")
         }
     }

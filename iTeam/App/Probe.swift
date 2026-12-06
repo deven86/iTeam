@@ -318,9 +318,10 @@ enum Probe {
             mark("chats"); r.go(.chats); await wait(4)
             if let id = UserDefaults.standard.string(forKey: "shot.team") { mark("chat"); r.show(conversation: id); await wait(5) }
             for (name, tab) in [("tasks", Router.TabID.tasks), ("attendance", .attendance), ("roster", .roster), ("hr", .hr), ("builder", .build),
-                                ("finance", .finance), ("views", .views)] {
-                mark(name); r.go(tab); await wait(4)
+                                ("finance", .finance), ("legal", .legal), ("crm", .crm), ("stock", .stock), ("views", .views), ("activity", .activity)] {
+                mark(name); r.go(tab); await wait(5)
             }
+            mark("chats again"); r.closeModule(); r.go(.chats); await wait(4)
             mark("settings"); r.closeModule(); r.tab = .settings; await wait(4)
             mark("companies"); await tap("Companies, roles & kiosk"); await wait(4)
             mark("company profile"); await tap(company); await wait(5)

@@ -14,6 +14,10 @@ on:
         description: "phone, pad or both"
         required: false
         default: "both"
+      profile:
+        description: "yes = note what the screen thread is doing every few seconds (to find slow spots)"
+        required: false
+        default: "no"
 
 permissions:
   contents: write
@@ -93,6 +97,12 @@ jobs:
                 P=$(pgrep -x iTeam | head -1)
                 if [ -z "$P" ]; then echo "::error title=$N $S::the app stopped at step '$STEP'"; break; fi
                 if [ $((i % 3)) -eq 0 ]; then xcrun simctl io "$U" screenshot --type=jpeg "$D/$(printf %03d $i)_${STEP:-none}.jpg" >/dev/null 2>&1 || true; fi
+                # Profile run: a one-second note of the screen thread every few seconds, whatever the step.
+                if [ "${{ github.event.inputs.profile }}" = "yes" ] && [ $((NOW - SAMP)) -gt 5 ]; then
+                  SAMP=$NOW
+                  sample "$P" 1 -mayDie -file "$D/raw.txt" >/dev/null 2>&1 || true
+                  [ -f "$D/raw.txt" ] && awk '/Thread_[0-9a-f]+/{n++} n<2' "$D/raw.txt" | head -4000 > "$D/prof_$(printf %03d $i)_${STEP:-none}.txt"; rm -f "$D/raw.txt"
+                fi
                 # The same step for far too long = the screen thread is stuck: note what it is doing.
                 if [ $((NOW - CHG)) -gt 20 ] && [ $((NOW - SAMP)) -gt 14 ]; then
                   SAMP=$NOW

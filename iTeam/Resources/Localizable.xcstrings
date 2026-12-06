@@ -2017,6 +2017,38 @@
     }
    }
   },
+  "Add people": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लोग जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लोक जोडा"
+     }
+    }
+   }
+  },
+  "Add people to the team": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम में लोग जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीममध्ये लोक जोडा"
+     }
+    }
+   }
+  },
   "Add people to this chat first.": {
    "localizations": {
     "hi": {
@@ -2317,6 +2349,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपर्कांमध्ये जोडा"
+     }
+    }
+   }
+  },
+  "Add to the team": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम में जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीममध्ये जोडा"
      }
     }
    }
@@ -10097,6 +10145,22 @@
     }
    }
   },
+  "Couldn't do that": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह नहीं हो सका"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे करता आले नाही"
+     }
+    }
+   }
+  },
   "Couldn't get your location. Turn on Location for iTeam and try again.": {
    "localizations": {
     "hi": {
@@ -14365,6 +14429,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मी ज्यांच्याशी चॅट करतो ते सर्व"
+     }
+    }
+   }
+  },
+  "Everyone here sees the whole matter and can add hearings, orders, deadlines and papers. People you add later get the matter and everything in it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यहाँ सभी पूरा मामला देखते हैं और सुनवाई, आदेश, समय-सीमा और कागज़ जोड़ सकते हैं। बाद में जोड़े गए लोगों को भी पूरा मामला मिलता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "येथील सर्वांना संपूर्ण प्रकरण दिसते आणि ते सुनावणी, आदेश, मुदती व कागदपत्रे जोडू शकतात. नंतर जोडलेल्यांनाही संपूर्ण प्रकरण मिळते."
      }
     }
    }
@@ -25761,6 +25841,22 @@
     }
    }
   },
+  "No iTeam contacts yet. Add people in Chats first.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई iTeam संपर्क नहीं। पहले चैट में लोग जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून iTeam संपर्क नाहीत. आधी चॅटमध्ये लोक जोडा."
+     }
+    }
+   }
+  },
   "No items here yet.": {
    "localizations": {
     "hi": {
@@ -30385,6 +30481,22 @@
     }
    }
   },
+  "Pick one or more people. They get the whole matter and work on it with you.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक या अधिक लोग चुनें। उन्हें पूरा मामला मिलेगा और वे आपके साथ काम करेंगे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक किंवा अधिक लोक निवडा. त्यांना संपूर्ण प्रकरण मिळेल आणि ते तुमच्यासोबत काम करतील."
+     }
+    }
+   }
+  },
   "Pick your fighter, then your opponent. Practice is against the computer — online fights stay on iPhone.": {
    "localizations": {
     "hi": {
@@ -33745,6 +33857,22 @@
     }
    }
   },
+  "Remove from the team?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम से हटाएँ?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीममधून काढायचे?"
+     }
+    }
+   }
+  },
   "Remove key": {
    "localizations": {
     "hi": {
@@ -36285,6 +36413,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नाव किंवा प्रकार शोधा (उदा. प्लंबर, जिम)"
+     }
+    }
+   }
+  },
+  "Search people": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लोग खोजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लोक शोधा"
      }
     }
    }
@@ -39825,6 +39969,22 @@
     }
    }
   },
+  "Tap as many people as you need.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जितने लोग चाहिए उतने चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हवे तितके लोक निवडा."
+     }
+    }
+   }
+  },
   "Tap someone's name to chat privately.": {
    "localizations": {
     "hi": {
@@ -40061,6 +40221,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "टीम (प्रोजेक्ट चॅट मिळते; साइट नोंदी जोडू शकते)"
+     }
+    }
+   }
+  },
+  "Team chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम चैट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम चॅट"
      }
     }
    }

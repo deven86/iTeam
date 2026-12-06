@@ -424,7 +424,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             Page.ModuleRequest -> ModuleRequestScreen(app, onBack = { pop() })
             Page.Modules -> ModulesHub(app, onBack = { pop() }, open = { push(it) })
             is Page.BizModule -> BizModuleScreen(app, top.module, onBack = { pop() }, open = { push(it) })
-            is Page.BizParent -> BizParentScreen(app, top.module, top.id, onBack = { pop() })
+            is Page.BizParent -> BizParentScreen(app, top.module, top.id, onBack = { pop() }, open = { push(it) })
             Page.Builder -> BuilderHome(app, onBack = { pop() }, open = { push(it) })
             Page.Stock -> StockHome(app, onBack = { pop() }, open = { push(it) })
             Page.HR -> HRHome(app, onBack = { pop() }, open = { push(it) })

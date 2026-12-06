@@ -618,10 +618,9 @@ struct BizParentView: View {
             }
             header(r, mine: mine, balance: bal)
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LawShareSection(matter: r, children: children).lookRows() }
-            if spec.module == "legal" && LawPro.on && !isClient {
-                LawSheetSection(matter: r).lookRows()
-                if mine { LawTeamSection(matter: r).lookRows() }
-            }
+            if spec.module == "legal" && LawPro.on && !isClient { LawSheetSection(matter: r).lookRows() }
+            // A team works on any matter, also with Law Pro off (personal matters).
+            if spec.module == "legal" && !isClient && mine && r.parentID.isEmpty && !r.deleted { LawTeamSection(matter: r).lookRows() }
             ForEach(spec.children, id: \.id) { k in
                 let list = children.filter { $0.kind == k.id }.sorted { ($0.date ?? $0.due ?? $0.createdAt) > ($1.date ?? $1.due ?? $1.createdAt) }
                 if !list.isEmpty || mine || (isClient && k.clientCanAdd) {

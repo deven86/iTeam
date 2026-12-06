@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONObject
 
 // Law Pro → Cause list & diary: every hearing still to come (or not yet written up) and every open deadline,
 // across all matters I own or share, by day; PDF to print or send.
@@ -186,6 +187,78 @@ fun LawShareCard(app: AppState, m: Rec, kids: List<Rec>) {
                 val ids = picked.toList(); val t = LawUpdate.text(m, kids); pick = false
                 app.bg { var ok = 0; ids.forEach { id -> runCatching { app.sync.sendText(id, t); ok++ } }; if (ok > 0) { app.toast = tr("Sent"); app.hurry(); app.changed() } }
             }, enabled = picked.isNotEmpty()) { Text(tr("Send") + if (picked.isEmpty()) "" else " (${picked.size})") }
+        }, dismissButton = { TextButton({ pick = false }) { Text(tr("Cancel")) } })
+    }
+}
+
+// ---- Case team (same as iPhone): the matter moves to a group chat with the people picked; more can be added later ----
+object LawTeam {
+    /** The matter and everything under it, sent into the team chat (people only receive what is sent after they join). */
+    private fun sendAll(app: AppState, m: Rec, conv: String, clearClient: Boolean) {
+        val all = listOf(m) + app.store.bizList(m.s("module")).filter { it.parentID == m.id && !it.deleted }
+        all.forEach { r ->
+            val p = JSONObject(r.p.toString())
+            if (clearClient) p.put("subjectID", "")
+            app.sync.saveBiz(p, conv)
+        }
+    }
+    fun make(app: AppState, m: Rec, people: List<String>) {
+        val conv = app.sync.createGroup("⚖️ " + m.title.take(40), people)
+        sendAll(app, m, conv, clearClient = true)
+    }
+    fun add(app: AppState, m: Rec, people: List<String>) {
+        app.sync.addMembers(m.conv, people)
+        sendAll(app, m, m.conv, clearClient = false)
+    }
+}
+
+@Composable
+fun LawTeamCard(app: AppState, m: Rec, open: (Page) -> Unit) {
+    val group = app.store.conv(m.conv)?.takeIf { it.members.size > 2 || it.id.startsWith("g_") }
+    val mine = m.owner == app.store.me
+    if (group == null && !mine) return
+    var pick by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.padding(14.dp)) {
+            Text(tr("Case team"), fontWeight = FontWeight.Bold)
+            if (group != null) {
+                group.members.forEach { u -> Text("• " + (if (u == app.store.me) tr("You") else app.store.name(u)) + (if (u == group.owner) "  (" + tr("Owner") + ")" else ""), fontSize = 14.sp) }
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton({ open(Page.Chat(group.id)) }) { Text(tr("Team chat")) }
+                    if (mine || group.owner == app.store.me) FilledTonalButton({ pick = true }) { Text(tr("Add people")) }
+                }
+                Text(tr("Everyone here sees the whole matter and can add hearings, orders, deadlines and papers. People you add later get the matter and everything in it."),
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Text(tr("Pick one or more people. They get the whole matter and work on it with you."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FilledTonalButton({ pick = true }, Modifier.padding(top = 8.dp)) { Text(tr("Add a team (iTeam users)")) }
+            }
+        }
+    }
+    if (pick) {
+        val inside = group?.members?.toSet() ?: emptySet()
+        val people = remember { app.store.contactList().filter { it.userID != app.store.me && it.userID !in inside && !it.userID.startsWith("demo_") }.distinctBy { it.userID } }
+        var chosen by remember { mutableStateOf(setOf<String>()) }
+        var search by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { pick = false }, title = { Text(tr(if (group == null) "Case team" else "Add to the team")) }, text = {
+            Column(Modifier.heightIn(max = 460.dp)) {
+                if (people.isEmpty()) Text(tr("No iTeam contacts yet. Add people in Chats first."))
+                else OutlinedTextField(search, { search = it }, label = { Text(tr("Search people")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(people.filter { search.isBlank() || it.name.contains(search.trim(), true) }, key = { it.userID }) { c ->
+                        Row(Modifier.fillMaxWidth().clickable { chosen = if (c.userID in chosen) chosen - c.userID else chosen + c.userID }.padding(vertical = 4.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Checkbox(c.userID in chosen, null); Spacer(Modifier.width(8.dp)); Text(app.store.name(c.userID), maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }, confirmButton = {
+            TextButton({
+                val ids = chosen.toList(); pick = false
+                app.bg { runCatching { if (group == null) LawTeam.make(app, m, ids) else LawTeam.add(app, m, ids) }
+                    .onSuccess { app.toast = tr("Done"); app.hurry(); app.changed() }.onFailure { app.toast = it.message ?: tr("Couldn't do that") } }
+            }, enabled = chosen.isNotEmpty()) { Text(tr(if (group == null) "Make team" else "Add") + if (chosen.isEmpty()) "" else " (${chosen.size})") }
         }, dismissButton = { TextButton({ pick = false }) { Text(tr("Cancel")) } })
     }
 }

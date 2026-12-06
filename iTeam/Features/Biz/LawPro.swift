@@ -204,63 +204,103 @@ struct LawTeamSection: View {
     @EnvironmentObject var engine: SyncEngine
     @EnvironmentObject var router: Router
     @State private var picking = false
+    @State private var removing: MemberInfo?
 
     var body: some View {
         let conv = engine.conversation(matter.convID)
         let group = conv.flatMap { $0.isGroup ? $0 : nil }
+        let canEdit = matter.ownerID == engine.me || (group.map { $0.ownerID == engine.me } ?? false)
         Section {
             if let group {
                 Button { router.show(conversation: group.id) } label: {
                     Label("Team chat: \(group.title)", systemImage: "person.3.fill")
                 }
-                Text("Add or remove people in the chat's info page. Everyone in it sees the whole matter and can add hearings, orders, deadlines and papers.")
-                    .font(.caption).foregroundStyle(.secondary)
+                ForEach(group.members, id: \.id) { m in
+                    HStack {
+                        AvatarView(name: m.id == engine.me ? engine.myName : engine.name(of: m.id), size: 28)
+                        Text(m.id == engine.me ? "You" : engine.name(of: m.id))
+                        Spacer()
+                        if m.id == group.ownerID { Text("Owner").font(.caption).foregroundStyle(.secondary) }
+                        else if canEdit {
+                            Button { removing = m } label: { Image(systemName: "minus.circle").foregroundStyle(.red) }
+                                .buttonStyle(.plain).accessibilityLabel("Remove \(engine.name(of: m.id))")
+                        }
+                    }
+                }
+                if canEdit {
+                    Button { picking = true } label: { Label("Add people to the team", systemImage: "person.badge.plus") }
+                }
             } else if matter.ownerID == engine.me {
                 Button { picking = true } label: { Label("Add a team (iTeam users)", systemImage: "person.3.sequence.fill") }
-                    .sheet(isPresented: $picking) { LawTeamPicker(matter: matter) }
             }
         } header: { Text("Case team") } footer: {
             if group == nil && matter.ownerID == engine.me {
                 Text(matter.subjectID.isEmpty
-                     ? "Makes a chat for this matter with the people you pick. They see the whole matter and work on it with you."
+                     ? "Pick one or more people. They get the whole matter and work on it with you."
                      : "This matter is now shared with the client’s chat. A matter lives in one chat: making a team moves it to the team chat — add the client there only if they may see everything.")
+            } else if group != nil {
+                Text("Everyone here sees the whole matter and can add hearings, orders, deadlines and papers. People you add later get the matter and everything in it.")
             }
+        }
+        .sheet(isPresented: $picking) { LawTeamPicker(matter: matter, existing: Set(group?.members.map(\.id) ?? [])) }
+        .alert("Remove from the team?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+            Button("Remove", role: .destructive) {
+                if let m = removing, let g = group { engine.removeMember(g, m.id); Haptics.success() }
+                removing = nil
+            }
+            Button("Cancel", role: .cancel) { removing = nil }
+        } message: {
+            Text("\(removing.map { engine.name(of: $0.id) } ?? "They") will no longer get anything new from this matter.")
         }
     }
 }
 
 private struct LawTeamPicker: View {
     let matter: BizRecord
+    var existing: Set<String> = []
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.dismiss) private var dismiss
     @State private var contacts: [Contact] = []
     @State private var chosen = Set<String>()
+    @State private var search = ""
+
+    private var shown: [Contact] {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        return q.isEmpty ? contacts : contacts.filter { engine.name(of: $0.userID).localizedCaseInsensitiveContains(q) }
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 if contacts.isEmpty { Text("No iTeam contacts yet. Add people in Chats first.").foregroundStyle(.secondary) }
-                ForEach(contacts, id: \.userID) { c in
-                    Button {
-                        if chosen.contains(c.userID) { chosen.remove(c.userID) } else { chosen.insert(c.userID) }
-                    } label: {
-                        HStack {
-                            AvatarView(name: engine.name(of: c.userID), size: 34)
-                            Text(engine.name(of: c.userID))
-                            Spacer()
-                            Image(systemName: chosen.contains(c.userID) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(chosen.contains(c.userID) ? Color.accentColor : Color.secondary)
+                Section {
+                    ForEach(shown, id: \.userID) { c in
+                        Button {
+                            if chosen.contains(c.userID) { chosen.remove(c.userID) } else { chosen.insert(c.userID) }
+                            Haptics.tap()
+                        } label: {
+                            HStack {
+                                AvatarView(name: engine.name(of: c.userID), size: 34)
+                                Text(engine.name(of: c.userID))
+                                Spacer()
+                                Image(systemName: chosen.contains(c.userID) ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(chosen.contains(c.userID) ? Color.accentColor : Color.secondary)
+                            }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                }
+                } footer: { if !contacts.isEmpty { Text("Tap as many people as you need.") } }
             }
-            .navigationTitle("Case team").navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $search, prompt: "Search people")
+            .navigationTitle(existing.isEmpty ? "Case team" : "Add to the team").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Make team") {
-                        engine.shareBizWithTeam(matter, members: contacts.filter { chosen.contains($0.userID) })
+                    Button(chosen.isEmpty ? (existing.isEmpty ? "Make team" : "Add") : (existing.isEmpty ? "Make team (\(chosen.count))" : "Add (\(chosen.count))")) {
+                        let people = contacts.filter { chosen.contains($0.userID) }
+                        if existing.isEmpty { engine.shareBizWithTeam(matter, members: people) }
+                        else { engine.addToBizTeam(matter, people: people) }
                         Haptics.big(); dismiss()
                     }
                     .disabled(chosen.isEmpty)
@@ -269,8 +309,11 @@ private struct LawTeamPicker: View {
             .task {
                 guard let ctx = engine.context else { return }
                 let me = engine.me
+                var seen = Set<String>()
+                // One row per person (a person saved twice made rows tick together), never someone already in.
                 contacts = ((try? ctx.fetch(FetchDescriptor<Contact>())) ?? [])
-                    .filter { $0.userID != me && !$0.userID.hasPrefix("demo_") || ScreenshotMode.on && $0.userID != me }
+                    .filter { $0.userID != me && !existing.contains($0.userID) && (!$0.userID.hasPrefix("demo_") || ScreenshotMode.on) }
+                    .filter { seen.insert($0.userID).inserted }
                     .sorted { engine.name(of: $0.userID) < engine.name(of: $1.userID) }
             }
         }
@@ -290,6 +333,21 @@ extension SyncEngine {
             // A matter lives in one chat: it is the team's now, no longer the single client's.
             p.subjectID = ""; r.subjectID = ""
             r.convID = conv.id
+            send(.biz(p), in: conv, loud: r === parent, preview: r === parent ? "⚖️ \(myName) added you to the team for “\(parent.title)”" : nil)
+        }
+        save()
+    }
+
+    /// Adds people to a matter's team and sends them the matter and everything under it (people added to a chat only
+    /// get what is sent after they join).
+    func addToBizTeam(_ parent: BizRecord, people: [Contact]) {
+        guard let conv = conversation(parent.convID), conv.isGroup, !people.isEmpty else { return }
+        addMembers(conv, people)
+        let pid = parent.id
+        let children = (try? context?.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.parentID == pid && !$0.deleted }))) ?? []
+        for r in [parent] + children {
+            var p = BizPayload(r)
+            p.at = .now
             send(.biz(p), in: conv, loud: r === parent, preview: r === parent ? "⚖️ \(myName) added you to the team for “\(parent.title)”" : nil)
         }
         save()

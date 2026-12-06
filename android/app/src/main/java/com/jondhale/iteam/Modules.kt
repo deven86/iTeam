@@ -359,7 +359,7 @@ fun StatusPill(text: String, done: Boolean) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Unit) {
+fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Unit, open: (Page) -> Unit = {}) {
     val spec = BizSpecs.spec(module) ?: return
     val me = app.store.me
     val parent = remember(app.tick) { app.store.bizRec(id) }
@@ -409,6 +409,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
             }
             // Law: share what happened today and the next date (iTeam chat, outside, copy, PDF).
             if (parent != null && module == "legal") item { LawShareCard(app, parent, kids) }
+            if (parent != null && module == "legal" && !parent.deleted) item { LawTeamCard(app, parent, open) }
             if (parent != null) item(key = "trail") {
                 TrailBlock(app, "biz:$id", parent.title, parent.conv, null)
                 LedgerBlock(app, "biz:$id", parent.title, parent.conv, app.store.pref("activeCompanyID"), cancelled = parent.status.contains("cancel", true))

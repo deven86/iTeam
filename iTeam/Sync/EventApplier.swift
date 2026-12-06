@@ -706,6 +706,8 @@ struct EventApplier {
             if let f = p.files { r.files = f }
             if let x = p.extra { r.extra = x }
             if p.deleted && !wasDeleted { r.deleted = true; r.deletedBy = e.from }
+            // The owner restored it (a deleted matter opened from a link has a Restore button).
+            if !p.deleted && wasDeleted && r.ownerID == e.from { r.deleted = false; r.deletedBy = "" }
             if let conv, !personal {
                 let who = e.from == me ? "You" : engine.name(of: e.from)
                 let line = p.status == "Reverting" && existing?.status != "Reverting"

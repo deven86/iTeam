@@ -428,9 +428,12 @@ struct ModulesHubView: View {
         inner(t).safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: t) }
     }
 
-    /// A module opened from the Modules tiles: the same screen, with a way back in the strip at the bottom.
+    /// A module opened from the Modules tiles: the same screen, with the way back at the top left (where people
+    /// look for "back"; it used to sit in the strip at the bottom).
     static func opened(_ t: Router.TabID) -> some View {
-        inner(t).safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: t, back: true) }
+        inner(t)
+            .safeAreaInset(edge: .top, spacing: 0) { ModuleBackBar() }
+            .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: t) }
     }
 
     @ViewBuilder
@@ -686,5 +689,27 @@ struct OpenItemView: View {
         case "crm": NavigationStack { CRMLeadDetailView(leadID: item.id) }
         default: ContentUnavailableView("Not found", systemImage: "questionmark")
         }
+    }
+}
+
+
+/// "‹ All modules" at the top left of a module opened from the Modules tiles.
+struct ModuleBackBar: View {
+    @EnvironmentObject var router: Router
+    @Environment(\.look) private var look
+    var body: some View {
+        HStack {
+            Button { Haptics.tap(); router.closeModule() } label: {
+                Label("All modules", systemImage: "chevron.left")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(look.accent.opacity(0.16), in: Capsule())
+                    .foregroundStyle(look.accent)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Back to all modules")
+            Spacer()
+        }
+        .padding(.horizontal, 14).padding(.vertical, 4)
     }
 }

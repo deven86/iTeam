@@ -268,8 +268,15 @@ struct BizHomeView: View {
     }
 
     /// My records — leaving out entries whose parent was deleted (old demo matters left their fees and hearings behind).
+    /// Top records that live in a group chat I am in (a Law Pro case team): the whole team works on them, so they are
+    /// listed, counted and reminded like my own — also the hearings a teammate adds. They used to be left out.
+    private var teamTops: Set<String> {
+        Set(all.filter { $0.module == spec.module && $0.parentID.isEmpty && !$0.convID.isEmpty && $0.subjectID != engine.me
+            && (engine.conversation($0.convID).map { $0.isGroup && $0.isMember(engine.me) } ?? false) }.map(\.id))
+    }
     private var mine: [BizRecord] {
-        let live = all.filter { $0.module == spec.module && $0.ownerID == engine.me }
+        let team = teamTops
+        let live = all.filter { $0.module == spec.module && ($0.ownerID == engine.me || team.contains($0.parentID.isEmpty ? $0.id : $0.parentID)) }
         let parents = Set(all.filter { $0.module == spec.module && $0.parentID.isEmpty }.map(\.id))
         guard byCompany && !allCompanies else { return live.filter { $0.parentID.isEmpty || parents.contains($0.parentID) } }
         let here = Set(all.filter { $0.module == spec.module && $0.parentID.isEmpty && ($0.extra["company"] ?? "") == companyID }.map(\.id))
@@ -277,7 +284,9 @@ struct BizHomeView: View {
     }
     private func autoRun() { if spec.module == "rent" { engine.autoRentCharges() } }
     private var shared: [BizRecord] {
-        all.filter { $0.module == spec.module && $0.ownerID != engine.me && $0.parentID.isEmpty && ($0.subjectID == engine.me || ($0.subjectID.isEmpty && !$0.convID.isEmpty)) }
+        let team = teamTops
+        return all.filter { $0.module == spec.module && $0.ownerID != engine.me && $0.parentID.isEmpty && !team.contains($0.id)
+            && ($0.subjectID == engine.me || ($0.subjectID.isEmpty && !$0.convID.isEmpty)) }
     }
     private var tops: [BizRecord] {
         let q = search.lowercased()
@@ -593,6 +602,20 @@ struct BizParentView: View {
         let isClient = r.subjectID == engine.me && r.ownerID != engine.me
         let bal = children.reduce(0) { $0 + BizMath.contribution($1, spec) }
         return List {
+            if r.deleted {
+                Section {
+                    Label("Deleted by \(r.deletedBy.isEmpty || r.deletedBy == engine.me ? "you" : engine.name(of: r.deletedBy)) · \(r.updatedAt.formatted(date: .abbreviated, time: .shortened)). It is not in the lists, totals or the cause list.",
+                          systemImage: "trash").font(.subheadline).foregroundStyle(.red)
+                    if r.ownerID == engine.me {
+                        Button("Restore", systemImage: "arrow.uturn.backward") {
+                            var p = BizPayload(r); p.deleted = false; p.at = .now
+                            r.deleted = false; r.deletedBy = ""
+                            engine.saveBiz(p, convID: r.convID); Haptics.success()
+                        }
+                    }
+                }
+                .lookRows()
+            }
             header(r, mine: mine, balance: bal)
             if spec.module == "legal" && LawPro.on && !isClient {
                 LawSheetSection(matter: r).lookRows()

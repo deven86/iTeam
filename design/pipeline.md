@@ -715,3 +715,4 @@ Owner's brief: terms accepted on joining a company (and again when they change);
 - Not proven which of the two it was on his phone: the next build shows it either way.
 - iPhone: "‹ All modules" moved from the bottom strip to the top left of a module opened from the Modules tiles (the "Connected to" strip stays at the bottom). Android already has its back arrow at the top left. Guide updated.
 - 11:28: back button put back at the bottom on his request (at the top it covered the company picker).
+- 11:43: "Share today's update" on every legal matter (iPhone + Android): latest hearing (today or last date) with notes, orders that day, next date; iTeam chat / share sheet / copy / PDF of just this. ShareMenu item renamed "Send in iTeam or share…" (it always offered iTeam chats).

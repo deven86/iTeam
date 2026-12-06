@@ -617,6 +617,7 @@ struct BizParentView: View {
                 .lookRows()
             }
             header(r, mine: mine, balance: bal)
+            if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LawShareSection(matter: r, children: children).lookRows() }
             if spec.module == "legal" && LawPro.on && !isClient {
                 LawSheetSection(matter: r).lookRows()
                 if mine { LawTeamSection(matter: r).lookRows() }

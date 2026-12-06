@@ -1,6 +1,9 @@
 package com.jondhale.iteam
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -102,5 +105,87 @@ fun LawDiaryScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
             }
             item { Spacer(Modifier.height(24.dp)) }
         }
+    }
+}
+
+// ---- Share a matter's update: what happened on the latest date and the next date (same as iPhone) ----------------
+object LawUpdate {
+    private fun endOfToday(): Long = java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        add(java.util.Calendar.DAY_OF_YEAR, 1) }.timeInMillis
+    private fun sameDay(a: Long, b: Long): Boolean { val f = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US); return f.format(java.util.Date(a)) == f.format(java.util.Date(b)) }
+    private fun day(ms: Long) = if (sameDay(ms, System.currentTimeMillis())) tr("Today") + " (" + dateText(ms) + ")" else dateText(ms)
+
+    fun lines(m: Rec, kids: List<Rec>): List<String> {
+        val live = kids.filter { !it.deleted }
+        val hearings = live.filter { it.kind == "hearing" && it.date != null }
+        val cut = endOfToday()
+        val last = hearings.filter { it.date!! < cut }.maxByOrNull { it.date!! }
+        val next = hearings.filter { it.date!! >= cut }.minByOrNull { it.date!! }
+        val on = last?.date ?: System.currentTimeMillis()
+        val orders = live.filter { it.kind == "order" && sameDay(it.date ?: it.created, on) }
+        val out = mutableListOf("⚖️ " + m.title)
+        val court = listOf(m.extra("Court / bench"), m.extra("Case number")).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { m.s("subtitle") }
+        if (court.isNotBlank()) out += court
+        out += ""
+        if (last != null) {
+            out += day(last.date!!) + ": " + last.title + (if (last.status.isEmpty()) "" else " — " + last.status)
+            if (last.s("notes").isNotBlank()) out += last.s("notes")
+        } else out += tr("No hearing recorded yet.")
+        orders.forEach { o -> out += tr("Order") + ": " + o.title + (if (o.status.isEmpty()) "" else " (" + o.status + ")") }
+        out += ""
+        out += if (next != null) tr("Next date") + ": " + java.text.SimpleDateFormat("EEEE, d MMMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(next.date!!)) +
+            (if (next.title.isEmpty()) "" else " — " + next.title) else tr("Next date") + ": " + tr("not fixed yet")
+        return out
+    }
+    fun text(m: Rec, kids: List<Rec>) = lines(m, kids).joinToString("\n")
+}
+
+/** On a matter: share today's update — in an iTeam chat, outside (WhatsApp, Mail…), copy, or as a PDF. */
+@Composable
+fun LawShareCard(app: AppState, m: Rec, kids: List<Rec>) {
+    val ctx = LocalContext.current
+    var pick by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.padding(14.dp)) {
+            Text(tr("Share today's update"), fontWeight = FontWeight.Bold)
+            Text(tr("What happened on the latest date and the next date."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton({ pick = true }) { Text(tr("iTeam chat")) }
+                FilledTonalButton({
+                    ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_TEXT, LawUpdate.text(m, kids)), tr("Share")))
+                }) { Text(tr("Share…")) }
+                FilledTonalButton({
+                    (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("update", LawUpdate.text(m, kids)))
+                    app.toast = tr("Copied")
+                }) { Text(tr("Copy")) }
+                FilledTonalButton({ runCatching { Reports.share(ctx, if (LawPro.on) "Law Pro" else "Legal", m.title + " — " + tr("update"), LawUpdate.lines(m, kids), listOf(0xFF232526, 0xFF414345)) } }) { Text("PDF") }
+            }
+        }
+    }
+    if (pick) {
+        val convs = remember(app.tick) { app.store.convList().filter { !it.left }.sortedByDescending { it.updated }.take(60) }
+        var picked by remember { mutableStateOf(setOf<String>()) }
+        var search by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { pick = false }, title = { Text(tr("Send in an iTeam chat")) }, text = {
+            Column(Modifier.heightIn(max = 460.dp)) {
+                OutlinedTextField(search, { search = it }, label = { Text(tr("Search chats")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(convs.filter { search.isBlank() || it.title.contains(search.trim(), ignoreCase = true) }, key = { it.id }) { c ->
+                        Row(Modifier.fillMaxWidth().clickable { picked = if (c.id in picked) picked - c.id else picked + c.id }.padding(vertical = 4.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Checkbox(c.id in picked, null); Spacer(Modifier.width(8.dp)); Text(c.title, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }, confirmButton = {
+            TextButton({
+                val ids = picked.toList(); val t = LawUpdate.text(m, kids); pick = false
+                app.bg { var ok = 0; ids.forEach { id -> runCatching { app.sync.sendText(id, t); ok++ } }; if (ok > 0) { app.toast = tr("Sent"); app.hurry(); app.changed() } }
+            }, enabled = picked.isNotEmpty()) { Text(tr("Send") + if (picked.isEmpty()) "" else " (${picked.size})") }
+        }, dismissButton = { TextButton({ pick = false }) { Text(tr("Cancel")) } })
     }
 }

@@ -295,3 +295,81 @@ extension SyncEngine {
         save()
     }
 }
+
+// MARK: - Share a matter's update: what happened today (or on the last date) and the next date.
+
+@MainActor
+enum LawUpdate {
+    struct Parts { var last: BizRecord?; var next: BizRecord?; var orders: [BizRecord] }
+
+    static func parts(_ children: [BizRecord]) -> Parts {
+        let live = children.filter { !$0.deleted }
+        let endOfToday = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: .now)) ?? .now
+        let hearings = live.filter { $0.kind == "hearing" && $0.date != nil }
+        let last = hearings.filter { $0.date! < endOfToday }.max { $0.date! < $1.date! }
+        let next = hearings.filter { $0.date! >= endOfToday }.min { $0.date! < $1.date! }
+        // Orders passed on the day of that hearing (or today).
+        let day = last?.date ?? .now
+        let orders = live.filter { $0.kind == "order" && Calendar.current.isDate($0.date ?? $0.createdAt, inSameDayAs: day) }
+        return Parts(last: last, next: next, orders: orders)
+    }
+
+    private static func court(_ m: BizRecord) -> String {
+        let x = m.extra
+        let c = [x["Court / bench"], x["Case number"]].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        return c.isEmpty ? m.subtitle : c
+    }
+    private static func day(_ d: Date) -> String {
+        Calendar.current.isDateInToday(d) ? "Today (\(d.formatted(date: .abbreviated, time: .omitted)))" : d.formatted(date: .abbreviated, time: .omitted)
+    }
+
+    static func text(_ m: BizRecord, _ children: [BizRecord]) -> String {
+        let p = parts(children)
+        var out = ["⚖️ \(m.title)"]
+        let c = court(m); if !c.isEmpty { out.append(c) }
+        out.append("")
+        if let h = p.last, let d = h.date {
+            out.append("\(day(d)): \(h.title)" + (h.status.isEmpty ? "" : " — \(h.status)"))
+            if !h.notes.isEmpty { out.append(h.notes) }
+        } else {
+            out.append("No hearing recorded yet.")
+        }
+        for o in p.orders { out.append("Order: \(o.title)" + (o.status.isEmpty ? "" : " (\(o.status))")) }
+        out.append("")
+        if let n = p.next, let d = n.date {
+            out.append("Next date: \(d.formatted(date: .complete, time: .omitted))" + (n.title.isEmpty ? "" : " — \(n.title)"))
+        } else {
+            out.append("Next date: not fixed yet")
+        }
+        return out.joined(separator: "\n")
+    }
+
+    static func html(_ m: BizRecord, _ children: [BizRecord]) -> String {
+        let p = parts(children)
+        var h = "<h2>\(PDFMaker.esc(m.title))</h2>"
+        let c = court(m); if !c.isEmpty { h += "<p class='muted'>\(PDFMaker.esc(c))</p>" }
+        h += "<table border='1' cellpadding='6' style='border-collapse:collapse;width:100%'>"
+        if let l = p.last, let d = l.date {
+            h += "<tr><th style='width:30%'>\(PDFMaker.esc(day(d)))</th><td><b>\(PDFMaker.esc(l.title))</b>\(l.status.isEmpty ? "" : " — " + PDFMaker.esc(l.status))\(l.notes.isEmpty ? "" : "<br>" + PDFMaker.esc(l.notes))</td></tr>"
+        } else { h += "<tr><th style='width:30%'>Last date</th><td>No hearing recorded yet.</td></tr>" }
+        for o in p.orders { h += "<tr><th>Order</th><td>\(PDFMaker.esc(o.title))\(o.status.isEmpty ? "" : " (" + PDFMaker.esc(o.status) + ")")\(o.notes.isEmpty ? "" : "<br>" + PDFMaker.esc(o.notes))</td></tr>" }
+        if let n = p.next, let d = n.date {
+            h += "<tr><th>Next date</th><td><b>\(PDFMaker.esc(d.formatted(date: .complete, time: .omitted)))</b>\(n.title.isEmpty ? "" : " — " + PDFMaker.esc(n.title))</td></tr>"
+        } else { h += "<tr><th>Next date</th><td>Not fixed yet</td></tr>" }
+        return h + "</table>"
+    }
+}
+
+/// On a matter: share today's update (what happened, the next date) — to an iTeam chat, outside, copy, or as a PDF.
+struct LawShareSection: View {
+    let matter: BizRecord
+    let children: [BizRecord]
+    var body: some View {
+        Section {
+            ShareMenu(title: "\(matter.title) — update", text: { LawUpdate.text(matter, children) }, html: { LawUpdate.html(matter, children) },
+                      label: "Share today's update", module: LawPro.on ? "Law Pro" : "Legal", icon: "building.columns.fill", colors: [0x232526, 0x414345])
+        } footer: {
+            Text("What happened on the latest date and the next date. Send it in an iTeam chat, share it (WhatsApp, Mail…), copy it, or as a PDF.")
+        }
+    }
+}

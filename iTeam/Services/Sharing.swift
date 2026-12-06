@@ -387,7 +387,7 @@ struct ShareMenu: View {
                 UIPasteboard.general.string = Attribution.text(text(), module: module)
                 Haptics.success()
             }
-            Button("Share text…", systemImage: "square.and.arrow.up") { items = ShareItems(items: [Attribution.text(text(), module: module)]) }
+            Button("Send in iTeam or share…", systemImage: "square.and.arrow.up") { items = ShareItems(items: [Attribution.text(text(), module: module)]) }
             Button("Share as PDF…", systemImage: "doc.richtext") {
                 let body = html?() ?? PDFMaker.paragraphs(text())
                 if let url = PDFMaker.make(title: title, bodyHTML: body, fileName: title, module: module, icon: icon, colors: colors, charts: charts?() ?? []) { items = ShareItems(items: [url]) }

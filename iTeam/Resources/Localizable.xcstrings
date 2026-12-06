@@ -9937,6 +9937,22 @@
     }
    }
   },
+  "Copied": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉपी हो गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉपी झाले"
+     }
+    }
+   }
+  },
   "Copied numbers are removed from the clipboard after 1 minute.": {
    "localizations": {
     "hi": {
@@ -25153,6 +25169,22 @@
     }
    }
   },
+  "Next date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली तारीख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढची तारीख"
+     }
+    }
+   }
+  },
   "Next due": {
    "localizations": {
     "hi": {
@@ -25693,6 +25725,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून ग्रुप key नाही"
+     }
+    }
+   }
+  },
+  "No hearing recorded yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई सुनवाई दर्ज नहीं है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून सुनावणी नोंदवलेली नाही."
      }
     }
    }
@@ -36545,6 +36593,22 @@
     }
    }
   },
+  "Send in iTeam or share…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam में भेजें या शेयर करें…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam मध्ये पाठवा किंवा शेअर करा…"
+     }
+    }
+   }
+  },
   "Send photos in original quality": {
    "localizations": {
     "hi": {
@@ -37325,6 +37389,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "Views वर शेअर करा"
+     }
+    }
+   }
+  },
+  "Share today's update": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज का अपडेट शेयर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजचे अपडेट शेअर करा"
      }
     }
    }
@@ -44593,6 +44673,38 @@
     }
    }
   },
+  "What happened on the latest date and the next date.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछली तारीख पर क्या हुआ और अगली तारीख।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेवटच्या तारखेला काय झाले आणि पुढची तारीख."
+     }
+    }
+   }
+  },
+  "What happened on the latest date and the next date. Send it in an iTeam chat, share it (WhatsApp, Mail…), copy it, or as a PDF.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछली तारीख पर क्या हुआ और अगली तारीख। iTeam चैट में भेजें, शेयर करें (WhatsApp, Mail…), कॉपी करें या PDF बनाएं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेवटच्या तारखेला काय झाले आणि पुढची तारीख. iTeam चॅटमध्ये पाठवा, शेअर करा (WhatsApp, Mail…), कॉपी करा किंवा PDF करा."
+     }
+    }
+   }
+  },
   "What happened, and what would fix it": {
    "localizations": {
     "hi": {
@@ -47281,6 +47393,22 @@
     }
    }
   },
+  "iTeam chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam चैट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam चॅट"
+     }
+    }
+   }
+  },
   "iTeam contact": {
    "localizations": {
     "hi": {
@@ -47537,6 +47665,22 @@
     }
    }
   },
+  "not fixed yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी तय नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून ठरलेली नाही"
+     }
+    }
+   }
+  },
   "of goal": {
    "localizations": {
     "hi": {
@@ -47693,6 +47837,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अज्ञात युजर"
+     }
+    }
+   }
+  },
+  "update": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपडेट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपडेट"
      }
     }
    }

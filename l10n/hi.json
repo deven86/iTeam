@@ -3019,5 +3019,15 @@
 "This phone is too full to make even a small archive file. First free some space (clear downloaded files in Manage storage, or delete a few videos), then come back.": "यह फ़ोन इतना भरा है कि छोटी आर्काइव फ़ाइल भी नहीं बन सकती। पहले थोड़ी जगह खाली करें (स्टोरेज मैनेज करें में डाउनलोड की गई फ़ाइलें हटाएँ, या कुछ वीडियो डिलीट करें), फिर वापस आएँ।",
 "The phone is nearly full, so the archive is made in parts: the oldest items go in this time. Save it, remove those files, then make the next one.": "फ़ोन लगभग भरा है, इसलिए आर्काइव हिस्सों में बनेगा: इस बार सबसे पुराने आइटम जाएँगे। इसे सेव करें, वे फ़ाइलें हटाएँ, फिर अगला बनाएँ।",
 "Making the archive…": "आर्काइव बन रहा है…",
-"needs attention this week": "इस हफ़्ते ध्यान दें"
+"needs attention this week": "इस हफ़्ते ध्यान दें",
+"Send in iTeam or share…": "iTeam में भेजें या शेयर करें…",
+"Share today's update": "आज का अपडेट शेयर करें",
+"What happened on the latest date and the next date. Send it in an iTeam chat, share it (WhatsApp, Mail…), copy it, or as a PDF.": "पिछली तारीख पर क्या हुआ और अगली तारीख। iTeam चैट में भेजें, शेयर करें (WhatsApp, Mail…), कॉपी करें या PDF बनाएं।",
+"What happened on the latest date and the next date.": "पिछली तारीख पर क्या हुआ और अगली तारीख।",
+"iTeam chat": "iTeam चैट",
+"Copied": "कॉपी हो गया",
+"update": "अपडेट",
+"No hearing recorded yet.": "अभी कोई सुनवाई दर्ज नहीं है।",
+"Next date": "अगली तारीख",
+"not fixed yet": "अभी तय नहीं"
 }

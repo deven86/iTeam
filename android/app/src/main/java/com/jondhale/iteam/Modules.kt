@@ -407,6 +407,8 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                     }
                 }
             }
+            // Law: share what happened today and the next date (iTeam chat, outside, copy, PDF).
+            if (parent != null && module == "legal") item { LawShareCard(app, parent, kids) }
             if (parent != null) item(key = "trail") {
                 TrailBlock(app, "biz:$id", parent.title, parent.conv, null)
                 LedgerBlock(app, "biz:$id", parent.title, parent.conv, app.store.pref("activeCompanyID"), cancelled = parent.status.contains("cancel", true))

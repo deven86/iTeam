@@ -5,6 +5,9 @@ on:
     inputs:
       version:
         default: "1.0.3"
+      action:
+        description: "submit / list (read-only: shows open submissions and their items)"
+        default: "submit"
 
 permissions:
   contents: read
@@ -17,6 +20,7 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       VERSION: ${{ inputs.version }}
+      ACTION: ${{ inputs.action }}
     steps:
       - uses: actions/checkout@v5
       - name: Submit

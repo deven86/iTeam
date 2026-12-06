@@ -12,6 +12,17 @@ def call(m, p, body=None, ok=(200, 201, 204)):
 aid = call("GET", "/apps?filter[bundleId]=com.jondhale.iteam")["data"][0]["id"]
 v = next(x for x in call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS")["data"] if x["attributes"]["versionString"] == E["VERSION"])
 vid = v["id"]; print("version state:", v["attributes"]["appStoreState"])
+if E.get("ACTION") == "list":
+    for st in ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES", "CANCELING", "COMPLETING"):
+        for d in call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]={st}")["data"]:
+            items = call("GET", f"/reviewSubmissions/{d['id']}/items?include=appStoreVersion,inAppPurchaseV2")
+            kinds = []
+            for it in items.get("data", []):
+                rel = it.get("relationships", {})
+                k = [n for n, r in rel.items() if isinstance(r, dict) and r.get("data")]
+                kinds.append((",".join(k) or "?") + ":" + it["attributes"].get("state", ""))
+            print(f"::notice title=Submission {st}::{d['id']} submitted={d['attributes'].get('submittedDate')} items={kinds}")
+    raise SystemExit(0)
 # Attach the newest processed build of this version (a rejected version still points at the old build).
 blds = call("GET", f"/builds?filter[app]={aid}&filter[preReleaseVersion.version]={E['VERSION']}&filter[processingState]=VALID&sort=-uploadedDate&limit=1")["data"]
 if blds:

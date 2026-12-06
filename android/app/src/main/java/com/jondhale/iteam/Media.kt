@@ -129,7 +129,11 @@ object Media {
     fun load(ctx: Context, cloud: CloudKit, att: Att): File {
         val f = File(cacheDir(ctx), att.id)
         if (f.exists() && f.length() > 0) return f
-        val sealed = cloud.downloadBlob(att.blob)
+        val sealed = try { cloud.downloadBlob(att.blob) } catch (e: Exception) {
+            // Archived and no longer on iCloud: say where it went.
+            ArchiveWork.home(ctx, att.id)?.let { throw IllegalStateException("This file was moved out of this phone into the archive “$it”. Open it from that archive file.") }
+            throw e
+        }
         f.writeBytes(E2E.open(sealed, E2E.unb64(att.key)))
         return f
     }

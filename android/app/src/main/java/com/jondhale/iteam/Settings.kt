@@ -211,6 +211,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 if (cardOpen) BusinessCardDialog(app) { cardOpen = false }
                 val guideCtx = androidx.compose.ui.platform.LocalContext.current
                 Row1(Icons.Default.MenuBook, "How to use iTeam", "The illustrated user guide (PDF)") { openGuide(guideCtx) }
+                Row1(Icons.Default.Archive, "Archive finished work", "Free space: finished records keep a line, their files go into an archive file") { open(Page.Archive) }
                 var faqOpen by remember { mutableStateOf(false) }
                 Row1(Icons.Default.Help, "Questions & answers", "Common questions about iTeam") { faqOpen = true }
                 if (faqOpen) AlertDialog({ faqOpen = false }, confirmButton = { TextButton({ faqOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Questions & answers")) }, text = {

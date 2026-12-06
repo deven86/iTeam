@@ -18,6 +18,14 @@ struct StorageManageView: View {
     var body: some View {
         List {
             Section {
+                if let free = ArchiveWork.freeBytes {
+                    LabeledContent("Free on this phone", value: Fmt.bytes(Int(free))).foregroundStyle(free < 2_000_000_000 ? Color.red : Color.primary)
+                }
+                NavigationLink { ArchiveWorkView() } label: { Label("Archive finished work", systemImage: "archivebox.fill") }
+            } footer: {
+                Text("Copies the files of finished matters, records and tasks into one archive file, then frees them from this phone. Every record stays as a line; pending work is not touched.")
+            }
+            Section {
                 LabeledContent("iTeam data on this phone", value: Fmt.bytes(Int(appSupport)))
                 LabeledContent("Kept documents (case files)", value: Fmt.bytes(Int(caseFiles)))
             } footer: {

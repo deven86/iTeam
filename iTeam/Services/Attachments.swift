@@ -17,8 +17,11 @@ enum Attachments {
 
     enum Failure: LocalizedError {
         case tooLarge, unreadable
+        /// The file was moved out of this phone into an archive file (Settings → Manage storage).
+        case archived(String, Date)
         var errorDescription: String? {
             switch self {
+            case .archived(let name, let date): "This file was moved out of this phone on \(date.formatted(date: .abbreviated, time: .omitted)) into the archive “\(name)”. Open it from that archive file."
             case .tooLarge: "Files up to 200 MB can be sent (iCloud's per-file limit)."
             case .unreadable: "Couldn't read that file."
             }
@@ -110,7 +113,13 @@ enum Attachments {
     static func load(_ ref: AttachmentRef) async throws -> URL {
         let url = cacheURL(ref)
         if FileManager.default.fileExists(atPath: url.path) { return url }
-        let sealed = try await CloudService.shared.fetchBlob(ref.blob)
+        let sealed: Data
+        do { sealed = try await CloudService.shared.fetchBlob(ref.blob) }
+        catch {
+            // Archived and no longer on iCloud: say where it went instead of "couldn't download".
+            if let a = ArchiveLog.home(of: ref.id) { throw Failure.archived(a.name, a.date) }
+            throw error
+        }
         guard let keyData = Data(base64Encoded: ref.key) else { throw Failure.unreadable }
         let plain = try E2E.open(sealed, key: SymmetricKey(data: keyData))
         try plain.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])

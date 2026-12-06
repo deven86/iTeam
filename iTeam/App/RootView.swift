@@ -322,7 +322,7 @@ struct RootView: View {
                 Button("OK") { UserDefaults.standard.set(false, forKey: "store.openFailed") }
             } message: { Text("iTeam was still updating your data. Close iTeam (swipe it away) and open it again — your chats are safe.") }
             .overlay(alignment: .bottom) { NudgeCard().animation(.spring, value: Nudges.shared.current) }
-            .task { Nudges.shared.onLaunch(); Moments.check(engine) }
+            .task { Nudges.shared.onLaunch(); Moments.check(engine); ArchiveWork.warnIfLow() }
             .overlay { if admin.isBanned(engine.me) { BannedView(reason: admin.config.banReasons?[engine.me] ?? "", proof: admin.config.banProof?[engine.me]) } }
             .alert("\(engine.lockedModule?.title ?? "This module") is read-only", isPresented: Binding(get: { engine.lockedModule != nil }, set: { if !$0 { engine.lockedModule = nil } })) {
             Button("Open Module Store") { router.openModuleStore = true }

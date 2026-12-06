@@ -25,7 +25,11 @@ object Probe {
         if (store.identity == null) store.identity = E2E.newIdentity()
         store.setPref("onboard.done", "1")
         note("start from $from")
+        note("store at start: " + counts(store))
     }
+
+    /** How much is in the store: compared before the app is closed and after it is opened again. */
+    fun counts(s: Store): String = synchronized(s) { "records=${s.biz.size} attendance=${s.att.size} tasks=${s.tasks.size} chats=${s.convs.size}" }
 
     fun note(s: String) { Log.i("PROBE", s) }
     fun mark(i: Int, name: String) { note("STEP $i $name"); runCatching { File(dir, "probe_step.txt").writeText("$i $name") } }

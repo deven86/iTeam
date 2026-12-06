@@ -53,7 +53,10 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL).build()
         runCatching { prompt.authenticate(info) }.onFailure { locked.value = false }
     }
-    override fun onStop() { super.onStop(); stoppedAt = System.currentTimeMillis() }
+    override fun onStop() {
+        super.onStop(); stoppedAt = System.currentTimeMillis()
+        Store.get(this).flushIfChanged()      // Android may close the app any time after this: nothing may be left unwritten
+    }
     override fun onStart() {
         super.onStart()
         if (lockOn() && (stoppedAt == 0L || System.currentTimeMillis() - stoppedAt > 30_000)) { locked.value = true; unlock() }
@@ -360,6 +363,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             var waited = 0
             while (!Probe.pictured(i) && waited < 40) { delay(200); waited++ }     // the script outside takes its picture
         }
+        Probe.note("store at end: " + Probe.counts(app.store))
         Probe.mark(steps.size, "END")
     }
 
@@ -371,7 +375,10 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         val modId = ModuleLinks.idOf(top)
         Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
-        when (top) {
+        // Each screen gets its own state. Without this, going straight from one screen to another of the same kind
+        // (module to module through "Connected to", chat to chat from a notification) kept the first one's state:
+        // the new module showed the old module's list, and a half-typed message stayed in the box of the next chat.
+        key(top) { when (top) {
             is Page.Chat -> ChatScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             is Page.Task -> TaskScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             is Page.GroupInfo -> GroupInfoScreen(app, top.id, onBack = { pop() })
@@ -432,7 +439,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             is Page.BuildRec -> BuildRecScreen(app, top.id, onBack = { pop() }, open = { push(it) })
             Page.FSI -> FSIScreen(onBack = { pop() })
             Page.Rewards -> RewardsScreen(app, onBack = { pop() })
-        }
+        } }
         }
         if (modId != null) ConnectedStrip(app, modId) { p -> push(p) }
         }

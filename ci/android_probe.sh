@@ -59,6 +59,16 @@ while [ $SECONDS -lt 1500 ]; do
   fi
 done
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null
+
+# Is everything still there after the app is closed and opened again? (The store is written in the background.)
+sleep 2
+adb shell am force-stop "$PKG"; adb logcat -c; sleep 1
+start 9999; sleep 9
+adb logcat -d -s PROBE > "$OUT/restart.txt" 2>/dev/null
+a=$(grep "store at end: " "$OUT/logcat.txt" | tail -1 | sed 's/.*store at end: //' | tr -d '\r')
+b=$(grep "store at start: " "$OUT/restart.txt" | tail -1 | sed 's/.*store at start: //' | tr -d '\r')
+if [ -n "$a" ] && [ "$a" = "$b" ]; then echo "KEPT after closing and reopening: $a" | tee -a "$OUT/result.txt"
+else echo "LOST after closing and reopening: before [$a] after [$b]" | tee -a "$OUT/result.txt"; fi
 grep -E "PROBE|FATAL EXCEPTION|AndroidRuntime|ANR in" "$OUT/logcat.txt" | tail -n 400 > "$OUT/probe_lines.txt" || true
 echo "pictures: $shots · crashes: $crashes · frozen: $frozen · seconds: $SECONDS" | tee -a "$OUT/result.txt"
 exit 0

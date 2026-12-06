@@ -47521,6 +47521,22 @@
     }
    }
   },
+  "needs attention this week": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस हफ़्ते ध्यान दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या आठवड्यात लक्ष द्या"
+     }
+    }
+   }
+  },
   "of goal": {
    "localizations": {
     "hi": {

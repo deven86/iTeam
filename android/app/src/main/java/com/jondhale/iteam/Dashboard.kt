@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 // Shared dashboard pieces in the violet card style (stat tiles, charts, task cards).
 
@@ -51,14 +52,18 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, highli
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
         .padding(14.dp)) {
         Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (highlight) Color.White else MaterialTheme.colorScheme.onSurface)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = if (highlight) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        // Two lines and in the person's language: a long label was cut mid-word ("Meetings &", "Finishing /") and
+        // every dashboard's labels stayed in English.
+        Text(tr(label), style = MaterialTheme.typography.labelMedium, color = if (highlight) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, lineHeight = 15.sp)
     }
 }
 
 @Composable
 fun StatRow(vararg tiles: Triple<String, String, (() -> Unit)?>) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        tiles.forEachIndexed { i, t -> StatTile(t.first, t.second, Modifier.weight(1f), highlight = i == 0, onClick = t.third) }
+    // One height for the row, so a tile whose label takes two lines does not stand taller than its neighbours.
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        tiles.forEachIndexed { i, t -> StatTile(t.first, t.second, Modifier.weight(1f).fillMaxHeight(), highlight = i == 0, onClick = t.third) }
     }
 }
 

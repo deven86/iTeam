@@ -20,7 +20,7 @@ class PushService : FirebaseMessagingService() {
         } catch (e: AuthNeeded) { Notify.signInNeeded(applicationContext) } catch (_: Exception) {
             if (msg.data["loud"] == "1") Notify.generic(applicationContext)
             PollWorker.schedule(applicationContext)
-        }
+        } finally { store.flushIfChanged() }    // Android may close the app as soon as this returns
     }
 
     override fun onNewToken(token: String) {

@@ -3,7 +3,9 @@ package com.jondhale.iteam
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -183,7 +185,8 @@ fun ArchiveScreen(app: AppState, onBack: () -> Unit) {
             }
             item {
                 Text(tr("Finished"), fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Five choices do not fit one line on a phone: the row slides (the last one used to be squeezed into a sliver).
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(0 to "Any time", 1 to "1 month+", 3 to "3 months+", 6 to "6 months+", 12 to "1 year+").forEach { (m, label) ->
                         FilterChip(months == m, { months = m; savedName = null; included = emptyList() }, { Text(tr(label), fontSize = 12.sp) })
                     }

@@ -48,6 +48,7 @@ class QuickApproveReceiver : BroadcastReceiver() {
                     .setAutoCancel(true).setContentIntent(open).build()
                 NotificationManagerCompat.from(ctx).notify(nid + 1, note)
             }
+            runCatching { Store.get(ctx).flushIfChanged() }     // the approval must be on disk before Android lets the app go
             pending.finish()
         }
     }

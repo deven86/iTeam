@@ -756,7 +756,7 @@ struct FinInsights: View {
         let since = cal.date(byAdding: .month, value: -3, to: month) ?? month
         let recent = lines.filter { $0.status == "paid" && $0.date >= since }.sorted { $0.date < $1.date }.suffix(150)
         return "Month in focus: \(month.formatted(.dateTime.month(.wide).year()))\n" + recent.map { l in
-            "\(l.date.formatted(date: .numeric, time: .omitted)) \(l.isIn ? "IN" : "OUT") \(Int(l.amount)) · \(l.category) · \(l.title) \(l.party)"
+            "\(l.date.formatted(date: .numeric, time: .omitted)) \(l.isIn ? "IN" : "OUT") \(l.amount.wholeText) · \(l.category) · \(l.title) \(l.party)"
         }.joined(separator: "\n")
     }
 }

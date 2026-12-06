@@ -28,6 +28,7 @@ class PollWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         return try {
             Notify.show(applicationContext, Sync(store).poll()); runCatching { Backup.autoIfDue(applicationContext) }; ITeamWidget.update(applicationContext); runCatching { Reminders.reschedule(applicationContext) }; Result.success()
         } catch (e: AuthNeeded) { Notify.signInNeeded(applicationContext); Result.success() } catch (e: Exception) { Result.retry() }
+        finally { store.flushIfChanged() }      // Android may close the app as soon as this work ends
     }
 
     companion object {

@@ -802,8 +802,16 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
 }
 
 private fun mName(app: AppState, m: Rec): String {
+    // The name on the member's own record first. On a shared kiosk "You" (whoever set the tablet up) and "Someone"
+    // (a member this tablet has no chat with) are not names anyone can find and tap.
+    val own = m.memberName
+    if (own.isNotEmpty()) return own
     val u = m.d.optString("userID")
-    return if (u.isNotEmpty()) app.store.name(u) else "${m.d.optString("first")} ${m.d.optString("last")}".trim()
+    return when {
+        u.isEmpty() -> ""
+        u == app.store.me -> app.store.myName.ifBlank { app.store.name(u) }
+        else -> app.store.name(u)
+    }
 }
 private fun mActor(m: Rec) = m.d.optString("userID").ifEmpty { "name:" + "${m.d.optString("first")} ${m.d.optString("last")}".trim() }
 

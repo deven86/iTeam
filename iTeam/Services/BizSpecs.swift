@@ -496,7 +496,12 @@ enum BizSpecs {
     static var all: [BizSpec] { LawPro.on ? allPro : allBase }
     static func spec(_ module: String) -> BizSpec? { all.first { $0.module == module } }
 
-    static func money(_ v: Double) -> String { "₹" + (v.rounded() == v ? String(Int(v)) : String(format: "%.2f", v)) }
+    static func money(_ v: Double) -> String {
+        // Thousands separated (₹1,25,000), and safe: an amount that is not a number, or has more digits than a whole
+        // number can hold (a slip of the finger, a long number read by the scanner), used to crash every screen that showed it.
+        guard v.isFinite else { return "₹0" }
+        return (v < 0 ? "-₹" : "₹") + abs(v).formatted(.number.precision(.fractionLength(0...2)))
+    }
 
     /// The change-log line written into the chat.
     static func logLine(_ p: BizPayload, who: String, isNew: Bool) -> String {
@@ -518,5 +523,14 @@ enum BizSpecs {
         if let d = p.date ?? p.due { detail += (detail.isEmpty ? "" : " · ") + d.formatted(date: .abbreviated, time: .omitted) }
         let verb = p.deleted ? "deleted" : isNew ? "added" : "updated"
         return "📒 \(who) \(verb) \(what.lowercased())\(detail.isEmpty ? "" : " — " + detail)"
+    }
+}
+
+extension Double {
+    /// A whole number as text, for boxes and labels. Converting straight to a whole-number type crashes when the value
+    /// is not a number or is too large (20 digits typed or scanned by mistake): this never does.
+    var wholeText: String {
+        guard isFinite else { return "0" }
+        return abs(self) < 9e18 ? String(Int(self)) : String(format: "%.0f", self)
     }
 }

@@ -774,7 +774,7 @@ struct BizParentView: View {
         let id = upi.trimmingCharacters(in: .whitespaces)
         if !id.isEmpty {
             let name = engine.myName.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-            text += "\nPay by UPI: upi://pay?pa=\(id)&pn=\(name)&am=\(Int(amount))&cu=INR"
+            text += "\nPay by UPI: upi://pay?pa=\(id)&pn=\(name)&am=\(amount.wholeText)&cu=INR"
         }
         if !r.convID.isEmpty, let conv = engine.conversation(r.convID) {
             engine.sendText(text, in: conv)
@@ -1042,10 +1042,10 @@ struct BizEditor: View {
     private func load() {
         status = kind.statuses.first ?? ""
         if let opt = kind.fields.first(where: { $0.key == .subtitle && !$0.options.isEmpty })?.options.first { subtitle = opt }
-        if let p = parent, kind.id == "charge", p.amount > 0 { amount = String(Int(p.amount)) }
+        if let p = parent, kind.id == "charge", p.amount > 0 { amount = p.amount.wholeText }
         guard let r = existing else { return }
         title = r.title; subtitle = r.subtitle; phone = r.phone; notes = r.notes
-        amount = r.amount == 0 ? "" : (r.amount.rounded() == r.amount ? String(Int(r.amount)) : String(r.amount))
+        amount = r.amount == 0 ? "" : (r.amount.rounded() == r.amount ? r.amount.wholeText : String(r.amount))
         if let d = r.date { date = d }
         if let d = r.due { due = d }
         if !r.status.isEmpty { status = r.status }

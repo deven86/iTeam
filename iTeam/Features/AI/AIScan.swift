@@ -48,7 +48,7 @@ struct ScanOutput {
     func date(_ k: String) -> Date? { str(k).flatMap(ScanFill.date) }
     /// A number formatted for a text box ("1250" not "1250.0").
     func amountText(_ k: String) -> String? {
-        number(k).map { $0.rounded() == $0 ? String(Int($0)) : String($0) }
+        number(k).map { $0.rounded() == $0 ? $0.wholeText : String($0) }
     }
 }
 
@@ -202,7 +202,7 @@ enum ScanFill {
         s = s.trimmingCharacters(in: .whitespacesAndNewlines)
         if ["null", "n/a", "na", "none", "-"].contains(s.lowercased()) { s = "" }
         switch f.type {
-        case .number, .money: return number(s).map { $0.rounded() == $0 ? String(Int($0)) : String($0) } ?? ""
+        case .number, .money: return number(s).map { $0.rounded() == $0 ? $0.wholeText : String($0) } ?? ""
         case .choice:
             if let m = f.options.first(where: { $0.caseInsensitiveCompare(s) == .orderedSame }) { return m }
             return f.options.first(where: { !s.isEmpty && ($0.lowercased().contains(s.lowercased()) || s.lowercased().contains($0.lowercased())) }) ?? ""
@@ -226,7 +226,7 @@ enum ScanFill {
                 else if usedDate < dates.count { v = iso(dates[usedDate]); usedDate += 1 } else { v = "" }
             case .money, .number:
                 v = number(v).map { String($0) } ?? (f.type == .money ? bestAmount(lines).map { String($0) } ?? "" : "")
-                if let n = number(v) { v = n.rounded() == n ? String(Int(n)) : String(n) }
+                if let n = number(v) { v = n.rounded() == n ? n.wholeText : String(n) }
             case .phone: if v.isEmpty { v = phones.first ?? "" }
             case .email:
                 if v.isEmpty, let r = text.range(of: #"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}"#, options: [.regularExpression, .caseInsensitive]) { v = String(text[r]) }
@@ -280,7 +280,7 @@ enum ScanFill {
         var out: [[String: String]] = []
         for l in lines {
             guard let d = detect(l, .date).first?.date, let a = numbers(l).last, a > 0 else { continue }
-            var r = [dateKey: iso(d), amtKey: a.rounded() == a ? String(Int(a)) : String(a)]
+            var r = [dateKey: iso(d), amtKey: a.rounded() == a ? a.wholeText : String(a)]
             if let textKey { r[textKey] = l }
             if let dir = fields.first(where: { $0.key == "dir" }) {
                 let low = l.lowercased()

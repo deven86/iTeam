@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -64,14 +65,17 @@ object ModuleLinks {
 fun ConnectedStrip(app: AppState, id: String, open: (Page) -> Unit) {
     val ls = ModuleLinks.links(id).filter { it != id && ModuleLinks.page(it) != null }
     if (ls.isEmpty()) return
+    // Dark mode needs a lighter violet: the dark one was hard to read on a near-black strip.
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val ink = if (dark) Color(0xFFCDB8FF) else Color(0xFF5B2DB8)
     Surface(tonalElevation = 2.dp) {
         Row(Modifier.fillMaxWidth().navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(tr("Connected to"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             ls.forEach { l ->
-                Text(ModuleLinks.title(l), Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF7B3FE4).copy(alpha = 0.12f))
+                Text(ModuleLinks.title(l), Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF7B3FE4).copy(alpha = if (dark) 0.30f else 0.12f))
                     .clickable { ModuleLinks.page(l)?.let(open) }.padding(horizontal = 12.dp, vertical = 5.dp),
-                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Color(0xFF5B2DB8))
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = ink)
             }
         }
     }

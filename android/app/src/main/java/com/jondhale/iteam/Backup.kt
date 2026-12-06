@@ -34,7 +34,7 @@ object Backup {
     }
 
     fun write(ctx: Context, store: Store, out: OutputStream, password: String, progress: (Float) -> Unit = {}) {
-        store.save()
+        store.flush()       // the backup copies the file on disk: it must hold everything up to this moment
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val nonce = ByteArray(12).also { SecureRandom().nextBytes(it) }
         out.write(MAGIC); out.write(1); out.write(salt); out.write(nonce)
@@ -84,6 +84,9 @@ object Backup {
             }
         } catch (e: Exception) { tmp.deleteRecursively(); throw IllegalArgumentException("Wrong backup password, or the file is damaged") }
         if (secrets["identity.v1"] == null) { tmp.deleteRecursively(); throw IllegalArgumentException("Backup is incomplete") }
+        // From here the files on disk are the restored ones. The app still holds the old data in memory until it
+        // restarts: a save in that gap (a message arriving, a tab change) used to write the old data over the restore.
+        store.freeze()
         ctx.filesDir.listFiles()?.forEach { it.deleteRecursively() }
         tmp.copyRecursively(ctx.filesDir, overwrite = true); tmp.deleteRecursively()
         store.importSecrets(secrets)

@@ -100,7 +100,14 @@ struct KioskProView: View {
     private var company: AttRecord? { companies.first { $0.id == companyID } ?? (companies.count == 1 ? companies.first : nil) }
     private var mods: [String] { company?.company.kioskModules ?? ["attendance", "stockreq", "track", "grievance", "feedback"] }
     private func members(_ c: AttRecord) -> [AttRecord] { att.filter { $0.kind == "member" && $0.companyID == c.id }.sorted { name($0) < name($1) } }
-    private func name(_ m: AttRecord) -> String { m.member.isUser ? engine.name(of: m.member.userID) : "\(m.member.first) \(m.member.last)".trimmingCharacters(in: .whitespaces) }
+    private func name(_ m: AttRecord) -> String {
+        // The name on the member's own record first. On a shared kiosk "You" (whoever set the iPad up) and "Someone"
+        // (a member this iPad has no chat with) are not names anyone can find and tap.
+        let own = "\(m.member.first) \(m.member.last)".trimmingCharacters(in: .whitespaces)
+        if !own.isEmpty { return own }
+        if m.member.isUser, m.member.userID == engine.me { return engine.myName.isEmpty ? engine.name(of: engine.me) : engine.myName }
+        return m.member.isUser ? engine.name(of: m.member.userID) : ""
+    }
     private func actor(_ m: AttRecord) -> String { m.member.isUser ? m.member.userID : "name:" + name(m) }
 
     var body: some View {

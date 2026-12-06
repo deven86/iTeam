@@ -35,7 +35,7 @@ enum BuildFmt {
         }
     }
 
-    static func fmtQty(_ q: Double) -> String { q == q.rounded() ? String(Int(q)) : String(format: "%.2f", q) }
+    static func fmtQty(_ q: Double) -> String { q == q.rounded() ? q.wholeText : String(format: "%.2f", q) }
 
     static func statusColor(_ s: String) -> Color {
         switch s {

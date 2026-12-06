@@ -92,6 +92,6 @@ struct ChartCard: View {
     private func fmt(_ v: Double) -> String {
         if v >= 100_000 { return String(format: "%.1fL", v / 100_000) }
         if v >= 1000 { return String(format: "%.1fk", v / 1000) }
-        return v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)
+        return v == v.rounded() ? v.wholeText : String(format: "%.1f", v)
     }
 }

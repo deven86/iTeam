@@ -290,8 +290,8 @@ fun PdfButton(module: String, title: String, charts: () -> List<Chart> = { empty
 
 /** Report text for each module. */
 object ReportText {
-    fun biz(app: AppState, spec: BizSpec): List<String> {
-        val all = app.store.bizList(spec.module).filter { !it.deleted }
+    fun biz(app: AppState, spec: BizSpec, rows: List<Rec>? = null): List<String> {
+        val all = rows ?: app.store.bizList(spec.module).filter { !it.deleted }
         val out = mutableListOf<String>()
         val parents = if (spec.parent != null) all.filter { it.kind == spec.parent.id } else listOf<Rec?>(null).filterNotNull()
         if (spec.parent == null) { out += "## ${spec.flat?.plural ?: "Entries"}"; all.forEach { out += row(spec, it) } }

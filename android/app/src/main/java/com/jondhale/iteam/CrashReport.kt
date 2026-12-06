@@ -24,6 +24,9 @@ object CrashReport {
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             runCatching { file.writeText("Thread ${t.name}\n" + android.util.Log.getStackTraceString(e).take(60_000)) }
+            // Whatever was changed in the last moment is written before the app goes down (on a helper thread with a
+            // time limit, so a crash can never hang here).
+            runCatching { val w = Thread { Store.opened()?.flushIfChanged() }; w.isDaemon = true; w.start(); w.join(1500) }
             prev?.uncaughtException(t, e)
         }
     }

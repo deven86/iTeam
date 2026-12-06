@@ -99,6 +99,8 @@ class Store private constructor(private val ctx: Context) {
     companion object {
         @Volatile private var inst: Store? = null
         fun get(ctx: Context) = inst ?: synchronized(this) { inst ?: Store(ctx.applicationContext).also { inst = it } }
+        /** The store if it is already open (never opens it). */
+        fun opened(): Store? = inst
     }
 
     val dir: File = ctx.filesDir
@@ -203,7 +205,50 @@ class Store private constructor(private val ctx: Context) {
         recs("biz", biz); recs("build", build); recs("att", att); recs("fin", fin); recs("misc", misc)
     }
 
-    @Synchronized fun save() {
+    // ---- Writing to disk -----------------------------------------------------------------------------------------
+    // The whole store is one file, rewritten in full. That used to happen wherever save() was called — also on the
+    // screen's thread (every tab change records usage, every setting) and with the lock held that every screen read
+    // waits on, so with a lot of data the app stuttered or stopped answering. Now save() only notes that something
+    // changed: one background thread writes a moment later (many changes in a row make one write) and holds the lock
+    // only while the text is built, not while it goes to disk. flush() writes at once: when the app leaves the screen,
+    // when background work ends, before a backup.
+    private val changed = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val writeLock = Any()
+    /** After "delete everything" or a restore nothing may be written again until the app restarts. */
+    @Volatile private var frozen = false
+    private val saver = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "iteam-store").apply { isDaemon = true } }
+
+    /** Notes that the store changed; it is written to disk a moment later. Never blocks, safe from any thread. */
+    fun save() {
+        if (frozen) return
+        if (changed.compareAndSet(false, true)) later(300)
+    }
+    private fun later(ms: Long) { saver.schedule({ runCatching { flush() } }, ms, java.util.concurrent.TimeUnit.MILLISECONDS) }
+
+    /** Writes the store to disk now. Never call it while holding the store's lock (inside synchronized(store)). */
+    fun flush() {
+        synchronized(writeLock) {
+            if (frozen) return
+            changed.set(false)                    // a change made from here on asks for its own write
+            try {
+                val text = snapshot()
+                val tmp = File(file.path + ".tmp"); tmp.writeText(text)
+                if (!tmp.renameTo(file)) throw java.io.IOException("Couldn't replace the data file")
+            } catch (e: Throwable) {
+                // A full phone or a busy file must not lose the change (it used to crash whoever asked for the save):
+                // it stays waiting and is tried again shortly.
+                changed.set(true); later(5000)
+                throw e
+            }
+        }
+    }
+    /** Writes only if something is waiting (app going to the background, background work ending). */
+    fun flushIfChanged() { if (changed.get()) runCatching { flush() } }
+
+    /** Stops all writing for the rest of this run: the file on disk now belongs to a restore, or must stay deleted. */
+    fun freeze() { synchronized(writeLock) { frozen = true; changed.set(false) } }
+
+    @Synchronized private fun snapshot(): String {
         val o = JSONObject().put("since", since)
         o.put("contacts", JSONArray(contacts.values.map { JSONObject().put("u", it.userID).put("n", it.name).put("k", it.pubkey).put("p", it.photo).put("ab", it.about).put("nk", it.nick).put("tg", it.tags) }))
         o.put("convs", JSONArray(convs.values.map { c ->
@@ -237,14 +282,18 @@ class Store private constructor(private val ctx: Context) {
             JSONObject().put("id", r.id).put("c", r.conv).put("o", r.owner).put("by", r.by).put("cr", r.created).put("p", r.p).put("up", r.updated).put("db", r.deletedBy)
         })
         o.put("biz", recs(biz)); o.put("build", recs(build)); o.put("att", recs(att)); o.put("fin", recs(fin)); o.put("misc", recs(misc))
-        val tmp = File(file.path + ".tmp"); tmp.writeText(o.toString()); tmp.renameTo(file)
+        return o.toString()
     }
 
     /** Deletes everything iTeam keeps on this phone (data, keys, sign-in). */
-    @Synchronized fun wipe() {
-        cache.clear(); secure.edit().clear().commit()
-        file.delete(); File(file.path + ".tmp").delete()
-        File(ctx.filesDir, "wallet").deleteRecursively()
+    fun wipe() {
+        // First stop all writing: a save arriving after the delete used to put the whole file back.
+        freeze()
+        synchronized(this) {
+            cache.clear(); secure.edit().clear().commit()
+            file.delete(); File(file.path + ".tmp").delete()
+            File(ctx.filesDir, "wallet").deleteRecursively()
+        }
     }
 
     fun signOut() { cache.remove("ck.web"); secure.edit().remove("ck.web").apply() }

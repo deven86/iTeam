@@ -196,8 +196,9 @@ object ModuleCharts {
         ).filter { it.usable }
     }
 
-    fun biz(app: AppState, spec: BizSpec): List<Chart> {
-        val all = app.store.bizList(spec.module).filter { !it.deleted }
+    /** [rows]: only these records (a module showing one company passes that company's), otherwise the whole module. */
+    fun biz(app: AppState, spec: BizSpec, rows: List<Rec>? = null): List<Chart> {
+        val all = rows ?: app.store.bizList(spec.module).filter { !it.deleted }
         val parents = spec.parent?.let { p -> all.filter { it.kind == p.id } } ?: emptyList()
         val out = mutableListOf<Chart>()
         if (parents.isNotEmpty()) out += Chart(Chart.Kind.BAR, "${spec.balanceLabel} by ${spec.parent?.label?.lowercase()}",

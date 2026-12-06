@@ -423,7 +423,7 @@ struct CareProfileView: View {
             HStack {
                 Text("Medical").font(.title3.bold())
                 Spacer()
-                if billsTotal > 0 { Text("Bills ₹\(Int(billsTotal).formatted())").font(.subheadline).foregroundStyle(look.textSecondary) }
+                if billsTotal > 0 { Text("Bills ₹\(billsTotal.formatted(.number.precision(.fractionLength(0))))").font(.subheadline).foregroundStyle(look.textSecondary) }
             }
             medRow("cross.case.fill", [.red.opacity(0.8), .pink], "Medicines", "\(current) current")
             medRow("bandage.fill", [.orange, .orange.opacity(0.7)], "Injuries", "\(healing) healing")

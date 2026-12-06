@@ -67,8 +67,8 @@ fun ModuleTile(title: String, sub: String, colors: List<Color>, icon: androidx.c
 @Composable
 fun StatTiles(vararg tiles: Pair<String, String>) {
     // Violet card tiles (Dashboard.kt) — the first tile is highlighted.
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        tiles.forEachIndexed { i, (v, l) -> StatTile(l, v, Modifier.weight(1f), highlight = i == 0) }
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        tiles.forEachIndexed { i, (v, l) -> StatTile(l, v, Modifier.weight(1f).fillMaxHeight(), highlight = i == 0) }
     }
 }
 
@@ -133,7 +133,7 @@ fun ModulesHub(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
 private fun Rec.whenMs(): Long? = due ?: date
 private fun isDone(spec: BizSpec, r: Rec) = spec.kind(r.kind)?.doneStatuses?.contains(r.status) == true
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val spec = BizSpecs.spec(module) ?: return
@@ -162,7 +162,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     fun setRole(r: String) { role = r; app.store.setPref("biz.role.$module", r) }
 
     Scaffold(topBar = { TopAppBar(title = { Text(spec.title) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
-        actions = { PdfButton(spec.title, "${spec.title} report", charts = { ModuleCharts.biz(app, spec) }) { ReportText.biz(app, spec) } }) },
+        // A module that shows one company reports and charts that company only (they used to cover every company,
+        // so the numbers did not match the list on the screen).
+        actions = { PdfButton(spec.title, "${spec.title} report", charts = { ModuleCharts.biz(app, spec, if (byCompany) mine else null) }) { ReportText.biz(app, spec, if (byCompany) mine else null) } }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { adding = spec.parent ?: spec.flat }, icon = { Icon(Icons.Default.Add, null) },
                 text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") })
@@ -201,7 +203,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.padding(14.dp)) {
                         Text(if (role.isEmpty()) tr("Who are you here?") else tr("I'm here as"), fontWeight = FontWeight.SemiBold)
-                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Wraps to a second line: with long words ("Teacher / classes", "School / college") the last
+                        // choice was squeezed into a sliver with one letter per line.
+                        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("pro" to words.first, "client" to words.second, "self" to "Just me").forEach { (tag, label) ->
                                 FilterChip(role == tag, { setRole(tag) }, { Text(tr(label)) })
                             }
@@ -222,7 +226,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                             }
                             Column(Modifier.padding(start = 12.dp)) {
                                 Text(spec.title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text(if (upcoming.isEmpty()) tr("All clear for the next 7 days") else "${upcoming.size} " + tr("need attention this week"),
+                                Text(if (upcoming.isEmpty()) tr("All clear for the next 7 days") else "${upcoming.size} " + tr(if (upcoming.size == 1) "needs attention this week" else "need attention this week"),
                                     color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -238,7 +242,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                     }
                 }
             }
-            items(ModuleCharts.biz(app, spec), key = { "ch" + it.title }) { ChartCard(it) }
+            items(ModuleCharts.biz(app, spec, if (byCompany) mine else null), key = { "ch" + it.title }) { ChartCard(it) }
             if (upcoming.isNotEmpty()) {
                 item { SectionHeader(tr("Needs attention")) }
                 items(upcoming.take(8), key = { "u" + it.id }) { r ->
@@ -599,6 +603,11 @@ object BizDemo {
         val parentKind = spec.parent ?: return
         val p = Biz.new(spec.module, parentKind.id).put("title", "Demo — " + parentKind.label).put("subtitle", "Sample to try the module")
             .put("status", parentKind.statuses.firstOrNull() ?: "")
+        // In a module that shows one company the sample belongs to that company — without this, "Try a demo" made a
+        // record that the list on the screen did not show.
+        val s = sync.store
+        if (spec.module in listOf("procurement", "vendors") || (spec.module == "legal" && LawPro.on && s.pref("biz.allCompanies.legal", "1") != "1"))
+            p.put("extra", JSONObject().put("company", s.pref("activeCompanyID")))
         sync.saveBiz(p, "")
         val day = 86_400.0
         spec.children.filter { it.sign == 0 }.take(2).forEachIndexed { i, k ->

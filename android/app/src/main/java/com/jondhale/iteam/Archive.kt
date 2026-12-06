@@ -12,6 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -64,6 +67,20 @@ object ArchiveWork {
         docs.filter { it.id !in taken }.forEach { d -> d.p.optJSONObject("ref")?.optString("id")?.let { keep += it } }
         return items to keep
     }
+
+    /** The oldest finished records whose files fit in the room this phone has for the archive file (it is a second copy
+     *  until it is saved and the files are removed). Records come whole: a matter with its hearings and papers. */
+    fun fit(ctx: Context, items: List<Item>, keep: Set<String>, budget: Long): List<Item> {
+        val out = mutableListOf<Item>(); var used = 0L; val seen = mutableSetOf<String>()
+        for ((_, list) in items.groupBy { it.module to it.group }.entries.sortedBy { e -> e.value.maxOf { it.ms } }) {
+            val mine = list.flatMap { it.atts }.distinctBy { it.id }.filter { it.id !in seen }
+            val size = mine.sumOf { local(ctx, it)?.length() ?: 0L }
+            if (used + size > budget) continue          // too big for now: a smaller, later one may still fit
+            used += size; seen += mine.map { it.id }; out += list
+        }
+        return out
+    }
+    fun budget(ctx: Context): Long = ((freeBytes(ctx) - 250_000_000L) * 0.85).toLong().coerceAtLeast(0L)
 
     /** Writes the ZIP; returns the files that really went in. */
     fun write(ctx: Context, out: java.io.OutputStream, name: String, items: List<Item>): List<Att> {
@@ -125,8 +142,12 @@ fun ArchiveScreen(app: AppState, onBack: () -> Unit) {
     var round by remember { mutableStateOf(0) }
     val before = if (months == 0) System.currentTimeMillis() else System.currentTimeMillis() - months * 30L * 86_400_000L
     val found = remember(months, round, app.tick) { ArchiveWork.collect(app, before) }
-    val items = found.first; val keep = found.second
-    val here = remember(found) { items.flatMap { it.atts }.distinctBy { it.id }.filter { it.id !in keep }.sumOf { ArchiveWork.local(ctx, it)?.length() ?: 0L } }
+    val all = found.first; val keep = found.second
+    // On a nearly full phone the archive is made in parts: the oldest records that fit go in this time.
+    val items = remember(found) { ArchiveWork.fit(ctx, all, keep, ArchiveWork.budget(ctx)) }
+    val here = remember(items) { items.flatMap { it.atts }.distinctBy { it.id }.filter { it.id !in keep }.sumOf { ArchiveWork.local(ctx, it)?.length() ?: 0L } }
+    var working by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var included by remember { mutableStateOf<List<Att>>(emptyList()) }
     var savedName by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -134,14 +155,22 @@ fun ArchiveScreen(app: AppState, onBack: () -> Unit) {
     val name = "iTeam Archive " + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri == null) { note = tr("The archive was not saved, so nothing was removed."); return@rememberLauncherForActivityResult }
-        runCatching {
-            val out = ctx.contentResolver.openOutputStream(uri) ?: error("no file")
-            included = ArchiveWork.write(ctx, out, name, items)
-            // Only a file that is really there counts as saved.
-            val size = ctx.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: 0L
-            if (size <= 0L) error("empty file")
-            savedName = "$name.zip"; note = null
-        }.onFailure { note = tr("The archive could not be made:") + " " + (it.message ?: ""); savedName = null }
+        val chosen = items
+        working = true; note = null
+        // Copying big files takes time: it runs in the background so the screen does not freeze.
+        scope.launch {
+            val made = withContext(Dispatchers.IO) { runCatching {
+                val out = ctx.contentResolver.openOutputStream(uri) ?: error("no file")
+                val inc = ArchiveWork.write(ctx, out, name, chosen)
+                // Only a file that is really there counts as saved.
+                val size = ctx.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: 0L
+                if (size <= 0L) error("empty file")
+                inc
+            }.onFailure { runCatching { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, uri) } } }   // no half-made file left behind
+            working = false
+            made.onSuccess { included = it; savedName = "$name.zip"; note = null }
+                .onFailure { note = tr("The archive could not be made:") + " " + (it.message ?: ""); savedName = null; included = emptyList() }
+        }
     }
     Scaffold(topBar = { PremiumTopBar(tr("Archive finished work"), onBack) }) { pad ->
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -162,12 +191,19 @@ fun ArchiveScreen(app: AppState, onBack: () -> Unit) {
             }
             item {
                 Text(tr("Finished work found"), fontWeight = FontWeight.Bold)
-                if (items.isEmpty()) Text(tr("Nothing finished in this period. Disposed matters and closed records appear here."), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                items.groupBy { it.module }.toSortedMap().forEach { (m, l) -> Text("$m — ${l.size} " + tr("items") + " · ${l.sumOf { it.atts.size }} " + tr("files")) }
+                if (all.isEmpty()) Text(tr("Nothing finished in this period. Disposed matters and closed records appear here."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                all.groupBy { it.module }.toSortedMap().forEach { (m, l) -> Text("$m — ${l.size} " + tr("items") + " · ${l.sumOf { it.atts.size }} " + tr("files")) }
                 if (items.isNotEmpty()) Text(tr("Their files on this phone") + ": " + ArchiveWork.bytes(here), fontWeight = FontWeight.SemiBold)
+                if (all.isNotEmpty() && items.isEmpty()) Text(tr("This phone is too full to make even a small archive file. First free some space (clear downloaded files in Manage storage, or delete a few videos), then come back."),
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                else if (items.size < all.size) Text(tr("The phone is nearly full, so the archive is made in parts: the oldest items go in this time. Save it, remove those files, then make the next one.") + " (${items.size} / ${all.size})",
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
             }
             if (items.isNotEmpty()) item {
-                Button({ save.launch("$name.zip") }) { Text(tr("1 · Make the archive file and save it")) }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button({ save.launch("$name.zip") }, enabled = !working) { Text(tr(if (working) "Making the archive…" else "1 · Make the archive file and save it")) }
+                    if (working) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                }
                 savedName?.let { n ->
                     Text("✓ " + tr("Saved") + ": $n", color = MaterialTheme.colorScheme.primary)
                     OutlinedButton({ confirm = true }) { Text(tr("2 · Remove these files from this phone"), color = MaterialTheme.colorScheme.error) }

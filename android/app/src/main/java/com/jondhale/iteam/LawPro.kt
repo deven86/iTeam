@@ -26,6 +26,9 @@ object LawRead {
         val matters = all.filter { it.parentID.isEmpty() }.associateBy { it.id }
         return all.filter { it.kind == "hearing" || it.kind == "deadline" }.mapNotNull { r ->
             val m = matters[r.parentID] ?: return@mapNotNull null
+            // Someone else's matter is listed only when I am on its case team (its chat is a group) — not when I am
+            // the client it is shared with. The same rule as on iPhone.
+            if (m.owner != app.store.me && app.store.conv(m.conv)?.isGroup != true) return@mapNotNull null
             val deadline = r.kind == "deadline"
             val st = r.s("status")
             if (if (deadline) st == "Done" else st in listOf("Done", "Adjourned")) return@mapNotNull null

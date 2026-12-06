@@ -1,0 +1,106 @@
+package com.jondhale.iteam
+
+import android.app.Activity
+import android.content.pm.ApplicationInfo
+import android.util.Log
+import org.json.JSONObject
+import java.io.File
+
+/** Emulator walk-through for checking a build before it goes to people (see ci/android_probe.sh).
+ *
+ *  Only a test build can start it (a debuggable app launched with `--ez probe true`); the app people install ignores it.
+ *  It signs a pretend person in on that device only, with no internet, makes sample records and then opens every screen
+ *  in turn. The script outside takes a picture at each step and keeps the crash log, so a screen that crashes or draws
+ *  wrongly on Android is seen before a person meets it. */
+object Probe {
+    var on = false; private set
+    var from = 0; private set
+    private var dir: File? = null
+
+    fun start(a: Activity, store: Store) {
+        val debuggable = (a.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!debuggable || a.intent?.getBooleanExtra("probe", false) != true) return
+        on = true; from = a.intent.getIntExtra("from", 0); dir = a.filesDir
+        if (store.me.isEmpty()) { store.me = "probe_me"; store.myName = "Asha Probe" }
+        if (store.identity == null) store.identity = E2E.newIdentity()
+        store.setPref("onboard.done", "1")
+        note("start from $from")
+    }
+
+    fun note(s: String) { Log.i("PROBE", s) }
+    fun mark(i: Int, name: String) { note("STEP $i $name"); runCatching { File(dir, "probe_step.txt").writeText("$i $name") } }
+    /** True once the script outside has taken its picture of step [i]. */
+    fun pictured(i: Int): Boolean = runCatching { File(dir, "probe_ack.txt").readText().trim().toInt() >= i }.getOrDefault(false)
+
+    /** Sample records, made with the app's own saving code (so that code is exercised too). Once per install. */
+    fun seed(app: AppState) {
+        val s = app.store; val sync = app.sync
+        if (s.pref("probe.seeded") == "1") return
+        fun part(name: String, f: () -> Unit) { runCatching(f).onFailure { note("SEED FAIL $name: $it") }.onSuccess { note("seed ok $name") } }
+        val day = 86_400.0
+        part("law pro on") { LawPro.set(s, true) }
+        part("demo records") { BizSpecs.all.forEach { spec -> runCatching { BizDemo.create(sync, spec) }.onFailure { note("SEED FAIL demo ${spec.module}: $it") } } }
+        part("law") {
+            fun add(kind: String, parent: String, title: String, status: String, f: JSONObject.() -> Unit = {}): String {
+                val p = Biz.new("legal", kind, parent).put("title", title).put("status", status).apply(f)
+                sync.saveBiz(p, ""); return p.getString("id")
+            }
+            val m = add("case", "", "Patil vs. Shinde", "Pending") {
+                put("subtitle", "Civil Court Thane, RCS 123/2025")
+                put("extra", JSONObject().put("Case number", "RCS 123/2025").put("Court / bench", "Civil Court, Thane").put("Advocate in charge", "Adv. Kulkarni").put("We appear for", "Plaintiff"))
+            }
+            add("hearing", m, "Evidence", "Upcoming") { put("date", SwiftDate.now() + day) }
+            add("hearing", m, "Framing of issues", "Upcoming") { put("date", SwiftDate.now() - 2 * day) }
+            add("deadline", m, "File written statement", "Open") { put("due", SwiftDate.now() + 3 * day) }
+            add("order", m, "Interim stay granted", "Stay") { put("date", SwiftDate.now() - 10 * day) }
+            add("fee", m, "Appearance fee", "Due") { put("amount", 5000.0); put("due", SwiftDate.now() + 7 * day) }
+            val d = add("case", "", "Old matter (closed)", "Disposed") { put("subtitle", "High Court, WP 77/2023") }
+            add("hearing", d, "Final arguments", "Done") { put("date", SwiftDate.now() - 200 * day) }
+        }
+        part("company") {
+            val id = sync.attCreateCompany("Sunrise Traders", 570, 1110, listOf(1))
+            val c = s.attRec(id) ?: error("company not saved")
+            sync.attSaveMember(c, null, AttData.member(s.me, "Asha", "Probe", ""))
+            sync.attSaveMember(c, null, AttData.member("", "Meera", "Joshi", "9800000001"))
+            sync.attSaveMember(c, null, AttData.member("", "Ravi", "Kulkarni", "9800000002"))
+            s.setPref("activeCompanyID", id)
+        }
+        part("task") {
+            val self = "s_" + s.me
+            synchronized(s) { s.convs.getOrPut(self) { Conv(self, "Notes to self", listOf(s.me)) } }
+            sync.createTask(self, "Call the supplier", "Ask for the revised quote", emptyList(), System.currentTimeMillis() + 86_400_000L, 1, false)
+            sync.createTask(self, "File GST return", "", emptyList(), System.currentTimeMillis() - 86_400_000L, 2, false)
+        }
+        s.setPref("probe.seeded", "1")
+    }
+
+    /** Every screen that can be opened without a second person: name → screen (null = the tabs). */
+    fun steps(app: AppState): List<Pair<String, Page?>> {
+        val s = app.store
+        val out = mutableListOf<Pair<String, Page?>>()
+        (0..4).forEach { out += "tab$it" to null }
+        out += listOf("modules" to Page.Modules, "tasks" to Page.TasksPage, "attendance" to Page.Attendance, "finance" to Page.Finance,
+            "views" to Page.Views, "events" to Page.Events, "meetings" to Page.Meetings, "doctor" to Page.Doctor, "survey" to Page.Survey,
+            "wallet" to Page.Wallet, "mind" to Page.Mind, "myday" to Page.MyDay, "safety" to Page.Safety, "care" to Page.Care, "crm" to Page.CRM,
+            "societies" to Page.Societies, "gym" to Page.Gym, "module store" to Page.ModuleStore, "builder" to Page.Builder, "stock" to Page.Stock,
+            "hr" to Page.HR, "roster" to Page.Roster, "archive" to Page.Archive, "law diary" to Page.LawDiary, "portfolio" to Page.Portfolio,
+            "companies" to Page.Companies, "fsi" to Page.FSI, "rewards" to Page.Rewards, "rooms" to Page.RoomsPage, "profile" to Page.Profile,
+            "new group" to Page.NewGroup, "broadcast" to Page.Broadcast, "appearance" to Page.Appearance, "bottom bar" to Page.BottomBar,
+            "privacy" to Page.Privacy, "bubble colour" to Page.BubbleColor, "help" to Page.Help, "backup" to Page.BackupPage,
+            "module request" to Page.ModuleRequest, "fight" to Page.Fight, "nearby" to Page.Nearby)
+        BizSpecs.all.forEach { spec ->
+            out += ("module " + spec.module) to Page.BizModule(spec.module)
+            s.bizList(spec.module).filter { it.parentID.isEmpty() && !it.deleted }.maxByOrNull { it.created }?.let { out += ("record " + spec.module) to Page.BizParent(spec.module, it.id) }
+        }
+        s.bizList("legal").firstOrNull { it.s("title") == "Patil vs. Shinde" }?.let { out += "law matter" to Page.BizParent("legal", it.id) }
+        s.attList().firstOrNull { it.ak == "company" && !it.deleted }?.let { c ->
+            out += "attendance company" to Page.AttCompany(c.id)
+            out += "company profile" to Page.CompanyProfile(c.id)
+            s.attList().firstOrNull { it.ak == "member" && it.s("companyID") == c.id && !it.deleted }?.let { m -> out += "hr file" to Page.HRFile(c.id, m.id, true) }
+            out += "kiosk" to Page.Kiosk(c.id)
+        }
+        s.taskList().firstOrNull()?.let { out += "task" to Page.Task(it.id) }
+        s.convList().firstOrNull()?.let { out += "chat" to Page.Chat(it.id) }
+        return out
+    }
+}

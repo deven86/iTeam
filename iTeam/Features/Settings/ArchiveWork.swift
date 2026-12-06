@@ -149,37 +149,71 @@ enum ArchiveWork {
         return String((t.isEmpty ? "Untitled" : t).prefix(60))
     }
 
-    /// Builds the archive: Index.pdf, data.json and every file that is on this phone, zipped into one file.
-    /// Returns the ZIP and the files that really went in (only those may be removed afterwards).
-    static func build(items: [ArchiveItem], name: String) throws -> (zip: URL, included: [AttachmentRef]) {
-        let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("archive-\(UUID().uuidString)", isDirectory: true)
-        let folder = root.appendingPathComponent(name, isDirectory: true)
-        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        var included: [AttachmentRef] = [], seen = Set<String>(), missing = 0
+    /// What goes into the archive file, worked out on the screen's thread. The copying and zipping (the slow part) then
+    /// runs in the background, so the screen never freezes while a big archive is made.
+    struct Plan: Sendable {
+        var name: String
+        var copies: [(src: URL, path: String)]
+        var json: Data
+        var indexPDF: URL?
+    }
+
+    /// The oldest finished records whose files fit in the room this phone has for making the archive file.
+    /// The archive is a second copy of the files until it is saved and they are removed, so on a nearly full phone only a
+    /// part fits each time. `budget` nil = no limit. Records come whole (a matter with its hearings and papers).
+    static func fit(_ items: [ArchiveItem], keep: Set<String>, budget: Int64?) -> [ArchiveItem] {
+        guard let budget else { return items }
+        let groups = Dictionary(grouping: items) { $0.module + "|" + $0.group }
+        let order = groups.keys.sorted { (groups[$0]?.map(\.date).max() ?? .distantPast) < (groups[$1]?.map(\.date).max() ?? .distantPast) }
+        var out: [ArchiveItem] = [], used: Int64 = 0, seen = Set<String>()
+        for key in order {
+            let list = groups[key] ?? []
+            var size: Int64 = 0
+            var mine = Set<String>()
+            for it in list { for r in it.refs where !seen.contains(r.id) && mine.insert(r.id).inserted { size += Int64(bytesHere(r)) } }
+            if used + size > budget { continue }      // too big for now: a smaller, later one may still fit
+            used += size; seen.formUnion(mine); out += list
+        }
+        return out
+    }
+
+    /// Room for an archive file right now: free space less a reserve, and less again because saving it into "On My iPhone"
+    /// or iCloud Drive makes one more copy on this phone before it leaves.
+    static var budget: Int64? {
+        guard let free = freeBytes else { return nil }
+        return max(0, Int64(Double(free - 250_000_000) * 0.6))
+    }
+
+    /// Step 1 of building: the index (PDF + data.json) and the list of files to copy. Returns the files that will go in
+    /// (only those may be removed afterwards).
+    static func plan(items: [ArchiveItem], name: String) throws -> (plan: Plan, included: [AttachmentRef]) {
+        var included: [AttachmentRef] = [], seen = Set<String>(), used = Set<String>(), missing = 0
+        var copies: [(src: URL, path: String)] = []
         var rows = "", json: [[String: Any]] = []
+        let iso = ISO8601DateFormatter()
         let groups = Dictionary(grouping: items) { $0.module + "|" + $0.group }
         for key in groups.keys.sorted() {
             let list = (groups[key] ?? []).sorted { $0.date < $1.date }
             guard let first = list.first else { continue }
             rows += "<tr><td colspan='4' style='background:#eee'><b>\(PDFMaker.esc(first.module)) — \(PDFMaker.esc(first.group))</b></td></tr>"
-            let dir = folder.appendingPathComponent("Files/\(safe(first.module))/\(safe(first.group))", isDirectory: true)
+            let dir = "Files/\(safe(first.module))/\(safe(first.group))"
             for it in list {
                 var names: [String] = []
                 for ref in it.refs {
                     guard let src = localURL(ref) else { missing += 1; names.append(ref.name + " (not on this phone)"); continue }
-                    if !seen.contains(ref.id) {
-                        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-                        var dest = dir.appendingPathComponent(safe((ref.name as NSString).deletingPathExtension) + ((ref.name as NSString).pathExtension.isEmpty ? "" : "." + (ref.name as NSString).pathExtension))
-                        if fm.fileExists(atPath: dest.path) { dest = dir.appendingPathComponent(String(ref.id.prefix(6)) + "-" + dest.lastPathComponent) }
-                        try fm.copyItem(at: src, to: dest)
-                        seen.insert(ref.id); included.append(ref)
+                    if seen.insert(ref.id).inserted {
+                        let ext = (ref.name as NSString).pathExtension
+                        let file = safe((ref.name as NSString).deletingPathExtension) + (ext.isEmpty ? "" : "." + ext)
+                        var path = dir + "/" + file
+                        // Two different files with one name: the second carries a piece of its own id.
+                        if !used.insert(path.lowercased()).inserted { path = dir + "/" + String(ref.id.prefix(8)) + "-" + file; used.insert(path.lowercased()) }
+                        copies.append((src, path)); included.append(ref)
                     }
                     names.append(ref.name)
                 }
                 rows += "<tr><td>\(it.date.formatted(date: .abbreviated, time: .omitted))</td><td>\(PDFMaker.esc(it.title))</td><td>\(PDFMaker.esc(it.detail))</td><td>\(PDFMaker.esc(names.joined(separator: ", ")))</td></tr>"
                 json.append(["id": it.id, "module": it.module, "group": it.group, "title": it.title, "detail": it.detail,
-                             "date": ISO8601DateFormatter().string(from: it.date), "files": names])
+                             "date": iso.string(from: it.date), "files": names])
             }
         }
         let html = "<h2>\(PDFMaker.esc(name))</h2><p>\(items.count) finished items · \(included.count) files"
@@ -187,22 +221,56 @@ enum ArchiveWork {
             + " · made \(Date.now.formatted(date: .long, time: .shortened))</p>"
             + "<p>The files are in the folder “Files”, by module and record. Every record itself is still in iTeam.</p>"
             + "<table border='1' cellpadding='5' style='border-collapse:collapse;width:100%'><tr><th>Date</th><th>Item</th><th>Details</th><th>Files</th></tr>\(rows)</table>"
-        if let pdf = PDFMaker.make(title: name, bodyHTML: html, fileName: "Index", module: "Archive", icon: "archivebox.fill", colors: [0x355C7D, 0x6C5B7B]) {
-            try? fm.copyItem(at: pdf, to: folder.appendingPathComponent("Index.pdf"))
-        }
-        try JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted]).write(to: folder.appendingPathComponent("data.json"))
+        let pdf = PDFMaker.make(title: name, bodyHTML: html, fileName: "Index", module: "Archive", icon: "archivebox.fill", colors: [0x355C7D, 0x6C5B7B])
+        let data = try JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted])
+        return (Plan(name: name, copies: copies, json: data, indexPDF: pdf), included)
+    }
 
-        // iOS makes a ZIP of a folder when it is read "for uploading".
-        var zip: URL?, failure: Error?
-        var coordError: NSError?
-        NSFileCoordinator().coordinate(readingItemAt: folder, options: [.forUploading], error: &coordError) { tmp in
-            let out = root.appendingPathComponent(name + ".zip")
-            do { try fm.copyItem(at: tmp, to: out); zip = out } catch { failure = error }
+    /// Step 2 of building, safe to run off the screen's thread: copies the files into a folder and zips it.
+    nonisolated static func write(_ plan: Plan) throws -> URL {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("archive-\(UUID().uuidString)", isDirectory: true)
+        let folder = root.appendingPathComponent(plan.name, isDirectory: true)
+        do {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            for c in plan.copies {
+                let dest = folder.appendingPathComponent(c.path)
+                try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try fm.copyItem(at: c.src, to: dest)
+            }
+            if let pdf = plan.indexPDF { try? fm.copyItem(at: pdf, to: folder.appendingPathComponent("Index.pdf")) }
+            try plan.json.write(to: folder.appendingPathComponent("data.json"))
+
+            // iOS makes a ZIP of a folder when it is read "for uploading".
+            var zip: URL?, failure: Error?
+            var coordError: NSError?
+            NSFileCoordinator().coordinate(readingItemAt: folder, options: [.forUploading], error: &coordError) { tmp in
+                let out = root.appendingPathComponent(plan.name + ".zip")
+                do { try fm.copyItem(at: tmp, to: out); zip = out } catch { failure = error }
+            }
+            if let e = failure ?? coordError { throw e }
+            guard let zip else { throw Attachments.Failure.unreadable }
+            try? fm.removeItem(at: folder)
+            return zip
+        } catch {
+            try? fm.removeItem(at: root)        // never leave a half-made archive taking space
+            throw error
         }
-        if let e = failure ?? coordError { throw e }
-        guard let zip else { throw Attachments.Failure.unreadable }
-        try? fm.removeItem(at: folder)
-        return (zip, included)
+    }
+
+    /// Both steps in one go (small archives, tests).
+    static func build(items: [ArchiveItem], name: String) throws -> (zip: URL, included: [AttachmentRef]) {
+        let p = try plan(items: items, name: name)
+        return (try write(p.plan), p.included)
+    }
+
+    /// The archive file is a full second copy: once it is saved elsewhere (or given up) the working copy must go,
+    /// or nothing is freed. Also clears any left behind by an earlier visit.
+    nonisolated static func cleanWorkingCopies() {
+        let fm = FileManager.default
+        for u in (try? fm.contentsOfDirectory(at: fm.temporaryDirectory, includingPropertiesForKeys: nil)) ?? [] where u.lastPathComponent.hasPrefix("archive-") {
+            try? fm.removeItem(at: u)
+        }
     }
 
     /// Removes the copies of these files from this phone (never a file that unfinished work also uses).
@@ -253,6 +321,8 @@ struct ArchiveWorkView: View {
     @State private var scope = "*"          // "*" everything · "" personal · company id
     @State private var months = 3
     @State private var items: [ArchiveItem] = []
+    /// The part of `items` that goes into the archive file this time (all of it unless the phone is too full).
+    @State private var batch: [ArchiveItem] = []
     @State private var keep = Set<String>()
     @State private var bytes = 0
     @State private var loading = true
@@ -301,13 +371,24 @@ struct ArchiveWorkView: View {
                     LabeledContent(s.module, value: "\(s.count) items · \(s.files) files")
                 }
                 if !items.isEmpty { LabeledContent("Their files on this phone", value: Fmt.bytes(bytes)).fontWeight(.semibold) }
+                if !items.isEmpty && batch.isEmpty {
+                    Text("This phone is too full to make even a small archive file. First free some space (clear downloaded files in Manage storage, or delete a few videos), then come back.")
+                        .font(.footnote).foregroundStyle(.orange)
+                } else if batch.count < items.count {
+                    (Text("The phone is nearly full, so the archive is made in parts: the oldest items go in this time. Save it, remove those files, then make the next one.")
+                     + Text(verbatim: " (\(batch.count) / \(items.count))"))
+                        .font(.footnote).foregroundStyle(.orange)
+                }
             }
-            if !items.isEmpty {
+            if !batch.isEmpty {
                 Section {
                     Button {
                         make()
                     } label: {
-                        Label(working ? "Making the archive…" : "1 · Make the archive file and save it", systemImage: "archivebox.fill")
+                        HStack {
+                            Label(working ? "Making the archive…" : "1 · Make the archive file and save it", systemImage: "archivebox.fill")
+                            if working { Spacer(); ProgressView() }
+                        }
                     }
                     .disabled(working)
                     if let savedName {
@@ -336,10 +417,11 @@ struct ArchiveWorkView: View {
         .navigationTitle("Archive finished work")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: scope + "|\(months)") { load() }
-        .sheet(isPresented: $saving) {
+        .sheet(isPresented: $saving, onDismiss: { if zip != nil { saved(nil) } }) {      // swiped away = not saved
             if let zip { ArchiveSaver(url: zip) { dest in saving = false; saved(dest) } }
         }
-        .confirmationDialog("Remove \(included.count) files (\(Fmt.bytes(bytes))) from this phone?", isPresented: $confirmFree, titleVisibility: .visible) {
+        .onDisappear { if !saving && !working { ArchiveWork.cleanWorkingCopies() } }
+        .confirmationDialog("Remove \(included.filter { !keep.contains($0.id) }.count) files (\(Fmt.bytes(bytes))) from this phone?", isPresented: $confirmFree, titleVisibility: .visible) {
             Button("Remove from this phone", role: .destructive) { free() }
         } message: {
             Text("They stay in the archive “\(savedName ?? archiveName)”. The records stay in iTeam. Other people keep their own copies. This can't be undone on this phone.")
@@ -352,10 +434,13 @@ struct ArchiveWorkView: View {
         companies = engine.crmCompanies()
         past = ArchiveLog.all()
         guard let ctx = engine.context else { loading = false; return }
+        // An archive file left from an earlier visit is a full second copy of those files: clear it before measuring.
+        ArchiveWork.cleanWorkingCopies()
         let found = ArchiveWork.collect(ctx: ctx, company: scope == "*" ? nil : scope, before: cutoff)
         items = found.items; keep = found.keep
+        batch = ArchiveWork.fit(found.items, keep: found.keep, budget: ArchiveWork.budget)
         var seen = Set<String>(), total = 0
-        for it in found.items { for r in it.refs where !found.keep.contains(r.id) && seen.insert(r.id).inserted { total += ArchiveWork.bytesHere(r) } }
+        for it in batch { for r in it.refs where !found.keep.contains(r.id) && seen.insert(r.id).inserted { total += ArchiveWork.bytesHere(r) } }
         bytes = total
         zip = nil; included = []; savedName = nil
         loading = false
@@ -363,26 +448,35 @@ struct ArchiveWorkView: View {
 
     private func make() {
         working = true; note = nil
-        do {
-            let made = try ArchiveWork.build(items: items, name: archiveName)
-            zip = made.zip; included = made.included
-            working = false
-            saving = true
-        } catch {
-            working = false
-            problem = "The archive could not be made: \(error.localizedDescription)"
+        let chosen = batch, name = archiveName
+        Task {
+            do {
+                // The index is made here; copying and zipping (slow for big files) run in the background.
+                let p = try ArchiveWork.plan(items: chosen, name: name)
+                let plan = p.plan
+                let url = try await Task.detached(priority: .userInitiated) { try ArchiveWork.write(plan) }.value
+                zip = url; included = p.included
+                working = false
+                saving = true
+            } catch {
+                working = false
+                problem = "The archive could not be made: \(error.localizedDescription)"
+            }
         }
     }
 
     private func saved(_ dest: URL?) {
-        guard let dest else { problem = "The archive was not saved, so nothing was removed."; return }
+        // Saved or given up: the working copy has done its job. Keeping it would hold the very space being freed.
+        zip = nil
+        ArchiveWork.cleanWorkingCopies()
+        guard let dest else { included = []; problem = "The archive was not saved, so nothing was removed."; return }
         savedName = dest.lastPathComponent
         Haptics.success()
     }
 
     private func free() {
         let freed = ArchiveWork.free(included, keep: keep)
-        ArchiveLog.add(.init(id: UUID().uuidString, name: savedName ?? archiveName, date: .now, items: items.count,
+        ArchiveLog.add(.init(id: UUID().uuidString, name: savedName ?? archiveName, date: .now, items: batch.count,
                              files: included.filter { !keep.contains($0.id) }.count, bytes: freed, fileIDs: included.filter { !keep.contains($0.id) }.map(\.id)))
         note = "Freed \(Fmt.bytes(freed)). The records are still here; their files are in “\(savedName ?? archiveName)”."
         Haptics.success()

@@ -1,0 +1,83 @@
+name: Android emulator check (walk-through)
+# Runs the Android app in an emulator with sample data and no internet: opens every screen, takes a picture of each,
+# keeps the crash log. Also runs Android's own code checker (lint). Nothing is published; results go to the "probe" release.
+on:
+  workflow_dispatch:
+    inputs:
+      api:
+        description: "Android version to test on (API level: 34 = Android 14, 29 = Android 10)"
+        default: "34"
+      lint:
+        description: "Also run the code checker? yes/no"
+        default: "yes"
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Build the test app (iTeam Next, sample mode available, no secrets)
+        env:
+          ITEAM_RELAY: "1"
+        run: gradle -p android assembleDebug --no-daemon -q
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Walk through every screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ github.event.inputs.api || '34' }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          script: bash ci/android_probe.sh
+      - name: Results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d probe_android ] || exit 0
+          cat probe_android/result.txt || true
+          (cd probe_android && zip -qr ../probe_android.zip .)
+          ls -la probe_android.zip
+          gh release view probe >/dev/null 2>&1 || gh release create probe --title "Simulator check" --notes "Pictures from the walk-throughs (sample data only)." --prerelease --latest=false
+          gh release upload probe probe_android.zip --clobber
+
+  lint:
+    if: github.event.inputs.lint != 'no'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Android's code checker
+        env:
+          ITEAM_RELAY: "1"
+        run: gradle -p android lintDebug --no-daemon -q --continue > lint_out.txt 2>&1 || true
+      - name: Results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p lint_android
+          cp lint_out.txt lint_android/ 2>/dev/null || true
+          cp android/app/build/reports/lint-results-debug.* lint_android/ 2>/dev/null || true
+          tail -n 40 lint_out.txt || true
+          (cd lint_android && zip -qr ../lint_android.zip .)
+          gh release view probe >/dev/null 2>&1 || gh release create probe --title "Simulator check" --notes "Pictures from the walk-throughs (sample data only)." --prerelease --latest=false
+          gh release upload probe lint_android.zip --clobber

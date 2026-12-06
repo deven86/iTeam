@@ -59,7 +59,9 @@ final class AttDecodeCache<T>: @unchecked Sendable {
         lock.unlock()
         let v = make()
         lock.lock()
-        if let old = items[id] { bytes -= old.0.count }
+        // Taken out here (not just measured): if the making-room step below also dropped it, its size was subtracted twice
+        // and the cache believed it held less than it did, so the memory limit stopped working.
+        if let old = items.removeValue(forKey: id) { bytes -= old.0.count }
         if items.count >= limit || bytes + data.count > maxBytes {
             // Make room by dropping about half — never everything. A list slightly larger than the cache used to empty
             // it on every pass, so every redraw decoded every record again (a month of attendance for 20 people did).

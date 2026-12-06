@@ -526,9 +526,18 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                         else -> p.put(k.name, (values[k] ?: "").trim())
                     }
                 }
-                if (kind.extras.isNotEmpty()) p.put("extra", JSONObject(extras.toMap().filterValues { it.isNotBlank() } as Map<*, *>))
-                // A new vendor or purchase belongs to the company chosen at the top of the module.
-                if (existing == null && parent == null && spec.module in listOf("procurement", "vendors"))
+                if (kind.extras.isNotEmpty()) {
+                    // Only this form's own boxes are rewritten: whatever else is kept there (the company, the person it is
+                    // filed under) stays. Replacing the whole thing took an edited vendor or matter out of its company.
+                    val x = p.optJSONObject("extra") ?: JSONObject()
+                    kind.extras.forEach { k -> val v = (extras[k] ?: "").trim(); if (v.isEmpty()) x.remove(k) else x.put(k, v) }
+                    p.put("extra", x)
+                }
+                // A new vendor or purchase belongs to the company chosen at the top of the module. So does a new matter
+                // when Law Pro shows one company (with "All companies" showing it starts without one, as on iPhone).
+                val ownCompany = spec.module in listOf("procurement", "vendors") ||
+                    (spec.module == "legal" && LawPro.on && app.store.pref("biz.allCompanies.legal", "1") != "1")
+                if (existing == null && parent == null && ownCompany)
                     p.put("extra", (p.optJSONObject("extra") ?: JSONObject()).put("company", app.store.pref("activeCompanyID")))
                 val conv: String
                 if (parent != null) { p.put("subjectID", parent.subjectID); conv = parent.conv }

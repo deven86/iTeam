@@ -314,6 +314,8 @@ enum Probe {
             mark("settings"); r.closeModule(); r.tab = .settings; await wait(4)
             mark("manage storage"); await tap("Manage storage"); await wait(5)
             mark("archive"); await tap("Archive finished work"); await wait(7)
+        case "selftest":
+            await selfTest()
         case "tour":
             mark("chats"); r.go(.chats); await wait(4)
             if let id = UserDefaults.standard.string(forKey: "shot.team") { mark("chat"); r.show(conversation: id); await wait(5) }
@@ -330,6 +332,141 @@ enum Probe {
         default:
             mark("unknown scenario"); await wait(2)
         }
+    }
+}
+
+// MARK: - Self-test: the newest logic run for real (files made, zipped, removed; a matter moved to a team), no screens.
+// Every result is one line in the log: "CHECK PASS …" or "CHECK FAIL … — why".
+
+extension Probe {
+    private static func check(_ name: String, _ ok: Bool, _ detail: String = "") {
+        probeLog((ok ? "CHECK PASS " : "CHECK FAIL ") + name + (detail.isEmpty ? "" : " — " + detail))
+    }
+
+    static func selfTest() async {
+        let engine = SyncEngine.shared
+        guard let ctx = engine.context else { check("database", false, "no store"); return }
+        let fm = FileManager.default
+        func rec(_ id: String) -> BizRecord? { try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == id })).first }
+        func file(_ name: String, _ size: Int) -> AttachmentRef {
+            let ref = AttachmentRef(id: UUID().uuidString, blob: "Bprobe" + UUID().uuidString, key: "", name: name, mime: "application/pdf", size: size, kind: "file")
+            var bytes = [UInt8](repeating: 0, count: size)
+            for i in bytes.indices { bytes[i] = UInt8.random(in: 0...255) }      // random: a ZIP cannot shrink it, so sizes can be checked
+            try? Data(bytes).write(to: Attachments.cacheURL(ref))
+            return ref
+        }
+        func add(_ kind: String, parent: String = "", title: String, status: String = "", date: Date? = nil, due: Date? = nil,
+                 files: [AttachmentRef] = [], extra: [String: String] = [:]) -> String {
+            let r = BizRecord(id: "l_probe_" + UUID().uuidString)
+            var p = BizPayload(r)
+            p.module = "legal"; p.kind = kind; p.parentID = parent; p.title = title; p.status = status
+            p.date = date; p.due = due; p.files = files; p.extra = extra
+            engine.saveBiz(p, convID: "")
+            return p.id
+        }
+        func size(_ u: URL) -> Int { (try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 }
+        func here(_ r: AttachmentRef) -> Bool { fm.fileExists(atPath: Attachments.cacheURL(r).path) }
+        let day = 86400.0
+
+        // 1. Archive finished work: what is taken, what is protected, the file that is made, what is removed.
+        mark("selftest archive")
+        UserDefaults.standard.set(true, forKey: LawPro.key)
+        let f1 = file("Final order.pdf", 300_000), f2 = file("Shared exhibit.pdf", 120_000)
+        let f3 = file("Pending draft.pdf", 80_000), f4 = file("Final order.pdf", 50_000)
+        let done = add("case", title: "Probe closed matter", status: "Disposed", files: [f1, f4])
+        _ = add("hearing", parent: done, title: "Final arguments", status: "Done", date: .now.addingTimeInterval(-day), files: [f2])
+        let live = add("case", title: "Probe open matter", status: "Pending", files: [f3, f2])
+        let hearing = add("hearing", parent: live, title: "Probe evidence", status: "Upcoming", date: .now.addingTimeInterval(day))
+        let deadline = add("deadline", parent: live, title: "Probe reply due", status: "Open", due: .now.addingTimeInterval(2 * day))
+        await wait(1)
+        let soon = Date.now.addingTimeInterval(60)
+        let found = ArchiveWork.collect(ctx: ctx, company: nil, before: soon)
+        check("archive: finds the disposed matter", found.items.contains { $0.id == done })
+        check("archive: leaves the pending matter alone", !found.items.contains { $0.id == live })
+        check("archive: a file that pending work also uses is protected", found.keep.contains(f2.id) && found.keep.contains(f3.id) && !found.keep.contains(f1.id))
+        check("archive: Personal includes a matter without a company", ArchiveWork.collect(ctx: ctx, company: "", before: soon).items.contains { $0.id == done })
+        check("archive: another company's list does not", !ArchiveWork.collect(ctx: ctx, company: "attc_nobody", before: soon).items.contains { $0.id == done })
+        check("archive: 'over a month ago' leaves out work finished today", !ArchiveWork.collect(ctx: ctx, company: nil, before: .now.addingTimeInterval(-30 * day)).items.contains { $0.id == done })
+        let mine = found.items.filter { $0.group == "Probe closed matter" }
+        check("fit: with room, everything goes in", ArchiveWork.fit(mine, keep: found.keep, budget: nil).count == mine.count && ArchiveWork.fit(mine, keep: found.keep, budget: 10_000_000).count == mine.count)
+        check("fit: without room, nothing is half-taken", ArchiveWork.fit(mine, keep: found.keep, budget: 1000).isEmpty)
+        do {
+            let p = try ArchiveWork.plan(items: mine, name: "Probe Archive")
+            check("plan: three files, two with one name kept apart", p.included.count == 3 && Set(p.plan.copies.map { $0.path.lowercased() }).count == 3, p.plan.copies.map { $0.path }.joined(separator: " | "))
+            check("plan: index PDF made", p.plan.indexPDF.map { size($0) > 1500 } ?? false)
+            let plan = p.plan
+            let zip = try await Task.detached { try ArchiveWork.write(plan) }.value
+            check("zip: made in the background and holds the files", size(zip) > 400_000, "\(size(zip)) bytes")
+            let freed = ArchiveWork.free(p.included, keep: found.keep)
+            check("remove: the finished matter's files are gone", !here(f1) && !here(f4))
+            check("remove: protected and pending files are still here", here(f2) && here(f3))
+            check("remove: space counted right", freed == 350_000, "\(freed)")
+            ArchiveLog.add(.init(id: UUID().uuidString, name: "Probe Archive", date: .now, items: mine.count, files: 2, bytes: freed, fileIDs: [f1.id, f4.id]))
+            check("log: knows which archive holds a removed file", ArchiveLog.home(of: f1.id)?.name == "Probe Archive" && ArchiveLog.home(of: f2.id) == nil)
+            ArchiveWork.cleanWorkingCopies()
+            check("working copy of the archive is cleared (or nothing is freed)", !fm.fileExists(atPath: zip.path))
+        } catch { check("archive: build", false, "\(error)") }
+
+        // 2. Law Pro: cause list, deadlines, the simple module when the switch is off.
+        mark("selftest law")
+        let lines = LawRead.diary(ctx: ctx, engine: engine, company: nil)
+        check("diary: upcoming hearing listed", lines.contains { $0.id == hearing && !$0.isDeadline })
+        check("diary: open deadline listed", lines.contains { $0.id == deadline && $0.isDeadline })
+        check("diary: a finished hearing is not listed", !lines.contains { $0.purpose == "Final arguments" })
+        check("diary: in date order", lines.map(\.day) == lines.map(\.day).sorted())
+        check("diary: today / tomorrow / passed / later", LawRead.bucket(.now) == 1 && LawRead.bucket(.now.addingTimeInterval(day)) == 2
+              && LawRead.bucket(.now.addingTimeInterval(-day)) == 0 && LawRead.bucket(.now.addingTimeInterval(30 * day)) == 4)
+        let html = LawRead.html(lines, title: "Cause list")
+        check("cause list: the deadline is in the table", html.contains("DEADLINE: Probe reply due"))
+        let pdf = PDFMaker.make(title: "Cause list", bodyHTML: html, fileName: "Cause list", module: "Law Pro", icon: "building.columns.fill", colors: [0x232526, 0x414345])
+        check("cause list: PDF made", pdf.map { size($0) > 1500 } ?? false)
+        check("Law Pro on: sheet, deadlines and orders", BizSpecs.legal.kind("deadline") != nil && BizSpecs.legal.kind("order") != nil
+              && (BizSpecs.legal.parent?.extras.count ?? 0) == LawPro.sheet.count)
+        UserDefaults.standard.set(false, forKey: LawPro.key)
+        check("Law Pro off: the simple module, hearings still work", BizSpecs.legal.kind("deadline") == nil && BizSpecs.spec("legal")?.kind("hearing") != nil)
+        UserDefaults.standard.set(true, forKey: LawPro.key)
+
+        // 3. A team on a case: the matter and everything under it move to one group chat.
+        mark("selftest team")
+        let people = ((try? ctx.fetch(FetchDescriptor<Contact>())) ?? []).filter { $0.userID != engine.me }
+        if let mate = people.first, let m = rec(live) {
+            engine.shareBizWithTeam(m, members: [mate])
+            await wait(1)
+            check("team: the matter is in a group chat", engine.conversation(m.convID)?.isGroup == true, m.convID)
+            let kids = (try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.parentID == live && !$0.deleted }))) ?? []
+            check("team: hearings and deadlines moved with it", kids.count == 2 && kids.allSatisfy { $0.convID == m.convID }, "\(kids.count) under it")
+            check("team: still in my cause list", LawRead.diary(ctx: ctx, engine: engine, company: nil).contains { $0.id == hearing })
+            let same = (try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.title == "Probe open matter" && !$0.deleted }))) ?? []
+            check("team: one matter, not a second copy", same.count == 1, "\(same.count)")
+            check("team: its files were not touched", here(f3) && rec(live)?.files.count == 2)
+        } else { check("team: someone to add", false, "no contacts in the sample data") }
+
+        // 4. Kept answers must never be stale.
+        mark("selftest cache")
+        let before = engine.crmCompanies().count
+        let cid = engine.attCreateCompany(name: "Probe Works")
+        let after = engine.crmCompanies()
+        check("cache: a new company shows at once", after.contains { $0.id == cid } && after.count == before + 1, "\(before) → \(after.count)")
+        check("cache: its record is found", engine.attRecord(cid)?.company.name == "Probe Works")
+        let small = AttDecodeCache<Int>(limit: 10, maxBytes: 1000)
+        var right = true
+        for round in 0..<3 { for i in 0..<25 where small.value("k\(i)", Data("v\(i)-\(round)".utf8), { i * 100 + round }) != i * 100 + round { right = false } }
+        var made = 0
+        _ = small.value("k24", Data("v24-2".utf8)) { made += 1; return -1 }
+        check("cache: right answers while it empties and refills itself", right && made == 0)
+
+        // 5. A file that was moved out says where it went (needs a failed download, so it comes last and may wait).
+        mark("selftest archived file")
+        let outcome = await withTaskGroup(of: String.self) { g -> String in
+            g.addTask { do { _ = try await Attachments.load(f1); return "it loaded" } catch Attachments.Failure.archived { return "archived" } catch { return "other error: \(error)" } }
+            g.addTask { try? await Task.sleep(for: .seconds(25)); return "no answer in 25 s" }
+            let first = await g.next() ?? "nothing"
+            g.cancelAll()
+            return first
+        }
+        check("opening a removed file says which archive holds it", outcome == "archived", outcome)
+        mark("selftest done")
+        await wait(2)
     }
 }
 

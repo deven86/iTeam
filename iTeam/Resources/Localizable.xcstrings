@@ -21729,6 +21729,22 @@
     }
    }
   },
+  "Making the archive…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आर्काइव बन रहा है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संग्रह तयार होत आहे…"
+     }
+    }
+   }
+  },
   "Male": {
    "localizations": {
     "hi": {
@@ -40401,6 +40417,22 @@
     }
    }
   },
+  "The phone is nearly full, so the archive is made in parts: the oldest items go in this time. Save it, remove those files, then make the next one.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोन लगभग भरा है, इसलिए आर्काइव हिस्सों में बनेगा: इस बार सबसे पुराने आइटम जाएँगे। इसे सेव करें, वे फ़ाइलें हटाएँ, फिर अगला बनाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोन जवळजवळ भरला आहे, म्हणून संग्रह भागांमध्ये तयार होईल: या वेळी सर्वात जुन्या नोंदी जातील. तो सेव्ह करा, त्या फाइल्स काढा, मग पुढचा तयार करा."
+     }
+    }
+   }
+  },
   "The phone scores each photo (−1 poor … +1 excellent) on-device for sharpness, light and framing. Use the best 6–8 for the listing; reshoot anything below 0.": {
    "localizations": {
     "hi": {
@@ -40845,6 +40877,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "या फोनला अजून कंपनीची QR key मिळाली नाही. रिफ्रेशसाठी खेचा, किंवा मालकाला विचारा."
+     }
+    }
+   }
+  },
+  "This phone is too full to make even a small archive file. First free some space (clear downloaded files in Manage storage, or delete a few videos), then come back.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह फ़ोन इतना भरा है कि छोटी आर्काइव फ़ाइल भी नहीं बन सकती। पहले थोड़ी जगह खाली करें (स्टोरेज मैनेज करें में डाउनलोड की गई फ़ाइलें हटाएँ, या कुछ वीडियो डिलीट करें), फिर वापस आएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा फोन इतका भरला आहे की लहान संग्रह फाइलही तयार होऊ शकत नाही. आधी थोडी जागा मोकळी करा (स्टोरेज व्यवस्थापनात डाउनलोड केलेल्या फाइल्स काढा, किंवा काही व्हिडिओ डिलीट करा), मग परत या."
      }
     }
    }

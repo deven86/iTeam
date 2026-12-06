@@ -66,6 +66,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashReport.install(this)
+        Probe.start(this, Store.get(this))      // test builds in the emulator only; ignored by the app people install
         L10n.load(this, getSharedPreferences("iteam.ui", MODE_PRIVATE).getString("lang", "en") ?: "en")
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         PollWorker.schedule(this)
@@ -200,7 +201,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
         mustUpdate = AppVersion.mustUpdate
         if (mustUpdate) PlayUpdate.start(ctxP)   // Play installs: Google's full-screen update straight away
     }
-    if (mustUpdate) {
+    if (mustUpdate && !Probe.on) {
         val ctxU = androidx.compose.ui.platform.LocalContext.current
         Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("⬆️", style = MaterialTheme.typography.displayMedium)
@@ -344,6 +345,23 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         }?.let { Usage.record(app.store, it) }
     }
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.size - 1) }
+
+    // Test builds only: the emulator walk-through makes sample records, then opens every screen in turn (see Probe).
+    if (Probe.on) LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { Probe.seed(app) }
+        app.tick++
+        val steps = Probe.steps(app)
+        for (i in Probe.from until steps.size) {
+            val (name, page) = steps[i]
+            Probe.mark(i, name)
+            stack.clear()
+            if (page != null) push(page) else tab = name.removePrefix("tab").toIntOrNull() ?: 0
+            delay(1500)
+            var waited = 0
+            while (!Probe.pictured(i) && waited < 40) { delay(200); waited++ }     // the script outside takes its picture
+        }
+        Probe.mark(steps.size, "END")
+    }
 
     LaunchedEffect(openConv.value) { openConv.value?.let { if (app.store.conv(it) != null) { stack.clear(); stack.add(Page.Chat(it)) }; openConv.value = null } }
 

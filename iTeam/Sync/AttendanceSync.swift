@@ -19,7 +19,9 @@ extension EventApplier {
     }
 
     func applyAttendance(_ p: AttPayload, _ e: Event, conv: Conversation?, personal: Bool) -> Result {
-        defer { AttChanges.shared.bump() }
+        // Kept answers (company list, member lists) are forgotten too: a rename, an accepted invite or a closed company
+        // must show at once, not after the next save.
+        defer { engine.clearReadCache(); AttChanges.shared.bump() }
         let from = e.from
         var count = 0
         var toGroup: [AttItem] = []

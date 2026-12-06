@@ -151,6 +151,8 @@ struct CompanyProfileView: View {
             Task {
                 if let data = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: data) {
                     CompanyBrand.set(companyID, image: img, name: c.name); LogoCache.reset(companyID); tick += 1
+                    // Shared with the company: every member's PDFs from company modules carry it.
+                    if canEdit, let rec, let b64 = CompanyBrand.shareable(img) { var d = rec.company; d.logo = b64; engine.attSaveCompany(rec, d) }
                 }
             }
         }

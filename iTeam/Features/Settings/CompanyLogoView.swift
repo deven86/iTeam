@@ -11,7 +11,14 @@ enum CompanyBrand {
         return d
     }
     static func url(_ key: String) -> URL { dir.appendingPathComponent((key.isEmpty ? "default" : key) + ".png") }
-    static func logo(_ key: String) -> UIImage? { UIImage(contentsOfFile: url(key).path) }
+    static func logo(_ key: String) -> UIImage? {
+        if let i = UIImage(contentsOfFile: url(key).path) { return i }
+        // Set by the company's owner or an admin on their phone: it arrives with the company.
+        guard !key.isEmpty, Thread.isMainThread, let b64 = MainActor.assumeIsolated({ SyncEngine.shared.attRecord(key)?.company.logo }), let d = Data(base64Encoded: b64) else { return nil }
+        return UIImage(data: d)
+    }
+    /// Small enough to travel with the company record (about 20 KB).
+    static func shareable(_ image: UIImage) -> String? { image.resized(maxSide: 256).jpegData(compressionQuality: 0.8)?.base64EncodedString() }
     static func name(_ key: String) -> String { UserDefaults.standard.string(forKey: "brand.name." + (key.isEmpty ? "default" : key)) ?? "" }
     static func set(_ key: String, image: UIImage?, name: String) {
         if let image, let png = image.resized(maxSide: 600).pngData() { try? png.write(to: url(key)) } else if image == nil { try? FileManager.default.removeItem(at: url(key)) }
@@ -19,9 +26,14 @@ enum CompanyBrand {
     }
     /// What goes at the top-left of PDFs now: (logo, name) or nil for the iTeam brand.
     static var current: (UIImage, String)? {
-        guard UserDefaults.standard.bool(forKey: "premium.extras") else { return nil }
+        // A company's own logo goes on PDFs from its modules for everyone in it. The personal default logo (no company)
+        // stays an iTeam Plus extra.
         let active = UserDefaults.standard.string(forKey: "activeCompanyID") ?? ""
-        if !active.isEmpty, let l = logo(active) { return (l, name(active)) }
+        if !active.isEmpty, let l = logo(active) {
+            let n = name(active)
+            return (l, n.isEmpty && Thread.isMainThread ? (MainActor.assumeIsolated { SyncEngine.shared.attRecord(active)?.company.name } ?? "") : n)
+        }
+        guard UserDefaults.standard.bool(forKey: "premium.extras") else { return nil }
         if let l = logo("") { return (l, name("")) }
         return nil
     }

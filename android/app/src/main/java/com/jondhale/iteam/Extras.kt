@@ -165,6 +165,14 @@ object Reports {
     fun share(ctx: Context, module: String, title: String, lines: List<String>, colors: List<Long> = listOf(0xFF5B5BF7, 0xFF00B4D8), charts: List<Chart> = emptyList()) {
         val doc = PdfDocument()
         val w = 595; val h = 842; val left = 40f
+        // The selected company's logo, when it has one (it arrives with the company from the iPhone that set it).
+        val companyLogo: Pair<android.graphics.Bitmap, String>? = runCatching {
+            val s = Store.opened() ?: return@runCatching null
+            val id = s.pref("activeCompanyID"); if (id.isEmpty()) return@runCatching null
+            val rec = s.attRec(id) ?: return@runCatching null
+            val b = android.util.Base64.decode(rec.d.optString("logo"), android.util.Base64.DEFAULT)
+            if (b.isEmpty()) null else android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)?.let { it to rec.d.optString("name") }
+        }.getOrNull()
         val body = Paint().apply { textSize = 11f; isAntiAlias = true }
         val bold = Paint(body).apply { typeface = Typeface.DEFAULT_BOLD }
         var pageNo = 0
@@ -175,11 +183,20 @@ object Reports {
             pageNo++
             page = doc.startPage(PdfDocument.PageInfo.Builder(w, h, pageNo).create())
             val c = page!!.canvas
-            // iT glass logo
-            val logo = Paint().apply { isAntiAlias = true; shader = LinearGradient(left, 24f, left + 30, 54f, 0xFF5B5BF7.toInt(), 0xFF00B4D8.toInt(), Shader.TileMode.CLAMP) }
-            c.drawRoundRect(RectF(left, 24f, left + 30, 54f), 8f, 8f, logo)
-            c.drawText(tr("iT"), left + 7, 45f, Paint().apply { color = android.graphics.Color.WHITE; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true })
-            c.drawText(tr("iTeam"), left + 38, 44f, Paint(bold).apply { textSize = 14f })
+            val brand = companyLogo
+            if (brand != null) {
+                // The company's own logo (set by its owner or an admin) and name, for everyone in the company.
+                val k = minOf(110f / brand.first.width, 30f / brand.first.height)
+                val bw = brand.first.width * k; val bh = brand.first.height * k
+                c.drawBitmap(brand.first, null, RectF(left, 24f + (30 - bh) / 2, left + bw, 24f + (30 - bh) / 2 + bh), Paint().apply { isFilterBitmap = true })
+                c.drawText(brand.second, left + bw + 8, 44f, Paint(bold).apply { textSize = 13f })
+            } else {
+                // iT glass logo
+                val logo = Paint().apply { isAntiAlias = true; shader = LinearGradient(left, 24f, left + 30, 54f, 0xFF5B5BF7.toInt(), 0xFF00B4D8.toInt(), Shader.TileMode.CLAMP) }
+                c.drawRoundRect(RectF(left, 24f, left + 30, 54f), 8f, 8f, logo)
+                c.drawText(tr("iT"), left + 7, 45f, Paint().apply { color = android.graphics.Color.WHITE; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true })
+                c.drawText(tr("iTeam"), left + 38, 44f, Paint(bold).apply { textSize = 14f })
+            }
             // Module name on the right, in the module's colour
             val mp = Paint(bold).apply { textSize = 12f; color = colors.first().toInt() }
             c.drawText(module, w - left - mp.measureText(module), 44f, mp)

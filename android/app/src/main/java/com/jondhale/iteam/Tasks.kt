@@ -62,7 +62,19 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
             item {
                 DashHeader("Hello, " + app.store.myName.substringBefore(' ').ifBlank { "there" },
                     "You have ${today.size} task${if (today.size == 1) "" else "s"} today") {
+                    Row {
                     IconButton({ open(Page.Meetings) }) { Icon(Icons.Default.Groups, "Meetings", tint = Brand) }
+                    // All open and finished tasks as a PDF (with the company logo when a company is selected).
+                    PdfButton("Tasks", tr("Tasks report"), charts = { listOf(Chart(Chart.Kind.PIE, tr("Open vs done"),
+                        listOf(tr("Open"), tr("Done")), listOf(open.size.toDouble(), all.count { it.status == "done" && !it.deleted }.toDouble()))) }) {
+                        fun line(t: TaskRec) = "• " + t.title + (t.due?.let { "  ·  " + tr("due") + " " + dateText(it) } ?: "") +
+                            (if (t.assignees.isEmpty()) "" else "  ·  " + t.assignees.joinToString { app.store.name(it) }) +
+                            (if (t.due != null && t.due!! < now && t.status != "done") "  ·  " + tr("Overdue") else "")
+                        listOf("## " + tr("Open") + " (${open.size})") + open.sortedBy { it.due ?: Long.MAX_VALUE }.map(::line) +
+                            listOf("", "## " + tr("Done") + " (${all.count { it.status == "done" && !it.deleted }})") +
+                            all.filter { it.status == "done" && !it.deleted }.sortedByDescending { it.updated }.take(300).map(::line)
+                    }
+                    }
                 }
             }
             item { StatRow(Triple("Open", "${mine.size}", null), Triple("Overdue", "${overdue.size}", null), Triple("To accept", "${toAccept.size}", { filter = 2 })) }

@@ -33,7 +33,18 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val value = items.sumOf { maxOf(app.sync.bStock(it), 0.0) * it.fnum("rate") }
     var newStore by remember { mutableStateOf(false) }
     var newItem by remember { mutableStateOf(false) }
-    Scaffold(topBar = { PremiumTopBar(tr("Stock Pro"), onBack) },
+    Scaffold(topBar = { PremiumTopBar(tr("Stock Pro"), onBack) {
+            // This store / site: items in stock and every entry (received, issued, returned, transferred, corrected).
+            if (place != null) PdfButton("Stock Pro", tr("Stock") + " — " + place.btitle) {
+                fun fmtNum(v: Double) = if (v == Math.rint(v) && kotlin.math.abs(v) < 1e15) v.toLong().toString() else String.format(java.util.Locale.US, "%.2f", v)
+                val moves = items.flatMap { m -> all.filter { it.bkind == "move" && it.parentID == m.id }.map { m to it } }.sortedByDescending { it.second.created }
+                listOf(tr("Stock value") + ": " + money(value), "", "## " + tr("Items") + " (${items.size})") +
+                    items.map { "• " + it.btitle + ": " + fmtNum(app.sync.bStock(it)) + " " + it.f("unit") + (if (app.sync.stockRisk(it) != 0) "  ⚠️ " + tr("low") else "") } +
+                    listOf("", "## " + tr("Entries") + " (${moves.size})") +
+                    moves.take(1500).map { (m, mv) -> dateText(mv.created) + "  ·  " + m.btitle + "  ·  " + mv.f("type") + "  " + fmtNum(mv.fnum("qty")) + " " + m.f("unit") +
+                        "  ·  " + app.store.name(mv.owner) + (mv.f("note").let { if (it.isBlank()) "" else "  ·  $it" }) }
+            }
+        } },
         floatingActionButton = { if (place != null) ExtendedFloatingActionButton(onClick = { newItem = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New item")) }, modifier = Modifier.semantics { contentDescription = tr("New item") }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {

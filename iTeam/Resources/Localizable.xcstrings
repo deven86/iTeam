@@ -19953,6 +19953,22 @@
     }
    }
   },
+  "Items": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आइटम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू"
+     }
+    }
+   }
+  },
   "Items (e.g. 5 shirts, 2 sarees)": {
    "localizations": {
     "hi": {
@@ -28573,6 +28589,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आता मॉड्यूल स्टोअर उघडा"
+     }
+    }
+   }
+  },
+  "Open vs done": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुले बनाम पूरे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उघडे विरुद्ध पूर्ण"
      }
     }
    }
@@ -39041,6 +39073,22 @@
     }
    }
   },
+  "Stock value": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक मूल्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक मूल्य"
+     }
+    }
+   }
+  },
   "Stop": {
    "localizations": {
     "hi": {
@@ -40173,6 +40221,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्हाला दिलेले टास्क"
+     }
+    }
+   }
+  },
+  "Tasks report": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क रिपोर्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क अहवाल"
      }
     }
    }
@@ -47773,6 +47837,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "kg"
+     }
+    }
+   }
+  },
+  "low": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कमी"
      }
     }
    }

@@ -136,6 +136,8 @@ struct AttCompanyData: Codable, Equatable {
     var kioskModules: [String]? = nil
     /// Other modules linked to this company in its profile and report (e.g. "admissions").
     var links: [String]? = nil
+    /// The company's logo (small JPEG, base64), so every member's PDFs from company modules carry it.
+    var logo: String? = nil
 
     var keepPhotoDays: Int { photoDays ?? 60 }
     var hasOffice: Bool { lat != 0 || lon != 0 }

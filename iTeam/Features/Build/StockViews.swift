@@ -250,6 +250,17 @@ struct StockHomeView: View {
             for a in assets { h += "<tr><td>\(e(a.title))</td><td>\(e(a.f("serial")))</td><td>\(e(a.f("where")))</td><td>\(e(a.f("holder")))</td><td>\(e(a.status))</td><td>\(Money.format(value(a)))</td></tr>" }
             h += "</table>"
         }
+        // Entries: every stock movement (received, issued, returned, transferred, corrected), newest first.
+        let mats = list.filter { $0.kind == "material" }
+        let moves = mats.flatMap { m in engine.bChildren(m.id, kind: "move").map { (m, $0) } }.sorted { $0.1.createdAt > $1.1.createdAt }
+        if !moves.isEmpty {
+            h += "<h3>Entries (\(moves.count))</h3><table><tr><th>Date</th><th>Item</th><th>Type</th><th>Qty</th><th>By</th><th>Note</th></tr>"
+            for (m, mv) in moves.prefix(1500) {
+                h += "<tr><td>\(mv.createdAt.formatted(date: .abbreviated, time: .shortened))</td><td>\(e(m.title))</td><td>\(e(mv.f("type")))</td><td>\(BuildFmt.fmtQty(mv.num("qty"))) \(e(m.f("unit")))</td><td>\(e(engine.name(of: mv.ownerID)))</td><td>\(e([mv.f("note"), mv.f("to"), mv.f("from")].filter { !$0.isEmpty }.joined(separator: " · ")))</td></tr>"
+            }
+            h += "</table>"
+            if moves.count > 1500 { h += "<p class='muted'>Showing the latest 1,500 entries.</p>" }
+        }
         return h
     }
 

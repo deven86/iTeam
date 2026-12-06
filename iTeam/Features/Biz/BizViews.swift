@@ -193,12 +193,22 @@ enum BizRole {
 }
 
 /// Record modules that are kept per company.
-enum BizCompany { static let modules: Set<String> = ["procurement", "vendors"] }
+/// Modules kept per company. Legal also has "All companies" (every matter, as before).
+enum BizCompany { static let modules: Set<String> = ["procurement", "vendors", "legal"] }
 
 struct BizHomeView: View {
-    let spec: BizSpec
+    private let given: BizSpec
+    /// The module's spec as it is now (Legal switches between the simple module and Law Pro).
+    private var spec: BizSpec { BizSpecs.spec(given.module) ?? given }
     @AppStorage private var role: String
-    init(spec: BizSpec) { self.spec = spec; _role = AppStorage(wrappedValue: "", BizRole.key(spec.module)) }
+    /// Every company's records together (Legal starts this way: all matters, as before).
+    @AppStorage private var allCompanies: Bool
+    @AppStorage(LawPro.key) private var lawPro = false
+    init(spec: BizSpec) {
+        given = spec
+        _role = AppStorage(wrappedValue: "", BizRole.key(spec.module))
+        _allCompanies = AppStorage(wrappedValue: spec.module == "legal", "biz.allCompanies." + spec.module)
+    }
     @EnvironmentObject var engine: SyncEngine
     @EnvironmentObject var modules: ModuleRegistry
     @Environment(\.look) private var look
@@ -214,12 +224,15 @@ struct BizHomeView: View {
     /// Procurement and Vendors are kept per company, like CRM and Attendance.
     private var byCompany: Bool { BizCompany.modules.contains(spec.module) }
     private var companies: [(id: String, name: String)] { engine.crmCompanies() }
-    private var companyTitle: String { companies.first { $0.id == companyID }?.name ?? "Personal" }
+    private var companyTitle: String { allCompanies ? "All" : (companies.first { $0.id == companyID }?.name ?? "Personal") }
     private var companyMenu: some View {
         Menu {
-            Button { companyID = "" } label: { Label("Personal", systemImage: companyID.isEmpty ? "checkmark" : "person") }
+            if spec.module == "legal" {
+                Button { allCompanies = true } label: { Label("All companies", systemImage: allCompanies ? "checkmark" : "square.stack.3d.up") }
+            }
+            Button { companyID = ""; allCompanies = false } label: { Label("Personal", systemImage: !allCompanies && companyID.isEmpty ? "checkmark" : "person") }
             ForEach(companies, id: \.id) { c in
-                Button { companyID = c.id } label: { Label(c.name, systemImage: companyID == c.id ? "checkmark" : "building.2") }
+                Button { companyID = c.id; allCompanies = false } label: { Label(c.name, systemImage: !allCompanies && companyID == c.id ? "checkmark" : "building.2") }
             }
         } label: {
             HStack(spacing: 4) { Image(systemName: "building.2.fill"); Text(companyTitle).lineLimit(1); Image(systemName: "chevron.down").font(.caption2) }
@@ -255,7 +268,7 @@ struct BizHomeView: View {
     private var mine: [BizRecord] {
         let live = all.filter { $0.module == spec.module && $0.ownerID == engine.me }
         let parents = Set(all.filter { $0.module == spec.module && $0.parentID.isEmpty }.map(\.id))
-        guard byCompany else { return live.filter { $0.parentID.isEmpty || parents.contains($0.parentID) } }
+        guard byCompany && !allCompanies else { return live.filter { $0.parentID.isEmpty || parents.contains($0.parentID) } }
         let here = Set(all.filter { $0.module == spec.module && $0.parentID.isEmpty && ($0.extra["company"] ?? "") == companyID }.map(\.id))
         return live.filter { here.contains($0.parentID.isEmpty ? $0.id : $0.parentID) }
     }
@@ -295,6 +308,7 @@ struct BizHomeView: View {
                     }.lookRows()
                 }
                 if role == "client" && !shared.isEmpty { sharedSection }
+                if spec.module == "legal" && role != "client" { LawProSwitch().lookRows() }
                 stats.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 if spec.module == "procurement" { ReqInboxSection(stages: [0], title: "Stock requirements to approve", company: companyID) }
                 if spec.module == "vendors" { ReqInboxSection(stages: [1, 3], title: "Stock requirements: vendor & delivery", company: companyID) }
@@ -323,7 +337,7 @@ struct BizHomeView: View {
             .searchable(text: $search)
             .navigationTitle(spec.title)
             .toolbar {
-                if byCompany { ToolbarItem(placement: .topBarLeading) { companyMenu } }
+                if byCompany && (spec.module != "legal" || lawPro) { ToolbarItem(placement: .topBarLeading) { companyMenu } }
                 ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Image(systemName: "plus") } }
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Archive (deleted)", systemImage: "archivebox") { showArchive = true }
@@ -576,6 +590,10 @@ struct BizParentView: View {
         let bal = children.reduce(0) { $0 + BizMath.contribution($1, spec) }
         return List {
             header(r, mine: mine, balance: bal)
+            if spec.module == "legal" && LawPro.on && !isClient {
+                LawSheetSection(matter: r).lookRows()
+                if mine { LawTeamSection(matter: r).lookRows() }
+            }
             ForEach(spec.children, id: \.id) { k in
                 let list = children.filter { $0.kind == k.id }.sorted { ($0.date ?? $0.due ?? $0.createdAt) > ($1.date ?? $1.due ?? $1.createdAt) }
                 if !list.isEmpty || mine || (isClient && k.clientCanAdd) {
@@ -980,7 +998,7 @@ struct BizEditor: View {
 
     /// Hearings, appointments and classes warn when the day is a holiday or weekend.
     private var checksHolidays: Bool {
-        ["hearing", "appointment", "event", "timetable", "vet"].contains(kind.id) || (spec.module == "legal" && kind.id == "case")
+        ["hearing", "appointment", "event", "timetable", "vet", "deadline"].contains(kind.id) || (spec.module == "legal" && kind.id == "case")
     }
 
     /// A legal hearing being marked Done / Adjourned (not one that was already closed).
@@ -1048,7 +1066,9 @@ struct BizEditor: View {
         p.files = files; p.extra = extra
         // A new vendor or purchase belongs to the company chosen at the top of the module.
         if r == nil, parent == nil, BizCompany.modules.contains(spec.module) {
-            var x = extra; x["company"] = UserDefaults.standard.string(forKey: "activeCompanyID") ?? ""; p.extra = x
+            // With "All companies" showing (Legal), a new matter starts as Personal; move it from its row menu.
+            let all = UserDefaults.standard.object(forKey: "biz.allCompanies." + spec.module) as? Bool ?? (spec.module == "legal")
+            var x = extra; x["company"] = all ? "" : (UserDefaults.standard.string(forKey: "activeCompanyID") ?? ""); p.extra = x
         }
         p.at = .now
         engine.saveBiz(p, convID: parent?.convID ?? r?.convID ?? "", uploads: uploads)
@@ -1257,7 +1277,9 @@ enum BizScan {
 
     static func hint(_ spec: BizSpec, _ k: BizKind) -> String {
         switch (spec.module, k.id) {
-        case ("legal", "case"): "In the notes put: case number, court, parties (petitioner vs respondent), sections/acts, advocate on the other side, next date and stage."
+        case ("legal", "case"): LawPro.on
+            ? "Fill each matter-sheet field you can read: Case type, Case number, CNR number, Court / bench, Judge, Petitioner / plaintiff, Respondent / defendant, We appear for, Opposite advocate, Acts & sections, Filing date. Put the facts and the next date in the notes."
+            : "In the notes put: case number, court, parties (petitioner vs respondent), sections/acts, advocate on the other side, next date and stage."
         case ("legal", "hearing"): "The date is the NEXT hearing date. In the notes put what happened and what the order says."
         case ("travel", _): "In the notes put PNR / booking number, from → to, times, seat or room, and the operator or hotel."
         case ("clinic", _): "In the notes put complaints, diagnosis, medicines with strength and timing exactly as written, tests and next visit. Do not add advice."

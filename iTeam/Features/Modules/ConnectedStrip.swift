@@ -6,7 +6,7 @@ enum ModuleLinks {
         switch t {
         case .tasks: [.finance, .meetings, .attendance]
         case .gym: [.care, .finance, .bills]
-        case .legal: [.finance, .meetings, .bills]
+        case .legal: [.tasks, .meetings, .finance, .bills]
         case .clinic: [.care, .finance, .bills]
         case .doctor: [.care]
         case .tuition: [.finance, .bills, .attendance]

@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 
 // Modules hub + the shared record engine screens (Khata, Tuition, Rent, Legal, Clinic, Bills, Kids, Travel, Pet Care).
@@ -139,7 +140,10 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     val me = app.store.me
     val all = remember(app.tick) { app.store.bizList(module).filter { !it.deleted } }
     // Procurement and Vendors are kept per company, like CRM and Attendance.
-    val byCompany = module in listOf("procurement", "vendors")
+    var lawPro by remember { mutableStateOf(LawPro.on) }
+    // Legal (Law Pro) can show one company's matters, or every matter as before.
+    var lawAll by remember { mutableStateOf(app.store.pref("biz.allCompanies.legal", "1") == "1") }
+    val byCompany = module in listOf("procurement", "vendors") || (module == "legal" && lawPro && !lawAll)
     var companyID by remember { mutableStateOf(app.store.pref("activeCompanyID")) }
     val companies = remember(app.tick) { app.sync.crmCompanies() }
     var moving by remember { mutableStateOf<Rec?>(null) }
@@ -164,10 +168,29 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") })
         }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
-            if (byCompany) item {
+            if (module == "legal" && role != "client") item {
+                // Law Pro switch: the simple module stays as it is until this is on.
+                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("⚖️ " + tr("Law Pro"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                            Switch(lawPro, { LawPro.set(app.store, it); lawPro = it; app.tick++ })
+                        }
+                        Text(tr(if (lawPro) "On: full matter sheet, deadlines & limitation, orders, cause list, companies and analysis."
+                                else "Turn on for the full matter sheet (case no., CNR, bench, parties, sections), deadlines & limitation, orders and the daily cause list."),
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (lawPro) TextButton({ open(Page.LawDiary) }) { Text("📅 " + tr("Cause list & diary")) }
+                    }
+                }
+            }
+            if (byCompany || (module == "legal" && lawPro)) item {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp).horizontalScroll(rememberScrollState())) {
+                    if (module == "legal") FilterChip(lawAll, { lawAll = true; app.store.setPref("biz.allCompanies.legal", "1") }, { Text(tr("All companies")) }, Modifier.padding(end = 6.dp))
                     (listOf("" to tr("Personal")) + companies).forEach { (id, name) ->
-                        FilterChip(companyID == id, { companyID = id; app.store.setPref("activeCompanyID", id) }, { Text(name) }, Modifier.padding(end = 6.dp))
+                        FilterChip((module != "legal" || !lawAll) && companyID == id, {
+                            companyID = id; app.store.setPref("activeCompanyID", id)
+                            if (module == "legal") { lawAll = false; app.store.setPref("biz.allCompanies.legal", "0") }
+                        }, { Text(name) }, Modifier.padding(end = 6.dp))
                     }
                 }
             }

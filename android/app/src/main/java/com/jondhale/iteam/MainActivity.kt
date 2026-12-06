@@ -131,7 +131,7 @@ fun AppState.run(scope: kotlinx.coroutines.CoroutineScope, block: suspend () -> 
 fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableState<String?>, signInTick: MutableIntState, openSignIn: MutableState<Boolean>) {
     val cloud = remember { newCloud(store) }
     val sync = remember { Sync(store, cloud) }
-    val app = remember { AppState(store, sync) }
+    val app = remember { LawPro.load(store); AppState(store, sync) }
     LaunchedEffect(store.me) { if (store.me.isNotEmpty()) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CrashReport.sendPending(store, cloud) } }
     // Once this phone has its key, chats open straight away — even before iCloud reconnects.
     var signedIn by remember { mutableStateOf(store.me.isNotEmpty() && store.identity != null) }
@@ -284,6 +284,7 @@ sealed class Page {
     object HR : Page()
     object Roster : Page()
     object Archive : Page()
+    object LawDiary : Page()
     object Portfolio : Page()
     data class HRFile(val company: String, val member: String, val staff: Boolean) : Page()
     data class Req(val id: String) : Page()
@@ -402,6 +403,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             Page.HR -> HRHome(app, onBack = { pop() }, open = { push(it) })
             Page.Roster -> RosterHome(app, onBack = { pop() }, open = { push(it) })
             Page.Archive -> ArchiveScreen(app, onBack = { pop() })
+            Page.LawDiary -> LawDiaryScreen(app, onBack = { pop() }, open = { push(it) })
             Page.Portfolio -> PortfolioScreen(app, onBack = { pop() }, open = { push(it) })
             is Page.HRFile -> HRFileScreen(app, top.company, top.member, top.staff, onBack = { pop() }, open = { push(it) })
             is Page.Req -> ReqScreen(app, top.id, onBack = { pop() })

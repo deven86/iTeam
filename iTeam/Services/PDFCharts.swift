@@ -106,7 +106,10 @@ enum PDFCharts {
             let c = s.components(separatedBy: CharacterSet(charactersIn: ",·-")).first?.trimmingCharacters(in: .whitespaces) ?? ""
             return c.isEmpty ? "Not given" : String(c.prefix(28))
         }
-        let byCourt = Dictionary(grouping: matters, by: { court($0.subtitle) }).map { ($0.key, Double($0.value.count)) }.sorted { $0.1 > $1.1 }
+        let byCourt = Dictionary(grouping: matters, by: { m -> String in
+            let c = m.extra["Court / bench"] ?? ""
+            return c.isEmpty ? court(m.subtitle) : String(c.prefix(28))
+        }).map { ($0.key, Double($0.value.count)) }.sorted { $0.1 > $1.1 }
         if !byCourt.isEmpty { out.append(PDFChart(kind: .bar, title: "Matters by court", labels: byCourt.prefix(10).map(\.0), values: byCourt.prefix(10).map(\.1))) }
         // Hearings per matter (busiest first).
         let perMatter = matters.map { m in (m.title, Double(hearings.filter { $0.parentID == m.id }.count)) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
@@ -119,6 +122,32 @@ enum PDFCharts {
             let mon = (-5...0).compactMap { cal.date(byAdding: .month, value: $0, to: start) }
             out.append(PDFChart(kind: .line, title: "Fees received per month (₹)", labels: mon.map(monthKey),
                                 values: mon.map { m in fees.filter { $0.status == "Paid" && cal.isDate($0.updatedAt, equalTo: m, toGranularity: .month) }.reduce(0) { $0 + $1.amount } }))
+        }
+        if LawPro.on {
+            // Law Pro: who carries the load, what kind of work it is, and whether deadlines are being met.
+            func by(_ key: String, _ title: String) {
+                let g = Dictionary(grouping: matters.filter { !($0.extra[key] ?? "").isEmpty }, by: { String(($0.extra[key] ?? "").prefix(24)) })
+                    .map { ($0.key, Double($0.value.count)) }.sorted { $0.1 > $1.1 }
+                if !g.isEmpty { out.append(PDFChart(kind: .bar, title: title, labels: g.prefix(10).map(\.0), values: g.prefix(10).map(\.1))) }
+            }
+            by("Advocate in charge", "Matters by advocate in charge")
+            by("Case type", "Matters by case type")
+            by("We appear for", "Matters by the side we appear for")
+            let deadlines = records.filter { $0.kind == "deadline" }
+            if !deadlines.isEmpty {
+                let open = deadlines.filter { $0.status != "Done" }
+                out.append(pie("Deadlines & limitation", [("Done", Double(deadlines.count - open.count)),
+                                                          ("Open, in time", Double(open.filter { ($0.due ?? .distantFuture) >= .now }.count)),
+                                                          ("Overdue", Double(open.filter { ($0.due ?? .distantFuture) < .now }.count))],
+                               colors: [0x34C759, 0x5B8DEF, 0xFF3B30]))
+            }
+            let orders = records.filter { $0.kind == "order" }
+            if !orders.isEmpty {
+                out.append(pie("Orders by type", ["Interim", "Stay", "Final", "Other"].map { t in (t, Double(orders.filter { $0.status == t }.count)) },
+                               colors: [0x5B8DEF, 0xFF9500, 0x34C759, 0x8E8E93]))
+            }
+            let disposed = matters.filter { $0.status == "Disposed" }
+            if !disposed.isEmpty { out.append(perMonth(disposed.map(\.updatedAt), title: "Matters disposed per month")) }
         }
         out.append(perMonth(matters.map(\.createdAt), title: "New matters per month"))
         return out

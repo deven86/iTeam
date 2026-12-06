@@ -1,0 +1,297 @@
+import SwiftUI
+import SwiftData
+
+// Law Pro: the parts of the Legal module that appear only when the switch on the Legal home is on.
+// Cause list & diary, the matter sheet, the case team and the Pro switch itself. Deadlines and orders are ordinary
+// record kinds (see BizSpecs.legalPro).
+
+/// The switch at the top of the Legal home.
+struct LawProSwitch: View {
+    @AppStorage(LawPro.key) private var on = false
+    var body: some View {
+        Section {
+            Toggle(isOn: $on) {
+                Label { Text("Law Pro").fontWeight(.semibold) } icon: { Image(systemName: "building.columns.fill") }
+            }
+            if on {
+                NavigationLink { LawDiaryView() } label: { Label("Cause list & diary", systemImage: "calendar.day.timeline.left") }
+            }
+        } footer: {
+            Text(on ? "On: full matter sheet, deadlines & limitation, orders, cause list, case team, companies and analysis."
+                    : "Turn on for the full matter sheet (case no., CNR, bench, parties, sections), deadlines & limitation, orders, the daily cause list, a team on each case and analysis graphs.")
+        }
+    }
+}
+
+/// One line of the diary: a hearing or a deadline with its matter.
+struct LawDiaryLine: Identifiable {
+    let id: String
+    let matterID: String
+    let day: Date
+    let isDeadline: Bool
+    let matter: String
+    let court: String
+    let caseNo: String
+    let purpose: String
+    let advocate: String
+    let team: Bool
+}
+
+@MainActor
+enum LawRead {
+    /// Court of a matter: the Pro field, else the part of "Court & case no." before the first comma.
+    static func court(_ m: BizRecord) -> String {
+        let c = m.extra["Court / bench"] ?? ""
+        if !c.isEmpty { return c }
+        return m.subtitle.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+    }
+
+    /// Every hearing that is still to come or not yet written up, and every open deadline, on matters I own or share in a team.
+    static func diary(ctx: ModelContext, engine: SyncEngine, company: String?) -> [LawDiaryLine] {
+        let all = (try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.module == "legal" && !$0.deleted }))) ?? []
+        var matters: [String: BizRecord] = [:]
+        for r in all where r.parentID.isEmpty { matters[r.id] = r }
+        var out: [LawDiaryLine] = []
+        for r in all where r.kind == "hearing" || r.kind == "deadline" {
+            guard let m = matters[r.parentID] else { continue }
+            let team = m.ownerID != engine.me
+            if team, !(engine.conversation(m.convID).map { $0.isGroup && $0.isMember(engine.me) } ?? false) { continue }
+            if let company, (m.extra["company"] ?? "") != company { continue }
+            let deadline = r.kind == "deadline"
+            if deadline ? r.status == "Done" : ["Done", "Adjourned"].contains(r.status) { continue }
+            guard let day = deadline ? r.due : r.date else { continue }
+            out.append(LawDiaryLine(id: r.id, matterID: m.id, day: day, isDeadline: deadline, matter: m.title, court: court(m),
+                                    caseNo: m.extra["Case number"] ?? "", purpose: r.title, advocate: m.extra["Advocate in charge"] ?? "", team: team))
+        }
+        return out.sorted { $0.day < $1.day }
+    }
+
+    static func bucket(_ d: Date) -> Int {
+        let cal = Calendar.current, today = cal.startOfDay(for: .now)
+        let day = cal.startOfDay(for: d)
+        let diff = cal.dateComponents([.day], from: today, to: day).day ?? 0
+        if diff < 0 { return 0 }
+        if diff == 0 { return 1 }
+        if diff == 1 { return 2 }
+        if diff <= 7 { return 3 }
+        return 4
+    }
+    static let buckets = ["Date passed — write what happened", "Today", "Tomorrow", "This week", "Later"]
+
+    /// The cause list as a table, one block per day, courts together.
+    static func html(_ lines: [LawDiaryLine], title: String) -> String {
+        func e(_ s: String) -> String { PDFMaker.esc(s) }
+        var h = "<h2>\(e(title))</h2><p>\(lines.count) entries · \(Date.now.formatted(date: .long, time: .shortened))</p>"
+        let cal = Calendar.current
+        let days = Dictionary(grouping: lines) { cal.startOfDay(for: $0.day) }
+        for day in days.keys.sorted() {
+            h += "<h3>\(day.formatted(date: .complete, time: .omitted))</h3>"
+            h += "<table border='1' cellpadding='5' style='border-collapse:collapse;width:100%'><tr><th>Court</th><th>Case no.</th><th>Matter</th><th>Purpose</th><th>Advocate</th><th>Outcome / next date</th></tr>"
+            for l in (days[day] ?? []).sorted(by: { ($0.court, $0.matter) < ($1.court, $1.matter) }) {
+                h += "<tr><td>\(e(l.court))</td><td>\(e(l.caseNo))</td><td>\(e(l.matter))</td><td>\(e((l.isDeadline ? "DEADLINE: " : "") + l.purpose))</td><td>\(e(l.advocate))</td><td style='width:22%'>&nbsp;</td></tr>"
+            }
+            h += "</table>"
+        }
+        return h
+    }
+}
+
+/// Cause list & diary: what is on today, tomorrow and this week, across every matter. No database query is kept open
+/// (it is read when the screen opens and when you pull down).
+struct LawDiaryView: View {
+    @EnvironmentObject var engine: SyncEngine
+    @EnvironmentObject var router: Router
+    @State private var lines: [LawDiaryLine] = []
+    @State private var loaded = false
+    @State private var range = 3            // show up to this bucket: 1 today · 2 tomorrow · 3 week · 4 all
+    @State private var shareItems: ShareItems?
+
+    private var shown: [LawDiaryLine] { lines.filter { LawRead.bucket($0.day) <= range } }
+
+    var body: some View {
+        List {
+            Section {
+                Picker("Show", selection: $range) {
+                    Text("Today").tag(1); Text("+ Tomorrow").tag(2); Text("This week").tag(3); Text("All").tag(4)
+                }
+                .pickerStyle(.segmented)
+            }
+            .listRowBackground(Color.clear)
+            if loaded && shown.isEmpty {
+                Section { Text("Nothing listed. Add the next hearing date on a matter and it appears here.").foregroundStyle(.secondary) }.lookRows()
+            }
+            ForEach(0..<LawRead.buckets.count, id: \.self) { b in
+                let part = shown.filter { LawRead.bucket($0.day) == b }
+                if !part.isEmpty {
+                    Section(LawRead.buckets[b]) {
+                        ForEach(part) { l in
+                            Button { router.openItem = Router.OpenItem(kind: "biz", module: "legal", id: l.matterID) } label: { row(l, late: b == 0) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .lookRows()
+                }
+            }
+        }
+        .lookScreen()
+        .navigationTitle("Cause list & diary")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { export() } label: { Image(systemName: "square.and.arrow.up") }.disabled(shown.isEmpty).accessibilityLabel("Share the cause list (PDF)")
+            }
+        }
+        .task { load() }
+        .refreshable { await engine.sync(); load() }
+        .shareSheet($shareItems)
+    }
+
+    private func row(_ l: LawDiaryLine, late: Bool) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(spacing: 0) {
+                Text(l.day.formatted(.dateTime.day())).font(.title3.bold())
+                Text(l.day.formatted(.dateTime.month(.abbreviated))).font(.caption2)
+            }
+            .frame(width: 40)
+            .foregroundStyle(late ? Color.red : Color.primary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(l.matter).font(.subheadline.weight(.semibold)).lineLimit(2)
+                Text([l.isDeadline ? "Deadline" : "", l.purpose].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(l.isDeadline ? Color.orange : Color.secondary)
+                let foot = [l.court, l.caseNo, l.advocate, l.team ? "Team matter" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                if !foot.isEmpty { Text(foot).font(.caption2).foregroundStyle(.secondary) }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: l.isDeadline ? "alarm" : "building.columns").foregroundStyle(.secondary)
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func load() {
+        guard let ctx = engine.context else { return }
+        lines = LawRead.diary(ctx: ctx, engine: engine, company: nil)
+        loaded = true
+    }
+
+    private func export() {
+        let title = "Cause list — " + (range == 1 ? "today" : range == 2 ? "today and tomorrow" : range == 3 ? "this week" : "all dates")
+        if let url = PDFMaker.make(title: title, bodyHTML: LawRead.html(shown, title: title), fileName: "Cause list", module: "Law Pro",
+                                   icon: "building.columns.fill", colors: [0x232526, 0x414345]) {
+            shareItems = ShareItems(items: [url])
+        }
+    }
+}
+
+/// The matter sheet on a matter's page (Law Pro): only the fields that are filled.
+struct LawSheetSection: View {
+    let matter: BizRecord
+    var body: some View {
+        let filled = LawPro.sheet.compactMap { k in (matter.extra[k]).flatMap { $0.isEmpty ? nil : (k, $0) } }
+        if !filled.isEmpty {
+            Section("Matter sheet") {
+                ForEach(filled, id: \.0) { k, v in
+                    LabeledContent { Text(v).multilineTextAlignment(.trailing) } label: { Text(LocalizedStringKey(k)).foregroundStyle(.secondary) }
+                        .font(.subheadline)
+                }
+            }
+        }
+    }
+}
+
+/// A team on a case (Law Pro): existing iTeam users work on the matter together in its own chat.
+struct LawTeamSection: View {
+    let matter: BizRecord
+    @EnvironmentObject var engine: SyncEngine
+    @EnvironmentObject var router: Router
+    @State private var picking = false
+
+    var body: some View {
+        let conv = engine.conversation(matter.convID)
+        let group = conv.flatMap { $0.isGroup ? $0 : nil }
+        Section {
+            if let group {
+                Button { router.show(conversation: group.id) } label: {
+                    Label("Team chat: \(group.title)", systemImage: "person.3.fill")
+                }
+                Text("Add or remove people in the chat's info page. Everyone in it sees the whole matter and can add hearings, orders, deadlines and papers.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if matter.ownerID == engine.me {
+                Button { picking = true } label: { Label("Add a team (iTeam users)", systemImage: "person.3.sequence.fill") }
+                    .sheet(isPresented: $picking) { LawTeamPicker(matter: matter) }
+            }
+        } header: { Text("Case team") } footer: {
+            if group == nil && matter.ownerID == engine.me {
+                Text(matter.subjectID.isEmpty
+                     ? "Makes a chat for this matter with the people you pick. They see the whole matter and work on it with you."
+                     : "This matter is now shared with the client’s chat. A matter lives in one chat: making a team moves it to the team chat — add the client there only if they may see everything.")
+            }
+        }
+    }
+}
+
+private struct LawTeamPicker: View {
+    let matter: BizRecord
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var contacts: [Contact] = []
+    @State private var chosen = Set<String>()
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if contacts.isEmpty { Text("No iTeam contacts yet. Add people in Chats first.").foregroundStyle(.secondary) }
+                ForEach(contacts, id: \.userID) { c in
+                    Button {
+                        if chosen.contains(c.userID) { chosen.remove(c.userID) } else { chosen.insert(c.userID) }
+                    } label: {
+                        HStack {
+                            AvatarView(name: engine.name(of: c.userID), size: 34)
+                            Text(engine.name(of: c.userID))
+                            Spacer()
+                            Image(systemName: chosen.contains(c.userID) ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(chosen.contains(c.userID) ? Color.accentColor : Color.secondary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .navigationTitle("Case team").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Make team") {
+                        engine.shareBizWithTeam(matter, members: contacts.filter { chosen.contains($0.userID) })
+                        Haptics.big(); dismiss()
+                    }
+                    .disabled(chosen.isEmpty)
+                }
+            }
+            .task {
+                guard let ctx = engine.context else { return }
+                let me = engine.me
+                contacts = ((try? ctx.fetch(FetchDescriptor<Contact>())) ?? [])
+                    .filter { $0.userID != me && !$0.userID.hasPrefix("demo_") || ScreenshotMode.on && $0.userID != me }
+                    .sorted { engine.name(of: $0.userID) < engine.name(of: $1.userID) }
+            }
+        }
+    }
+}
+
+extension SyncEngine {
+    /// Moves a matter (and its hearings, orders, deadlines…) into a new team chat with these people.
+    func shareBizWithTeam(_ parent: BizRecord, members: [Contact]) {
+        guard !members.isEmpty else { return }
+        let conv = createGroup(title: "⚖️ " + String(parent.title.prefix(40)), members: members, avatar: nil)
+        let pid = parent.id
+        let children = (try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.parentID == pid && !$0.deleted }))) ?? []
+        for r in [parent] + children {
+            var p = BizPayload(r)
+            p.at = .now
+            // A matter lives in one chat: it is the team's now, no longer the single client's.
+            p.subjectID = ""; r.subjectID = ""
+            r.convID = conv.id
+            send(.biz(p), in: conv, loud: r === parent, preview: r === parent ? "⚖️ \(myName) added you to the team for “\(parent.title)”" : nil)
+        }
+        save()
+    }
+}

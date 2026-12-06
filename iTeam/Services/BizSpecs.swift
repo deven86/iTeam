@@ -10,6 +10,16 @@ struct BizField {
     var options: [String] = []
 }
 
+/// Law Pro: a switch on the Legal home. Off = the simple module; on = matter sheet, deadlines, orders, cause list,
+/// case team, company view and analysis.
+enum LawPro {
+    static let key = "legal.pro"
+    static var on: Bool { UserDefaults.standard.bool(forKey: key) }
+    /// The matter sheet (kept as extra fields on the matter).
+    static let sheet = ["Case type", "Case number", "CNR number", "Court / bench", "Judge", "Petitioner / plaintiff", "Respondent / defendant",
+                        "We appear for", "Opposite advocate", "Acts & sections", "Filing date", "Advocate in charge"]
+}
+
 /// A kind of record inside a module (customer, payment, student, attendance…).
 struct BizKind {
     let id: String
@@ -122,7 +132,7 @@ enum BizSpecs {
         ],
         balanceLabel: bizL("Rent due"), clientWord: bizL("tenant"))
 
-    static let legal = BizSpec(
+    static let legalBase = BizSpec(
         module: "legal", tab: .legal, title: bizL("Legal Matters"), icon: "building.columns.fill", colors: [0x232526, 0x414345],
         parent: BizKind(id: "case", label: bizL("Matter"), plural: bizL("Matters"), icon: "folder.fill",
                         fields: [.init(key: .title, label: bizL("Matter / parties")), .init(key: .subtitle, label: bizL("Court & case no.")), .init(key: .phone, label: bizL("Client phone")),
@@ -148,6 +158,28 @@ enum BizSpecs {
                     statuses: ["Due", "Paid"], doneStatuses: ["Paid"], sign: 1, countWhen: "Due"),
         ],
         balanceLabel: bizL("Fees due"), clientWord: bizL("client"))
+
+    /// Law Pro (a switch on the Legal home): the full matter sheet, deadlines and orders on top of the simple module.
+    /// The same records, so a matter made with Pro still opens on a phone where Pro is off (the extra parts are hidden).
+    static let legalPro: BizSpec = {
+        let b = legalBase
+        var matter = b.parent!
+        matter.extras = LawPro.sheet
+        var kids = b.children.filter { $0.id != "comment" }
+        let deadline = BizKind(id: "deadline", label: bizL("Deadline"), plural: bizL("Deadlines & limitation"), icon: "alarm",
+                               fields: [.init(key: .title, label: bizL("What is due (reply, limitation, compliance)")), .init(key: .due, label: bizL("Due date")),
+                                        .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Details"))],
+                               statuses: ["Open", "Done"], doneStatuses: ["Done"])
+        let order = BizKind(id: "order", label: bizL("Order"), plural: bizL("Orders"), icon: "doc.text.magnifyingglass",
+                            fields: [.init(key: .date, label: bizL("Order date")), .init(key: .title, label: bizL("Gist of the order")),
+                                     .init(key: .status, label: bizL("Type")), .init(key: .notes, label: bizL("Directions / what to comply with"))],
+                            statuses: ["Interim", "Stay", "Final", "Other"], doneStatuses: ["Interim", "Stay", "Final", "Other"])
+        let at = (kids.firstIndex { $0.id == "hearing" } ?? -1) + 1
+        kids.insert(contentsOf: [deadline, order], at: at)
+        return BizSpec(module: b.module, tab: b.tab, title: bizL("Law Pro"), icon: b.icon, colors: b.colors, parent: matter, children: kids,
+                       balanceLabel: b.balanceLabel, clientWord: b.clientWord)
+    }()
+    static var legal: BizSpec { LawPro.on ? legalPro : legalBase }
 
     static let clinic = BizSpec(
         module: "clinic", tab: .clinic, title: bizL("Clinic Desk"), icon: "cross.case.fill", colors: [0x11998E, 0x38EF7D],
@@ -459,7 +491,9 @@ enum BizSpecs {
         ],
         balanceLabel: bizL("Payments due"), clientWord: bizL("farm team member"), paid: false)
 
-    static let all: [BizSpec] = [khata, tuition, rent, legal, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm]
+    private static let allBase: [BizSpec] = [khata, tuition, rent, legalBase, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm]
+    private static let allPro: [BizSpec] = allBase.map { $0.module == "legal" ? legalPro : $0 }
+    static var all: [BizSpec] { LawPro.on ? allPro : allBase }
     static func spec(_ module: String) -> BizSpec? { all.first { $0.module == module } }
 
     static func money(_ v: Double) -> String { "₹" + (v.rounded() == v ? String(Int(v)) : String(format: "%.2f", v)) }

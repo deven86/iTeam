@@ -16,6 +16,16 @@ class BizKind(val id: String, label: String, plural: String, val icon: String, v
     val plural: String get() = tr(enPlural)
     fun has(k: BK) = fields.any { it.key == k }
     fun label(k: BK) = fields.firstOrNull { it.key == k }?.label
+    fun withExtras(x: List<String>) = BizKind(id, enLabel, enPlural, icon, fields, statuses, doneStatuses, linkable, sign, countWhen, clientCanAdd, clientAnswers, x)
+}
+
+/** Law Pro: a switch on the Legal home. Off = the simple module; on = matter sheet, deadlines, orders, cause list, company view. */
+object LawPro {
+    @Volatile var on = false
+    val sheet = listOf("Case type", "Case number", "CNR number", "Court / bench", "Judge", "Petitioner / plaintiff", "Respondent / defendant",
+        "We appear for", "Opposite advocate", "Acts & sections", "Filing date", "Advocate in charge")
+    fun load(store: Store) { on = store.pref("legal.pro") == "1" }
+    fun set(store: Store, v: Boolean) { on = v; store.setPref("legal.pro", if (v) "1" else "0") }
 }
 
 class BizSpec(val module: String, val tab: String, title: String, val icon: String, val colors: List<Long>, val parent: BizKind?,
@@ -28,6 +38,8 @@ class BizSpec(val module: String, val tab: String, title: String, val icon: Stri
     val balanceLabel: String get() = tr(enBalance)
     val clientWord: String get() = tr(enClient)
     fun kind(id: String) = if (parent?.id == id) parent else children.firstOrNull { it.id == id }
+    /** The same module with another title, parent kind and child kinds (Law Pro). */
+    fun variant(title: String, parent: BizKind, kids: List<BizKind>) = BizSpec(module, tab, title, icon, colors, parent, kids, enBalance, enClient, paid)
     val flat: BizKind? get() = if (parent == null) children.firstOrNull() else null
 }
 
@@ -89,7 +101,7 @@ object BizSpecs {
         ),
         balanceLabel = "Rent due", clientWord = "tenant")
 
-    val legal = BizSpec(
+    val legalBase = BizSpec(
         module = "legal", tab = "legal", title = "Legal Matters", icon = "building.columns.fill", colors = longListOf(0xFF232526, 0xFF414345),
         parent = BizKind(id = "case", label = "Matter", plural = "Matters", icon = "folder.fill",
                         fields = listOf(BF(key = BK.title, label = "Matter / parties"), BF(key = BK.subtitle, label = "Court & case no."), BF(key = BK.phone, label = "Client phone"),
@@ -420,7 +432,25 @@ object BizSpecs {
         ),
         balanceLabel = "", clientWord = "handler", paid = false)
 
-    val all = listOf(khata, tuition, rent, legal, clinic, bills, kids, travel, petcare,
-        admissions, vendors, procurement, home, research, farm, lostfound, grievance)
+    /** Law Pro: the same records as Legal, with the matter sheet, deadlines and orders. */
+    val legalPro: BizSpec by lazy {
+        val kids = legalBase.children.filter { it.id != "comment" }.toMutableList()
+        kids.addAll(kids.indexOfFirst { it.id == "hearing" } + 1, listOf(
+            BizKind(id = "deadline", label = "Deadline", plural = "Deadlines & limitation", icon = "alarm",
+                fields = listOf(BF(key = BK.title, label = "What is due (reply, limitation, compliance)"), BF(key = BK.due, label = "Due date"),
+                    BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Details")),
+                statuses = listOf("Open", "Done"), doneStatuses = listOf("Done")),
+            BizKind(id = "order", label = "Order", plural = "Orders", icon = "doc.text.magnifyingglass",
+                fields = listOf(BF(key = BK.date, label = "Order date"), BF(key = BK.title, label = "Gist of the order"),
+                    BF(key = BK.status, label = "Type"), BF(key = BK.notes, label = "Directions / what to comply with")),
+                statuses = listOf("Interim", "Stay", "Final", "Other"), doneStatuses = listOf("Interim", "Stay", "Final", "Other"))))
+        legalBase.variant("Law Pro", legalBase.parent!!.withExtras(LawPro.sheet), kids)
+    }
+    val legal: BizSpec get() = if (LawPro.on) legalPro else legalBase
+
+    private val allBase by lazy { listOf(khata, tuition, rent, legalBase, clinic, bills, kids, travel, petcare,
+        admissions, vendors, procurement, home, research, farm, lostfound, grievance) }
+    private val allPro by lazy { allBase.map { if (it.module == "legal") legalPro else it } }
+    val all: List<BizSpec> get() = if (LawPro.on) allPro else allBase
     fun spec(module: String) = all.firstOrNull { it.module == module }
 }

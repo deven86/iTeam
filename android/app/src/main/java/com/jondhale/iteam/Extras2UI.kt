@@ -1,6 +1,8 @@
 package com.jondhale.iteam
 
 import android.graphics.BitmapFactory
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -57,7 +59,7 @@ private fun Scr(title: String, onBack: (() -> Unit)?, fab: (@Composable () -> Un
         floatingActionButton = { fab?.invoke() }) { pad -> LazyColumn(Modifier.padding(pad), content = content) }
 
 @Composable
-private fun AddFab(text: String, onClick: () -> Unit) = ExtendedFloatingActionButton(onClick = onClick, icon = { Icon(Icons.Default.Add, null) }, text = { Text(text) })
+private fun AddFab(text: String, onClick: () -> Unit) = ExtendedFloatingActionButton(onClick = onClick, icon = { Icon(Icons.Default.Add, null) }, text = { Text(text) }, modifier = Modifier.semantics { contentDescription = text })
 
 @Composable
 private fun Dlg(title: String, ok: String = "Save", enabled: Boolean = true, onDone: () -> Unit, onOk: () -> Unit, content: @Composable ColumnScope.() -> Unit) =

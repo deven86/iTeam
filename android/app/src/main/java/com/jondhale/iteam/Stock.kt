@@ -1,6 +1,8 @@
 package com.jondhale.iteam
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -32,7 +34,7 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     var newStore by remember { mutableStateOf(false) }
     var newItem by remember { mutableStateOf(false) }
     Scaffold(topBar = { PremiumTopBar(tr("Stock Pro"), onBack) },
-        floatingActionButton = { if (place != null) ExtendedFloatingActionButton(onClick = { newItem = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New item")) }) }) { pad ->
+        floatingActionButton = { if (place != null) ExtendedFloatingActionButton(onClick = { newItem = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New item")) }, modifier = Modifier.semantics { contentDescription = tr("New item") }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp)) {

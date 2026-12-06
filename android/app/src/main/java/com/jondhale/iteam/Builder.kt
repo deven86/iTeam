@@ -1,6 +1,8 @@
 package com.jondhale.iteam
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
@@ -80,7 +82,7 @@ fun BuilderHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 IconButton({ scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan a stock / machine / asset QR").setBeepEnabled(false)) }) { Icon(Icons.Default.QrCodeScanner, "Scan") }
                 IconButton({ open(Page.FSI) }) { Icon(Icons.Default.Calculate, "FSI calculator") }
             })
-    }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { newProject = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New project")) }) }) { pad ->
+    }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { newProject = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New project")) }, modifier = Modifier.semantics { contentDescription = tr("New project") }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item { StatTiles("${projects.size}" to "Projects", "$sold / ${units.size}" to "Units sold", money(dues) to "Instalments due") }
             item { SectionHeader(tr("Projects")) }

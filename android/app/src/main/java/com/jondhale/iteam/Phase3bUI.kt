@@ -1,6 +1,8 @@
 package com.jondhale.iteam
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -37,7 +39,7 @@ private fun Screen(title: String, onBack: (() -> Unit)?, fab: (@Composable () ->
 }
 
 @Composable
-private fun Fab(text: String, onClick: () -> Unit) = ExtendedFloatingActionButton(onClick = onClick, icon = { Icon(Icons.Default.Add, null) }, text = { Text(text) })
+private fun Fab(text: String, onClick: () -> Unit) = ExtendedFloatingActionButton(onClick = onClick, icon = { Icon(Icons.Default.Add, null) }, text = { Text(text) }, modifier = Modifier.semantics { contentDescription = text })
 
 @Composable
 private fun Field(v: String, label: String, number: Boolean = false, onChange: (String) -> Unit) =

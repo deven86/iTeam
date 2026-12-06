@@ -1,6 +1,8 @@
 package com.jondhale.iteam
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -167,7 +169,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
         actions = { PdfButton(spec.title, "${spec.title} report", charts = { ModuleCharts.biz(app, spec, if (byCompany) mine else null) }) { ReportText.biz(app, spec, if (byCompany) mine else null) } }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { adding = spec.parent ?: spec.flat }, icon = { Icon(Icons.Default.Add, null) },
-                text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") })
+                text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") }, modifier = Modifier.semantics { contentDescription = "New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}" })
         }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             if (module == "legal" && role != "client") item {

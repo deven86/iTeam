@@ -1,6 +1,8 @@
 package com.jondhale.iteam
 
 import android.Manifest
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -72,7 +74,7 @@ fun ViewsScreen(app: AppState, onBack: (() -> Unit)?) {
     var comment by remember { mutableStateOf<Rec?>(null) }
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
-    P4Screen("mini", onBack, { ExtendedFloatingActionButton(onClick = { composing = false }, icon = { Icon(Icons.Default.Edit, null) }, text = { Text(tr("Post")) }) }) {
+    P4Screen("mini", onBack, { ExtendedFloatingActionButton(onClick = { composing = false }, icon = { Icon(Icons.Default.Edit, null) }, text = { Text(tr("Post")) }, modifier = Modifier.semantics { contentDescription = tr("Post") }) }) {
         item {
             LazyRow(Modifier.padding(12.dp)) {
                 item { Column(Modifier.padding(end = 12.dp).clickable { composing = true }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -150,7 +152,7 @@ fun EventsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit = {}
     val upcoming = all.filter { SwiftDate.toMillis(it.p.optDouble("end", it.p.optDouble("start"))) >= now - 3_600_000 }
     var creating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    P4Screen("Events", onBack, { ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New event")) }) }) {
+    P4Screen("Events", onBack, { ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New event")) }, modifier = Modifier.semantics { contentDescription = tr("New event") }) }) {
         item { StatTiles("${upcoming.size}" to "Upcoming", "${upcoming.count { it.p.optJSONObject("rsvps")?.optString(app.store.me) == "going" || it.owner == app.store.me }}" to "Going", "${all.size - upcoming.size}" to "Past") }
         if (upcoming.isEmpty()) item { Empty(tr("Invite a chat or group to a birthday, puja, meeting or trip — everyone answers Going / Maybe / Can't.")) }
         items(upcoming, key = { it.id }) { e ->
@@ -291,7 +293,7 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
     val todayStart = cal.apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
     val today = meds.flatMap { m -> (m.p.optJSONArray("times")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: emptyList()).map { t -> m to todayStart + t * 60_000L } }
         .filter { (m, _) -> m.p.optDoubleOrNull("endDate")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() } ?: true }.sortedBy { it.second }
-    P4Screen("Care", onBack, { ExtendedFloatingActionButton(onClick = { addProfile = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("Person")) }) }) {
+    P4Screen("Care", onBack, { ExtendedFloatingActionButton(onClick = { addProfile = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("Person")) }, modifier = Modifier.semantics { contentDescription = tr("Person") }) }) {
         item { StatTiles("${profiles.size}" to "People", "${today.size}" to "Doses today", "${today.count { (m, t) -> doses["${m.id}@${t / 60000}"]?.status == "taken" }}" to "Taken") }
         if (today.isNotEmpty()) { item { SectionHeader(tr("Today")) }
             items(today, key = { "${it.first.id}@${it.second}" }) { (m, t) ->

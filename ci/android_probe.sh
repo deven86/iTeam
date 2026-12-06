@@ -91,7 +91,8 @@ press() {   # press "words" [which]
   fi
   xy=$(python3 ci/ui_find.py "$OUT/ui.xml" "$1" "${2:-0}")
   if [ -n "$xy" ]; then adb shell input tap $xy; echo "pressed  $1" >> "$OUT/result.txt"
-  else echo "NOT FOUND to press: $1" | tee -a "$OUT/result.txt"; shot "missing_$(echo "$1" | tr -c 'A-Za-z0-9' '_')"; fi
+  else echo "NOT FOUND to press: $1" | tee -a "$OUT/result.txt"; shot "missing_$(echo "$1" | tr -c 'A-Za-z0-9' '_')"
+       echo "   on screen: $(grep -o 'text="[^"]*"\|content-desc="[^"]*"' "$OUT/ui.xml" | grep -v '=""' | cut -d'"' -f2 | head -40 | tr '\n' '|')" >> "$OUT/result.txt"; fi
   sleep 1.3
 }
 seen()  { ui; if python3 ci/ui_find.py "$OUT/ui.xml" "$1" >/dev/null; then echo "seen     $1" >> "$OUT/result.txt"; else echo "NOT SEEN: $1" | tee -a "$OUT/result.txt"; shot "notseen_$(echo "$1" | tr -c 'A-Za-z0-9' '_')"; fi; }
@@ -103,12 +104,12 @@ echo "--- pressing buttons ---" >> "$OUT/result.txt"
 adb shell settings put secure show_ime_with_hard_keyboard 0 >/dev/null 2>&1 || true     # no on-screen keyboard over the buttons
 open_page legal
 press "New matter"; shot a1_new_matter
-press "Matter / parties"; typed "Pressed%smatter"
+press "@edit"; typed "Pressed%smatter"
 press "Save"; check "saving a new matter"
 seen "Pressed matter"; shot a2_matter_saved
 press "Pressed matter"; shot a3_matter_open
 press "Add"; shot a4_add_hearing
-press "Purpose"; typed "Arguments"
+press "@edit"; typed "Arguments"
 press "Save"; check "saving a hearing"
 seen "Arguments"; shot a5_hearing_saved
 press "Edit"; shot a6_edit_matter
@@ -125,7 +126,7 @@ seen "Send in an iTeam chat"
 press "Cancel"
 
 open_page khata
-press "New customer"; press "Name"; typed "Pressed%scustomer"; press "Save"; check "saving a customer"
+press "New customer"; press "@edit"; typed "Pressed%scustomer"; press "Save"; check "saving a customer"
 seen "Pressed customer"; shot c1_customer_saved
 
 # Written to disk? Close, reopen, look again.

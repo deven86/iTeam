@@ -1,6 +1,8 @@
 package com.jondhale.iteam
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -149,7 +151,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     Scaffold(topBar = { PremiumTopBar(tr("Attendance"), onBack) },
         floatingActionButton = { Column(horizontalAlignment = Alignment.End) {
             if (archivedMine.isNotEmpty()) SmallFloatingActionButton({ showArchived = true }) { Icon(Icons.Default.Archive, "Archived companies") }
-            ExtendedFloatingActionButton(onClick = { newCompany = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New company")) }) } }) { pad ->
+            ExtendedFloatingActionButton(onClick = { newCompany = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New company")) }, modifier = Modifier.semantics { contentDescription = tr("New company") }) } }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             if (memberships.isNotEmpty()) item { SectionHeader(tr("My attendance")) }
             items(memberships, key = { it.id }) { m ->
@@ -345,7 +347,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 }
                 IconButton({ holiday = true }) { Icon(Icons.Default.Celebration, "Holiday") }
             })
-    }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.PersonAdd, null) }, text = { Text(tr("Add person")) }) }) { pad ->
+    }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.PersonAdd, null) }, text = { Text(tr("Add person")) }, modifier = Modifier.semantics { contentDescription = tr("Add person") }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             if (owner) item {
                 Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clickable { rules = true }, shape = RoundedCornerShape(20.dp)) {
@@ -487,10 +489,10 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
             PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }) { ReportText.finance(app, book) } } },
         floatingActionButton = { Row {
             ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.ArrowDownward, null) }, text = { Text(tr("Income")) },
-                containerColor = Color(0xFFD7F5DD), contentColor = Color(0xFF0B5D2A))     // dark text: in dark mode it was white on pale green
+                containerColor = Color(0xFFD7F5DD), contentColor = Color(0xFF0B5D2A), modifier = Modifier.semantics { contentDescription = tr("Income") })     // dark text: in dark mode it was white on pale green
             Spacer(Modifier.width(8.dp))
             ExtendedFloatingActionButton(onClick = { adding = false }, icon = { Icon(Icons.Default.ArrowUpward, null) }, text = { Text(tr("Expense")) },
-                containerColor = Color(0xFFFFDDD9), contentColor = Color(0xFF8A1F14))
+                containerColor = Color(0xFFFFDDD9), contentColor = Color(0xFF8A1F14), modifier = Modifier.semantics { contentDescription = tr("Expense") })
         } }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item { ReqInbox(app, listOf(2), "Stock requirements to pay") }

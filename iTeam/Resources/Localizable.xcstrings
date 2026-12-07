@@ -5713,6 +5713,22 @@
     }
    }
   },
+  "Bill / invoice no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल / इनवॉइस नं."
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल / इन्व्हॉइस क्र."
+     }
+    }
+   }
+  },
   "Bill / renewal": {
    "localizations": {
     "hi": {
@@ -7009,6 +7025,22 @@
     }
    }
   },
+  "Came from": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कहाँ से आया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुठून आला"
+     }
+    }
+   }
+  },
   "Camera": {
    "localizations": {
     "hi": {
@@ -7053,6 +7085,86 @@
      "stringUnit": {
       "state": "translated",
       "value": "कॅमेरा, फोटो किंवा PDF — सेव्ह करण्यापूर्वी तुम्ही तपासा"
+     }
+    }
+   }
+  },
+  "Campaign": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैंपेन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोहीम"
+     }
+    }
+   }
+  },
+  "Campaign / offer name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैंपेन / ऑफ़र का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोहीम / ऑफरचे नाव"
+     }
+    }
+   }
+  },
+  "Campaigns": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैंपेन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोहिमा"
+     }
+    }
+   }
+  },
+  "Campaigns and offers, leads and follow-ups, a social media planner, and what you spent vs what came back.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैंपेन और ऑफ़र, लीड और फ़ॉलो-अप, सोशल मीडिया प्लानर, और कितना खर्च हुआ बनाम कितना मिला।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोहिमा आणि ऑफर, लीड आणि पाठपुरावा, सोशल मीडिया प्लॅनर, आणि किती खर्च झाला विरुद्ध किती मिळाले."
+     }
+    }
+   }
+  },
+  "Campaigns with offers, budget, dates and goals": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़र, बजट, तारीख और लक्ष्य के साथ कैंपेन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफर, बजेट, तारखा आणि उद्दिष्टांसह मोहिमा"
      }
     }
    }
@@ -7693,6 +7805,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आवाज किंवा वेग बदलल्यास पुढच्या वेळी वाजवताना ओळी पुन्हा तयार होतील."
+     }
+    }
+   }
+  },
+  "Channel": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैनल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅनेल"
      }
     }
    }
@@ -9201,6 +9329,22 @@
     }
    }
   },
+  "Code, terms, who can use it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड, शर्तें, कौन उपयोग कर सकता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड, अटी, कोण वापरू शकतो"
+     }
+    }
+   }
+  },
   "Collect a response (offline / field)": {
    "localizations": {
     "hi": {
@@ -10269,6 +10413,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपर्क फोन"
+     }
+    }
+   }
+  },
+  "Contacted": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क केला"
      }
     }
    }
@@ -12785,6 +12945,22 @@
     }
    }
   },
+  "Designing": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिज़ाइन हो रहा है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिझाइन सुरू"
+     }
+    }
+   }
+  },
   "Destination / trip name": {
    "localizations": {
     "hi": {
@@ -14209,6 +14385,22 @@
     }
    }
   },
+  "Email / SMS": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल / SMS"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल / SMS"
+     }
+    }
+   }
+  },
   "Email comes from Sign in with Apple. Both stay on this device.": {
    "localizations": {
     "hi": {
@@ -14781,6 +14973,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "इव्हेंट (भूमिपूजन, लॉन्च, ताबा)"
+     }
+    }
+   }
+  },
+  "Event / stall": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इवेंट / स्टॉल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इव्हेंट / स्टॉल"
      }
     }
    }
@@ -16733,6 +16941,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "Fluffy Fight"
+     }
+    }
+   }
+  },
+  "Flyers / hoardings": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पर्चे / होर्डिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पत्रके / होर्डिंग"
      }
     }
    }
@@ -18961,6 +19185,22 @@
     }
    }
   },
+  "Hashtags, design notes, who makes it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हैशटैग, डिज़ाइन नोट्स, कौन बनाएगा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हॅशटॅग, डिझाइन नोंदी, कोण बनवेल"
+     }
+    }
+   }
+  },
   "Health note": {
    "localizations": {
     "hi": {
@@ -19905,6 +20145,22 @@
     }
    }
   },
+  "Idea": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आइडिया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कल्पना"
+     }
+    }
+   }
+  },
   "Ideas, who to ask": {
    "localizations": {
     "hi": {
@@ -20333,6 +20589,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "विमा / मालमत्तेचे कागदपत्र"
+     }
+    }
+   }
+  },
+  "Interested": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इच्छुक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इच्छुक"
+     }
+    }
+   }
+  },
+  "Interested in, what was said": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसमें रुचि, क्या बात हुई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कशात रस, काय बोलणे झाले"
      }
     }
    }
@@ -21265,6 +21553,22 @@
     }
    }
   },
+  "Landing page / link": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लैंडिंग पेज / लिंक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लँडिंग पेज / लिंक"
+     }
+    }
+   }
+  },
   "Landlord / property": {
    "localizations": {
     "hi": {
@@ -21537,6 +21841,22 @@
     }
    }
   },
+  "Lead": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लीड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लीड"
+     }
+    }
+   }
+  },
   "Lead / client name": {
    "localizations": {
     "hi": {
@@ -21585,6 +21905,38 @@
     }
    }
   },
+  "Leads & follow-ups": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लीड और फ़ॉलो-अप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लीड आणि पाठपुरावा"
+     }
+    }
+   }
+  },
+  "Leads from Instagram and WhatsApp forgotten": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Instagram और WhatsApp की लीड भूल जाते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Instagram आणि WhatsApp वरील लीड विसरल्या जातात"
+     }
+    }
+   }
+  },
   "Leads shared with your sales group": {
    "localizations": {
     "hi": {
@@ -21597,6 +21949,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "लीड तुमच्या सेल्स ग्रुपसोबत शेअर"
+     }
+    }
+   }
+  },
+  "Leads with follow-up reminders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ॉलो-अप रिमाइंडर के साथ लीड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाठपुरावा स्मरणपत्रांसह लीड"
+     }
+    }
+   }
+  },
+  "Leads with source, stage and follow-up reminders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्रोत, चरण और फ़ॉलो-अप रिमाइंडर के साथ लीड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्रोत, टप्पा आणि पाठपुरावा स्मरणपत्रांसह लीड"
      }
     }
    }
@@ -23153,6 +23537,38 @@
     }
    }
   },
+  "Marketing": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मार्केटिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मार्केटिंग"
+     }
+    }
+   }
+  },
+  "Marketing / promotions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मार्केटिंग / प्रमोशन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मार्केटिंग / प्रमोशन"
+     }
+    }
+   }
+  },
   "Marks": {
    "localizations": {
     "hi": {
@@ -24401,6 +24817,22 @@
     }
    }
   },
+  "Money spent on ads with no idea what it brought": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज्ञापन पर पैसा खर्च, पर पता नहीं क्या मिला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जाहिरातीवर पैसे खर्च, पण काय मिळाले ते माहीत नाही"
+     }
+    }
+   }
+  },
   "Month": {
    "localizations": {
     "hi": {
@@ -25633,6 +26065,22 @@
     }
    }
   },
+  "New": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन"
+     }
+    }
+   }
+  },
   "New (not opened)": {
    "localizations": {
     "hi": {
@@ -26209,6 +26657,22 @@
     }
    }
   },
+  "Newspaper": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अख़बार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वृत्तपत्र"
+     }
+    }
+   }
+  },
   "Next": {
    "localizations": {
     "hi": {
@@ -26317,6 +26781,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुढील व्यायाम"
+     }
+    }
+   }
+  },
+  "Next follow-up": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगला फ़ॉलो-अप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील पाठपुरावा"
      }
     }
    }
@@ -27149,6 +27629,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आजसाठी प्लॅन नाही. विश्रांतीचा दिवस — किंवा Workouts → Plans मध्ये प्लॅन निवडा."
+     }
+    }
+   }
+  },
+  "No plan for what to post and when": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या और कब पोस्ट करना है, इसकी कोई योजना नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय आणि केव्हा पोस्ट करायचे याची योजना नाही"
      }
     }
    }
@@ -28685,6 +29181,86 @@
      "stringUnit": {
       "state": "translated",
       "value": "बंद: फक्त ज्यांना सोपवले (आणि तुम्ही). चालू: ग्रुप चॅटमधील सर्व."
+     }
+    }
+   }
+  },
+  "Offer": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़र"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफर"
+     }
+    }
+   }
+  },
+  "Offer (e.g. 20% off, buy 1 get 1)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़र (जैसे 20% छूट, 1 पर 1 मुफ़्त)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफर (उदा. 20% सूट, 1 वर 1 मोफत)"
+     }
+    }
+   }
+  },
+  "Offer / discount code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़र / डिस्काउंट कोड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफर / सवलत कोड"
+     }
+    }
+   }
+  },
+  "Offer, target customers, goal (e.g. 100 leads, 20 sales)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़र, लक्षित ग्राहक, लक्ष्य (जैसे 100 लीड, 20 बिक्री)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफर, लक्ष्य ग्राहक, उद्दिष्ट (उदा. 100 लीड, 20 विक्री)"
+     }
+    }
+   }
+  },
+  "Offers": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़र"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफर"
      }
     }
    }
@@ -30785,6 +31361,22 @@
     }
    }
   },
+  "Paused": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रुका हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थांबवले"
+     }
+    }
+   }
+  },
   "Payable": {
    "localizations": {
     "hi": {
@@ -32017,6 +32609,22 @@
     }
    }
   },
+  "Plan posts: idea → design → posted": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोस्ट की योजना: आइडिया → डिज़ाइन → पोस्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोस्टची योजना: कल्पना → डिझाइन → पोस्ट"
+     }
+    }
+   }
+  },
   "Planned": {
    "localizations": {
     "hi": {
@@ -32077,6 +32685,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्लॅन"
+     }
+    }
+   }
+  },
+  "Platform": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्लेटफ़ॉर्म"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्लॅटफॉर्म"
      }
     }
    }
@@ -32369,6 +32993,38 @@
     }
    }
   },
+  "Post idea / caption": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोस्ट आइडिया / कैप्शन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोस्ट कल्पना / कॅप्शन"
+     }
+    }
+   }
+  },
+  "Post on": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोस्ट की तारीख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोस्टची तारीख"
+     }
+    }
+   }
+  },
   "Post to Views or Status…": {
    "localizations": {
     "hi": {
@@ -32397,6 +33053,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सर्व फ्लॅटना पोस्ट करा"
+     }
+    }
+   }
+  },
+  "Posted": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोस्ट हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोस्ट केले"
      }
     }
    }
@@ -33149,6 +33821,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "उत्पादन"
+     }
+    }
+   }
+  },
+  "Professional module — free for your first year.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोफ़ेशनल मॉड्यूल — पहले साल मुफ़्त।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोफेशनल मॉड्यूल — पहिल्या वर्षी मोफत."
      }
     }
    }
@@ -34225,6 +34913,22 @@
     }
    }
   },
+  "Reach, clicks, calls, what worked": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहुँच, क्लिक, कॉल, क्या काम आया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोहोच, क्लिक, कॉल, काय उपयोगी ठरले"
+     }
+    }
+   }
+  },
   "Read": {
    "localizations": {
     "hi": {
@@ -34925,6 +35629,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "संदर्भ / UTR / UPI ID"
+     }
+    }
+   }
+  },
+  "Referral": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रेफ़रल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शिफारस"
      }
     }
    }
@@ -36737,6 +37457,22 @@
     }
    }
   },
+  "Result (e.g. 12 leads, 3 sales, 5,000 reach)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नतीजा (जैसे 12 लीड, 3 बिक्री, 5,000 पहुँच)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निकाल (उदा. 12 लीड, 3 विक्री, 5,000 पोहोच)"
+     }
+    }
+   }
+  },
   "Results": {
    "localizations": {
     "hi": {
@@ -37137,6 +37873,22 @@
     }
    }
   },
+  "Running": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चल रहा है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुरू आहे"
+     }
+    }
+   }
+  },
   "SOS": {
    "localizations": {
     "hi": {
@@ -37261,6 +38013,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विक्री / लीड"
+     }
+    }
+   }
+  },
+  "Sales value": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिक्री मूल्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विक्री मूल्य"
      }
     }
    }
@@ -40129,6 +40897,54 @@
     }
    }
   },
+  "Social media planner": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोशल मीडिया प्लानर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोशल मीडिया प्लॅनर"
+     }
+    }
+   }
+  },
+  "Social media planner: idea → design → scheduled → posted": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोशल मीडिया प्लानर: आइडिया → डिज़ाइन → शेड्यूल → पोस्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोशल मीडिया प्लॅनर: कल्पना → डिझाइन → नियोजित → पोस्ट"
+     }
+    }
+   }
+  },
+  "Social media post": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोशल मीडिया पोस्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोशल मीडिया पोस्ट"
+     }
+    }
+   }
+  },
   "Society": {
    "localizations": {
     "hi": {
@@ -40429,6 +41245,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "वेगातील बदल पुढच्या वाक्यापासून लागू होतात."
+     }
+    }
+   }
+  },
+  "Spend": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खर्च"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खर्च"
+     }
+    }
+   }
+  },
+  "Spend and results per campaign — cost per lead and return": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर कैंपेन का खर्च और नतीजा — प्रति लीड लागत और रिटर्न"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक मोहिमेचा खर्च आणि निकाल — प्रति लीड खर्च आणि परतावा"
+     }
+    }
+   }
+  },
+  "Spend vs results per campaign": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर कैंपेन का खर्च बनाम नतीजा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक मोहिमेचा खर्च विरुद्ध निकाल"
      }
     }
    }
@@ -42081,6 +42945,38 @@
     }
    }
   },
+  "Target leads": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लक्षित लीड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लक्ष्य लीड"
+     }
+    }
+   }
+  },
+  "Target sales": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लक्षित बिक्री"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लक्ष्य विक्री"
+     }
+    }
+   }
+  },
   "Target ₹": {
    "localizations": {
     "hi": {
@@ -42285,6 +43181,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "टीम ग्रुप"
+     }
+    }
+   }
+  },
+  "Team members add leads and posts; PDF report with charts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम सदस्य लीड और पोस्ट जोड़ते हैं; चार्ट के साथ PDF रिपोर्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम सदस्य लीड आणि पोस्ट जोडतात; चार्टसह PDF अहवाल"
      }
     }
    }
@@ -45697,6 +46609,22 @@
     }
    }
   },
+  "Valid until": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तक मान्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पर्यंत वैध"
+     }
+    }
+   }
+  },
   "Value": {
    "localizations": {
     "hi": {
@@ -46577,6 +47505,22 @@
     }
    }
   },
+  "Walk-in": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सीधे आए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थेट आलेले"
+     }
+    }
+   }
+  },
   "Wallet": {
    "localizations": {
     "hi": {
@@ -47073,6 +48017,22 @@
     }
    }
   },
+  "What (ads, printing, influencer…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या (विज्ञापन, प्रिंटिंग, इन्फ़्लुएंसर…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय (जाहिराती, छपाई, इन्फ्लुएन्सर…)"
+     }
+    }
+   }
+  },
   "What (e.g. breathing, walking, prayer)": {
    "localizations": {
     "hi": {
@@ -47549,6 +48509,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "काय बिघडले आहे?"
+     }
+    }
+   }
+  },
+  "WhatsApp status": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "WhatsApp स्टेटस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "WhatsApp स्टेटस"
      }
     }
    }
@@ -50461,6 +51437,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कामे पूर्ण"
+     }
+    }
+   }
+  },
+  "team member": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम सदस्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम सदस्य"
      }
     }
    }

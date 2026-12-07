@@ -32,6 +32,7 @@ struct WelcomeTour: View {
         Profession(id: "hr", title: "HR / office admin", icon: "person.2.badge.gearshape.fill", modules: [ModuleRegistry.hr, ModuleRegistry.roster]),
         Profession(id: "purchase", title: "Purchase / vendors", icon: "shippingbox.fill", modules: [ModuleRegistry.procurement, ModuleRegistry.vendors]),
         Profession(id: "sales", title: "Sales / leads", icon: "person.line.dotted.person.fill", modules: [ModuleRegistry.crm]),
+        Profession(id: "marketing", title: "Marketing / promotions", icon: "megaphone.fill", modules: [ModuleRegistry.marketing]),
         Profession(id: "society", title: "Society / apartment", icon: "building.fill", modules: [ModuleRegistry.society]),
         Profession(id: "family", title: "Family / personal use", icon: "house.fill", modules: []),
         Profession(id: "student", title: "Student", icon: "book.fill", modules: []),

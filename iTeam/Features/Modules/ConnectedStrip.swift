@@ -36,6 +36,7 @@ enum ModuleLinks {
         case .vendors, .procurement: [.finance, .bills, .stock]
         case .home: [.bills, .finance]
         case .farm: [.finance, .attendance]
+        case .marketing: [.finance, .crm, .tasks]
         case .survey: [.tasks]
         case .grievance: [.tasks]
         default: []

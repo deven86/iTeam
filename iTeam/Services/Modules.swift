@@ -156,6 +156,13 @@ final class ModuleRegistry: ObservableObject {
         benefits: ["Animal batches with tag numbers, vaccinations and photos", "Daily milk / eggs / wool and every sale with who sold it", "Crops by season with expected and actual output and price", "Buyer contracts, expenses and dues", "Add farm workers (on iTeam or not)"],
         note: "Professional module — free for your first year.")
 
+    static let marketing = biz("marketing", BizSpecs.marketing, tagline: "Campaigns and offers, leads and follow-ups, a social media planner, and what you spent vs what came back.",
+        product: nil,
+        problems: ["Leads from Instagram and WhatsApp forgotten", "No plan for what to post and when", "Money spent on ads with no idea what it brought"],
+        benefits: ["Campaigns with offers, budget, dates and goals", "Leads with source, stage and follow-up reminders", "Social media planner: idea → design → scheduled → posted",
+                   "Spend and results per campaign — cost per lead and return", "Team members add leads and posts; PDF report with charts"],
+        note: "Professional module — free for your first year.")
+
     static let lostfound = biz("lostfound", BizSpecs.lostfound, tagline: "Post lost or found phones, documents, pets and belongings to your groups.",
         product: nil,
         problems: ["Lost items posted once and forgotten", "Finders can't reach the owner"],
@@ -510,7 +517,7 @@ final class ModuleRegistry: ObservableObject {
         benefits: ["Badges for 5 active users, 1, 3 and 10 active teams", "Premium themes and recognition — never cash for installs"],
         previews: [.assistant], note: "Premium · in development.")
 
-    static let all: [ModuleInfo] = [hr, roster, businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, farm, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace, calls, webApp, crush, rewards]
+    static let all: [ModuleInfo, marketing] = [hr, roster, businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, farm, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace, calls, webApp, crush, rewards]
 
     @Published private var enabled: [String: Bool]
     /// Modules the user wants in the iPhone bottom bar, in order (Router.TabID raw values).
@@ -551,7 +558,7 @@ final class ModuleRegistry: ObservableObject {
     /// Shown in the app (paid modules show their store page until subscribed).
     /// Free extras are added from the Module Store ("Get"); core and paid ones start on.
     /// Core modules show for everyone; professional modules start hidden and are added from the Module Store.
-    static let optIn: Set<String> = ["survey", "crm", "society", "build", "petcare", "finance-pro", "business-pro", "gym-training", "mindfulness", "khata", "tuition", "rent", "legal", "clinic", "stock", "admissions", "vendors", "procurement", "home", "lostfound", "grievance", "research", "farm"]
+    static let optIn: Set<String> = ["survey", "crm", "society", "build", "petcare", "finance-pro", "business-pro", "gym-training", "mindfulness", "khata", "tuition", "rent", "legal", "clinic", "stock", "admissions", "vendors", "procurement", "home", "lostfound", "grievance", "research", "farm", "marketing"]
     func isVisible(_ m: ModuleInfo) -> Bool { enabled[m.id] ?? !Self.optIn.contains(m.id) }
 
     func setOn(_ m: ModuleInfo, _ on: Bool) {

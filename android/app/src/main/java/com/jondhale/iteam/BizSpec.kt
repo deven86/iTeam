@@ -448,8 +448,43 @@ object BizSpecs {
     }
     val legal: BizSpec get() = if (LawPro.on) legalPro else legalBase
 
+    // Marketing — campaigns & offers, leads & follow-ups, social media planner, spend & results (same as the iPhone).
+    val marketing = BizSpec(
+        module = "marketing", tab = "marketing", title = "Marketing", icon = "megaphone.fill", colors = longListOf(0xFFFF512F, 0xFFDD2476),
+        parent = BizKind(id = "campaign", label = "Campaign", plural = "Campaigns", icon = "megaphone",
+                        fields = listOf(BF(key = BK.title, label = "Campaign / offer name"),
+                                 BF(key = BK.subtitle, label = "Channel", options = listOf("Instagram", "Facebook", "WhatsApp", "Google", "YouTube", "Newspaper", "Flyers / hoardings", "Event / stall", "Referral", "Email / SMS", "Mixed")),
+                                 BF(key = BK.amount, label = "Budget"), BF(key = BK.date, label = "Starts"), BF(key = BK.due, label = "Ends"),
+                                 BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Offer, target customers, goal (e.g. 100 leads, 20 sales)")),
+                        statuses = listOf("Planned", "Running", "Paused", "Completed"), doneStatuses = listOf("Completed"), linkable = true,
+                        extras = listOf("Offer / discount code", "Target leads", "Target sales", "Landing page / link")),
+        children = listOf(
+            BizKind(id = "offer", label = "Offer", plural = "Offers", icon = "tag.fill",
+                    fields = listOf(BF(key = BK.title, label = "Offer (e.g. 20% off, buy 1 get 1)"), BF(key = BK.date, label = "Valid from"), BF(key = BK.due, label = "Valid until"),
+                             BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Code, terms, who can use it")),
+                    statuses = listOf("Active", "Ended"), doneStatuses = listOf("Ended")),
+            BizKind(id = "lead", label = "Lead", plural = "Leads & follow-ups", icon = "person.crop.circle.badge.plus",
+                    fields = listOf(BF(key = BK.title, label = "Name"), BF(key = BK.phone, label = "Phone"),
+                             BF(key = BK.subtitle, label = "Came from", options = listOf("Instagram", "Facebook", "WhatsApp", "Google", "Walk-in", "Call", "Referral", "Event", "Website", "Other")),
+                             BF(key = BK.due, label = "Next follow-up"), BF(key = BK.amount, label = "Deal value"), BF(key = BK.status, label = "Stage"),
+                             BF(key = BK.notes, label = "Interested in, what was said")),
+                    statuses = listOf("New", "Contacted", "Follow-up", "Interested", "Won", "Lost"), doneStatuses = listOf("Won", "Lost"), countWhen = "Follow-up", clientCanAdd = true),
+            BizKind(id = "post", label = "Social media post", plural = "Social media planner", icon = "calendar.badge.clock",
+                    fields = listOf(BF(key = BK.title, label = "Post idea / caption"),
+                             BF(key = BK.subtitle, label = "Platform", options = listOf("Instagram", "Facebook", "WhatsApp status", "YouTube", "LinkedIn", "X / Twitter", "Google Business")),
+                             BF(key = BK.due, label = "Post on"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Hashtags, design notes, who makes it")),
+                    statuses = listOf("Idea", "Designing", "Scheduled", "Posted"), doneStatuses = listOf("Posted"), clientCanAdd = true),
+            BizKind(id = "spend", label = "Spend", plural = "Spend", icon = "indianrupeesign.circle",
+                    fields = listOf(BF(key = BK.title, label = "What (ads, printing, influencer…)"), BF(key = BK.amount, label = "Amount"), BF(key = BK.date, label = "Date"),
+                             BF(key = BK.subtitle, label = "Paid by", options = listOf("UPI", "Card", "Bank", "Cash")), BF(key = BK.notes, label = "Bill / invoice no.")), sign = 1),
+            BizKind(id = "result", label = "Result", plural = "Results", icon = "chart.line.uptrend.xyaxis",
+                    fields = listOf(BF(key = BK.title, label = "Result (e.g. 12 leads, 3 sales, 5,000 reach)"), BF(key = BK.amount, label = "Sales value"), BF(key = BK.date, label = "Date"),
+                             BF(key = BK.notes, label = "Reach, clicks, calls, what worked"))),
+        ),
+        balanceLabel = "Spent", clientWord = "team member", paid = false)
+
     private val allBase by lazy { listOf(khata, tuition, rent, legalBase, clinic, bills, kids, travel, petcare,
-        admissions, vendors, procurement, home, research, farm, lostfound, grievance) }
+        admissions, vendors, procurement, home, research, farm, lostfound, grievance, marketing) }
     private val allPro by lazy { allBase.map { if (it.module == "legal") legalPro else it } }
     val all: List<BizSpec> get() = if (LawPro.on) allPro else allBase
     fun spec(module: String) = all.firstOrNull { it.module == module }

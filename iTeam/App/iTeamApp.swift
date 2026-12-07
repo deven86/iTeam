@@ -115,7 +115,7 @@ struct iTeamApp: App {
 @MainActor
 final class Router: ObservableObject {
     static let shared = Router()
-    enum TabID: String, Hashable { case hr, roster, chats, views, rooms, doctor, safety, events, khata, tuition, rent, legal, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm, survey, crm, society, build, stock, meetings, attendance, finance, tasks, care, gym, mind, activity, hub, settings }
+    enum TabID: String, Hashable { case hr, roster, chats, views, rooms, doctor, safety, events, khata, tuition, rent, legal, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm, marketing, survey, crm, society, build, stock, meetings, attendance, finance, tasks, care, gym, mind, activity, hub, settings }
 
     @Published var tab: TabID = .chats { didSet { if tab != oldValue { BarUsage.record(tab) } } }
     /// Module tabs currently in the bottom bar (set by RootView). Others open inside the Modules hub.

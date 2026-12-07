@@ -491,7 +491,42 @@ enum BizSpecs {
         ],
         balanceLabel: bizL("Payments due"), clientWord: bizL("farm team member"), paid: false)
 
-    private static let allBase: [BizSpec] = [khata, tuition, rent, legalBase, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm]
+    // MARK: Marketing — campaigns & offers, leads & follow-ups, social media planner, spend & results
+    static let marketing = BizSpec(
+        module: "marketing", tab: .marketing, title: bizL("Marketing"), icon: "megaphone.fill", colors: [0xFF512F, 0xDD2476],
+        parent: BizKind(id: "campaign", label: bizL("Campaign"), plural: bizL("Campaigns"), icon: "megaphone",
+                        fields: [.init(key: .title, label: bizL("Campaign / offer name")),
+                                 .init(key: .subtitle, label: bizL("Channel"), options: ["Instagram", "Facebook", "WhatsApp", "Google", "YouTube", "Newspaper", "Flyers / hoardings", "Event / stall", "Referral", "Email / SMS", "Mixed"]),
+                                 .init(key: .amount, label: bizL("Budget")), .init(key: .date, label: bizL("Starts")), .init(key: .due, label: bizL("Ends")),
+                                 .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Offer, target customers, goal (e.g. 100 leads, 20 sales)"))],
+                        statuses: ["Planned", "Running", "Paused", "Completed"], doneStatuses: ["Completed"], linkable: true,
+                        extras: ["Offer / discount code", "Target leads", "Target sales", "Landing page / link"]),
+        children: [
+            BizKind(id: "offer", label: bizL("Offer"), plural: bizL("Offers"), icon: "tag.fill",
+                    fields: [.init(key: .title, label: bizL("Offer (e.g. 20% off, buy 1 get 1)")), .init(key: .date, label: bizL("Valid from")), .init(key: .due, label: bizL("Valid until")),
+                             .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Code, terms, who can use it"))],
+                    statuses: ["Active", "Ended"], doneStatuses: ["Ended"]),
+            BizKind(id: "lead", label: bizL("Lead"), plural: bizL("Leads & follow-ups"), icon: "person.crop.circle.badge.plus",
+                    fields: [.init(key: .title, label: bizL("Name")), .init(key: .phone, label: bizL("Phone")),
+                             .init(key: .subtitle, label: bizL("Came from"), options: ["Instagram", "Facebook", "WhatsApp", "Google", "Walk-in", "Call", "Referral", "Event", "Website", "Other"]),
+                             .init(key: .due, label: bizL("Next follow-up")), .init(key: .amount, label: bizL("Deal value")), .init(key: .status, label: bizL("Stage")),
+                             .init(key: .notes, label: bizL("Interested in, what was said"))],
+                    statuses: ["New", "Contacted", "Follow-up", "Interested", "Won", "Lost"], doneStatuses: ["Won", "Lost"], countWhen: "Follow-up", clientCanAdd: true),
+            BizKind(id: "post", label: bizL("Social media post"), plural: bizL("Social media planner"), icon: "calendar.badge.clock",
+                    fields: [.init(key: .title, label: bizL("Post idea / caption")),
+                             .init(key: .subtitle, label: bizL("Platform"), options: ["Instagram", "Facebook", "WhatsApp status", "YouTube", "LinkedIn", "X / Twitter", "Google Business"]),
+                             .init(key: .due, label: bizL("Post on")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Hashtags, design notes, who makes it"))],
+                    statuses: ["Idea", "Designing", "Scheduled", "Posted"], doneStatuses: ["Posted"], clientCanAdd: true),
+            BizKind(id: "spend", label: bizL("Spend"), plural: bizL("Spend"), icon: "indianrupeesign.circle",
+                    fields: [.init(key: .title, label: bizL("What (ads, printing, influencer…)")), .init(key: .amount, label: bizL("Amount")), .init(key: .date, label: bizL("Date")),
+                             .init(key: .subtitle, label: bizL("Paid by"), options: ["UPI", "Card", "Bank", "Cash"]), .init(key: .notes, label: bizL("Bill / invoice no."))], sign: 1),
+            BizKind(id: "result", label: bizL("Result"), plural: bizL("Results"), icon: "chart.line.uptrend.xyaxis",
+                    fields: [.init(key: .title, label: bizL("Result (e.g. 12 leads, 3 sales, 5,000 reach)")), .init(key: .amount, label: bizL("Sales value")), .init(key: .date, label: bizL("Date")),
+                             .init(key: .notes, label: bizL("Reach, clicks, calls, what worked"))]),
+        ],
+        balanceLabel: bizL("Spent"), clientWord: bizL("team member"), paid: false)
+
+    private static let allBase: [BizSpec] = [khata, tuition, rent, legalBase, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm, marketing]
     private static let allPro: [BizSpec] = allBase.map { $0.module == "legal" ? legalPro : $0 }
     static var all: [BizSpec] { LawPro.on ? allPro : allBase }
     static func spec(_ module: String) -> BizSpec? { all.first { $0.module == module } }

@@ -56,6 +56,8 @@ object Welcome {
         Job("hr", "HR / office admin", "🧑‍💼", listOf("attendance"), listOf(att)),
         Job("purchase", "Purchase / vendors", "📦", listOf("procurement", "vendors"), listOf(vendors)),
         Job("sales", "Sales / leads", "🤝", listOf("crm"), listOf(crm)),
+        Job("marketing", "Marketing / promotions", "📣", listOf("marketing"), listOf(m("📣", "Marketing", "Campaigns and offers, leads and follow-ups, a social media planner, and what you spent vs what came back.",
+            listOf("Leads with follow-up reminders", "Plan posts: idea → design → posted", "Spend vs results per campaign"), listOf(0xFFFF512F, 0xFFDD2476)))),
         Job("society", "Society / apartment", "🏢", listOf("society"), listOf(society)),
         Job("pets", "Pet parent / vet", "🐾", listOf("petcare"), emptyList()),
         Job("family", "Family / personal use", "🏡", emptyList(), emptyList()),

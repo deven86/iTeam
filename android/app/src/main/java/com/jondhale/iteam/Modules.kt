@@ -49,6 +49,7 @@ fun moduleIcon(module: String) = when (module) {
     "home" -> Icons.Default.Home
     "research" -> Icons.Default.Science
     "farm" -> Icons.Default.Agriculture
+    "marketing" -> Icons.Default.Campaign
     "lostfound" -> Icons.Default.TravelExplore
     "grievance" -> Icons.Default.ReportProblem
     else -> Icons.Default.Apps

@@ -49,6 +49,7 @@ object ModuleLinks {
         "bills" -> listOf("finance")
         "admissions" -> listOf("finance", "tuition")
         "vendors", "procurement", "farm" -> listOf("finance", "bills")
+        "marketing" -> listOf("finance", "crm")
         else -> emptyList()
     }
     fun page(id: String): Page? = when (id) {

@@ -1,5 +1,42 @@
 # iTeam pipeline (next updates)
 
+## ▶ OPEN ITEMS — one list (updated 7 Dec 2026, 08:30). Everything below this list is the history.
+Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked; upload only when the owner says.
+
+### A. Asked 7 Dec 2026 (00:01) — in this order
+1. ~~Law case team: several people at once, add more later, remove~~ — DONE (build 146 / Android 1.0.229).
+2. ~~Company logo on every company PDF (Attendance, Tasks, Stock, Procurement, Vendors, Finance / Finance Pro, Business Pro, other company modules)~~ — DONE: logo travels with the company to all members. Exports with entries: Stock entries DONE, Android Tasks + Stock PDF DONE. Still check: Finance Pro entries PDF, Business Tasks Pro PDF, Android Procurement/Vendors entries in the PDF.
+3. **Receipt / voucher generator** — receipts and payment vouchers (numbered, company logo, amount in words, signature line), from Finance and any money entry; PDF + send in iTeam / share. Also covers the older "Bill & receipt generator" (4 Dec).
+4. **Email drafts sent through Gmail** — write the email inside iTeam (to, subject, body, PDFs attached), then send it via the Gmail app (or Mail). Owner's words: "draft of email which I can send via iTeam Gmail".
+5. **Welcome after first install** — after language: "Business / job or personal chat?". Business → what business / what you do → explain the matching modules. Personal → chat features (Relax, X-O game, Magical Moments, Rooms, Minis, Views, Gym & health…). Both → show the paid chat-box themes attractively so people want to buy.
+6. **Whole-workflow PDF** — from any record, one PDF of the whole connected chain (task → meeting → law → stock…) with every module's details AND their attachments. (iPhone has a "Full story" list in Trail today, no PDF, no attachments; Android has nothing.)
+7. **Company desk on the kiosk iPad** — outsiders (vendors, customers) find the company (profile / QR) and chat with it; the kiosk iPad auto-accepts, sends the welcome, auto-answers set questions (timings, address, price list…) and passes the rest to staff; company profile shown to them.
+8. **Marketing module** (all four parts): campaigns & offers (posters / flyers with company logo, send to customer groups); leads & follow-ups (source, reminders, conversion; links to CRM); social media planner (post calendar, captions, pictures, reminders); spend & results (ad spend → Finance vs leads and sales).
+
+### B. Older asks still open (not found in the code on 7 Dec)
+- **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).
+- **App Store:** after 1.0.3 is approved, submit the Friday draft (themes Diamond Solitaire + Emerald Baguette) on its own.
+- **Google Play testing tracks** — not set up (needs the app in Play Console, first upload by hand, Play key in GitHub Secrets).
+- Gym → Nutrition: food logged goes into Breakfast / Lunch / Snacks / Dinner by time.
+- Kiosk paired as a kiosk-only device (pairing QR, no owner chats); kiosk second step (authenticator), employee sets own PIN, Guided Access.
+- Group chats: who can reply (all / admins / creator).
+- People: tags ("Advocates", "VJCOP staff"), add everyone with a tag; private nicknames on Android.
+- Shop POS (scan to bill, custom taxes, returns, day-end, stock + Finance).
+- Stock Pro: item lines, vendor quote comparison, partial deliveries, 3-way match, requirement QR.
+- Library module (catalogue, ISBN scan, QR labels, loans, fines, e-library).
+- Points for finished steps in every module in one company leaderboard; "My company" home for role holders.
+- Grievance officer who is not admin receives grievances (Android missing).
+- Comments inside Stock Pro requirements, Builder, Finance, Attendance, CRM, Society.
+- Offline "sent / waiting" state; voice entry in Marathi / Hindi.
+- Chat-box theme everywhere the name shows (partly done; check Android lists).
+- Rooms: small ▶ "Views" button beside Rooms — owner to confirm what it opens.
+
+### C. Known gaps from testing
+- Android: Law Pro graphs, scan-to-fill, Trail on events; archive misses Builder / Stock / Finance photos; Android not tested on a real phone for sync, sign-in, notifications, two-person flows.
+- iPhone: three screens with the old freeze shape not converted (Attendance → member, Roster, Company profile); iPad chat-list freeze from build 138 not investigated; record-level Trail missing for Polls, Approvals, leave requests, Roster entries, HR items, Society, Care.
+- Repo is public — make it private once GitHub billing is settled (private repos use paid build minutes).
+
+
 ## Next update
 - **Legal: comments on every case (iPhone + Android).** Asked 3 Dec 2026.
   - Every case (matter) gets its own comment thread, like a discussion board. It sits in a "Comments" section on the case page and as a tab next to Hearings and Documents.

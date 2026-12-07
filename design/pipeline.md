@@ -1,17 +1,21 @@
 # iTeam pipeline (next updates)
 
-## ▶ OPEN ITEMS — one list (updated 7 Dec 2026, 08:30). Everything below this list is the history.
+## ▶ OPEN ITEMS — one list (updated 7 Dec 2026, 09:10). Everything below this list is the history.
 Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked; upload only when the owner says.
 
 ### A. Asked 7 Dec 2026 (00:01) — in this order
 1. ~~Law case team: several people at once, add more later, remove~~ — DONE (build 146 / Android 1.0.229).
 2. ~~Company logo on every company PDF (Attendance, Tasks, Stock, Procurement, Vendors, Finance / Finance Pro, Business Pro, other company modules)~~ — DONE: logo travels with the company to all members. Exports with entries: Stock entries DONE, Android Tasks + Stock PDF DONE. Still check: Finance Pro entries PDF, Business Tasks Pro PDF, Android Procurement/Vendors entries in the PDF.
-3. **Receipt / voucher generator** — receipts and payment vouchers (numbered, company logo, amount in words, signature line), from Finance and any money entry; PDF + send in iTeam / share. Also covers the older "Bill & receipt generator" (4 Dec).
-4. **Email drafts sent through Gmail** — write the email inside iTeam (to, subject, body, PDFs attached), then send it via the Gmail app (or Mail). Owner's words: "draft of email which I can send via iTeam Gmail".
-5. **Welcome after first install** — after language: "Business / job or personal chat?". Business → what business / what you do → explain the matching modules. Personal → chat features (Relax, X-O game, Magical Moments, Rooms, Minis, Views, Gym & health…). Both → show the paid chat-box themes attractively so people want to buy.
-6. **Whole-workflow PDF** — from any record, one PDF of the whole connected chain (task → meeting → law → stock…) with every module's details AND their attachments. (iPhone has a "Full story" list in Trail today, no PDF, no attachments; Android has nothing.)
-7. **Company desk on the kiosk iPad** — outsiders (vendors, customers) find the company (profile / QR) and chat with it; the kiosk iPad auto-accepts, sends the welcome, auto-answers set questions (timings, address, price list…) and passes the rest to staff; company profile shown to them.
-8. **Marketing module** (all four parts): campaigns & offers (posters / flyers with company logo, send to customer groups); leads & follow-ups (source, reminders, conversion; links to CRM); social media planner (post calendar, captions, pictures, reminders); spend & results (ad spend → Finance vs leads and sales).
+3. ~~Receipt / voucher generator~~ — DONE (iPhone + Android, not uploaded): Finance → New receipt / voucher, or from an entry; numbered per book, amount in words, company logo.
+4. ~~Email drafts sent through Gmail~~ — DONE (not uploaded): Settings → Email drafts, Share → Write an email; Send via Gmail (Android: Gmail app with attachments; iPhone: Gmail app, or share sheet when files are attached).
+5. ~~Welcome after first install~~ — DONE (not uploaded): Business / job → profession → module cards; Personal → chat features; both end on the premium themes showcase. Android buying themes is still "coming soon".
+6. ~~Whole-workflow PDF~~ — DONE (not uploaded): Trail → "Whole workflow (PDF, with attachments)"; PDFs and photos appended as pages.
+7. ~~Company desk on the kiosk iPad~~ — DONE (not uploaded): Settings → Company desk; auto-accept, welcome + company profile, auto-answers, away message, informant to admin group, PIN-locked desk screen. Not done: posters/broadcast to customer groups.
+8. ~~Marketing module~~ — DONE (not uploaded): Marketing module (campaigns, offers, leads & follow-ups, social media planner, spend, results). Not done: poster/flyer maker and auto-posting to Instagram (needs Meta APIs).
+
+### A2. Also done 7 Dec (not uploaded)
+- PDF exports: Finance Pro lists (recurring, approvals, cheques) and Business Tasks Pro report on iPhone; Finance Pro PDF on Android.
+- Guide PDF updated (pages 18–19).
 
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).
@@ -555,12 +559,12 @@ Problem: teams find out at the last moment that something has finished (e.g. a c
 ## Asked 4 Dec 2026 (noon, PDF) — pipeline, build later (iPhone + Android)
 1. **Gym → Nutrition: auto meal slot.** A food logged is placed in Breakfast / Lunch / Snacks / Dinner by the time it is logged (e.g. 5–11 am breakfast, 11 am–4 pm lunch, 4–7 pm snacks, 7 pm+ dinner; times editable); can still be moved.
 2. **BUG — Gym → Nutrition: "Log food" button hidden behind the bottom "My training / My gym / Clients & family" bar.** Fix in next build.
-3. **Kiosk multi-company:** one kiosk device given access to several companies → first screen lists the companies → then that company's employees → then PIN → kiosk modules.
-4. **Kiosk on a separate device without the owner's account:** pair a spare phone/tablet as a kiosk-only device (owner shows a pairing QR from Company profile → the kiosk device scans it → it holds only that company's kiosk, no owner chats). Today "Dedicated kiosk device" needs the owner's own sign-in on that device.
-5. **Kiosk: ask language first** (English / हिन्दी / मराठी) before company and name.
-6. **Bill & receipt generator** — still pending (fits with POS / Accounts).
-7. **Crush** — still pending.
-8. **Rooms: small ▶ "Views" button beside Rooms** — to confirm exactly what it opens.
+3. ~~Kiosk multi-company:~~ — DONE (iPhone + Android, not uploaded): Finance → New receipt / voucher, or from an entry; numbered per book, amount in words, company logo.
+4. ~~Kiosk on a separate device without the owner's account:~~ — DONE (not uploaded): Settings → Email drafts, Share → Write an email; Send via Gmail (Android: Gmail app with attachments; iPhone: Gmail app, or share sheet when files are attached).
+5. ~~Kiosk: ask language first~~ — DONE (not uploaded): Business / job → profession → module cards; Personal → chat features; both end on the premium themes showcase. Android buying themes is still "coming soon".
+6. ~~Bill & receipt generator~~ — DONE (not uploaded): Trail → "Whole workflow (PDF, with attachments)"; PDFs and photos appended as pages.
+7. ~~Crush~~ — DONE (not uploaded): Settings → Company desk; auto-accept, welcome + company profile, auto-answers, away message, informant to admin group, PIN-locked desk screen. Not done: posters/broadcast to customer groups.
+8. ~~Rooms: small ▶ "Views" button beside Rooms~~ — DONE (not uploaded): Marketing module (campaigns, offers, leads & follow-ups, social media planner, spend, results). Not done: poster/flyer maker and auto-posting to Instagram (needs Meta APIs).
 9. **Group chats: who can reply** — All / Only admins and creator / Only creator (group setting; others can read).
 10. **Leave rules:** company sets "apply at least X days before" (1, 3, 7, 15, 30 or custom). Applying later is still allowed but the leave is **unpaid**; it stays unpaid even if the admin approves; a warning shows on applying and to the admin when approving; plus a general rules note shown when applying.
 

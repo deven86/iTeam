@@ -610,11 +610,10 @@ struct AttRosterData: Codable, Equatable {
     var toUser = ""
     var toName = ""
     var toMember = ""
-    /// cover made by a leave request with a mutual duty swap.
-    var leaveID: String? = nil
     /// work: the spot / place (desk, counter, site…) — one day can have many spots.
     var spot: String? = nil
     var toDay = ""
+    /// cover made by a leave request with a mutual duty swap.
     var leaveID = ""
     /// Sent with other entries: no separate line in the chat.
     var quiet = false
@@ -636,6 +635,7 @@ struct AttRosterData: Codable, Equatable {
         doneAt = try? c.decodeIfPresent(Date.self, forKey: .doneAt)
         doneBy = s(.doneBy); link = s(.link); linkTitle = s(.linkTitle)
         toUser = s(.toUser); toName = s(.toName); toMember = s(.toMember); toDay = s(.toDay); leaveID = s(.leaveID)
+        spot = try? c.decodeIfPresent(String.self, forKey: .spot)
         quiet = (try? c.decodeIfPresent(Bool.self, forKey: .quiet)) ?? false
         batch = s(.batch)
     }

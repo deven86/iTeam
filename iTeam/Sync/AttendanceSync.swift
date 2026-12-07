@@ -514,7 +514,7 @@ extension SyncEngine {
     func rosterSave(company: AttRecord, memberID: String, day: String, existing: AttRecord? = nil, _ data: AttRosterData,
                     deleted: Bool = false, loud: Bool = false) {
         let item = rosterItem(company: company.id, memberID: memberID, day: day, existing: existing, data, deleted: deleted)
-        let text: String? = loud ? (data.type == "cover" ? (data.accept == 1 ? "🤝 \(data.toName) agreed to take charge for \(data.name)" + (data.leaveID == nil ? "" : " — leave ready for approval")
+        let text: String? = loud ? (data.type == "cover" ? (data.accept == 1 ? "🤝 \(data.toName) agreed to take charge for \(data.name)" + (data.leaveID.isEmpty ? "" : " — leave ready for approval")
                                                                             : data.accept == 2 ? "🤝 \(data.toName) can't take charge for \(data.name)" : "🤝 Take charge for \(data.name)?") : "🗓 \(data.title) — \(Roster.span(data.start, data.end))") : nil
         rosterSend([item], company: company.company, people: [data.userID, data.toUser], loud: loud, preview: text)
     }
@@ -736,7 +736,7 @@ extension SyncEngine {
     func leaveSwapCover(_ l: AttRecord) -> AttRecord? {
         let lid = l.id, cid = l.companyID
         return ((try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.companyID == cid && $0.kind == "roster" && !$0.deleted }))) ?? [])
-            .first { $0.roster.leaveID == lid }
+            .first { !lid.isEmpty && $0.roster.leaveID == lid }
     }
 
     /// Leave applied with a mutual duty swap: the colleague is asked first (a roster handover linked to the leave).

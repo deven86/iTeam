@@ -959,7 +959,7 @@ fun Sync.rosterItem(company: String, memberID: String, day: String, existing: Re
 fun Sync.rosterSave(company: Rec, memberID: String, day: String, existing: Rec?, data: JSONObject, deleted: Boolean = false, loud: Boolean = false) {
     val item = rosterItem(company.id, memberID, day, existing, data, deleted)
     val text = if (!loud) null else if (data.optString("type") == "cover") when (data.optInt("accept")) {
-            1 -> "🤝 ${data.optString("toName")} agreed to take charge for ${data.optString("name")}" + (if (data.has("leaveID")) " — leave ready for approval" else "")
+            1 -> "🤝 ${data.optString("toName")} agreed to take charge for ${data.optString("name")}" + (if (data.optString("leaveID").isNotEmpty()) " — leave ready for approval" else "")
             2 -> "🤝 ${data.optString("toName")} can't take charge for ${data.optString("name")}"
             else -> "🤝 Take charge for ${data.optString("name")}?" }
         else "🗓 ${data.optString("title")} — ${Roster.span(data.optInt("start"), data.optInt("end"))}"

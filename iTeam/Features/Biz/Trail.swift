@@ -150,6 +150,8 @@ struct TrailSection: View {
     @State private var picking = false
     @State private var open: TrailNode?
     @State private var newTask = false
+    @State private var workflowBusy = false
+    @State private var workflowShare: ShareItems?
 
     /// Everything connected to this record, directly or through other steps, oldest link first.
     private var chain: [BizRecord] {
@@ -293,6 +295,19 @@ struct TrailSection: View {
                         }
                     }
                     ShareMenu(title: "Trail — \(title)", text: { story }, label: "Share the full story", module: "iTeam")
+                    Button {
+                        workflowBusy = true
+                        Task {
+                            let all = ns.map { $0.id == key ? TrailNode(id: key, title: title) : $0 }
+                            if let u = await WorkflowPDF.make(nodes: all, title: title, engine: engine) { workflowShare = ShareItems(items: [u]); Haptics.success() }
+                            else { Haptics.warning() }
+                            workflowBusy = false
+                        }
+                    } label: {
+                        Label(workflowBusy ? "Making the PDF…" : "Whole workflow (PDF, with attachments)", systemImage: "doc.richtext.fill")
+                    }
+                    .disabled(workflowBusy)
+                    .shareSheet($workflowShare)
                 }
                 .font(.caption.bold())
             }

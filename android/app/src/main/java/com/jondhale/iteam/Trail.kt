@@ -178,6 +178,13 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
         if (branches.isNotEmpty()) { Text(tr("Branches"), fontSize = 12.sp, fontWeight = FontWeight.Bold); branches.forEach { Text(it, fontSize = 12.sp) } }
         if (nodes.size > 1 && isLine) Text(tr("Wrong order? Press and hold a step, then choose Move left or Move right."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         chain.forEach { l -> Text("• ${l.title} — ${l.extra("byName")} · ${dateText(l.created)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (nodes.isNotEmpty()) {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            var busy by remember { mutableStateOf(false) }
+            TextButton({ busy = true; WorkflowPdf.share(app, ctx, nodes.map { if (it.first == key) key to title else it }, title) { busy = false } }, enabled = !busy) {
+                Text("📄 " + tr(if (busy) "Making the PDF…" else "Whole workflow (PDF, with attachments)"))
+            }
+        }
         TextButton({ picking = true }) { Text("🔗 " + tr("Connect to a meeting, task, record…")) }
         if (convID.isNotEmpty()) TextButton({ making = true }) { Text("➕ " + tr("Create a task from this")) }
     }
@@ -390,4 +397,82 @@ fun TaskHistoryDialog(app: AppState, taskID: String, title: String, onClose: () 
             }
         }
     }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } })
+}
+
+/** Whole workflow (PDF): every connected step with its details, entries, money and documents, then the attached files as pages. Same as the iPhone's WorkflowPDF. */
+object WorkflowPdf {
+    private fun day(ms: Long?) = ms?.let { dateText(it) } ?: ""
+    private fun kv(k: String, v: String) = if (v.isBlank()) null else "$k: $v"
+
+    fun build(app: AppState, nodes: List<Pair<String, String>>): Pair<List<String>, List<Pair<String, Att>>> {
+        val lines = mutableListOf<String>()
+        val files = mutableListOf<Pair<String, Att>>()
+        lines += "${nodes.size} connected steps: " + nodes.joinToString(" → ") { Trail.label(it.first) + " · " + it.second }
+        nodes.forEachIndexed { i, (key, title) ->
+            val type = Trail.type(key); val id = Trail.id(key)
+            val head = "${i + 1}. $title"
+            lines += "## ${i + 1}. ${Trail.label(key)} — $title"
+            val refs = mutableListOf<Att>()
+            when (type) {
+                "task" -> app.store.taskList().firstOrNull { it.id == id }?.let { t ->
+                    lines += listOfNotNull(kv("Status", t.status), kv("Due", day(t.due)), kv("Assigned to", t.assignees.joinToString(", ") { app.store.name(it) }),
+                        kv("Created by", app.store.name(t.createdBy)), kv("Notes", t.p.optString("notes")))
+                    app.sync.xs("taskFile").filter { it.s("taskID") == id && !it.deleted }.forEach { f ->
+                        f.p.optJSONObject("attachment")?.let { refs += Att.from(it) } ?: f.s("url").takeIf { it.isNotEmpty() }?.let { lines += "🔗 ${f.s("title")}: $it" }
+                    }
+                } ?: run { lines += "Not on this phone." }
+                "meeting" -> app.sync.xs("meet").firstOrNull { it.id == id }?.let { m ->
+                    lines += listOfNotNull(kv("When", m.p.optDoubleOrNull("start")?.let { dateText(SwiftDate.toMillis(it)) } ?: ""),
+                        kv("Where", if (m.p.optBoolean("online")) m.s("link") else m.s("place")), kv("Status", m.s("status")))
+                    m.p.optJSONArray("agenda")?.let { a -> if (a.length() > 0) { lines += "Agenda:"; (0 until a.length()).forEach { lines += "  ${it + 1}. ${a.optString(it)}" } } }
+                    kv("Notes", m.s("notes"))?.let { lines += it }
+                    kv("Minutes", m.s("minutes"))?.let { lines += it }
+                } ?: run { lines += "Not on this phone." }
+                "req", "build" -> app.store.buildList().firstOrNull { it.id == id && !it.deleted }?.let { r ->
+                    kv("Status", r.s("status"))?.let { lines += it }
+                    r.d.optJSONObject("f")?.let { f -> f.keys().asSequence().sorted().forEach { k -> kv(k.replaceFirstChar { it.uppercase() }, f.optString(k))?.let { lines += it } } }
+                    refs += Att.list(r.d.optJSONArray("files"))
+                    val kids = app.sync.bChildren(id).sortedBy { it.created }
+                    if (kids.isNotEmpty()) { lines += "Entries (${kids.size}):"; kids.forEach { c -> lines += "  ${dateText(c.created)} · ${c.btitle} · ${c.s("status")}"; refs += Att.list(c.d.optJSONArray("files")) } }
+                } ?: run { lines += "Not on this phone." }
+                "crm", "gym", "event" -> lines += "Open it in iTeam for full details."
+                else -> app.store.bizRec(id)?.let { r ->
+                    lines += listOfNotNull(kv("Module", BizSpecs.all.firstOrNull { it.module == r.module }?.title ?: r.module), kv("Details", r.s("subtitle")),
+                        kv("Status", r.s("status")), kv("Date", day(r.date)), kv("Due", day(r.due)), kv("Amount", if (r.amount != 0.0) money(r.amount) else ""), kv("Phone", r.s("phone")))
+                    r.p.optJSONObject("extra")?.let { e -> e.keys().asSequence().sorted().filter { it !in listOf("byName", "fromTitle", "toTitle") }.forEach { k -> kv(k.replaceFirstChar { it.uppercase() }, e.optString(k))?.let { lines += it } } }
+                    kv("Notes", r.s("notes"))?.let { lines += it }
+                    refs += Att.list(r.p.optJSONArray("files"))
+                    val kids = app.store.bizList(r.module).filter { it.parentID == id && !it.deleted }.sortedBy { it.date ?: it.created }
+                    if (kids.isNotEmpty()) { lines += "Entries (${kids.size}):"; kids.forEach { c ->
+                        lines += "  ${day(c.date ?: c.created)} · ${c.s("kind")} · ${c.title} · ${c.s("status")}" + if (c.amount != 0.0) " · ${money(c.amount)}" else ""
+                        refs += Att.list(c.p.optJSONArray("files")) } }
+                } ?: run { lines += "Not on this phone." }
+            }
+            val ledger = app.store.bizList("ledger").filter { it.parentID == key && !it.deleted }.sortedBy { it.date ?: it.created }
+            if (ledger.isNotEmpty()) { lines += "Money:"; ledger.forEach { l ->
+                lines += "  ${day(l.date ?: l.created)} · ${Trail.kind(l.s("kind"))?.title ?: l.s("kind")} · ${money(l.amount)} · ${l.s("status")}"; refs += Att.list(l.p.optJSONArray("files")) } }
+            val docs = app.sync.xs("doc").filter { it.s("recordID") == id && !it.deleted }.sortedBy { it.created }
+            if (docs.isNotEmpty()) { lines += "Documents (${docs.size}):"; docs.forEachIndexed { j, d ->
+                lines += "  D-${j + 1} · ${d.s("title")} · ${d.s("folder")}"; d.p.optJSONObject("ref")?.let { o -> runCatching { refs += Att.from(o) } } } }
+            refs.distinctBy { it.id }.filter { a -> files.none { it.second.id == a.id } }.forEach { files += head to it }
+        }
+        if (files.isNotEmpty()) { lines += "## Attachments (${files.size})"; files.forEachIndexed { j, (h, a) -> lines += "A-${j + 1} · ${a.name} — $h" }; lines += "PDFs and photos follow as pages after this report." }
+        return lines to files
+    }
+
+    /** Downloads the files (off the main thread), then makes the PDF and offers to share it. */
+    fun share(app: AppState, ctx: android.content.Context, nodes: List<Pair<String, String>>, title: String, done: () -> Unit) {
+        Thread {
+            val (lines, files) = runCatching { build(app, nodes) }.getOrElse { listOf("Couldn't read the workflow: ${it.message}") to emptyList() }
+            val got = files.mapNotNull { (_, a) ->
+                val m = a.mime.lowercase(); val n = a.name.lowercase()
+                if (!(m.contains("pdf") || m.startsWith("image") || n.endsWith(".pdf") || n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png"))) null
+                else runCatching { Media.load(ctx, app.sync.cloudKit, a) to a.name }.getOrNull()
+            }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                runCatching { Reports.share(ctx, "Workflow", title.ifBlank { "Whole workflow" }, lines, listOf(0xFF6C3EF4, 0xFF28BEE6), extras = got) }
+                done()
+            }
+        }.start()
+    }
 }

@@ -161,8 +161,45 @@ fun ModuleRequestScreen(app: AppState, onBack: () -> Unit) {
 // MARK: - Branded PDF reports: iTeam logo + module name on every page
 
 object Reports {
+    /** One attached file as A4 pages: each PDF page drawn as a picture, or one photo scaled to fit. */
+    private fun appendFile(doc: PdfDocument, f: File, caption: String) {
+        val w = 595; val h = 842
+        fun put(bmp: android.graphics.Bitmap, cap: String) {
+            val pg = doc.startPage(PdfDocument.PageInfo.Builder(w, h, doc.pages.size + 1).create())
+            val box = RectF(36f, 50f, w - 36f, h - 70f)
+            val k = minOf(box.width() / bmp.width, box.height() / bmp.height)
+            val bw = bmp.width * k; val bh = bmp.height * k
+            pg.canvas.drawBitmap(bmp, null, RectF(box.centerX() - bw / 2, box.top, box.centerX() + bw / 2, box.top + bh), Paint().apply { isFilterBitmap = true })
+            pg.canvas.drawText(cap, 36f, box.top + bh + 16, Paint().apply { textSize = 9f; color = 0xFF666666.toInt(); isAntiAlias = true })
+            doc.finishPage(pg)
+        }
+        val head = f.inputStream().use { val b = ByteArray(5); it.read(b); String(b) }
+        if (head.startsWith("%PDF")) {
+            android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                android.graphics.pdf.PdfRenderer(pfd).use { r ->
+                    for (i in 0 until minOf(r.pageCount, 60)) r.openPage(i).use { p ->
+                        val s = 1100f / maxOf(p.width, p.height)
+                        val bmp = android.graphics.Bitmap.createBitmap((p.width * s).toInt().coerceAtLeast(1), (p.height * s).toInt().coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+                        bmp.eraseColor(android.graphics.Color.WHITE)
+                        p.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                        put(bmp, "$caption · ${i + 1}/${r.pageCount}"); bmp.recycle()
+                    }
+                }
+            }
+        } else {
+            val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(f.path, o)
+            if (o.outWidth <= 0) return
+            var sample = 1; while (maxOf(o.outWidth, o.outHeight) / sample > 1600) sample *= 2
+            val bmp = android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return
+            put(bmp, caption); bmp.recycle()
+        }
+    }
+
     /** Builds an A4 PDF (logo, module name, title, date, then the lines) and opens the share sheet. */
-    fun share(ctx: Context, module: String, title: String, lines: List<String>, colors: List<Long> = listOf(0xFF5B5BF7, 0xFF00B4D8), charts: List<Chart> = emptyList()) {
+    /** [extras]: files appended after the report as pages — PDFs page by page, photos one per page (whole-workflow PDF). */
+    fun share(ctx: Context, module: String, title: String, lines: List<String>, colors: List<Long> = listOf(0xFF5B5BF7, 0xFF00B4D8), charts: List<Chart> = emptyList(),
+              extras: List<Pair<File, String>> = emptyList()) {
         val doc = PdfDocument()
         val w = 595; val h = 842; val left = 40f
         // The selected company's logo, when it has one (it arrives with the company from the iPhone that set it).
@@ -231,7 +268,8 @@ object Reports {
             if (isHead) y += 8
             for (l in out) { if (y > h - 50) header(); page!!.canvas.drawText(l, left, y, p); y += p.textSize + 5 }
         }
-        page?.let { doc.finishPage(it) }
+        page?.let { doc.finishPage(it) }; page = null
+        extras.forEachIndexed { j, (file, label) -> runCatching { appendFile(doc, file, "A-${j + 1} · $label") } }
         val dir = File(ctx.cacheDir, "open").apply { mkdirs() }
         val f = File(dir, "${module} – ${title}.pdf".replace("/", "-"))
         f.outputStream().use { doc.writeTo(it) }

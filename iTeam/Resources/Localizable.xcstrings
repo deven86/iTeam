@@ -22481,6 +22481,22 @@
     }
    }
   },
+  "Making the PDF…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF बन रहा है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF तयार होत आहे…"
+     }
+    }
+   }
+  },
   "Making the archive…": {
    "localizations": {
     "hi": {
@@ -47469,6 +47485,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोण जात आहे"
+     }
+    }
+   }
+  },
+  "Whole workflow (PDF, with attachments)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूरा वर्कफ़्लो (PDF, अटैचमेंट के साथ)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपूर्ण वर्कफ्लो (PDF, जोडलेल्या फाइलींसह)"
      }
     }
    }

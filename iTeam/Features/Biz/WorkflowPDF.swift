@@ -70,15 +70,20 @@ enum WorkflowPDF {
     /// Details of one step and the files it holds.
     private static func section(_ n: TrailNode, engine: SyncEngine) -> (String, [AttachmentRef]) {
         let (type, id) = RecKey.parts(n.id)
-        let ctx = engine.context
+        guard let ctx = engine.context else { return ("", []) }
         var h = "", refs: [AttachmentRef] = []
         switch type {
         case "task":
             if let t = try? ctx.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == id })).first {
-                h += "<table>" + row("Status", t.status.title) + row("Due", day(t.dueAt))
-                    + row("Assigned to", t.assignees.map { engine.name(of: $0) }.joined(separator: ", "))
-                    + row("Created by", engine.name(of: t.createdBy)) + row("Created", day(t.createdAt))
-                    + row("Completed", day(t.completedAt)) + "</table>" + PDFMaker.paragraphs(t.notes)
+                var x = "<table>"
+                x += row("Status", t.status.title)
+                x += row("Due", day(t.dueAt))
+                let names: [String] = t.assignees.map { engine.name(of: $0) }
+                x += row("Assigned to", names.joined(separator: ", "))
+                x += row("Created by", engine.name(of: t.createdBy))
+                x += row("Created", day(t.createdAt))
+                x += row("Completed", day(t.completedAt))
+                h += x + "</table>" + PDFMaker.paragraphs(t.notes)
                 let tf = (try? ctx.fetch(FetchDescriptor<TaskFile>(predicate: #Predicate { $0.taskID == id && !$0.deleted }))) ?? []
                 for f in tf {
                     if let r = f.attachment { refs.append(r) }
@@ -87,15 +92,20 @@ enum WorkflowPDF {
             }
         case "meeting":
             if let m = try? ctx.fetch(FetchDescriptor<Meeting>(predicate: #Predicate { $0.id == id })).first {
-                h += "<table>" + row("When", m.start.formatted(date: .abbreviated, time: .shortened)) + row("Where", m.online ? m.link : m.place)
-                    + row("Status", m.status.capitalized) + "</table>"
+                var x = "<table>"
+                x += row("When", m.start.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)))
+                x += row("Where", m.online ? m.link : m.place)
+                x += row("Status", m.status.capitalized)
+                h += x + "</table>"
                 if !m.agenda.isEmpty { h += "<p><b>Agenda</b></p><ol>" + m.agenda.map { "<li>\(esc($0))</li>" }.joined() + "</ol>" }
                 if !m.notes.isEmpty { h += "<p><b>Notes</b></p>" + PDFMaker.paragraphs(m.notes) }
                 if !m.minutes.isEmpty { h += "<p><b>Minutes</b></p>" + PDFMaker.paragraphs(m.minutes) }
             }
         case "req", "build":
             if let r = engine.bRecord(id) {
-                h += "<table>" + row("Status", r.status) + r.d.f.keys.sorted().map { k in row(k.capitalized, r.f(k)) }.joined() + "</table>"
+                var x = "<table>" + row("Status", r.status)
+                for k in r.d.f.keys.sorted() { x += row(k.capitalized, r.f(k)) }
+                h += x + "</table>"
                 refs += r.d.files
                 let kids = engine.bChildren(id)
                 if !kids.isEmpty {
@@ -110,10 +120,17 @@ enum WorkflowPDF {
         default:
             if let r = try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == id })).first {
                 let spec = BizSpecs.spec(r.module)
-                h += "<table>" + row("Module", spec?.title ?? r.module) + row("Details", r.subtitle) + row("Status", r.status)
-                    + row("Date", day(r.date)) + row("Due", day(r.due)) + row("Amount", money(r.amount)) + row("Phone", r.phone)
-                    + r.extra.keys.sorted().filter { !["byName", "fromTitle", "toTitle"].contains($0) }.map { row($0.capitalized, r.extra[$0] ?? "") }.joined()
-                    + "</table>" + PDFMaker.paragraphs(r.notes)
+                var t = "<table>"
+                t += row("Module", spec?.title ?? r.module)
+                t += row("Details", r.subtitle)
+                t += row("Status", r.status)
+                t += row("Date", day(r.date))
+                t += row("Due", day(r.due))
+                t += row("Amount", money(r.amount))
+                t += row("Phone", r.phone)
+                let ex: [String: String] = r.extra
+                for k in ex.keys.sorted() where !["byName", "fromTitle", "toTitle"].contains(k) { t += row(k.capitalized, ex[k] ?? "") }
+                h += t + "</table>" + PDFMaker.paragraphs(r.notes)
                 refs += r.files
                 let kids = ((try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.parentID == id && !$0.deleted }))) ?? [])
                     .filter { $0.module == r.module }.sorted { ($0.date ?? $0.createdAt) < ($1.date ?? $1.createdAt) }
@@ -142,7 +159,7 @@ enum WorkflowPDF {
             h += "<p><b>Documents (\(docs.count))</b></p><table>" + docs.enumerated().map { i, d in
                 "<tr><td>D-\(i + 1)</td><td>\(esc(d.title))</td><td>\(esc(d.folder))</td><td>\(esc(day(d.sortDate)))</td></tr>"
             }.joined() + "</table>"
-            refs += docs.compactMap(\.ref)
+            refs += docs.compactMap { (d: DocItem) -> AttachmentRef? in d.ref }
         }
         if h.isEmpty { h = "<p class='muted'>Not on this phone.</p>" }
         // Same file attached in two places → once.

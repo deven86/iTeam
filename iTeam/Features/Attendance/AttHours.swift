@@ -70,7 +70,7 @@ struct AttHoursRow: Identifiable {
 enum AttHours {
     static func hm(_ m: Int) -> String { m == 0 ? "0h" : "\(m / 60)h" + (m % 60 == 0 ? "" : " \(m % 60)m") }
 
-    static func rows(_ data: AttData, _ people: [AttRecord], from: Date, to: Date, engine: SyncEngine) -> [AttHoursRow] {
+    @MainActor static func rows(_ data: AttData, _ people: [AttRecord], from: Date, to: Date, engine: SyncEngine) -> [AttHoursRow] {
         let a = Att.key(from), b = Att.key(to.addingTimeInterval(-1)), today = Att.key(.now)
         let ids = Set(people.map(\.id))
         var mins: [String: Int] = [:], days: [String: Int] = [:], open: [String: Int] = [:]

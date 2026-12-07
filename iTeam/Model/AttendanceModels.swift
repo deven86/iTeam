@@ -268,7 +268,11 @@ extension AttEntryData {
         return p
     }
     /// Minutes worked: only closed pairs count — a missing punch-out is never guessed.
-    var workedMinutes: Int { pairs.reduce(0) { $0 + ($1.1.map { max(0, Int($0.timeIntervalSince($1.0) / 60)) } ?? 0) } }
+    var workedMinutes: Int {
+        var total = 0
+        for (a, b) in pairs { if let b { total += max(0, Int(b.timeIntervalSince(a) / 60)) } }
+        return total
+    }
     /// Punched in, not out (yet).
     var isOpen: Bool { pairs.last.map { $0.1 == nil } ?? false }
 }

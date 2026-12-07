@@ -483,9 +483,12 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     var emi by remember { mutableStateOf(false) }
     if (emi) EMICalculator(app, if (isOwner) book else null) { emi = false }
     var pro by remember { mutableStateOf(false) }
+    var voucher by remember { mutableStateOf(false) }
+    if (voucher) VoucherDialog(app, book, null) { voucher = false }
     if (pro) FinanceProTools(app, book, books.firstOrNull { it.first == book }?.second ?: "Finance", isOwner) { pro = false }
     Scaffold(topBar = { PremiumTopBar(tr("Finance"), onBack) { IconButton({ pro = true }) { Icon(Icons.Default.WorkspacePremium, tr("Finance Pro")) }
             IconButton({ emi = true }) { Icon(Icons.Default.Percent, tr("Loan & EMI calculator")) }
+            IconButton({ voucher = true }) { Icon(Icons.Default.Receipt, tr("New receipt / voucher")) }
             PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }) { ReportText.finance(app, book) } } },
         floatingActionButton = { Row {
             ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.ArrowDownward, null) }, text = { Text(tr("Income")) },
@@ -577,6 +580,8 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
     var date by remember { mutableLongStateOf(existing?.finDate ?: System.currentTimeMillis()) }
     var due by remember { mutableStateOf(existing?.status == "due") }
     var pick by remember { mutableStateOf(false) }
+    var voucher by remember { mutableStateOf(false) }
+    if (voucher && existing != null) VoucherDialog(app, book, existing) { voucher = false }
     val scope = rememberCoroutineScope()
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + if (isIn) "income" else "expense") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -596,6 +601,7 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
             Text(tr("Repeats"), style = MaterialTheme.typography.labelMedium)
             FlowRow { Fin.repeats.forEach { c -> FilterChip(repeat == c, { repeat = c }, label = { Text(if (c == "none") "Once" else c.replaceFirstChar { it.uppercase() }) }, modifier = Modifier.padding(end = 4.dp)) } }
             if (!isOwner) Text(tr("Company money you add goes to the owner for approval."), style = MaterialTheme.typography.labelSmall)
+            if (existing != null) FilledTonalButton({ voucher = true }, Modifier.padding(top = 8.dp)) { Text(tr(if (isIn) "Receipt (PDF)" else "Payment voucher (PDF)")) }
         }
     }, confirmButton = { TextButton({
         val data = (d0?.let { JSONObject(it.toString()) } ?: Fin.data()).put("title", title.trim()).put("party", party.trim()).put("mode", mode).put("repeatRule", repeat)

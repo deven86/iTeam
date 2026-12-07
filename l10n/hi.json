@@ -3045,5 +3045,18 @@
 "Open vs done": "खुले बनाम पूरे",
 "Stock value": "स्टॉक मूल्य",
 "Items": "आइटम",
-"low": "कम"
+"low": "कम",
+"Payment voucher": "भुगतान वाउचर",
+"Receipt (money received)": "रसीद (पैसे मिले)",
+"Payment voucher (money paid)": "भुगतान वाउचर (पैसे दिए)",
+"Received from": "किससे मिला",
+"Paid to": "किसे दिया",
+"Cheque / UPI / transaction no.": "चेक / UPI / ट्रांज़ैक्शन नंबर",
+"Towards (purpose)": "किस लिए",
+"Prepared by": "तैयार किया",
+"Make PDF and share": "PDF बनाएँ और शेयर करें",
+"New receipt / voucher": "नई रसीद / वाउचर",
+"Receipt (PDF)": "रसीद (PDF)",
+"Payment voucher (PDF)": "भुगतान वाउचर (PDF)",
+"The PDF has your company’s logo, the amount in words and signature lines. Send it in an iTeam chat, share it (WhatsApp, Mail…) or print it.": "PDF में आपकी कंपनी का लोगो, शब्दों में रकम और हस्ताक्षर की जगह होती है। iTeam चैट में भेजें, शेयर करें (WhatsApp, Mail…) या प्रिंट करें।"
 }

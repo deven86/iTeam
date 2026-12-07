@@ -10,6 +10,7 @@ struct FinanceHomeView: View {
     @State private var month = Date.now
     @State private var adding: String?
     @State private var editing: FinRecord?
+    @State private var voucher: Voucher?
     @State private var shareItems: ShareItems?
     @State private var importing = false
     @State private var goals = false
@@ -78,6 +79,7 @@ struct FinanceHomeView: View {
                 NavigationStack { FinEntryEditor(book: book, existing: nil, direction: x.dir, pro: pro) }
             }
             .sheet(item: $editing) { r in NavigationStack { FinEntryEditor(book: r.book, existing: r, direction: r.direction, pro: pro) } }
+            .sheet(item: $voucher) { v in NavigationStack { VoucherEditor(v: v) } }
             .sheet(item: $approve) { r in NavigationStack { FinApproveView(record: r) } }
             .sheet(isPresented: $importing) { NavigationStack { FinBankImportView(book: book, existing: all.filter { $0.book == book }) } }
             .sheet(isPresented: $goals) { NavigationStack { FinGoalsView(book: book) } }
@@ -181,6 +183,11 @@ struct FinanceHomeView: View {
                 Button("Refund received", systemImage: "arrow.uturn.down.circle") { adding = "refundIn" }
                 Button("Refund paid", systemImage: "arrow.uturn.up.circle") { adding = "refundOut" }
             } label: { Image(systemName: "plus") }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button("New receipt / voucher", systemImage: "doc.text.below.ecg") {
+                voucher = Voucher(kind: .receipt, number: Voucher.nextNumber(.receipt, book: book), book: book, preparedBy: engine.myName)
+            }
         }
         ToolbarItem(placement: .secondaryAction) {
             Button("Export report (PDF)", systemImage: "doc.richtext") {
@@ -324,6 +331,11 @@ struct FinEntryEditor: View {
                 }
             }
             Section { TextField("Note", text: $d.note, axis: .vertical) }
+            if let existing {
+                NavigationLink { VoucherEditor(v: VoucherEditor.from(existing, engine: engine)) } label: {
+                    Label(existing.isIn ? "Receipt (PDF)" : "Payment voucher (PDF)", systemImage: "doc.text.below.ecg")
+                }
+            }
             if let existing, existing.status == "due" {
                 Button("Mark as paid now", systemImage: "checkmark.circle.fill") { engine.finMarkPaid(existing); Haptics.success(); dismiss() }
             }

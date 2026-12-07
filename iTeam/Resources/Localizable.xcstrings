@@ -7905,6 +7905,22 @@
     }
    }
   },
+  "Cheque / UPI / transaction no.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेक / UPI / ट्रांज़ैक्शन नंबर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेक / UPI / व्यवहार क्रमांक"
+     }
+    }
+   }
+  },
   "Cheque no.": {
    "localizations": {
     "hi": {
@@ -21745,6 +21761,22 @@
     }
    }
   },
+  "Make PDF and share": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF बनाएँ और शेयर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF बनवा आणि शेअर करा"
+     }
+    }
+   }
+  },
   "Make a task": {
    "localizations": {
     "hi": {
@@ -25117,6 +25149,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नवीन प्रोजेक्ट"
+     }
+    }
+   }
+  },
+  "New receipt / voucher": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नई रसीद / वाउचर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन पावती / व्हाउचर"
      }
     }
    }
@@ -29217,6 +29265,22 @@
     }
    }
   },
+  "Paid to": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसे दिया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणाला दिले"
+     }
+    }
+   }
+  },
   "Paid to, bill no.": {
    "localizations": {
     "hi": {
@@ -29725,6 +29789,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "पेमेंट वेळापत्रक"
+     }
+    }
+   }
+  },
+  "Payment voucher": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान वाउचर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंट व्हाउचर"
+     }
+    }
+   }
+  },
+  "Payment voucher (PDF)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान वाउचर (PDF)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंट व्हाउचर (PDF)"
+     }
+    }
+   }
+  },
+  "Payment voucher (money paid)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान वाउचर (पैसे दिए)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंट व्हाउचर (पैसे दिले)"
      }
     }
    }
@@ -31229,6 +31341,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "शेअर तयार करा"
+     }
+    }
+   }
+  },
+  "Prepared by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तैयार किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तयार केले"
      }
     }
    }
@@ -32993,6 +33121,38 @@
     }
    }
   },
+  "Receipt (PDF)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रसीद (PDF)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पावती (PDF)"
+     }
+    }
+   }
+  },
+  "Receipt (money received)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रसीद (पैसे मिले)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पावती (पैसे मिळाले)"
+     }
+    }
+   }
+  },
   "Receipt no.": {
    "localizations": {
     "hi": {
@@ -33069,6 +33229,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "व्यवस्थित मिळाले"
+     }
+    }
+   }
+  },
+  "Received from": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किससे मिला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणाकडून मिळाले"
      }
     }
    }
@@ -40609,6 +40785,22 @@
     }
    }
   },
+  "The PDF has your company’s logo, the amount in words and signature lines. Send it in an iTeam chat, share it (WhatsApp, Mail…) or print it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF में आपकी कंपनी का लोगो, शब्दों में रकम और हस्ताक्षर की जगह होती है। iTeam चैट में भेजें, शेयर करें (WhatsApp, Mail…) या प्रिंट करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF मध्ये तुमच्या कंपनीचा लोगो, अक्षरी रक्कम आणि सहीची जागा असते. iTeam चॅटमध्ये पाठवा, शेअर करा (WhatsApp, Mail…) किंवा प्रिंट करा."
+     }
+    }
+   }
+  },
   "The QR adds you on iTeam.": {
    "localizations": {
     "hi": {
@@ -41933,6 +42125,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "एकूण कमिशन"
+     }
+    }
+   }
+  },
+  "Towards (purpose)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किस लिए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कशासाठी"
      }
     }
    }

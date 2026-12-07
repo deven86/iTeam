@@ -235,7 +235,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                         }
                         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf((if (spec.parent != null) "${parents.size}" else "${mine.size}") to (spec.parent?.plural ?: spec.flat?.plural ?: "Entries"),
-                                money(balance) to spec.balanceLabel, "${upcoming.size}" to tr("Next 7 days"))
+                                money(balance) to spec.balanceLabel,
+                                (if (spec.module == "legal") money(mine.filter { it.kind == "expense" && it.status == "To recover" && !it.deleted }.sumOf { it.amount }) else "") to (if (spec.module == "legal") tr("Expenses to recover") else ""),
+                                "${upcoming.size}" to tr("Next 7 days"))
                                 .filter { it.second.isNotEmpty() }      // a module without money (Lost & Found, Grievances) showed a bare "₹0"
                                 .forEach { (v, l) ->
                                 Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.18f)).padding(10.dp)) {
@@ -329,6 +331,8 @@ private fun BizRow(spec: BizSpec, r: Rec, parentTitle: String?, onClick: () -> U
         Column(Modifier.weight(1f)) {
             Text(listOfNotNull(k?.label, parentTitle).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Text(r.title.ifEmpty { r.s("notes").ifEmpty { k?.label ?: "" } }, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (r.kind == "comment") Text(Store.opened()?.name(r.owner).orEmpty() + (if (r.s("subtitle") == LegalMoney.TEAM_ONLY) " · " + tr("Team only") else ""),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 whenMs?.let { Text((if (overdue) "⚠️ " else "📅 ") + dateText(it), style = MaterialTheme.typography.labelSmall,
                     color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.width(6.dp)) }
@@ -411,12 +415,17 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
             // Law: share what happened today and the next date (iTeam chat, outside, copy, PDF).
             if (parent != null && module == "legal") item { LawShareCard(app, parent, kids) }
             if (parent != null && module == "legal" && !parent.deleted) item { LawTeamCard(app, parent, open) }
+            if (parent != null && module == "legal" && !parent.deleted) item(key = "legalmoney") {
+                LegalMoneyCard(if (parent.subjectID == me && parent.owner != me) kids.filter { LegalMoney.clientCanSee(it) } else kids)
+            }
+            if (parent != null && module == "procurement" && !parent.deleted && (owner || parent.subjectID != me)) item(key = "procitems") { ProcItemsCard(app, parent, kids, owner) }
             if (parent != null) item(key = "trail") {
                 TrailBlock(app, "biz:$id", parent.title, parent.conv, null)
                 LedgerBlock(app, "biz:$id", parent.title, parent.conv, app.store.pref("activeCompanyID"), cancelled = parent.status.contains("cancel", true))
             }
             spec.children.forEach { k ->
-                val list = kids.filter { it.kind == k.id }.sortedByDescending { it.whenMs() ?: it.created }
+                val isClient = parent != null && parent.subjectID == me && parent.owner != me
+                val list = kids.filter { it.kind == k.id && (!isClient || module != "legal" || LegalMoney.clientCanSee(it)) }.sortedByDescending { it.whenMs() ?: it.created }
                 val canAdd = owner || k.clientCanAdd
                 item(key = "h" + k.id) { SectionHeader(k.plural, if (canAdd) "Add" else null) { adding = k } }
                 if (list.isEmpty()) item(key = "e" + k.id) { Text(tr("None"), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

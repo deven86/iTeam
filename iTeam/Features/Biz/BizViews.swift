@@ -9,14 +9,21 @@ extension SyncEngine {
     /// Saves a business record: in the linked person's direct chat (they see their own records), or only on my devices.
     func saveBiz(_ p: BizPayload, convID: String, uploads: [String: String] = [:]) {
         let isNew = (try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == p.id })).first) == nil
+        var convID = convID
+        // Legal: a "Team only" comment never goes into a chat the client is in — it stays on my devices.
+        if p.module == "legal", p.kind == "comment", p.subtitle == LegalMoney.teamOnly, LegalMoney.clientIn(convID, subject: p.subjectID, engine: self) { convID = "" }
         if !convID.isEmpty, let conv = conversation(convID) {
             let answer = BizSpecs.spec(p.module)?.kind(p.kind)?.clientAnswers == true
-            let loud = answer || NotifyTeam.on
-            send(.biz(p), in: conv, loud: loud, preview: loud ? BizSpecs.logLine(p, who: myName, isNew: isNew) : nil, uploads: uploads)
+            // A comment that names someone with @ rings their phone.
+            let mention = p.kind == "comment" && isNew && p.title.contains("@")
+            let loud = answer || NotifyTeam.on || mention
+            send(.biz(p), in: conv, loud: loud, preview: mention ? "💬 \(myName): \(p.title.prefix(120))" : loud ? BizSpecs.logLine(p, who: myName, isNew: isNew) : nil, uploads: uploads)
         } else {
             send(.biz(p), convID: selfConversationID, recipients: [], keyVersion: 0, loud: false, hint: nil, uploads: uploads)
         }
         save()
+        procBridge(p)
+        legalBridge(p)
         // Rent: a payment settles the oldest due charges (so "rent due" always matches what's been paid).
         if isNew && p.module == "rent" && p.kind == "payment" && !p.deleted { settleRent(tenantID: p.parentID, paid: p.amount) }
         BizReminders.reschedule(self)
@@ -464,6 +471,9 @@ struct BizHomeView: View {
             tile("\(tops.count)", spec.parent?.plural ?? spec.children.first?.plural ?? "", "person.2.fill")
             // A module without money (Lost & Found, Grievances, Research) showed a bare "₹0" with no label.
             if !spec.balanceLabel.isEmpty { tile(BizSpecs.money(max(balance, 0)), spec.balanceLabel, "indianrupeesign") }
+            if spec.module == "legal" {
+                tile(BizSpecs.money(mine.filter { $0.kind == "expense" && $0.status == "To recover" && !$0.deleted }.reduce(0) { $0 + $1.amount }), "Expenses to recover", "receipt")
+            }
             tile("\(upcoming.count)", "Next 7 days", "calendar")
         }
     }
@@ -556,6 +566,7 @@ struct BizRow: View {
     private var detail: String {
         var parts: [String] = []
         if showParent, let p = parents.first { parts.append(p.title) }
+        if record.kind == "comment" { parts.append(SyncEngine.shared.name(of: record.ownerID)) }
         if let d = record.date { parts.append(d.formatted(date: .abbreviated, time: (spec.kind(record.kind)?.statuses.isEmpty ?? true) ? .omitted : .shortened)) }
         if let d = record.due { parts.append("due " + d.formatted(date: .abbreviated, time: .omitted)) }
         if !record.subtitle.isEmpty && record.kind != spec.parent?.id { parts.append(record.subtitle) }
@@ -621,8 +632,10 @@ struct BizParentView: View {
             if spec.module == "legal" && LawPro.on && !isClient { LawSheetSection(matter: r).lookRows() }
             // A team works on any matter, also with Law Pro off (personal matters).
             if spec.module == "legal" && !isClient && mine && r.parentID.isEmpty && !r.deleted { LawTeamSection(matter: r).lookRows() }
+            if spec.module == "procurement" && r.parentID.isEmpty && !r.deleted && !isClient { ProcItemsSection(req: r, children: Array(children), mine: mine).lookRows() }
+            if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LegalMoneySection(kids: isClient ? children.filter(LegalMoney.clientCanSee) : Array(children)).lookRows() }
             ForEach(spec.children, id: \.id) { k in
-                let list = children.filter { $0.kind == k.id }.sorted { ($0.date ?? $0.due ?? $0.createdAt) > ($1.date ?? $1.due ?? $1.createdAt) }
+                let list = children.filter { $0.kind == k.id && (!isClient || spec.module != "legal" || LegalMoney.clientCanSee($0)) }.sorted { ($0.date ?? $0.due ?? $0.createdAt) > ($1.date ?? $1.due ?? $1.createdAt) }
                 if !list.isEmpty || mine || (isClient && k.clientCanAdd) {
                     Section {
                         if list.count > 5 {
@@ -811,12 +824,18 @@ struct BizParentView: View {
     private func statementHTML(_ r: BizRecord, _ balance: Double) -> String {
         func e(_ s: String) -> String { PDFMaker.esc(s) }
         var h = "<h2>\(e(r.title))</h2><p>\(e(r.subtitle))</p><table border='1' cellpadding='5' style='border-collapse:collapse;width:100%'><tr><th>Type</th><th>Details</th><th>Date</th><th>Amount</th><th>Status</th></tr>"
-        for c in children.sorted(by: { ($0.date ?? $0.due ?? $0.createdAt) < ($1.date ?? $1.due ?? $1.createdAt) }) {
+        // Legal: the statement is the client's copy — no discussion, no non-recoverable expenses; fees and expenses kept apart.
+        let rows = spec.module == "legal" ? children.filter { $0.kind != "comment" && LegalMoney.clientCanSee($0) } : Array(children)
+        for c in rows.sorted(by: { ($0.date ?? $0.due ?? $0.createdAt) < ($1.date ?? $1.due ?? $1.createdAt) }) {
             let d = (c.date ?? c.due).map { $0.formatted(date: .abbreviated, time: .omitted) } ?? ""
             h += "<tr><td>\(e(spec.kind(c.kind)?.label ?? c.kind))</td><td>\(e([c.title, c.subtitle, c.notes].filter { !$0.isEmpty }.joined(separator: " · ")))</td><td>\(d)</td><td>\(c.amount != 0 ? BizSpecs.money(c.amount) : "")</td><td>\(e(c.status))</td></tr>"
         }
         h += "</table>"
-        if balance != 0 { h += "<h3>\(e(spec.balanceLabel)): \(BizSpecs.money(balance))</h3>" }
+        if spec.module == "legal" {
+            let t = LegalMoney.totals(rows)
+            h += "<table><tr><td>Fees due</td><td>\(BizSpecs.money(t.feesDue))</td></tr><tr><td>Expenses to recover</td><td>\(BizSpecs.money(t.toRecover))</td></tr>"
+            h += "<tr><td><b>Total due from client</b></td><td><b>\(BizSpecs.money(t.totalDue))</b></td></tr><tr><td>Received</td><td>\(BizSpecs.money(t.feesPaid + t.recovered))</td></tr></table>"
+        } else if balance != 0 { h += "<h3>\(e(spec.balanceLabel)): \(BizSpecs.money(balance))</h3>" }
         h += "<p style='color:#888'>Prepared by \(e(engine.myName)) on \(Date.now.formatted(date: .long, time: .omitted)) with iTeam</p>"
         return h
     }

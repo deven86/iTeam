@@ -60,18 +60,25 @@ object Biz {
 private fun Sync.isAdmin(conv: Conv?, who: String, default: Boolean) = conv?.let { it.owner == who || it.admins.contains(who) } ?: default
 
 /** Saves a record: in the linked person's direct chat (they see their own records), or only on this phone. */
-fun Sync.saveBiz(p: JSONObject, convID: String) {
+fun Sync.saveBiz(p: JSONObject, convID0: String) {
     p.put("at", SwiftDate.now())
     val existing = store.bizRec(p.getString("id"))
     val isNew = existing == null
+    // Legal: a "Team only" comment never goes into a chat the client is in — it stays on this phone.
+    val subject = p.optString("subjectID")
+    val convID = if (p.optString("module") == "legal" && p.optString("kind") == "comment" && p.optString("subtitle") == LegalMoney.TEAM_ONLY &&
+        subject.isNotEmpty() && store.conv(convID0)?.members?.contains(subject) == true) "" else convID0
     if (convID.isNotEmpty() && store.conv(convID) != null) {
         val answer = BizSpecs.spec(p.optString("module"))?.kind(p.optString("kind"))?.clientAnswers == true
+        val mention = p.optString("kind") == "comment" && isNew && p.optString("title").contains("@")
         val loud = (isNew || answer) && !p.optBoolean("deleted")
-        send(convID, ev("biz", p), loud = loud, hintText = if (loud) Biz.logLine(p, store.myName, isNew) else null)
+        send(convID, ev("biz", p), loud = loud, hintText = if (mention) "💬 ${store.myName}: ${p.optString("title").take(120)}" else if (loud) Biz.logLine(p, store.myName, isNew) else null)
     } else synchronized(store) {
         applyBiz(p, me, "") {}
         store.save()
     }
+    runCatching { procBridge(p) }
+    runCatching { legalBridge(p) }
     // Rent: a payment settles the oldest due charges.
     if (isNew && p.optString("module") == "rent" && p.optString("kind") == "payment" && !p.optBoolean("deleted")) {
         var left = p.optDouble("amount", 0.0)

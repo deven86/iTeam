@@ -1617,6 +1617,22 @@
     }
    }
   },
+  "Add an item": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सामान जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू जोडा"
+     }
+    }
+   }
+  },
   "Add an owner, family member or friend": {
    "localizations": {
     "hi": {
@@ -1917,6 +1933,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सुट्टी जोडा"
+     }
+    }
+   }
+  },
+  "Add items": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सामान जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू जोडा"
      }
     }
    }
@@ -3197,6 +3229,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सर्व"
+     }
+    }
+   }
+  },
+  "All case expenses": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सभी केस खर्च"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व केस खर्च"
      }
     }
    }
@@ -5745,6 +5793,22 @@
     }
    }
   },
+  "Bill differs from what was received": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल मिले सामान से अलग है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल मिळालेल्या मालापेक्षा वेगळे आहे"
+     }
+    }
+   }
+  },
   "Bill no.": {
    "localizations": {
     "hi": {
@@ -5789,6 +5853,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "क्लायंटला बिल करा"
+     }
+    }
+   }
+  },
+  "Billed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल"
+     }
+    }
+   }
+  },
+  "Billed but nothing received yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल आया पर अभी कुछ नहीं मिला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल आले पण अजून काही मिळाले नाही"
      }
     }
    }
@@ -7425,6 +7521,38 @@
     }
    }
   },
+  "Case expense": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस खर्च"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस खर्च"
+     }
+    }
+   }
+  },
+  "Case expenses": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस खर्च"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस खर्च"
+     }
+    }
+   }
+  },
   "Case number": {
    "localizations": {
     "hi": {
@@ -7581,6 +7709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कॉज लिस्ट आणि डायरी"
+     }
+    }
+   }
+  },
+  "Certified copies": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रमाणित प्रतियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रमाणित प्रती"
      }
     }
    }
@@ -9009,6 +9153,22 @@
     }
    }
   },
+  "Clerk charges": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लर्क शुल्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लिपिक शुल्क"
+     }
+    }
+   }
+  },
   "Client approval": {
    "localizations": {
     "hi": {
@@ -9485,6 +9645,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "टिप्पणी"
+     }
+    }
+   }
+  },
+  "Comment (use @name to notify someone)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टिप्पणी (किसी को सूचित करने के लिए @नाम)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टिप्पणी (कोणाला कळवण्यासाठी @नाव)"
      }
     }
    }
@@ -10753,6 +10929,22 @@
     }
    }
   },
+  "Counsel / senior advocate fees": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काउंसल / वरिष्ठ वकील फ़ीस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काउन्सेल / ज्येष्ठ वकील फी"
+     }
+    }
+   }
+  },
   "Country": {
    "localizations": {
     "hi": {
@@ -10781,6 +10973,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "देश / प्रदेश"
+     }
+    }
+   }
+  },
+  "Courier & postage": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कूरियर और डाक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुरिअर आणि टपाल"
      }
     }
    }
@@ -10829,6 +11037,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "न्यायालय / खंडपीठ"
+     }
+    }
+   }
+  },
+  "Court fee stamps": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोर्ट फ़ीस स्टैम्प"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोर्ट फी स्टॅम्प"
      }
     }
    }
@@ -11069,6 +11293,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पोल तयार करा"
+     }
+    }
+   }
+  },
+  "Create requisition in Procurement": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीद में मांग-पत्र बनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदीमध्ये मागणीपत्र तयार करा"
      }
     }
    }
@@ -11581,6 +11821,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "खराब झालेले"
+     }
+    }
+   }
+  },
+  "Damaged or rejected goods are recorded but not added to stock.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खराब या अस्वीकृत माल दर्ज होता है पर स्टॉक में नहीं जुड़ता।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खराब किंवा नाकारलेला माल नोंदवला जातो पण स्टॉकमध्ये जोडला जात नाही."
      }
     }
    }
@@ -13953,6 +14209,22 @@
     }
    }
   },
+  "Due from client": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट से बकाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटकडून बाकी"
+     }
+    }
+   }
+  },
   "Due today": {
    "localizations": {
     "hi": {
@@ -14081,6 +14353,22 @@
     }
    }
   },
+  "Each item below is added to its store as “Received”.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नीचे का हर सामान अपने स्टोर में “Received” के रूप में जुड़ता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खालील प्रत्येक वस्तू तिच्या स्टोअरमध्ये “Received” म्हणून जोडली जाते."
+     }
+    }
+   }
+  },
   "Each person gets it in your private chat with them and replies only to you. They can't see who else got it.": {
    "localizations": {
     "hi": {
@@ -14205,6 +14493,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "एडिट करून पुन्हा पाठवा"
+     }
+    }
+   }
+  },
+  "Edit items": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सामान बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू बदला"
      }
     }
    }
@@ -15313,6 +15617,22 @@
     }
    }
   },
+  "Everyone on this matter": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस मामले के सभी लोग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या प्रकरणातील सर्वजण"
+     }
+    }
+   }
+  },
   "Everything": {
    "localizations": {
     "hi": {
@@ -15549,6 +15869,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "खर्च"
+     }
+    }
+   }
+  },
+  "Expenses to recover": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसूलने वाले खर्च"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसूल करायचे खर्च"
      }
     }
    }
@@ -16413,6 +16749,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दाखल करणे"
+     }
+    }
+   }
+  },
+  "Filing & process fees": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ाइलिंग और प्रोसेस फ़ीस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फायलिंग आणि प्रोसेस फी"
      }
     }
    }
@@ -22193,6 +22545,22 @@
     }
    }
   },
+  "Left": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बाकी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बाकी"
+     }
+    }
+   }
+  },
   "Legal": {
    "localizations": {
     "hi": {
@@ -24817,6 +25185,22 @@
     }
    }
   },
+  "Money on this matter": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस मामले का पैसा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या प्रकरणाचे पैसे"
+     }
+    }
+   }
+  },
   "Money spent on ads with no idea what it brought": {
    "localizations": {
     "hi": {
@@ -27425,6 +27809,22 @@
     }
    }
   },
+  "No items yet. Add the items with quantity, rate and the store they go to — deliveries can then go straight into Stock.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई सामान नहीं। मात्रा, दर और किस स्टोर में जाएगा यह लिखें — फिर डिलीवरी सीधे स्टॉक में जा सकती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून वस्तू नाहीत. प्रमाण, दर आणि कोणत्या स्टोअरमध्ये जाईल ते लिहा — मग डिलिव्हरी थेट स्टॉकमध्ये जाऊ शकते."
+     }
+    }
+   }
+  },
   "No key for this chat yet — wait a moment and try again": {
    "localizations": {
     "hi": {
@@ -27757,6 +28157,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सेशन नोंदवलेले नाहीत."
+     }
+    }
+   }
+  },
+  "No store yet. Create one in Stock so deliveries can be added to it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई स्टोर नहीं। स्टॉक में एक बनाएँ ताकि डिलीवरी उसमें जुड़ सके।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून स्टोअर नाही. स्टॉकमध्ये एक तयार करा म्हणजे डिलिव्हरी त्यात जोडता येईल."
      }
     }
    }
@@ -28321,6 +28737,22 @@
     }
    }
   },
+  "Not recoverable": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसूली नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसूल नाही"
+     }
+    }
+   }
+  },
   "Not sent": {
    "localizations": {
     "hi": {
@@ -28401,6 +28833,22 @@
     }
    }
   },
+  "Notary & affidavit": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोटरी और हलफ़नामा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोटरी आणि प्रतिज्ञापत्र"
+     }
+    }
+   }
+  },
   "Note": {
    "localizations": {
     "hi": {
@@ -28445,6 +28893,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "टीप (पर्यायी)"
+     }
+    }
+   }
+  },
+  "Note (receipt photo goes in Fees & receipts)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोट (रसीद की फ़ोटो Fees & receipts में)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंद (पावतीचा फोटो Fees & receipts मध्ये)"
      }
     }
    }
@@ -30801,6 +31265,22 @@
     }
    }
   },
+  "PO amount differs from the items ordered": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PO की रकम ऑर्डर किए सामान से अलग है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PO ची रक्कम मागवलेल्या वस्तूंपेक्षा वेगळी आहे"
+     }
+    }
+   }
+  },
   "PO no. & supplier": {
    "localizations": {
     "hi": {
@@ -30925,6 +31405,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पैसे देणारे"
+     }
+    }
+   }
+  },
+  "Paid by (advocate / client / firm)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसने दिया (वकील / क्लाइंट / फ़र्म)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणी भरले (वकील / क्लायंट / फर्म)"
      }
     }
    }
@@ -31485,6 +31981,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पेमेंट केले"
+     }
+    }
+   }
+  },
+  "Payment mode": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान का तरीका"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंट पद्धत"
      }
     }
    }
@@ -35265,6 +35777,38 @@
     }
    }
   },
+  "Receive delivery": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलीवरी लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलिव्हरी घ्या"
+     }
+    }
+   }
+  },
+  "Receive delivery into stock": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलीवरी स्टॉक में लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डिलिव्हरी स्टॉकमध्ये घ्या"
+     }
+    }
+   }
+  },
   "Received": {
    "localizations": {
     "hi": {
@@ -35277,6 +35821,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मिळाले"
+     }
+    }
+   }
+  },
+  "Received (fees + expenses)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिला (फ़ीस + खर्च)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिळाले (फी + खर्च)"
      }
     }
    }
@@ -35309,6 +35869,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोणाकडून मिळाले"
+     }
+    }
+   }
+  },
+  "Received now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी मिला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता मिळाले"
      }
     }
    }
@@ -35485,6 +36061,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "रेकॉर्ड होत आहे…"
+     }
+    }
+   }
+  },
+  "Recover from client?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट से वसूलें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटकडून वसूल करायचे?"
+     }
+    }
+   }
+  },
+  "Recovered": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसूल हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसूल झाले"
      }
     }
    }
@@ -41921,6 +42529,22 @@
     }
    }
   },
+  "Store / site": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोर / साइट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोअर / साइट"
+     }
+    }
+   }
+  },
   "Store keeper": {
    "localizations": {
     "hi": {
@@ -43229,6 +43853,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "टीम सदस्य प्रोजेक्ट चॅटमध्ये सामील होतात. साइट सदस्य स्टॉक, मशीन लॉग, चाचण्या आणि साइट रिपोर्ट जोडतात. ॲडमिन विक्री, पेमेंट, मंजुरी आणि वादही सांभाळू शकतात. भागीदार आणि व्हॉल्ट तपशील फक्त तुमच्या डिव्हाइसवर राहतात."
+     }
+    }
+   }
+  },
+  "Team only": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केवल टीम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त टीम"
+     }
+    }
+   }
+  },
+  "Team only (not the client)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केवल टीम (क्लाइंट नहीं)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त टीम (क्लायंट नाही)"
      }
     }
    }
@@ -44705,6 +45361,22 @@
     }
    }
   },
+  "To recover": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसूलना है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसूल करायचे"
+     }
+    }
+   }
+  },
   "Today": {
    "localizations": {
     "hi": {
@@ -44925,6 +45597,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "एकूण कमिशन"
+     }
+    }
+   }
+  },
+  "Total due from client": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट से कुल बकाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंटकडून एकूण बाकी"
      }
     }
    }
@@ -45181,6 +45869,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वाहतूकदार"
+     }
+    }
+   }
+  },
+  "Travel": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यात्रा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रवास"
      }
     }
    }
@@ -45629,6 +46333,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुन्हा लिहा"
+     }
+    }
+   }
+  },
+  "Typing & xerox": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टाइपिंग और ज़ेरॉक्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टायपिंग आणि झेरॉक्स"
      }
     }
    }
@@ -46333,6 +47053,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फोटो वापरा"
+     }
+    }
+   }
+  },
+  "Use stock item": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक का सामान लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉकमधील वस्तू वापरा"
      }
     }
    }
@@ -51345,6 +52081,22 @@
     }
    }
   },
+  "no store — not added": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई स्टोर नहीं — नहीं जुड़ा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोअर नाही — जोडले नाही"
+     }
+    }
+   }
+  },
   "not fixed yet": {
    "localizations": {
     "hi": {
@@ -51421,6 +52173,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्राधान्य"
+     }
+    }
+   }
+  },
+  "received": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिळाले"
      }
     }
    }

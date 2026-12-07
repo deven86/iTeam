@@ -614,8 +614,8 @@ fun Sync.finBooks(): List<Pair<String, String>> = listOf("personal" to "Personal
     store.attList().filter { it.ak == "company" && !it.deleted && isStaff(it.d, me) }.map { it.id to it.d.optString("name") }
 
 fun Sync.finSave(existing: Rec?, book: String, date: Long, amount: Double, direction: String, status: String, category: String, data: JSONObject,
-                 deleted: Boolean = false, kind: String = "entry") {
-    val item = JSONObject().put("id", existing?.id ?: ("fin_" + newID())).put("kind", kind).put("book", book).put("date", SwiftDate.from(date))
+                 deleted: Boolean = false, kind: String = "entry", id: String? = null) {
+    val item = JSONObject().put("id", existing?.id ?: id ?: ("fin_" + newID())).put("kind", kind).put("book", book).put("date", SwiftDate.from(date))
         .put("amount", amount).put("direction", direction).put("status", status).put("category", category).put("deleted", deleted)
         .put("at", SwiftDate.now()).put("data", E2E.b64(data.toString().toByteArray()))
     val ask = status == "pending" && existing?.status != "pending"

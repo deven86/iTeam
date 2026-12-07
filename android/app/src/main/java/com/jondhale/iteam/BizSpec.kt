@@ -31,7 +31,7 @@ object LawPro {
 class BizSpec(val module: String, val tab: String, title: String, val icon: String, val colors: List<Long>, val parent: BizKind?,
                    children: List<BizKind>, balanceLabel: String, clientWord: String, val paid: Boolean = true) {
     /** Every module with a parent record gets Comments as its last section (owner, team and the linked client can comment). */
-    val children: List<BizKind> = if (parent == null) children else children + BizKind(id = "comment", label = "Comment", plural = "Comments", icon = "bubble.left.and.bubble.right",
+    val children: List<BizKind> = if (parent == null || children.any { it.id == "comment" }) children else children + BizKind(id = "comment", label = "Comment", plural = "Comments", icon = "bubble.left.and.bubble.right",
         fields = listOf(BF(key = BK.title, label = "Comment"), BF(key = BK.date, label = "Date")), clientCanAdd = true)
     private val enTitle = title; private val enBalance = balanceLabel; private val enClient = clientWord
     val title: String get() = tr(enTitle)
@@ -125,8 +125,19 @@ object BizSpecs {
             BizKind(id = "fee", label = "Fee", plural = "Fees", icon = "indianrupeesign.circle",
                     fields = listOf(BF(key = BK.title, label = "For"), BF(key = BK.amount, label = "Amount"), BF(key = BK.due, label = "Due"), BF(key = BK.status, label = "Status")),
                     statuses = listOf("Due", "Paid"), doneStatuses = listOf("Paid"), sign = 1, countWhen = "Due"),
+            // Case expenses — separate from fees (same as the iPhone).
+            BizKind(id = "expense", label = "Case expense", plural = "Case expenses", icon = "receipt",
+                    fields = listOf(BF(key = BK.subtitle, label = "Type", options = LegalMoney.expenseTypes),
+                             BF(key = BK.title, label = "What for"), BF(key = BK.amount, label = "Amount"), BF(key = BK.date, label = "Date"),
+                             BF(key = BK.status, label = "Recover from client?"), BF(key = BK.notes, label = "Note (receipt photo goes in Fees & receipts)")),
+                    statuses = listOf("To recover", "Recovered", "Not recoverable"), doneStatuses = listOf("Recovered", "Not recoverable"), sign = 1, countWhen = "To recover",
+                    extras = listOf("Paid by (advocate / client / firm)", "Payment mode")),
+            BizKind(id = "comment", label = "Comment", plural = "Comments", icon = "bubble.left.and.bubble.right",
+                    fields = listOf(BF(key = BK.title, label = "Comment (use @name to notify someone)"),
+                             BF(key = BK.subtitle, label = "Who can see it", options = listOf("Everyone on this matter", LegalMoney.TEAM_ONLY)),
+                             BF(key = BK.date, label = "Date")), clientCanAdd = true),
         ),
-        balanceLabel = "Fees due", clientWord = "client")
+        balanceLabel = "Due from client", clientWord = "client")
 
     val clinic = BizSpec(
         module = "clinic", tab = "clinic", title = "Clinic Desk", icon = "cross.case.fill", colors = longListOf(0xFF11998E, 0xFF38EF7D),
@@ -288,7 +299,7 @@ object BizSpecs {
         parent = BizKind(id = "request", label = "Purchase requisition", plural = "Requisitions", icon = "doc.badge.plus",
                         fields = listOf(BF(key = BK.title, label = "What is needed"), BF(key = BK.subtitle, label = "Department / site"), BF(key = BK.amount, label = "Budget"),
                                  BF(key = BK.due, label = "Needed by"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Specs, quantity, reason")),
-                        statuses = listOf("Draft", "Waiting for approval", "Approved", "Rejected", "Ordered", "Delivered", "Closed"),
+                        statuses = listOf("Draft", "Waiting for approval", "Approved", "Rejected", "Ordered", "Partly delivered", "Delivered", "Closed"),
                         doneStatuses = listOf("Rejected", "Delivered", "Closed"), linkable = true, extras = listOf("Quantity", "Requested by", "Project / cost centre")),
         children = listOf(
             BizKind(id = "quote", label = "Supplier quotation", plural = "Quotations", icon = "list.bullet.rectangle.portrait",
@@ -434,7 +445,7 @@ object BizSpecs {
 
     /** Law Pro: the same records as Legal, with the matter sheet, deadlines and orders. */
     val legalPro: BizSpec by lazy {
-        val kids = legalBase.children.filter { it.id != "comment" }.toMutableList()
+        val kids = legalBase.children.toMutableList()
         kids.addAll(kids.indexOfFirst { it.id == "hearing" } + 1, listOf(
             BizKind(id = "deadline", label = "Deadline", plural = "Deadlines & limitation", icon = "alarm",
                 fields = listOf(BF(key = BK.title, label = "What is due (reply, limitation, compliance)"), BF(key = BK.due, label = "Due date"),

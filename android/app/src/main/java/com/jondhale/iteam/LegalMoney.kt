@@ -1,0 +1,68 @@
+package com.jondhale.iteam
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
+
+/** Legal: case expenses (separate from fees) and the case discussion — same as the iPhone's LegalMoney.swift. */
+object LegalMoney {
+    val expenseTypes = listOf("Court fee stamps", "Filing & process fees", "Typing & xerox", "Certified copies", "Notary & affidavit",
+        "Travel", "Courier & postage", "Clerk charges", "Counsel / senior advocate fees", "Other")
+    const val TEAM_ONLY = "Team only (not the client)"
+
+    data class Totals(val feesDue: Double, val feesPaid: Double, val toRecover: Double, val recovered: Double, val spent: Double) { val totalDue get() = feesDue + toRecover }
+    fun totals(kids: List<Rec>): Totals {
+        val live = kids.filter { !it.deleted }
+        val fees = live.filter { it.kind == "fee" }; val ex = live.filter { it.kind == "expense" }
+        return Totals(fees.filter { it.status != "Paid" }.sumOf { it.amount }, fees.filter { it.status == "Paid" }.sumOf { it.amount },
+            ex.filter { it.status == "To recover" }.sumOf { it.amount }, ex.filter { it.status == "Recovered" }.sumOf { it.amount }, ex.sumOf { it.amount })
+    }
+    fun clientCanSee(c: Rec): Boolean = when (c.kind) {
+        "expense" -> c.status != "Not recoverable"
+        "comment" -> c.s("subtitle") != TEAM_ONLY
+        else -> true
+    }
+}
+
+/** Legal expense → Finance (spent), and its recovery → Finance (received back). Called after saveBiz. */
+fun Sync.legalBridge(p: JSONObject) {
+    if (p.optString("module") != "legal" || p.optString("kind") != "expense") return
+    val matter = store.bizRec(p.optString("parentID"))
+    var book = matter?.extra("company").orEmpty()
+    if (book.isEmpty() || attCompany(book)?.let { c -> c.optString("ownerID") == me || (c.optJSONArray("admins")?.let { a -> (0 until a.length()).any { a.optString(it) == me } } == true) } != true) book = "personal"
+    val ex = p.optJSONObject("extra") ?: JSONObject()
+    val byClient = ex.optString("Paid by (advocate / client / firm)").contains("client", true)
+    val amount = p.optDouble("amount", 0.0).let { if (it.isNaN()) 0.0 else it }
+    val date = p.optDoubleOrNull("date")?.let { SwiftDate.toMillis(it) } ?: System.currentTimeMillis()
+    val caseName = matter?.title.orEmpty(); val type = p.optString("subtitle")
+    fun put(id: String, dir: String, cat: String, title: String, on: Boolean) {
+        val existing = store.finList().firstOrNull { it.id == id }
+        if (!on && existing == null) return
+        val d = existing?.d?.let { JSONObject(it.toString()) } ?: JSONObject()
+        d.put("title", title).put("party", caseName).put("reference", type)
+        ex.optString("Payment mode").takeIf { it.isNotEmpty() }?.let { d.put("mode", it) }
+        finSave(existing, book, date, amount, dir, "paid", cat, d, deleted = p.optBoolean("deleted") || !on || amount == 0.0, id = id)
+    }
+    put("fin_le_" + p.optString("id"), "out", "Legal expenses", "Case expense: $type — $caseName", !byClient)
+    put("fin_lr_" + p.optString("id"), "in", "Reimbursements", "Expense recovered: $type — $caseName", p.optString("status") == "Recovered" && !byClient)
+}
+
+@Composable
+fun LegalMoneyCard(kids: List<Rec>) {
+    val t = LegalMoney.totals(kids)
+    if (t.feesDue + t.feesPaid + t.spent <= 0) return
+    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(tr("Money on this matter"), fontWeight = FontWeight.Bold)
+            listOf("Fees due" to t.feesDue, "Expenses to recover" to t.toRecover, "Total due from client" to t.totalDue,
+                "Received (fees + expenses)" to t.feesPaid + t.recovered, "All case expenses" to t.spent).forEach { (l, v) ->
+                Row { Text(tr(l), Modifier.weight(1f), fontWeight = if (l.startsWith("Total")) FontWeight.Bold else null); Text(money(v), fontWeight = if (l.startsWith("Total")) FontWeight.Bold else null) }
+            }
+        }
+    }
+}

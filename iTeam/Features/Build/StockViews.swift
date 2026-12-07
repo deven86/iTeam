@@ -156,6 +156,9 @@ struct StockHomeView: View {
                                 Button("Remind tomorrow") { StockSnooze.set(r.id, days: 1); snoozeTick += 1 }.font(.caption).buttonStyle(.bordered).controlSize(.small)
                                 Button("Not needed") { StockSnooze.set(r.id, days: 30); snoozeTick += 1 }.font(.caption).buttonStyle(.bordered).controlSize(.small)
                             }
+                            Button { engine.procRequisition(for: r); StockSnooze.set(r.id, days: 1); snoozeTick += 1 } label: {
+                                Label("Create requisition in Procurement", systemImage: "cart.badge.plus").font(.caption.bold())
+                            }.buttonStyle(.bordered).controlSize(.small)
                         }
                     }
                 }

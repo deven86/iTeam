@@ -81,6 +81,9 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                                 }) { Text(tr("Tell the team now")) }
                             }
                             Button({ reorder = r }, Modifier.padding(top = 4.dp)) { Text(tr(if (finished) "Finished — buy now?" else "Raise requirement")) }
+                            OutlinedButton({ app.bg { app.sync.procRequisition(r) }; app.store.setPref("stockSnooze." + r.id, (System.currentTimeMillis() + 86_400_000L).toString()); app.tick++ }) {
+                                Text(tr("Create requisition in Procurement"))
+                            }
                             Row {
                                 TextButton({ app.store.setPref("stockSnooze." + r.id, (System.currentTimeMillis() + 86_400_000L).toString()); app.tick++ }) { Text(tr("Remind tomorrow")) }
                                 TextButton({ app.store.setPref("stockSnooze." + r.id, (System.currentTimeMillis() + 30 * 86_400_000L).toString()); app.tick++ }) { Text(tr("Not needed")) }

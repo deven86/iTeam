@@ -123,6 +123,16 @@ enum PDFCharts {
             out.append(PDFChart(kind: .line, title: "Fees received per month (₹)", labels: mon.map(monthKey),
                                 values: mon.map { m in fees.filter { $0.status == "Paid" && cal.isDate($0.updatedAt, equalTo: m, toGranularity: .month) }.reduce(0) { $0 + $1.amount } }))
         }
+        // Case expenses, separate from fees: what kind, and how much is still to recover.
+        let expenses = records.filter { $0.kind == "expense" && !$0.deleted }
+        if !expenses.isEmpty {
+            let byType = Dictionary(grouping: expenses, by: { $0.subtitle.isEmpty ? "Other" : $0.subtitle }).map { ($0.key, $0.value.reduce(0) { $0 + $1.amount }) }
+            out.append(pie("Case expenses by type (₹)", byType.sorted { $0.1 > $1.1 }))
+            out.append(pie("Expenses: recovered vs to recover (₹)", [("Recovered", expenses.filter { $0.status == "Recovered" }.reduce(0) { $0 + $1.amount }),
+                                                                    ("To recover", expenses.filter { $0.status == "To recover" }.reduce(0) { $0 + $1.amount }),
+                                                                    ("Not recoverable", expenses.filter { $0.status == "Not recoverable" }.reduce(0) { $0 + $1.amount })],
+                           colors: [0x34C759, 0xFF9500, 0x8E8E93]))
+        }
         if LawPro.on {
             // Law Pro: who carries the load, what kind of work it is, and whether deadlines are being met.
             func by(_ key: String, _ title: String) {

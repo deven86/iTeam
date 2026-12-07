@@ -65,7 +65,8 @@ struct BizSpec {
     init(module: String, tab: Router.TabID, title: String, icon: String, colors: [UInt32], parent: BizKind?, children: [BizKind],
          balanceLabel: String, clientWord: String, paid: Bool = true) {
         self.module = module; self.tab = tab; self.title = title; self.icon = icon; self.colors = colors; self.parent = parent
-        self.children = parent == nil ? children : children + [BizSpec.comment]
+        // A module can bring its own Comments kind (Legal: team-only notes); otherwise the shared one is added.
+        self.children = parent == nil || children.contains(where: { $0.id == "comment" }) ? children : children + [BizSpec.comment]
         self.balanceLabel = balanceLabel; self.clientWord = clientWord; self.paid = paid
     }
 
@@ -156,8 +157,19 @@ enum BizSpecs {
             BizKind(id: "fee", label: bizL("Fee"), plural: bizL("Fees"), icon: "indianrupeesign.circle",
                     fields: [.init(key: .title, label: bizL("For")), .init(key: .amount, label: bizL("Amount")), .init(key: .due, label: bizL("Due")), .init(key: .status, label: bizL("Status"))],
                     statuses: ["Due", "Paid"], doneStatuses: ["Paid"], sign: 1, countWhen: "Due"),
+            // Case expenses — separate from fees. "To recover" counts in what the client owes; written into Finance.
+            BizKind(id: "expense", label: bizL("Case expense"), plural: bizL("Case expenses"), icon: "receipt",
+                    fields: [.init(key: .subtitle, label: bizL("Type"), options: LegalMoney.expenseTypes),
+                             .init(key: .title, label: bizL("What for")), .init(key: .amount, label: bizL("Amount")), .init(key: .date, label: bizL("Date")),
+                             .init(key: .status, label: bizL("Recover from client?")), .init(key: .notes, label: bizL("Note (receipt photo goes in Fees & receipts)"))],
+                    statuses: ["To recover", "Recovered", "Not recoverable"], doneStatuses: ["Recovered", "Not recoverable"], sign: 1, countWhen: "To recover",
+                    extras: ["Paid by (advocate / client / firm)", "Payment mode"]),
+            BizKind(id: "comment", label: bizL("Comment"), plural: bizL("Comments"), icon: "bubble.left.and.bubble.right",
+                    fields: [.init(key: .title, label: bizL("Comment (use @name to notify someone)")),
+                             .init(key: .subtitle, label: bizL("Who can see it"), options: ["Everyone on this matter", "Team only (not the client)"]),
+                             .init(key: .date, label: bizL("Date"))], clientCanAdd: true),
         ],
-        balanceLabel: bizL("Fees due"), clientWord: bizL("client"))
+        balanceLabel: bizL("Due from client"), clientWord: bizL("client"))
 
     /// Law Pro (a switch on the Legal home): the full matter sheet, deadlines and orders on top of the simple module.
     /// The same records, so a matter made with Pro still opens on a phone where Pro is off (the extra parts are hidden).
@@ -165,7 +177,7 @@ enum BizSpecs {
         let b = legalBase
         var matter = b.parent!
         matter.extras = LawPro.sheet
-        var kids = b.children.filter { $0.id != "comment" }
+        var kids = b.children
         let deadline = BizKind(id: "deadline", label: bizL("Deadline"), plural: bizL("Deadlines & limitation"), icon: "alarm",
                                fields: [.init(key: .title, label: bizL("What is due (reply, limitation, compliance)")), .init(key: .due, label: bizL("Due date")),
                                         .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Details"))],
@@ -387,7 +399,7 @@ enum BizSpecs {
         parent: BizKind(id: "request", label: bizL("Purchase requisition"), plural: bizL("Requisitions"), icon: "doc.badge.plus",
                         fields: [.init(key: .title, label: bizL("What is needed")), .init(key: .subtitle, label: bizL("Department / site")), .init(key: .amount, label: bizL("Budget")),
                                  .init(key: .due, label: bizL("Needed by")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Specs, quantity, reason"))],
-                        statuses: ["Draft", "Waiting for approval", "Approved", "Rejected", "Ordered", "Delivered", "Closed"],
+                        statuses: ["Draft", "Waiting for approval", "Approved", "Rejected", "Ordered", "Partly delivered", "Delivered", "Closed"],
                         doneStatuses: ["Rejected", "Delivered", "Closed"], linkable: true, extras: ["Quantity", "Requested by", "Project / cost centre"]),
         children: [
             BizKind(id: "quote", label: bizL("Supplier quotation"), plural: bizL("Quotations"), icon: "list.bullet.rectangle.portrait",

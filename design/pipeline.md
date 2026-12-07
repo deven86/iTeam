@@ -14,6 +14,8 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 8. ~~Marketing module~~ — DONE (not uploaded): Marketing module (campaigns, offers, leads & follow-ups, social media planner, spend, results). Not done: poster/flyer maker and auto-posting to Instagram (needs Meta APIs).
 
 ### A2. Also done 7 Dec (not uploaded)
+- **Procurement → Stock → Finance** (iPhone + Android): item lines on requisitions, Receive delivery → GRN + stock-in per line (Received OK / Short only), ordered vs received with automatic Partly delivered / Delivered, supplier bills and vendor payments → Finance (to pay / paid), 3-way check, deleting a GRN reverses its stock, low stock → "Create requisition in Procurement". Not done: item lines on POs separately (PO uses the requisition lines), PO/GRN PDFs with links, Build site-material bridge.
+- **Legal case expenses + comments** (iPhone + Android): Case expenses kind (types, paid by, mode, To recover / Recovered / Not recoverable), money card (fees due + expenses to recover = total due), dashboard tile, Finance entries (spent and recovered), client never sees not-recoverable expenses or team-only comments, team-only comments never sent into a chat with the client, @mention rings the phone, client statement PDF (iPhone) with separate totals and expense pies. Not done: one-level replies, unread comment counts, Android statement PDF filter and expense pies.
 - PDF exports: Finance Pro lists (recurring, approvals, cheques) and Business Tasks Pro report on iPhone; Finance Pro PDF on Android.
 - Guide PDF updated (pages 18–19).
 
@@ -42,7 +44,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 
 
 ## Next update
-- **Legal: comments on every case (iPhone + Android).** Asked 3 Dec 2026.
+- ~~**Legal: comments on every case (iPhone + Android).**~~ Mostly DONE 7 Dec (see A2). Asked 3 Dec 2026.
   - Every case (matter) gets its own comment thread, like a discussion board. It sits in a "Comments" section on the case page and as a tab next to Hearings and Documents.
   - **Who can see it and comment:** everyone the case is shared with, meaning team members (advocates, juniors, clerks) and the linked client. The owner chooses per comment who sees it: "Team only" (internal notes, hidden from the client) or "Everyone on this case". The default is Team only.
   - Each comment has text, plus optional @mention, reply (one level), a photo or file attachment (by reference, filed into the case Documents if wanted), and a link to a hearing date or a document (D-number).
@@ -51,7 +53,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
   - Sync works through a new `caseComment` event in the case's chat, end-to-end encrypted like everything else. Android must decode it from day one.
   - Comments also go into the case **PDF export** as a "Discussion" section (Team-only comments are left out of the client copy) and into the change log. The badges count comments.
   - Later: use the same comment thread for other BizRecord modules (Clinic patients, CRM leads, Tuition students).
-- **Procurement → Stock → Finance, connected (iPhone + Android).** Asked 3 Dec 2026. Today they are NOT connected: only the "Connected to" chip jumps to Stock; quantity is free text; a delivery (GRN) adds nothing to stock and a supplier bill adds nothing to Finance.
+- ~~**Procurement → Stock → Finance, connected (iPhone + Android).**~~ Mostly DONE 7 Dec (see A2). Asked 3 Dec 2026. Today they are NOT connected: only the "Connected to" chip jumps to Stock; quantity is free text; a delivery (GRN) adds nothing to stock and a supplier bill adds nothing to Finance.
   - Requisition and PO get **item lines**: item (picked from the Stock item list or new), quantity, unit, rate, site/store.
   - **Delivery / GRN** marked "Received OK" or "Short" asks "Add to stock?". Yes adds a **stock-in** entry per line (received quantity, not ordered) to the chosen store/site, linked back to the PO and GRN. "Damaged / Rejected" items don't go in. Undo or delete of the GRN reverses the stock-in.
   - PO shows ordered vs received per item; "Partly delivered" is set automatically.
@@ -59,7 +61,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
   - Stock low-level alert → "Create requisition" pre-filled with the item and reorder quantity, closing the loop.
   - Change-log lines in the procurement chat and in the stock chat. PDFs: PO, GRN and stock ledger show the links.
   - Same bridge for **Vendors** purchases and for **Build** (site material).
-- **Legal: case expenses, separate from advocate fees (iPhone + Android).** Asked 3 Dec 2026.
+- ~~**Legal: case expenses, separate from advocate fees (iPhone + Android).**~~ DONE 7 Dec (see A2). Asked 3 Dec 2026.
   - Every case gets an **Expenses** section next to Fees.
   - **Types:** court fee stamps, filing and process fees, typing and xerox, certified copies, notary and affidavit, travel, courier and postage, clerk charges, counsel or senior advocate fees, other (custom).
   - Each expense has: date, type, amount, paid by (advocate / client / firm), payment mode, receipt photo (filed into the case Documents under "Fees & receipts"), and note.

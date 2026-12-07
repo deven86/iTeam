@@ -3058,5 +3058,20 @@
 "New receipt / voucher": "नवीन पावती / व्हाउचर",
 "Receipt (PDF)": "पावती (PDF)",
 "Payment voucher (PDF)": "पेमेंट व्हाउचर (PDF)",
-"The PDF has your company’s logo, the amount in words and signature lines. Send it in an iTeam chat, share it (WhatsApp, Mail…) or print it.": "PDF मध्ये तुमच्या कंपनीचा लोगो, अक्षरी रक्कम आणि सहीची जागा असते. iTeam चॅटमध्ये पाठवा, शेअर करा (WhatsApp, Mail…) किंवा प्रिंट करा."
+"The PDF has your company’s logo, the amount in words and signature lines. Send it in an iTeam chat, share it (WhatsApp, Mail…) or print it.": "PDF मध्ये तुमच्या कंपनीचा लोगो, अक्षरी रक्कम आणि सहीची जागा असते. iTeam चॅटमध्ये पाठवा, शेअर करा (WhatsApp, Mail…) किंवा प्रिंट करा.",
+"Email drafts (Gmail)": "ईमेल मसुदे (Gmail)",
+"Email drafts": "ईमेल मसुदे",
+"Write an email (send via Gmail)": "ईमेल लिहा (Gmail ने पाठवा)",
+"Send via Gmail": "Gmail ने पाठवा",
+"Send via Mail": "Mail ने पाठवा",
+"Save draft": "मसुदा सेव्ह करा",
+"To (email addresses, separated by commas)": "कोणाला (ईमेल पत्ते, स्वल्पविरामाने वेगळे)",
+"Attach a file": "फाइल जोडा",
+"No drafts. Write an email here, attach PDFs from any module, and send it through Gmail or Mail when it’s ready.": "मसुदे नाहीत. येथे ईमेल लिहा, कोणत्याही मॉड्यूलची PDF जोडा आणि तयार झाल्यावर Gmail किंवा Mail ने पाठवा.",
+"No drafts. Write an email here, attach PDFs from any module, and send it through Gmail when it’s ready.": "मसुदे नाहीत. येथे ईमेल लिहा, कोणत्याही मॉड्यूलची PDF जोडा आणि तयार झाल्यावर Gmail ने पाठवा.",
+"(no subject)": "(विषय नाही)",
+"No recipient yet": "अजून कोणी प्राप्तकर्ता नाही",
+"Sent via": "पाठवले",
+"New email": "नवीन ईमेल",
+"Send email": "ईमेल पाठवा"
 }

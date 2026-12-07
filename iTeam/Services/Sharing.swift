@@ -273,6 +273,7 @@ struct ShareChooser: View {
     @State private var search = ""
     @State private var note = ""
     @State private var outside = false
+    @State private var email = false
     @State private var problem: String?
 
     private var files: [URL] { items.compactMap { $0 as? URL }.filter(\.isFileURL) }
@@ -289,12 +290,17 @@ struct ShareChooser: View {
     var body: some View {
         if outside {
             ShareSheet(items: items)
+        } else if email {
+            NavigationStack {
+                EmailDraftEditor(draft: EmailDraft(body: files.isEmpty ? (items.compactMap { $0 as? String }.first ?? "") : ""), attach: files)
+            }
         } else {
             NavigationStack {
                 List {
                     Section {
                         Label(what, systemImage: files.isEmpty ? "text.alignleft" : "doc.richtext").font(.subheadline).lineLimit(2)
                         Button { outside = true } label: { Label("Share outside iTeam (WhatsApp, Mail, Print, Files…)", systemImage: "square.and.arrow.up") }
+                        Button { email = true } label: { Label("Write an email (send via Gmail)", systemImage: "envelope") }
                     }
                     Section {
                         if !files.isEmpty { TextField("Add a note (optional)", text: $note) }

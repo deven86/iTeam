@@ -75,6 +75,7 @@ struct SettingsView: View {
                         }
                     }
                     NavigationLink { BusinessCardView() } label: { Label("My business card", systemImage: "person.text.rectangle") }
+                    NavigationLink { EmailDraftsView() } label: { Label("Email drafts (Gmail)", systemImage: "envelope.badge") }
                     NavigationLink { BadgesView() } label: { Label("My badges", systemImage: "medal.fill") }
                     NavigationLink { RewardsView() } label: {
                         Label { HStack { Text("Rewards and themes"); Spacer(); RewardPill() } } icon: { Image(systemName: "gift.fill") }

@@ -81,6 +81,22 @@
     }
    }
   },
+  "(no subject)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "(कोई विषय नहीं)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "(विषय नाही)"
+     }
+    }
+   }
+  },
   "*Note: Finance Pro is a professional module — free for your first year. Finance stays free for life.": {
    "localizations": {
     "hi": {
@@ -4845,6 +4861,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "जोडा"
+     }
+    }
+   }
+  },
+  "Attach a file": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ाइल जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फाइल जोडा"
      }
     }
    }
@@ -13773,6 +13805,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "ईमेल Sign in with Apple मधून येतो. दोन्ही याच डिव्हाइसवर राहतात."
+     }
+    }
+   }
+  },
+  "Email drafts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल ड्राफ़्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल मसुदे"
+     }
+    }
+   }
+  },
+  "Email drafts (Gmail)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल ड्राफ़्ट (Gmail)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल मसुदे (Gmail)"
      }
     }
    }
@@ -24929,6 +24993,22 @@
     }
    }
   },
+  "New email": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नया ईमेल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन ईमेल"
+     }
+    }
+   }
+  },
   "New event": {
    "localizations": {
     "hi": {
@@ -25777,6 +25857,38 @@
     }
    }
   },
+  "No drafts. Write an email here, attach PDFs from any module, and send it through Gmail or Mail when it’s ready.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई ड्राफ़्ट नहीं। यहाँ ईमेल लिखें, किसी भी मॉड्यूल की PDF जोड़ें, और तैयार होने पर Gmail या Mail से भेजें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मसुदे नाहीत. येथे ईमेल लिहा, कोणत्याही मॉड्यूलची PDF जोडा आणि तयार झाल्यावर Gmail किंवा Mail ने पाठवा."
+     }
+    }
+   }
+  },
+  "No drafts. Write an email here, attach PDFs from any module, and send it through Gmail when it’s ready.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई ड्राफ़्ट नहीं। यहाँ ईमेल लिखें, किसी भी मॉड्यूल की PDF जोड़ें, और तैयार होने पर Gmail से भेजें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मसुदे नाहीत. येथे ईमेल लिहा, कोणत्याही मॉड्यूलची PDF जोडा आणि तयार झाल्यावर Gmail ने पाठवा."
+     }
+    }
+   }
+  },
   "No due date": {
    "localizations": {
     "hi": {
@@ -26173,6 +26285,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून प्रोजेक्ट नाहीत. New project दाबा — तुमची टीम जोडा आणि त्यांच्यासाठी प्रोजेक्ट चॅट तयार होते."
+     }
+    }
+   }
+  },
+  "No recipient yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई प्राप्तकर्ता नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून कोणी प्राप्तकर्ता नाही"
      }
     }
    }
@@ -35905,6 +36033,22 @@
     }
    }
   },
+  "Save draft": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ड्राफ़्ट सेव करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मसुदा सेव्ह करा"
+     }
+    }
+   }
+  },
   "Save groups of people — like “Close family” or “Gym clients” — and pick them when you post.": {
    "localizations": {
     "hi": {
@@ -36897,6 +37041,22 @@
     }
    }
   },
+  "Send email": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल भेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल पाठवा"
+     }
+    }
+   }
+  },
   "Send follow-ups": {
    "localizations": {
     "hi": {
@@ -37073,6 +37233,38 @@
     }
    }
   },
+  "Send via Gmail": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gmail से भेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gmail ने पाठवा"
+     }
+    }
+   }
+  },
+  "Send via Mail": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mail से भेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mail ने पाठवा"
+     }
+    }
+   }
+  },
   "Sent": {
    "localizations": {
     "hi": {
@@ -37085,6 +37277,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पाठवला"
+     }
+    }
+   }
+  },
+  "Sent via": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेजा गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाठवले"
      }
     }
    }
@@ -41793,6 +42001,22 @@
     }
    }
   },
+  "To (email addresses, separated by commas)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसे (ईमेल पते, कॉमा से अलग)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणाला (ईमेल पत्ते, स्वल्पविरामाने वेगळे)"
+     }
+    }
+   }
+  },
   "To / from": {
    "localizations": {
     "hi": {
@@ -46301,6 +46525,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रिस्क्रिप्शन लिहा (डॉक्टरांसाठी)"
+     }
+    }
+   }
+  },
+  "Write an email (send via Gmail)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल लिखें (Gmail से भेजें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईमेल लिहा (Gmail ने पाठवा)"
      }
     }
    }

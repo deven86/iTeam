@@ -246,6 +246,8 @@ object InAppShare {
     class Pending(val file: File, val mime: String, val title: String)
     var pending by androidx.compose.runtime.mutableStateOf<Pending?>(null)
     fun offer(file: File, mime: String, title: String) { pending = Pending(file, mime, title) }
+    /** A file the person chose to email: opens the email draft with it attached. */
+    var email by androidx.compose.runtime.mutableStateOf<Pending?>(null)
 
     fun outside(ctx: Context, p: Pending) {
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", p.file)
@@ -257,6 +259,7 @@ object InAppShare {
 /** Shown on top of any screen when a report or export is ready to share. */
 @Composable
 fun InAppShareDialog(app: AppState) {
+    InAppShare.email?.let { e -> EmailDraftDialog(app, JSONObject(), listOf(e.file)) { InAppShare.email = null } }
     val p = InAppShare.pending ?: return
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val convs = remember(app.tick) { app.store.convList().filter { !it.left }.sortedByDescending { it.updated }.take(60) }
@@ -267,6 +270,7 @@ fun InAppShareDialog(app: AppState) {
         Column(Modifier.heightIn(max = 480.dp)) {
             Text("📄 " + p.file.name, fontSize = 13.sp, maxLines = 2)
             TextButton({ InAppShare.pending = null; InAppShare.outside(ctx, p) }) { Text("↗ " + tr("Share outside iTeam (WhatsApp, Mail, Print, Files…)")) }
+            TextButton({ InAppShare.pending = null; InAppShare.email = p }) { Text("✉ " + tr("Write an email (send via Gmail)")) }
             Text(tr("Send in an iTeam chat"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
             OutlinedTextField(search, { search = it }, label = { Text(tr("Search chats")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(note, { note = it }, label = { Text(tr("Add a note (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())

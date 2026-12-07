@@ -59,6 +59,7 @@ targets:
         NSAppleMusicUsageDescription: iTeam can show the song you're playing in Apple Music to your contacts, only if you turn it on in Privacy.
         LSApplicationQueriesSchemes:
           - comgooglemaps
+          - googlegmail
         NSPhotoLibraryUsageDescription: iTeam lets you send photos and pick chat wallpapers from your library.
         BGTaskSchedulerPermittedIdentifiers:
           - com.jondhale.iteam.refresh

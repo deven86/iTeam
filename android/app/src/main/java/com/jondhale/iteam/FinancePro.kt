@@ -45,7 +45,17 @@ fun FinanceProTools(app: AppState, book: String, bookName: String, isOwner: Bool
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column {
-                PremiumTopBar(tr("Finance Pro") + " · " + bookName, onClose)
+                PremiumTopBar(tr("Finance Pro") + " · " + bookName, onClose) {
+                    PdfButton("Finance Pro", tr("Finance Pro") + " — " + bookName, charts = {
+                        val by = cheques.groupBy { it.d.optString("chequeStatus").ifEmpty { "issued" } }
+                        listOf(Chart(Chart.Kind.PIE, tr("Cheques by status"), by.keys.toList(), by.values.map { l -> l.sumOf { it.amount } }))
+                    }) {
+                        listOf("## " + tr("Cheques") + " (${cheques.size})") + cheques.map { r ->
+                            "${dateText(r.finDate)} · ${money(r.amount)} · ${r.d.optString("title").ifEmpty { r.s("category") }} · No. ${r.d.optString("chequeNo").ifEmpty { "—" }} · ${r.d.optString("chequeBank")} · ${r.d.optString("chequeStatus").ifEmpty { "issued" }}"
+                        } + listOf("## " + tr("Savings goals")) + goals.map { g -> "${g.d.optString("title").ifEmpty { g.s("category") }} · ${money(g.amount)}" } +
+                        ReportText.finance(app, book)
+                    }
+                }
                 ScrollableTabRow(tab, edgePadding = 12.dp) {
                     listOf("Cheques", "Savings goals", "Tally & bank").forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(tr(t)) }) }
                 }

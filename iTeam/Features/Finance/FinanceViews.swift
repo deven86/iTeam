@@ -706,6 +706,9 @@ struct FinProList: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+            ToolbarItem(placement: .secondaryAction) {
+                Button("Export report (PDF)", systemImage: "doc.richtext") { pdf(list) }
+            }
             if mode != "approvals" || (isCompany && !isOwner) {
                 ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Image(systemName: "plus") } }
             }
@@ -713,6 +716,33 @@ struct FinProList: View {
         .sheet(isPresented: $adding) { NavigationStack { FinEntryEditor(book: book, existing: nil, direction: "out", pro: true, preset: mode) } }
         .sheet(item: $editing) { r in NavigationStack { FinEntryEditor(book: r.book, existing: r, direction: r.direction, pro: true) } }
         .sheet(item: $deciding) { r in NavigationStack { FinApproveView(record: r) } }
+        .shareSheet($share)
+    }
+
+    @State private var share: ShareItems?
+    private var listTitle: String { mode == "recurring" ? "Recurring payments" : mode == "approvals" ? "Payment approvals" : "Cheques" }
+
+    /// Finance Pro list as a branded PDF, every entry with its details (company logo when the book is a company).
+    private func pdf(_ list: [FinRecord]) {
+        let esc = PDFMaker.esc
+        let bookName = isCompany ? (engine.attRecord(book)?.company.name ?? "Company") : "Personal"
+        var h = "<p class='muted'>\(esc(bookName)) · \(list.count) entries · total \(esc(Fin.money(list.reduce(0) { $0 + $1.amount })))</p><table>"
+        h += "<tr><th>Date</th><th>Entry</th><th>Details</th><th>Status</th><th>Amount</th></tr>"
+        for r in list {
+            h += "<tr><td>\(esc(r.date.formatted(date: .abbreviated, time: .omitted)))</td><td>\(esc(r.d.title.isEmpty ? r.category : r.d.title))</td>"
+            h += "<td>\(esc(detail(r)))</td><td>\(esc(r.status.capitalized))</td><td>\(esc(Fin.money(r.amount)))</td></tr>"
+        }
+        h += "</table>"
+        var byStatus: [String: Double] = [:]
+        for r in list { byStatus[r.status.capitalized, default: 0] += r.amount }
+        let chart = PDFChart(kind: .pie, title: "Amount by status", labels: Array(byStatus.keys.sorted()), values: byStatus.keys.sorted().map { byStatus[$0] ?? 0 }, unit: "₹")
+        let old = UserDefaults.standard.string(forKey: "activeCompanyID")
+        if isCompany { UserDefaults.standard.set(book, forKey: "activeCompanyID") }
+        defer { if isCompany { UserDefaults.standard.set(old, forKey: "activeCompanyID") } }
+        if let u = PDFMaker.make(title: "\(listTitle) — \(bookName)", bodyHTML: h, fileName: "Finance Pro \(listTitle)", module: "Finance Pro",
+                                 icon: "indianrupeesign.circle.fill", colors: [0x0BA360, 0x3CBA92], charts: list.isEmpty ? [] : [chart]) {
+            share = ShareItems(items: [u]); Haptics.success()
+        }
     }
 
     private var empty: String {

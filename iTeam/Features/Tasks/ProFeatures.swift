@@ -110,6 +110,7 @@ struct TaskReportsView: View {
     @State private var period: Period = .month
     @State private var chatID = ""
     @State private var exportURL: URL?
+    @State private var pdfShare: ShareItems?
 
     private var aiContext: String {
         let lines = scoped.prefix(80).map { AIContext.taskLine($0, engine: engine) }
@@ -197,6 +198,7 @@ struct TaskReportsView: View {
             .lookRows()
 
             Section {
+                Button { pdfShare = makePDF().map { ShareItems(items: [$0]) } } label: { Label("Export report (PDF)", systemImage: "doc.richtext") }
                 Button { exportURL = makeCSV() } label: { Label("Create Excel file (CSV)", systemImage: "tablecells") }
                 if let exportURL {
                     ShareLink(item: exportURL) { Label("Share \(exportURL.lastPathComponent)", systemImage: "square.and.arrow.up") }
@@ -209,6 +211,7 @@ struct TaskReportsView: View {
         .listStyle(.insetGrouped)
         .lookScreen()
         .navigationTitle("Reports")
+        .shareSheet($pdfShare)
         .toolbar {
             ToolbarItem(placement: .bottomBar) {
                 AIButton(title: "AI report", feature: .taskReports,
@@ -224,6 +227,30 @@ struct TaskReportsView: View {
             Text(label).font(.caption).foregroundStyle(look.textSecondary)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// Business Tasks Pro report: summary, people, every task and every expense, with charts.
+    private func makePDF() -> URL? {
+        let esc = PDFMaker.esc
+        let done = scoped.filter { $0.isDone && ($0.completedAt ?? .distantPast) >= period.start }.count
+        let open = scoped.filter { !$0.isDone }.count, late = scoped.filter(\.isOverdue).count
+        let chat = chatID.isEmpty ? "All chats" : (conversations.first { $0.id == chatID }?.title ?? "")
+        var h = "<p class='muted'>\(esc(period.rawValue)) · \(esc(chat))</p><table><tr><td>Done</td><td>\(done)</td></tr><tr><td>Open</td><td>\(open)</td></tr><tr><td>Overdue</td><td>\(late)</td></tr></table>"
+        h += "<h2>By person</h2><table><tr><th>Person</th><th>Done</th><th>Open</th><th>Late</th></tr>" + people.map {
+            "<tr><td>\(esc(engine.name(of: $0.id)))</td><td>\($0.done)</td><td>\($0.open)</td><td>\($0.overdue)</td></tr>" }.joined() + "</table>"
+        h += "<h2>Tasks (\(scoped.count))</h2><table><tr><th>Task</th><th>Status</th><th>Assigned</th><th>Due</th></tr>" + scoped.sorted { $0.createdAt > $1.createdAt }.map { t in
+            "<tr><td>\(esc(t.title))</td><td>\(esc(t.status.title))\(t.isOverdue ? " · late" : "")</td><td>\(esc(t.assignees.map { engine.name(of: $0) }.joined(separator: ", ")))</td><td>\(esc(t.dueAt?.formatted(date: .abbreviated, time: .omitted) ?? ""))</td></tr>"
+        }.joined() + "</table>"
+        if !scopedExpenses.isEmpty {
+            h += "<h2>Expenses — \(esc(Money.format(scopedExpenses.reduce(0) { $0 + $1.amount })))</h2><table><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th></tr>"
+                + scopedExpenses.sorted { $0.date < $1.date }.map { e in
+                    "<tr><td>\(esc(e.date.formatted(date: .abbreviated, time: .omitted)))</td><td>\(esc(e.category))</td><td>\(esc(e.title))</td><td>\(esc(Money.format(e.amount)))</td></tr>"
+                }.joined() + "</table>"
+        }
+        var charts = [PDFChart(kind: .pie, title: "Tasks", labels: ["Done", "Open", "Overdue"], values: [Double(done), Double(max(open - late, 0)), Double(late)], colors: [0x34C759, 0x5B8DEF, 0xFF3B30])]
+        if !people.isEmpty { charts.append(PDFChart(kind: .bar, title: "Done per person", labels: people.prefix(10).map { engine.name(of: $0.id) }, values: people.prefix(10).map { Double($0.done) })) }
+        return PDFMaker.make(title: "Business Tasks report", bodyHTML: h, fileName: "Business Tasks report", module: "Business Tasks Pro",
+                             icon: "checklist", colors: [0x28BEE6, 0x3A5BD9], charts: charts)
     }
 
     private func csv(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }

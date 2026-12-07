@@ -648,6 +648,8 @@ fun TopBack(title: String, onBack: () -> Unit) {
 /** After first sign-in: pick a look, then learn how to add people. */
 @Composable
 fun WelcomeSetup(store: Store, onFinish: () -> Unit) {
+    var intro by remember { mutableStateOf(store.pref("onboard.mode", "").isEmpty()) }
+    if (intro) { WelcomeIntro(store) { intro = false }; return }
     var page by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp).systemBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {

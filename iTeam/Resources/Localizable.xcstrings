@@ -2001,6 +2001,22 @@
     }
    }
   },
+  "Add or remove modules any time — your data stays": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कभी भी मॉड्यूल जोड़ें या हटाएँ — आपका डेटा सुरक्षित रहता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कधीही मॉड्यूल जोडा किंवा काढा — तुमचा डेटा राहतो"
+     }
+    }
+   }
+  },
   "Add payment": {
    "localizations": {
     "hi": {
@@ -2909,6 +2925,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फक्त सल्ला — वैद्यकीय सल्ला नाही."
+     }
+    }
+   }
+  },
+  "Advocate / legal": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वकील / कानूनी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वकील / कायदेशीर"
      }
     }
    }
@@ -4129,6 +4161,22 @@
     }
    }
   },
+  "Approvals before buying": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीद से पहले मंज़ूरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदीपूर्वी मंजुरी"
+     }
+    }
+   }
+  },
   "Approvals from client": {
    "localizations": {
     "hi": {
@@ -4141,6 +4189,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "क्लायंटकडून मंजुरी"
+     }
+    }
+   }
+  },
+  "Approvals, meetings and polls from the + in any chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसी भी चैट में + से मंज़ूरी, मीटिंग और पोल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणत्याही चॅटमधील + मधून मंजुरी, मीटिंग आणि पोल"
      }
     }
    }
@@ -5005,6 +5069,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हजेरी"
+     }
+    }
+   }
+  },
+  "Attendance and Finance are free for life": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हाज़िरी और फ़ाइनेंस हमेशा के लिए मुफ़्त"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हजेरी आणि फायनान्स आयुष्यभर मोफत"
      }
     }
    }
@@ -6353,6 +6433,22 @@
     }
    }
   },
+  "Builder / construction": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल्डर / निर्माण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल्डर / बांधकाम"
+     }
+    }
+   }
+  },
   "Building footprint": {
    "localizations": {
     "hi": {
@@ -6401,6 +6497,22 @@
     }
    }
   },
+  "Business / job": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यवसाय / नौकरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यवसाय / नोकरी"
+     }
+    }
+   }
+  },
   "Business / professional": {
    "localizations": {
     "hi": {
@@ -6445,6 +6557,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "बिझनेस टास्क प्रो"
+     }
+    }
+   }
+  },
+  "Business owner / employer": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यवसाय मालिक / नियोक्ता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यवसाय मालक / मालक"
      }
     }
    }
@@ -7085,6 +7213,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कार्पेट एरिया (sq ft)"
+     }
+    }
+   }
+  },
+  "Case documents filed in folders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस के दस्तावेज़ फ़ोल्डर में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केसची कागदपत्रे फोल्डरमध्ये"
      }
     }
    }
@@ -8765,6 +8909,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "क्लायंट, मदतनीस, विक्रेते किंवा कुटुंब जे अजून iTeam वर नाहीत. त्यांना एकदा जोडा, मग Legal, CRM, Clinic, Tuition, Tasks इत्यादीमध्ये निवडा. ते iTeam वर आले की त्यांना त्यांचे नाव क्लेम करण्यासाठी आमंत्रित करा — स्वीकारताच त्याखालील सर्व त्यांच्याशी शेअर होते."
+     }
+    }
+   }
+  },
+  "Clients, sessions, plans and payments.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लाइंट, सेशन, प्लान और भुगतान।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्लायंट, सेशन, प्लॅन आणि पेमेंट."
      }
     }
    }
@@ -10561,6 +10721,22 @@
     }
    }
   },
+  "Create your company one time — Attendance, Finance, Stock, Tasks and every other module use the same company and team.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपनी कंपनी एक बार बनाएँ — हाज़िरी, फ़ाइनेंस, स्टॉक, टास्क और हर मॉड्यूल उसी कंपनी और टीम का उपयोग करते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमची कंपनी एकदाच तयार करा — हजेरी, फायनान्स, स्टॉक, टास्क आणि प्रत्येक मॉड्यूल तीच कंपनी आणि टीम वापरतात."
+     }
+    }
+   }
+  },
   "Created by": {
    "localizations": {
     "hi": {
@@ -10797,6 +10973,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ग्राहक"
+     }
+    }
+   }
+  },
+  "Customer credit (udhaar), payments and balances.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्राहक उधार, भुगतान और बकाया।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्राहकांची उधारी, पेमेंट आणि बाकी."
      }
     }
    }
@@ -12785,6 +12977,22 @@
     }
    }
   },
+  "Doctor / clinic": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डॉक्टर / क्लिनिक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डॉक्टर / क्लिनिक"
+     }
+    }
+   }
+  },
   "Doctor / notes": {
    "localizations": {
     "hi": {
@@ -14097,6 +14305,22 @@
     }
    }
   },
+  "End-to-end encrypted chats and groups with voice notes, photos, view-once media and FaceTime calls.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वॉइस नोट, फ़ोटो, एक बार देखने वाले मीडिया और FaceTime कॉल के साथ एंड-टू-एंड एन्क्रिप्टेड चैट और ग्रुप।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हॉइस नोट, फोटो, एकदा पाहण्याचे मीडिया आणि FaceTime कॉलसह एंड-टू-एंड एन्क्रिप्टेड चॅट आणि ग्रुप."
+     }
+    }
+   }
+  },
   "Ended": {
    "localizations": {
     "hi": {
@@ -14449,6 +14673,38 @@
     }
    }
   },
+  "Every PDF report carries your company logo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर PDF रिपोर्ट पर आपकी कंपनी का लोगो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक PDF अहवालावर तुमच्या कंपनीचा लोगो"
+     }
+    }
+   }
+  },
+  "Every change is written into the chat, so nobody misses it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर बदलाव चैट में लिखा जाता है, ताकि कोई चूके नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक बदल चॅटमध्ये लिहिला जातो, त्यामुळे कोणाचाही चुकत नाही"
+     }
+    }
+   }
+  },
   "Every day": {
    "localizations": {
     "hi": {
@@ -14461,6 +14717,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दररोज"
+     }
+    }
+   }
+  },
+  "Every entry in the PDF": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर एंट्री PDF में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक नोंद PDF मध्ये"
      }
     }
    }
@@ -15297,6 +15569,22 @@
     }
    }
   },
+  "Family / personal use": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परिवार / निजी उपयोग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुटुंब / वैयक्तिक वापर"
+     }
+    }
+   }
+  },
   "Family Safety": {
    "localizations": {
     "hi": {
@@ -15421,6 +15709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रति सेशन फी"
+     }
+    }
+   }
+  },
+  "Fee reminders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ीस की याद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फीची आठवण"
      }
     }
    }
@@ -16129,6 +16433,22 @@
     }
    }
   },
+  "Flats, maintenance, gate and visitors.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़्लैट, मेंटेनेंस, गेट और विज़िटर।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ्लॅट, मेंटेनन्स, गेट आणि अभ्यागत."
+     }
+    }
+   }
+  },
   "Flight": {
    "localizations": {
     "hi": {
@@ -16657,6 +16977,22 @@
     }
    }
   },
+  "Free for life": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हमेशा के लिए मुफ़्त"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आयुष्यभर मोफत"
+     }
+    }
+   }
+  },
   "Free on every phone: chat, Tasks, mini, Events, Family Safety, Care, Rooms and Fluffy Fight practice (Modules tab).": {
    "localizations": {
     "hi": {
@@ -16989,6 +17325,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "खेळ"
+     }
+    }
+   }
+  },
+  "Games: X and O, Fluffy Fight": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गेम: X और O, फ़्लफ़ी फ़ाइट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खेळ: X आणि O, फ्लफी फाइट"
      }
     }
    }
@@ -18145,6 +18497,38 @@
     }
    }
   },
+  "Gym & health": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिम और सेहत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिम आणि आरोग्य"
+     }
+    }
+   }
+  },
+  "Gym / fitness trainer": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिम / फ़िटनेस ट्रेनर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिम / फिटनेस ट्रेनर"
+     }
+    }
+   }
+  },
   "Gym membership": {
    "localizations": {
     "hi": {
@@ -18173,6 +18557,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "जिमचे नाव"
+     }
+    }
+   }
+  },
+  "HR / office admin": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "HR / ऑफ़िस एडमिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "HR / ऑफिस ॲडमिन"
      }
     }
    }
@@ -19137,6 +19537,22 @@
     }
    }
   },
+  "How will you use iTeam?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप iTeam का उपयोग कैसे करेंगे?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही iTeam कसे वापराल?"
+     }
+    }
+   }
+  },
   "I agree": {
    "localizations": {
     "hi": {
@@ -19565,6 +19981,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "उत्पन्न"
+     }
+    }
+   }
+  },
+  "Income and expenses — personal or per company.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आय और खर्च — निजी या कंपनी के अनुसार।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्पन्न आणि खर्च — वैयक्तिक किंवा कंपनीनुसार."
      }
     }
    }
@@ -20625,6 +21057,22 @@
     }
    }
   },
+  "Landlord / property": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मकान मालिक / प्रॉपर्टी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घरमालक / मालमत्ता"
+     }
+    }
+   }
+  },
   "Language": {
    "localizations": {
     "hi": {
@@ -20929,6 +21377,38 @@
     }
    }
   },
+  "Leads shared with your sales group": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लीड आपके सेल्स ग्रुप के साथ साझा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लीड तुमच्या सेल्स ग्रुपसोबत शेअर"
+     }
+    }
+   }
+  },
+  "Leads, follow-ups and deals for your company.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी कंपनी के लिए लीड, फ़ॉलो-अप और डील।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या कंपनीसाठी लीड, पाठपुरावा आणि डील."
+     }
+    }
+   }
+  },
   "Lean mass by segment": {
    "localizations": {
     "hi": {
@@ -21069,6 +21549,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रजा"
+     }
+    }
+   }
+  },
+  "Legal": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कानूनी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कायदेशीर"
      }
     }
    }
@@ -21537,6 +22033,22 @@
     }
    }
   },
+  "Long-press any message → Create Business Task. Assign people, set deadlines and follow up — open tasks show at the top of the chat.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसी भी मैसेज को देर तक दबाएँ → बिज़नेस टास्क बनाएँ। लोगों को सौंपें, समय-सीमा तय करें और फ़ॉलो-अप करें — खुले टास्क चैट के ऊपर दिखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणताही मेसेज दाबून धरा → बिझनेस टास्क तयार करा. लोकांना सोपवा, मुदत ठरवा आणि पाठपुरावा करा — उघडे टास्क चॅटच्या वर दिसतात."
+     }
+    }
+   }
+  },
   "Look": {
    "localizations": {
     "hi": {
@@ -21793,6 +22305,22 @@
     }
    }
   },
+  "Maintenance dues": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेंटेनेंस बकाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेंटेनन्स बाकी"
+     }
+    }
+   }
+  },
   "Maintenance, damage & complaints": {
    "localizations": {
     "hi": {
@@ -21933,6 +22461,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "टीम तयार करा"
+     }
+    }
+   }
+  },
+  "Make your chats beautiful": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपनी चैट को सुंदर बनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे चॅट सुंदर बनवा"
      }
     }
    }
@@ -23281,6 +23825,22 @@
     }
    }
   },
+  "Minis and Views": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिनीज़ और व्यूज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिनीज आणि व्ह्यूज"
+     }
+    }
+   }
+  },
   "Minor": {
    "localizations": {
     "hi": {
@@ -23661,6 +24221,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मासिक भाडे"
+     }
+    }
+   }
+  },
+  "Monthly reports as PDF": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मासिक रिपोर्ट PDF में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मासिक अहवाल PDF मध्ये"
      }
     }
    }
@@ -25361,6 +25937,22 @@
     }
    }
   },
+  "Next": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आगे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढे"
+     }
+    }
+   }
+  },
   "Next 7 days": {
    "localizations": {
     "hi": {
@@ -25405,6 +25997,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुढची तारीख"
+     }
+    }
+   }
+  },
+  "Next dates and today's hearings": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली तारीखें और आज की सुनवाई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील तारखा आणि आजच्या सुनावण्या"
      }
     }
    }
@@ -27889,6 +28497,22 @@
     }
    }
   },
+  "On Android, buying themes is coming soon. Find them any time in Settings → Rewards and themes.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android पर थीम खरीदना जल्द आ रहा है। इन्हें कभी भी सेटिंग्स → रिवॉर्ड और थीम में देखें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android वर थीम खरेदी लवकरच येत आहे. त्या कधीही सेटिंग्ज → रिवॉर्ड आणि थीममध्ये पाहा."
+     }
+    }
+   }
+  },
   "On iTeam": {
    "localizations": {
     "hi": {
@@ -28365,6 +28989,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "क्रॅश रिपोर्ट फक्त मालक वाचू शकतो. हे तुम्हीच आहात हे सिद्ध करण्यासाठी खाली एकदा टॅप करा (Sign in with Apple)."
+     }
+    }
+   }
+  },
+  "Only the people in the chat can read it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ चैट के लोग ही पढ़ सकते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त चॅटमधील लोकच वाचू शकतात"
      }
     }
    }
@@ -29521,6 +30161,22 @@
     }
    }
   },
+  "Parents see their child's records": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माता-पिता अपने बच्चे के रिकॉर्ड देखते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालक आपल्या मुलाच्या नोंदी पाहतात"
+     }
+    }
+   }
+  },
   "Parking slot": {
    "localizations": {
     "hi": {
@@ -29745,6 +30401,38 @@
     }
    }
   },
+  "Patients get their own records": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मरीज़ों को अपने रिकॉर्ड मिलते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रुग्णांना त्यांच्या नोंदी मिळतात"
+     }
+    }
+   }
+  },
+  "Patients, visits, prescriptions and fees.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मरीज़, विज़िट, पर्चे और फ़ीस।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रुग्ण, भेटी, प्रिस्क्रिप्शन आणि फी."
+     }
+    }
+   }
+  },
   "Pause this supplement": {
    "localizations": {
     "hi": {
@@ -29901,6 +30589,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पेमेंट मिळाले ✓"
+     }
+    }
+   }
+  },
+  "Payment reminders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान की याद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेमेंटची आठवण"
      }
     }
    }
@@ -30321,6 +31025,22 @@
     }
    }
   },
+  "Personal chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निजी चैट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वैयक्तिक चॅट"
+     }
+    }
+   }
+  },
   "Personal checklist just for me": {
    "localizations": {
     "hi": {
@@ -30461,6 +31181,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पाळीव प्राण्याचे नाव"
+     }
+    }
+   }
+  },
+  "Pet parent / vet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालतू पशु मालिक / पशु चिकित्सक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाळीव प्राणी मालक / पशुवैद्य"
      }
     }
    }
@@ -30817,6 +31553,22 @@
     }
    }
   },
+  "Pin your two favourites to the bottom bar": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपने दो पसंदीदा को नीचे की पट्टी पर पिन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे दोन आवडते खालच्या पट्टीवर पिन करा"
+     }
+    }
+   }
+  },
   "Pinned": {
    "localizations": {
     "hi": {
@@ -31005,6 +31757,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "X आणि O खेळा"
+     }
+    }
+   }
+  },
+  "Play X and O or Fluffy Fight right inside your chats — turn by turn, with friends and family.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपनी चैट में ही X और O या फ़्लफ़ी फ़ाइट खेलें — बारी-बारी से, दोस्तों और परिवार के साथ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या चॅटमध्येच X आणि O किंवा फ्लफी फाइट खेळा — आळीपाळीने, मित्र आणि कुटुंबासोबत."
      }
     }
    }
@@ -31425,6 +32193,22 @@
     }
    }
   },
+  "Premium chat themes — buy once, yours forever on all your devices. Everyone sees your theme on your chat card.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रीमियम चैट थीम — एक बार खरीदें, आपके सभी डिवाइस पर हमेशा आपकी। सबको आपके चैट कार्ड पर आपकी थीम दिखती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रीमियम चॅट थीम — एकदा खरेदी करा, तुमच्या सर्व डिव्हाइसवर कायमची तुमची. सर्वांना तुमच्या चॅट कार्डवर तुमची थीम दिसते."
+     }
+    }
+   }
+  },
   "Premium: switching it off and adding your company logo": {
    "localizations": {
     "hi": {
@@ -31581,6 +32365,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मी लिहिलेली प्रिस्क्रिप्शन"
+     }
+    }
+   }
+  },
+  "Prescriptions as PDF": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पर्चे PDF में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रिस्क्रिप्शन PDF मध्ये"
      }
     }
    }
@@ -31885,6 +32685,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "खाजगी चॅट"
+     }
+    }
+   }
+  },
+  "Private chats with family and friends, games, magic moments and health.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परिवार और दोस्तों के साथ निजी चैट, गेम, मैजिक मोमेंट और सेहत।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुटुंब आणि मित्रांसोबत खाजगी चॅट, खेळ, मॅजिक मोमेंट आणि आरोग्य."
      }
     }
    }
@@ -32273,6 +33089,22 @@
     }
    }
   },
+  "Projects, units, sales, stock and site work.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट, यूनिट, बिक्री, स्टॉक और साइट का काम।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट, युनिट, विक्री, स्टॉक आणि साइटचे काम."
+     }
+    }
+   }
+  },
   "Property & Rent": {
    "localizations": {
     "hi": {
@@ -32461,6 +33293,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "यापेक्षा दूरचे पंच चालतात पण ⚠️ चिन्हांकित होतात."
+     }
+    }
+   }
+  },
+  "Purchase & Vendors": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीद और वेंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी आणि विक्रेते"
+     }
+    }
+   }
+  },
+  "Purchase / vendors": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरीद / वेंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी / विक्रेते"
      }
     }
    }
@@ -33313,6 +34177,38 @@
     }
    }
   },
+  "Receipts and payment vouchers as PDF": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रसीद और भुगतान वाउचर PDF में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पावती आणि पेमेंट व्हाउचर PDF मध्ये"
+     }
+    }
+   }
+  },
+  "Receipts as PDF": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रसीद PDF में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पावती PDF मध्ये"
+     }
+    }
+   }
+  },
   "Receive": {
    "localizations": {
     "hi": {
@@ -33837,6 +34733,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नाकारले"
+     }
+    }
+   }
+  },
+  "Relax": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिलैक्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिलॅक्स"
      }
     }
    }
@@ -34513,6 +35425,22 @@
     }
    }
   },
+  "Rent reminders": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किराए की याद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाड्याची आठवण"
+     }
+    }
+   }
+  },
   "Reopen": {
    "localizations": {
     "hi": {
@@ -34861,6 +35789,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रिपोर्ट आणि एक्सपोर्ट (PDF · Excel · Tally)"
+     }
+    }
+   }
+  },
+  "Reports with your company logo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी कंपनी के लोगो वाली रिपोर्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या कंपनीच्या लोगोसह अहवाल"
      }
     }
    }
@@ -35729,6 +36673,22 @@
     }
    }
   },
+  "Rooms are open spaces for a topic — a trip, a hobby, a family plan — that people can drop into.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूम किसी विषय के लिए खुली जगह हैं — यात्रा, शौक, पारिवारिक योजना — जिसमें लोग आ सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूम्स म्हणजे एखाद्या विषयासाठी खुली जागा — सहल, छंद, कौटुंबिक योजना — जिथे लोक येऊ शकतात."
+     }
+    }
+   }
+  },
   "Rooms are public. Anyone in a room can read its chat.": {
    "localizations": {
     "hi": {
@@ -35949,6 +36909,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विक्री"
+     }
+    }
+   }
+  },
+  "Sales / leads": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिक्री / लीड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विक्री / लीड"
      }
     }
    }
@@ -36929,6 +37905,22 @@
     }
    }
   },
+  "See all themes and buy": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सभी थीम देखें और खरीदें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व थीम पाहा आणि खरेदी करा"
+     }
+    }
+   }
+  },
   "Seeing zeros? Allow iTeam in Health: Health app → your photo → Apps → iTeam Chat → Turn On All.": {
    "localizations": {
     "hi": {
@@ -37489,6 +38481,22 @@
     }
    }
   },
+  "Settings → Module Store lists every module. Professional modules are free for your first year — no card needed.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेटिंग्स → मॉड्यूल स्टोर में हर मॉड्यूल है। प्रोफ़ेशनल मॉड्यूल पहले साल मुफ़्त — कार्ड की ज़रूरत नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेटिंग्ज → मॉड्यूल स्टोअरमध्ये प्रत्येक मॉड्यूल आहे. प्रोफेशनल मॉड्यूल पहिल्या वर्षी मोफत — कार्डची गरज नाही."
+     }
+    }
+   }
+  },
   "Severe": {
    "localizations": {
     "hi": {
@@ -37905,6 +38913,22 @@
     }
    }
   },
+  "Share short moments with Minis, and post your news and achievements on Views for the people you choose.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिनीज़ से छोटे पल साझा करें, और चुने हुए लोगों के लिए व्यूज़ पर अपनी ख़बरें और उपलब्धियाँ पोस्ट करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिनीजने छोटे क्षण शेअर करा, आणि निवडलेल्या लोकांसाठी व्ह्यूजवर तुमच्या बातम्या आणि यश पोस्ट करा."
+     }
+    }
+   }
+  },
   "Share statement (PDF)": {
    "localizations": {
     "hi": {
@@ -37933,6 +38957,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मजकूर शेअर करा…"
+     }
+    }
+   }
+  },
+  "Share the case status with the client": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस की स्थिति क्लाइंट से साझा करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केसची स्थिती क्लायंटसोबत शेअर करा"
      }
     }
    }
@@ -38221,6 +39261,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दुकान आणि खाते"
+     }
+    }
+   }
+  },
+  "Shop owner / trader": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुकानदार / व्यापारी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुकानदार / व्यापारी"
      }
     }
    }
@@ -38685,6 +39741,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सोसायटी"
+     }
+    }
+   }
+  },
+  "Society / apartment": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोसाइटी / अपार्टमेंट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोसायटी / अपार्टमेंट"
      }
     }
    }
@@ -39457,6 +40529,22 @@
     }
    }
   },
+  "Stock in and out with entries": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एंट्री के साथ स्टॉक आना-जाना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंदींसह स्टॉक आवक-जावक"
+     }
+    }
+   }
+  },
   "Stock value": {
    "localizations": {
     "hi": {
@@ -39677,6 +40765,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विद्यार्थी"
+     }
+    }
+   }
+  },
+  "Students, batches, attendance and fees.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छात्र, बैच, हाज़िरी और फ़ीस।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विद्यार्थी, बॅच, हजेरी आणि फी."
      }
     }
    }
@@ -40305,6 +41409,22 @@
     }
    }
   },
+  "Tap + in any chat for polls, events and games": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोल, इवेंट और गेम के लिए किसी भी चैट में + दबाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोल, इव्हेंट आणि खेळांसाठी कोणत्याही चॅटमध्ये + दाबा"
+     }
+    }
+   }
+  },
   "Tap + to add your first one.": {
    "localizations": {
     "hi": {
@@ -40333,6 +41453,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्ही केलेले व्यायाम आणि सेट जोडण्यासाठी Edit दाबा."
+     }
+    }
+   }
+  },
+  "Tap Relax in a chat for a calm 15-minute pause together — no pings, just breathe.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "साथ में 15 मिनट के शांत विराम के लिए चैट में Relax दबाएँ — कोई सूचना नहीं, बस साँस लें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एकत्र 15 मिनिटांच्या शांत विश्रांतीसाठी चॅटमध्ये Relax दाबा — सूचना नाहीत, फक्त श्वास घ्या."
      }
     }
    }
@@ -40625,6 +41761,22 @@
     }
    }
   },
+  "Tasks, attendance, finance, stock, clients and more for your work.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके काम के लिए टास्क, हाज़िरी, फ़ाइनेंस, स्टॉक, क्लाइंट और बहुत कुछ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या कामासाठी टास्क, हजेरी, फायनान्स, स्टॉक, क्लायंट आणि बरेच काही."
+     }
+    }
+   }
+  },
   "Tax receipt": {
    "localizations": {
     "hi": {
@@ -40637,6 +41789,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कर पावती"
+     }
+    }
+   }
+  },
+  "Teacher / tutor": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शिक्षक / ट्यूटर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शिक्षक / ट्यूटर"
      }
     }
    }
@@ -40849,6 +42017,22 @@
     }
    }
   },
+  "Tenants, rent, deposits and dues.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किरायेदार, किराया, जमा और बकाया।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाडेकरू, भाडे, डिपॉझिट आणि बाकी."
+     }
+    }
+   }
+  },
   "Test": {
    "localizations": {
     "hi": {
@@ -40989,6 +42173,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ही iTeam आमंत्रण लिंक वाटत नाही."
+     }
+    }
+   }
+  },
+  "The Module Store": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉड्यूल स्टोर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉड्यूल स्टोअर"
      }
     }
    }
@@ -42945,6 +44145,22 @@
     }
    }
   },
+  "Turn talk into work": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बातचीत को काम में बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बोलण्याचे कामात रूपांतर करा"
+     }
+    }
+   }
+  },
   "Turn this on to chat with people using iTeam on Android. Chats with iPhone and iPad users keep going through iCloud as before.": {
    "localizations": {
     "hi": {
@@ -44113,6 +45329,22 @@
     }
    }
   },
+  "Vendors, purchase requests and orders.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेंडर, खरीद अनुरोध और ऑर्डर।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विक्रेते, खरेदी विनंत्या आणि ऑर्डर."
+     }
+    }
+   }
+  },
   "Verified": {
    "localizations": {
     "hi": {
@@ -44461,6 +45693,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पाहुणा"
+     }
+    }
+   }
+  },
+  "Visitor approvals to the flat owner": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़्लैट मालिक को विज़िटर की मंज़ूरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ्लॅट मालकाकडे अभ्यागतांची मंजुरी"
      }
     }
    }
@@ -44977,6 +46225,22 @@
     }
    }
   },
+  "We'll set up the app for you. You can use both — this only decides what we show first.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हम आपके लिए ऐप सेट करेंगे। आप दोनों का उपयोग कर सकते हैं — इससे सिर्फ़ यह तय होता है कि पहले क्या दिखाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आम्ही तुमच्यासाठी ॲप सेट करू. तुम्ही दोन्ही वापरू शकता — यावरून फक्त आधी काय दाखवायचे ते ठरते."
+     }
+    }
+   }
+  },
   "We're building this. It will appear here when ready.": {
    "localizations": {
     "hi": {
@@ -45165,6 +46429,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "छान केले"
+     }
+    }
+   }
+  },
+  "Wellness / meditation coach": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेलनेस / ध्यान कोच"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेलनेस / ध्यान प्रशिक्षक"
      }
     }
    }
@@ -46081,6 +47361,22 @@
     }
    }
   },
+  "Who owes what, at a glance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसका कितना बकाया, एक नज़र में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणाचे किती बाकी, एका नजरेत"
+     }
+    }
+   }
+  },
   "Who packs it": {
    "localizations": {
     "hi": {
@@ -46417,6 +47713,22 @@
     }
    }
   },
+  "Workout plans for each client": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर क्लाइंट के लिए वर्कआउट प्लान"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक क्लायंटसाठी वर्कआउट प्लॅन"
+     }
+    }
+   }
+  },
   "Workouts": {
    "localizations": {
     "hi": {
@@ -46509,6 +47821,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "टिप्पणी लिहा"
+     }
+    }
+   }
+  },
+  "Write a message now and let it arrive later — a birthday wish at midnight, a reminder in the morning.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी मैसेज लिखें और बाद में पहुँचने दें — आधी रात को जन्मदिन की बधाई, सुबह की याद।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता मेसेज लिहा आणि नंतर पोहोचू द्या — मध्यरात्री वाढदिवसाच्या शुभेच्छा, सकाळी आठवण."
      }
     }
    }
@@ -47185,6 +48513,38 @@
     }
    }
   },
+  "Your company, once": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी कंपनी, एक बार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमची कंपनी, एकदाच"
+     }
+    }
+   }
+  },
+  "Your company, team, check-in and pay days.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी कंपनी, टीम, चेक-इन और वेतन के दिन।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमची कंपनी, टीम, चेक-इन आणि पगाराचे दिवस."
+     }
+    }
+   }
+  },
   "Your contacts see a green dot when you're online and your last seen time — and you see theirs. You can change this anytime in Settings → Privacy.": {
    "localizations": {
     "hi": {
@@ -47245,6 +48605,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमची कल्पना"
+     }
+    }
+   }
+  },
+  "Your matters, hearings, clients and case papers in one place.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके मामले, सुनवाई, क्लाइंट और केस के कागज़ एक जगह।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे खटले, सुनावण्या, क्लायंट आणि केसची कागदपत्रे एकाच ठिकाणी."
      }
     }
    }
@@ -47933,6 +49309,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "iLife Care"
+     }
+    }
+   }
+  },
+  "iLife Care keeps medicines, doctor visits and family health in one place. Gym & Training tracks workouts, your trainer and progress photos.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iLife Care दवाइयाँ, डॉक्टर विज़िट और परिवार की सेहत एक जगह रखता है। Gym & Training वर्कआउट, ट्रेनर और प्रगति फ़ोटो ट्रैक करता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iLife Care औषधे, डॉक्टर भेटी आणि कुटुंबाचे आरोग्य एकाच ठिकाणी ठेवते. Gym & Training वर्कआउट, ट्रेनर आणि प्रगती फोटो नोंदवते."
      }
     }
    }
@@ -48957,6 +50349,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "✨ मॅजिक मोमेंट (नंतर पाठवा)"
+     }
+    }
+   }
+  },
+  "✨ Magic moments": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "✨ मैजिक मोमेंट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "✨ मॅजिक मोमेंट"
      }
     }
    }

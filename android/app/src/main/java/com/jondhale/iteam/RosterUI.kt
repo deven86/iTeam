@@ -499,6 +499,8 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                         SectionHeader((b.person(sel)?.name ?: tr("Roster")) + " · " + Roster.hours(b.minutes(sel, dayKey)))
                         Column(Modifier.padding(horizontal = 16.dp)) {
                             b.punches[sel]?.let { Text("🕘 $it", fontSize = 12.sp, color = ROk) }
+                                ?: run { if (list.isNotEmpty() && dayKey == AttData.key(System.currentTimeMillis()) && b.punches.isNotEmpty())
+                                    Text("🕘 " + tr("Not punched in yet"), fontSize = 12.sp, color = Color(0xFFE65100)) }
                             b.leave(sel, dayKey)?.let { Text("🌴 " + tr(if (it.status == "approved") "On leave this day" else "Leave applied for this day"), fontSize = 12.sp, color = RLeaveC) }
                             b.cover(sel, dayKey)?.let { cv ->
                                 Text("🤝 " + (if (cv.status == "accepted") "${cv.toName} is in charge" else "Asked ${cv.toName} to take charge — waiting"), fontSize = 12.sp, color = primary,

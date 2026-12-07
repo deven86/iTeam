@@ -19,6 +19,14 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - PDF exports: Finance Pro lists (recurring, approvals, cheques) and Business Tasks Pro report on iPhone; Finance Pro PDF on Android.
 - Guide PDF updated (pages 18–19).
 
+### A3. Asked 7 Dec 2026 (10:40) — next to build (iPhone + Android)
+1. **Hourly attendance (per-hour employees):** an employee paid per hour punches in with a selfie and punches out with a selfie (can be several in/out pairs a day). Hours = sum of the pairs; a missing punch-out is flagged for the admin, never guessed. Hourly rate on the employee → pay for the period.
+2. **Roster: cover for an absent person.** When someone is absent (no punch / on leave) at a roster spot, suggest staff who are free at that time — not rostered elsewhere in those hours, present today, same skill/department first, fewest hours this week first. Admin taps **Allot**; the person must accept (same rule as tasks).
+3. **Roster: many spots a day.** A day can have several spots (desk, site, counter…) each with its own people and hours; one employee can have different work at different spots in the same day. No double-booking of one person in overlapping hours.
+4. **Vacant spots for the admin:** a "Vacant now / today" list (spot, time, who was meant to be there) with the **Allot** button and the suggestions from 2.
+5. **Working hours per employee:** daily, weekly, monthly, quarterly and yearly totals (from punches; hourly staff and normal staff). Shown in **Company profile** and in **Attendance**, visible **only to the owner and admins**; PDF/Excel export with charts.
+(Owner wrote "insane working hours" — read as "in the same working day / hours"; confirm if it meant something else.)
+
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).
 - **App Store:** after 1.0.3 is approved, submit the Friday draft (themes Diamond Solitaire + Emerald Baguette) on its own.

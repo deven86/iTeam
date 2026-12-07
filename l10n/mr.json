@@ -3348,5 +3348,15 @@
 "Free people: present and not rostered in those hours, regular staff first, least work this week. The person is asked to accept.": "मोकळे लोक: उपस्थित आणि त्या वेळेत रोस्टरवर नाहीत; आधी नियमित स्टाफ, या आठवड्यात सर्वात कमी काम असलेले. व्यक्तीला स्वीकारण्यास सांगितले जाते.",
 "Spot / place (desk, counter, site…)": "जागा (डेस्क, काउंटर, साइट…)",
 "On leave": "रजेवर",
-"Said no": "नकार दिला"
+"Said no": "नकार दिला",
+"Restore my company data (after a reinstall)": "माझा कंपनी डेटा परत आणा (पुन्हा इंस्टॉल केल्यानंतर)",
+"Restore my company data": "माझा कंपनी डेटा परत आणा",
+"After a reinstall: the owner or an admin sends it back": "पुन्हा इंस्टॉलनंतर: मालक किंवा ॲडमिन परत पाठवतो",
+"Restore company data": "कंपनी डेटा परत आणा",
+"Lost your data after deleting or reinstalling iTeam? The company's owner and admins still have it. Pick one of them — their phone sends your company data back automatically when it next opens.": "iTeam काढल्याने किंवा पुन्हा इंस्टॉल केल्याने डेटा गेला? कंपनीच्या मालक आणि ॲडमिनकडे तो अजून आहे. त्यांच्यापैकी एकाला निवडा — त्यांचा फोन पुढच्या वेळी उघडल्यावर तुमचा कंपनी डेटा आपोआप पाठवेल.",
+"Add your owner or admin first: Chats → + → scan their iTeam code or open their invite link.": "आधी मालक किंवा ॲडमिनला जोडा: चॅट → + → त्यांचा iTeam कोड स्कॅन करा किंवा आमंत्रण लिंक उघडा.",
+"What comes back: the company, your profile there, your attendance days, leaves and roster, and the groups you share. Private chats from before the reinstall can't be read again — they were locked with your old key.": "काय परत येते: कंपनी, तिथली तुमची प्रोफाइल, हजेरीचे दिवस, रजा आणि रोस्टर, आणि सामायिक ग्रुप. पुन्हा इंस्टॉलपूर्वीचे खाजगी चॅट पुन्हा वाचता येत नाहीत — ते जुन्या कीने बंद होते.",
+"Ask": "विचारा",
+"Ask for my company data": "माझा कंपनी डेटा मागा",
+"Asked — the data arrives when their phone syncs": "मागितले — त्यांचा फोन सिंक झाल्यावर डेटा येईल"
 }

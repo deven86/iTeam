@@ -597,6 +597,45 @@ extension SyncEngine {
              preview: "🏢 \(myName) added you to “\(c.name)” attendance — tap to accept")
     }
 
+    // MARK: Restore after a reinstall
+    static let restoreAsk = "🔄 iTeam restore: please send my company data again"
+
+    /// Owner/admin side: someone who reinstalled asked for their company data. Re-sends, for every company I run where they are a member:
+    /// the company, their member record, holidays, their days, leaves, changes and roster — and the current key of every
+    /// group we share, so group chats and records from the last 45 days open again on their phone.
+    @discardableResult
+    func attRestore(for user: String) -> Int {
+        guard user != me, let ct = contact(user), !ct.blocked else { return 0 }
+        let mineCompanies = ((try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? [])
+            .filter { $0.company.isStaff(me) }
+        var total = 0
+        let dm = directConversation(with: ct)
+        for company in mineCompanies {
+            let cid = company.id
+            let all = (try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.companyID == cid }))) ?? []
+            guard let m = all.first(where: { $0.kind == "member" && !$0.deleted && $0.member.userID == user }) else { continue }
+            let isAdmin = company.company.isStaff(user)
+            var items: [AttItem] = isAdmin ? [AttItem(company)] : Self.attForEmployee([AttItem(company)])
+            for r in all where r.kind != "company" {
+                let theirs = r.memberID == m.id || r.id == m.id || (r.kind == "roster" && (r.roster.toUser == user || r.roster.userID == user))
+                if isAdmin || theirs || (r.kind == "holiday" && r.status == "approved") { items.append(AttItem(r)) }
+            }
+            total += items.count
+            for i in stride(from: 0, to: items.count, by: 100) {
+                send(.attendance(AttPayload(items: Array(items[i..<min(i + 100, items.count)]))), in: dm, loud: false)
+            }
+        }
+        // Group keys: chats and records in shared groups can be read again.
+        let groups = ((try? context.fetch(FetchDescriptor<Conversation>())) ?? []).filter { $0.isGroup && !$0.left && $0.isMember(user) }
+        for g in groups {
+            if let k = E2E.conversationKey(conv: g.id, version: g.keyVersion) { shareKey(k, conv: g.id, version: g.keyVersion, with: [user]) }
+        }
+        sendText("✅ Sent your company data again: \(total) record\(total == 1 ? "" : "s") and the keys of \(groups.count) shared group\(groups.count == 1 ? "" : "s").", in: dm)
+        save()
+        Task { await sync() }
+        return total
+    }
+
     func attRemoveMember(company: AttRecord, _ m: AttRecord) {
         var c = company.company
         if c.admins.contains(m.member.userID) { attSetAdmin(company: company, m, on: false); c = attRecord(company.id)?.company ?? c }

@@ -129,6 +129,21 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         return Contact(id, p.name, p.pubkey).also { store.contacts[id] = it }
     }
 
+    private val keyChecked = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** After a reinstall a person has a new key. Re-reads it (at most every 10 minutes per person); true when it changed. */
+    fun refreshKeyIfChanged(user: String): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - (keyChecked[user] ?: 0L) < 600_000L) return false
+        keyChecked[user] = now
+        val c = store.contacts[user] ?: return false
+        val p = runCatching { cloud.profile(user) }.getOrNull() ?: return false
+        if (p.pubkey.isEmpty() || p.pubkey == c.pubkey) return false
+        c.pubkey = p.pubkey
+        store.setSecret("conv.${directID(me, user)}.0", null)
+        store.save()
+        return true
+    }
+
     private fun key(conv: String, version: Int): ByteArray? {
         if (conv.startsWith("g_")) return store.convKey(conv, version)
         store.convKey(conv, 0)?.let { return it }
@@ -190,6 +205,14 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     }
 
     /** Sends a group key to members (kind 1, sealed with each person's pairwise key). */
+    /** Sends a group's current key to one person again (restore after their reinstall). */
+    fun shareCurrentKey(conv: String, user: String): Boolean {
+        val c = store.convs[conv] ?: return false
+        val k = store.convKey(conv, c.keyVersion) ?: return false
+        runCatching { shareKey(conv, c.keyVersion, k, listOf(user)) }.onFailure { return false }
+        return true
+    }
+
     private fun shareKey(conv: String, version: Int, key: ByteArray, to: List<String>) {
         val plain = JSONObject().put("conv", conv).put("version", version).put("key", E2E.b64(key)).toString().toByteArray()
         val ops = to.filter { it != me }.map { u ->
@@ -478,11 +501,18 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             return true
         }
         val k = key(inc.conv, version) ?: return false
-        val plain = runCatching { E2E.open(sealed, k) }.getOrNull() ?: return false
+        var plain = runCatching { E2E.open(sealed, k) }.getOrNull()
+        // A direct chat that can't be opened: the other person may have reinstalled (new key). Re-read their key once.
+        if (plain == null && inc.conv.startsWith("d_") && inc.from != me && refreshKeyIfChanged(inc.from))
+            plain = key(inc.conv, version)?.let { k2 -> runCatching { E2E.open(sealed, k2) }.getOrNull() }
+        if (plain == null) return false
         val e = runCatching { JSONObject(String(plain)) }.getOrNull() ?: return true
         apply(e, inc.from, inc.conv, notices)
         return true
     }
+
+    /** The direct chat with someone, made if needed. */
+    fun ensureDirect(user: String): String { val id = directID(me, user); synchronized(store) { ensureConv(id, user) }; store.save(); return id }
 
     private fun ensureConv(id: String, from: String): Conv = store.convs.getOrPut(id) {
         val p = peer(id)
@@ -525,6 +555,10 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 line(p.optString("text"), false, p.getString("id"), atts, p.optStringOrNull("replyTo"), notify = showAt == null || from == me)
                 val i = store.msgs.indexOfLast { it.id == p.getString("id") }
                 if (i >= 0) store.msgs[i] = store.msgs[i].copy(once = p.optBoolean("once"), expires = if (ttl > 0) at + ttl * 1000L else null, showAt = showAt)
+                // Someone who reinstalled asks for their company data again ("Restore my company data").
+                if (from != me && !conv.isGroup && p.optString("text").startsWith(RESTORE_ASK) && at > System.currentTimeMillis() - 7 * 86_400_000L) {
+                    Thread { runCatching { attRestore(from) } }.start()
+                }
                 // 🛎️ Company desk: welcome, auto-answers, informant (only when the desk is on, on this device).
                 if (from != me && !conv.isGroup && CompanyDesk.on(store)) {
                     val (cid, txt, t) = Triple(convID, p.optString("text"), at)

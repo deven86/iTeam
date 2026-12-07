@@ -505,8 +505,14 @@ final class SyncEngine: ObservableObject {
             }
         }
         do {
-            guard let key = try await key(for: conv, version: parts.0, sender: from) else { return false }
-            guard let plain = try? E2E.open(parts.1, key: key) else { return false }
+            guard var key = try await key(for: conv, version: parts.0, sender: from) else { return false }
+            var opened = try? E2E.open(parts.1, key: key)
+            // A direct chat that can't be opened: the other person may have reinstalled (new key). Re-read their key once.
+            if opened == nil, conv.hasPrefix("d_"), from != me, await refreshKeyIfChanged(from),
+               let k2 = try await self.key(for: conv, version: parts.0, sender: from) {
+                key = k2; opened = try? E2E.open(parts.1, key: key)
+            }
+            guard let plain = opened else { return false }
             guard var event = try? JSONDecoder().decode(Event.self, from: plain) else { return true }
             event.from = from
             event.conv = conv
@@ -637,6 +643,18 @@ final class SyncEngine: ObservableObject {
             context.insert(ActivityItem(kind: .contact, text: "\(p.name) sent you a message. Add them to your contacts?", actorID: userID))
         }
         return c
+    }
+
+    private var keyChecked: [String: Date] = [:]
+    /// After a reinstall a person has a new key. Re-reads it (at most every 10 minutes per person); true when it changed.
+    func refreshKeyIfChanged(_ userID: String) async -> Bool {
+        if let t = keyChecked[userID], Date.now.timeIntervalSince(t) < 600 { return false }
+        keyChecked[userID] = .now
+        guard let c = contact(userID) else { return false }
+        let before = c.publicKey
+        await refreshProfile(c)
+        if c.publicKey != before { pendingMayUnlock = true; return true }
+        return false
     }
 
     /// Re-reads a contact's public profile (name, photo). Warns if their key changed.

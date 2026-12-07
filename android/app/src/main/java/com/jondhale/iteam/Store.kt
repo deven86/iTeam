@@ -109,6 +109,14 @@ class Store private constructor(private val ctx: Context) {
         MasterKey.Builder(ctx).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV, EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
     private val file = File(ctx.filesDir, "data.json")
+    // Copies kept next to the data file: the one before the last write, and one per day. Before, a file that couldn't be
+    // read (too big for memory, a half-written field) left an empty store that was then saved over the real data —
+    // everything looked wiped after a restart or an update.
+    private val prevFile = File(ctx.filesDir, "data.prev.json")
+    private val dayFile = File(ctx.filesDir, "data.day.json")
+    /** True when the data file was there but none of the copies could be read: nothing is written over it. */
+    @Volatile var loadFailed = false
+
 
     // Encrypted storage is slow to read, so values are kept in memory after the first read.
     private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -166,8 +174,26 @@ class Store private constructor(private val ctx: Context) {
     init { load() }
 
     @Synchronized fun load() {
-        if (!file.exists()) return
-        val o = runCatching { JSONObject(file.readText()) }.getOrNull() ?: return
+        if (!file.exists() && !prevFile.exists() && !dayFile.exists()) return
+        for (f in listOf(file, prevFile, dayFile)) {
+            if (!f.exists() || f.length() == 0L) continue
+            val ok = runCatching { parse(JSONObject(f.readText())); true }.getOrElse { clearAll(); false }
+            if (ok) {
+                if (f != file) runCatching { f.copyTo(file, overwrite = true) }   // the good copy becomes the data file again
+                return
+            }
+            // Keep the unreadable file for support instead of overwriting it.
+            runCatching { f.copyTo(File(ctx.filesDir, "data.bad-${System.currentTimeMillis()}.json"), overwrite = true) }
+        }
+        loadFailed = true
+    }
+
+    @Synchronized private fun clearAll() {
+        contacts.clear(); convs.clear(); msgs.clear(); tasks.clear(); games.clear(); outbox.clear(); pending.clear()
+        biz.clear(); build.clear(); att.clear(); fin.clear(); misc.clear(); rooms = JSONObject(); prefs = JSONObject(); since = 0
+    }
+
+    @Synchronized private fun parse(o: JSONObject) {
         since = o.optLong("since")
         o.optJSONArray("contacts")?.forEachObj { c -> contacts[c.getString("u")] = Contact(c.getString("u"), c.getString("n"), c.getString("k"), c.optString("p"), c.optString("ab"), c.optString("nk"), c.optString("tg")) }
         o.optJSONArray("convs")?.forEachObj { c ->
@@ -229,10 +255,17 @@ class Store private constructor(private val ctx: Context) {
     fun flush() {
         synchronized(writeLock) {
             if (frozen) return
+            // The data file was there but unreadable: never write an empty store over it.
+            if (loadFailed && contacts.isEmpty() && convs.isEmpty() && att.isEmpty()) return
             changed.set(false)                    // a change made from here on asks for its own write
             try {
                 val text = snapshot()
                 val tmp = File(file.path + ".tmp"); tmp.writeText(text)
+                // Keep the last good file, and one copy a day, before replacing it.
+                if (file.exists() && file.length() > 0) {
+                    if (!dayFile.exists() || System.currentTimeMillis() - dayFile.lastModified() > 86_400_000L) runCatching { file.copyTo(dayFile, overwrite = true) }
+                    prevFile.delete(); file.renameTo(prevFile)
+                }
                 if (!tmp.renameTo(file)) throw java.io.IOException("Couldn't replace the data file")
             } catch (e: Throwable) {
                 // A full phone or a busy file must not lose the change (it used to crash whoever asked for the save):
@@ -293,7 +326,7 @@ class Store private constructor(private val ctx: Context) {
         freeze()
         synchronized(this) {
             cache.clear(); secure.edit().clear().commit()
-            file.delete(); File(file.path + ".tmp").delete()
+            file.delete(); File(file.path + ".tmp").delete(); prevFile.delete(); dayFile.delete()
             File(ctx.filesDir, "wallet").deleteRecursively()
         }
     }

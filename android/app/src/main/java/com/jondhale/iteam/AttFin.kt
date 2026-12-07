@@ -331,6 +331,37 @@ fun Sync.attSaveLeave(company: Rec, member: Rec, existing: Rec?, d: JSONObject, 
 
 private fun Sync.mName(m: Rec) = m.memberName.ifEmpty { m.d.optString("name") }.ifEmpty { store.name(m.d.optString("userID")) }
 
+const val RESTORE_ASK = "🔄 iTeam restore: please send my company data again"
+
+/** Owner/admin side (same as the iPhone): re-sends, for every company I run where they are a member, the company, their member record,
+ *  holidays, their days, leaves and roster — and the current key of every group we share. */
+fun Sync.attRestore(user: String): Int {
+    if (user == me) return 0
+    val dm = directID(me, user)
+    var total = 0
+    val companies = store.attList().filter { it.ak == "company" && !it.deleted && isStaff(it.d, me) }
+    for (company in companies) {
+        val all = store.attList().filter { it.s("companyID") == company.id }
+        val m = all.firstOrNull { it.ak == "member" && !it.deleted && it.d.optString("userID") == user } ?: continue
+        val isAdmin = isStaff(company.d, user)
+        val items = mutableListOf<JSONObject>()
+        items += attItem(company.id, "company", company.id, data = JSONObject(company.d.toString()).also { if (!isAdmin) it.put("qrSecret", "") }, by = company.s("by").ifEmpty { company.owner })
+        for (r in all) {
+            if (r.ak == "company") continue
+            val theirs = r.s("memberID") == m.id || r.id == m.id || (r.ak == "roster" && (r.d.optString("toUser") == user || r.d.optString("userID") == user))
+            if (isAdmin || theirs || (r.ak == "holiday" && r.status == "approved")) items += r.attItem()
+        }
+        total += items.size
+        items.chunked(100).forEach { ch -> send(dm, ev("attendance", JSONObject().put("items", JSONArray(ch)))) }
+    }
+    var groups = 0
+    synchronized(store) { store.convs.values.filter { it.id.startsWith("g_") && !it.left && user in it.members }.toList() }.forEach { g ->
+        if (shareCurrentKey(g.id, user)) groups++
+    }
+    runCatching { sendText(dm, "✅ Sent your company data again: $total record${if (total == 1) "" else "s"} and the keys of $groups shared group${if (groups == 1) "" else "s"}.") }
+    return total
+}
+
 /** The roster "cover" made for a leave with a mutual duty swap (same as the iPhone). */
 fun Sync.leaveSwapCover(l: Rec): Rec? = store.attList().firstOrNull { it.ak == "roster" && !it.deleted && it.s("companyID") == l.s("companyID") && it.d.optString("leaveID") == l.id }
 

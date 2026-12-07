@@ -81,6 +81,11 @@ struct EventApplier {
             if !local && e.from != me {
                 if engine.openConversation != conv.id { conv.unread += 1 }
                 conv.archived = false
+                // Someone who reinstalled asks for their company data again (sent by "Restore my company data").
+                if !conv.isGroup, p.text.hasPrefix(SyncEngine.restoreAsk), e.at > Date.now.addingTimeInterval(-7 * 86400) {
+                    let (from, eng) = (e.from, engine)
+                    Task { @MainActor in eng.attRestore(for: from) }
+                }
                 // 🛎️ Company desk: welcome, auto-answers, informant (only when the desk is on, on this device).
                 if !conv.isGroup, CompanyDesk.shared.s.on {
                     let (cid, from, text, at, eng) = (conv.id, e.from, p.text, e.at, engine)

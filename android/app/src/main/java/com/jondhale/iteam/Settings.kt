@@ -127,6 +127,8 @@ fun visibleModules(store: Store): List<String> {
 fun SettingsTab(app: AppState, open: (Page) -> Unit) {
     var invite by remember { mutableStateOf(false) }
     var kioskPin by remember { mutableStateOf(false) }
+    var restoreAsk by remember { mutableStateOf(false) }
+    if (restoreAsk) RestoreCompanyDialog(app) { restoreAsk = false }
     if (kioskPin) MyKioskPinDialog(app) { kioskPin = false }
     var deleteAcc by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -183,6 +185,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.NearMe, "People & businesses nearby") { open(Page.Nearby) }
                 Row1(Icons.Default.GroupAdd, "New group") { open(Page.NewGroup) }
                 Row1(Icons.Default.CloudUpload, "Backup & restore", "Google Drive, OneDrive, phone — encrypted") { open(Page.BackupPage) }
+                Row1(Icons.Default.Sync, "Restore my company data", "After a reinstall: the owner or an admin sends it back") { restoreAsk = true }
                 // Version control: what's installed, what's newest, one tap to update.
                 var latest by remember { mutableStateOf<String?>(null) }
                 var checking by remember { mutableStateOf(false) }
@@ -662,4 +665,32 @@ fun openGuide(ctx: android.content.Context) {
         ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf")
             .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "How to use iTeam").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }.onFailure { android.widget.Toast.makeText(ctx, "No app to open PDF files was found on this phone.", android.widget.Toast.LENGTH_LONG).show() }
+}
+
+
+/** After a reinstall: ask the company's owner or an admin to send my company data again (same as the iPhone). */
+@Composable
+fun RestoreCompanyDialog(app: AppState, onClose: () -> Unit) {
+    val contacts = remember(app.tick) { app.store.contactList().filter { it.userID != app.store.me } }
+    var picked by remember { mutableStateOf(setOf<String>()) }
+    AlertDialog(onDismissRequest = onClose, title = { Text(tr("Restore company data")) }, text = {
+        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            Text(tr("Lost your data after deleting or reinstalling iTeam? The company's owner and admins still have it. Pick one of them — their phone sends your company data back automatically when it next opens."),
+                style = MaterialTheme.typography.bodySmall)
+            if (contacts.isEmpty()) Text(tr("Add your owner or admin first: Chats → + → scan their iTeam code or open their invite link."), style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp))
+            contacts.forEach { c ->
+                Row(Modifier.fillMaxWidth().clickable { picked = if (c.userID in picked) picked - c.userID else picked + c.userID }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(c.userID in picked, null); Spacer(Modifier.width(8.dp)); Text(c.name)
+                }
+            }
+            Text(tr("What comes back: the company, your profile there, your attendance days, leaves and roster, and the groups you share. Private chats from before the reinstall can't be read again — they were locked with your old key."),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+        }
+    }, confirmButton = { TextButton(enabled = picked.isNotEmpty(), onClick = {
+        val who = picked
+        app.bg { who.forEach { u -> runCatching { app.sync.sendText(app.sync.ensureDirect(u), RESTORE_ASK) } } }
+        app.toast = tr("Asked — the data arrives when their phone syncs"); onClose()
+    }) { Text(tr("Ask for my company data")) } }, dismissButton = { TextButton(onClose) { Text(tr("Cancel")) } })
 }

@@ -194,11 +194,15 @@ fun ReqSection(app: AppState, place: Rec, open: (Page) -> Unit) {
             Text(tr("Requirements") + " · ${openReqs.size} " + tr("open"), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Button({ raise = true }) { Text(tr("Raise")) }
         }
-        reqs.take(20).forEach { r ->
+        var shown by remember { mutableIntStateOf(30) }
+        reqs.take(shown).forEach { r ->
             Column(Modifier.fillMaxWidth().padding(top = 10.dp).clickable { open(Page.Req(r.id)) }) {
                 Row { Text(r.btitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); Text("${r.f("qty")} ${r.f("unit")}", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 ReqTracker(r, app, compact = true)
             }
+        }
+        if (reqs.size > shown) {
+            TextButton({ shown += 30 }, Modifier.fillMaxWidth()) { Text(tr("Show older") + " (${reqs.size - shown})") }
         }
         val pts = app.sync.stockPoints(reqs).take(5)
         if (pts.isNotEmpty()) {

@@ -282,6 +282,15 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
     var pick by remember { mutableIntStateOf(0) }
     val staff = isStaff(comp.d, app.store.me)
     val scope = rememberCoroutineScope()
+    // Mutual duty swap: colleagues I can see in the company, else my iTeam contacts.
+    var swapOn by remember { mutableStateOf(false) }
+    var swapTo by remember { mutableStateOf("") }
+    val swapChoices = remember(app.tick) {
+        val me = app.store.me
+        val ms = app.store.attList().filter { it.ak == "member" && !it.deleted && it.s("companyID") == comp.id && it.d.optString("userID").let { u -> u.isNotEmpty() && u != me } }
+            .map { Triple("m:" + it.id, it.d.optString("userID"), it.memberName.ifEmpty { app.store.name(it.d.optString("userID")) }) }
+        ms.ifEmpty { app.store.contactList().filter { it.userID != me }.map { Triple("u:" + it.userID, it.userID, it.name) } }
+    }
     // Company rule: apply at least N days before; later = unpaid even if approved (not applied when staff record leave).
     val notice = comp.d.optInt("leaveNoticeDays", 0)
     val late = !staff && notice > 0 && ((from / 86_400_000L) - (System.currentTimeMillis() / 86_400_000L)) < notice
@@ -295,9 +304,24 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
             if (!half) TextButton({ pick = 2 }) { Text("To: ${dateText(to)}") }
             Row(verticalAlignment = Alignment.CenterVertically) { Switch(half, { half = it }); Spacer(Modifier.width(8.dp)); Text(tr("Half day")) }
             OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }, modifier = Modifier.fillMaxWidth())
+            if (!staff) {
+                Row(verticalAlignment = Alignment.CenterVertically) { Switch(swapOn, { swapOn = it }); Spacer(Modifier.width(8.dp)); Text(tr("Assign my duty (mutual agreement)")) }
+                if (swapOn) {
+                    Text(tr("Colleague who takes my work"), fontWeight = FontWeight.SemiBold)
+                    FlowRow { swapChoices.forEach { c -> FilterChip(swapTo == c.first, { swapTo = c.first }, label = { Text(c.third) }, modifier = Modifier.padding(end = 4.dp)) } }
+                    Text(tr("Your colleague is asked first. When they agree, the request goes to the admin (or the owner). When it is approved, your roster work on these days moves to them."),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
-    }, confirmButton = { TextButton({
-        app.run(scope) { app.sync.attSaveLeave(comp, m, null, AttData.leave(from, if (half) from else maxOf(from, to), half, type, !late, reason.trim()).also { if (late) it.put("late", true) }, if (staff && (comp.d.optString("ownerID") == app.store.me || m.d.optString("userID") != app.store.me)) "approved" else "pending") }
+    }, confirmButton = { TextButton(enabled = !swapOn || swapTo.isNotEmpty(), onClick = {
+        app.run(scope) {
+            val sw = if (!staff && swapOn) swapChoices.firstOrNull { it.first == swapTo } else null
+            val lv = AttData.leave(from, if (half) from else maxOf(from, to), half, type, !late, reason.trim()).also { if (late) it.put("late", true) }
+            if (sw != null) lv.put("swapUser", sw.second).put("swapName", sw.third)
+            val lid = app.sync.attSaveLeave(comp, m, null, lv, if (staff && (comp.d.optString("ownerID") == app.store.me || m.d.optString("userID") != app.store.me)) "approved" else "pending")
+            if (sw != null) app.sync.leaveAskSwap(comp, m, lid, lv, sw.second, sw.third, if (sw.first.startsWith("m:")) sw.first.removePrefix("m:") else "")
+        }
         onDone()
     }) { Text(if (staff) "Save" else "Send request") } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
     if (pick != 0) {
@@ -383,9 +407,13 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                     ListItem(headlineContent = { Text(text) }, supportingContent = { if (r.ak == "leave") Column {
                             if (r.d.optString("reason").isNotEmpty()) Text(r.d.optString("reason"))
                             if (r.d.optBoolean("late")) Text("⚠️ " + tr("Applied late — stays unpaid even if you approve."), color = Color(0xFFF57C00))
+                            app.sync.leaveSwapCover(r)?.let { cv -> Text("🤝 " + when (cv.status) {
+                                "accepted" -> "${cv.d.optString("toName")} agreed to take the work"
+                                "declined" -> "${cv.d.optString("toName")} declined the duty swap"
+                                else -> "Waiting for ${cv.d.optString("toName")} to agree to the duty swap" }, color = if (cv.status == "waiting") Color(0xFFF57C00) else Color.Unspecified) }
                         } },
                         trailingContent = { Row {
-                            IconButton({ app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, true, !r.d.optBoolean("late")); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "approved"); else -> app.sync.attDecideChange(r, true) } } }) { Icon(Icons.Default.Check, "Approve", tint = Color(0xFF34C759)) }
+                            IconButton(enabled = !(r.ak == "leave" && app.sync.leaveSwapCover(r)?.status == "waiting"), onClick = { app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, true, !r.d.optBoolean("late")); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "approved"); else -> app.sync.attDecideChange(r, true) } } }) { Icon(Icons.Default.Check, "Approve", tint = Color(0xFF34C759)) }
                             IconButton({ app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, false, true); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "rejected"); else -> app.sync.attDecideChange(r, false) } } }) { Icon(Icons.Default.Close, "Reject", tint = Color(0xFFFF3B30)) }
                         } })
                 }

@@ -815,11 +815,11 @@ private fun RosterCoverDialog(app: AppState, b: RBoard, company: Rec, id: String
                 Text(tr("Work handed over"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                 Text(cv.notes.ifEmpty { tr("No work listed.") }, fontSize = 12.sp)
                 if (cv.toUser == b.me && cv.status == "waiting") {
-                    Button({ update { it.put("accept", 1) } }, Modifier.padding(top = 8.dp)) { Text(tr("Accept — I take charge")) }
+                    Button({ update(loud = true) { it.put("accept", 1) } }, Modifier.padding(top = 8.dp)) { Text(tr("Accept — I take charge")) }
                     TextButton({ declining = true }) { Text(tr("I cannot"), color = RBad) }
                     if (declining) {
                         OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }, modifier = Modifier.fillMaxWidth())
-                        TextButton({ update { it.put("accept", 2).put("reason", reason.trim()) } }, enabled = reason.isNotBlank()) { Text(tr("Send")) }
+                        TextButton({ update(loud = true) { it.put("accept", 2).put("reason", reason.trim()) } }, enabled = reason.isNotBlank()) { Text(tr("Send")) }
                     }
                 }
                 if (b.isStaff && cv.status != "accepted") {

@@ -514,7 +514,8 @@ extension SyncEngine {
     func rosterSave(company: AttRecord, memberID: String, day: String, existing: AttRecord? = nil, _ data: AttRosterData,
                     deleted: Bool = false, loud: Bool = false) {
         let item = rosterItem(company: company.id, memberID: memberID, day: day, existing: existing, data, deleted: deleted)
-        let text: String? = loud ? (data.type == "cover" ? "🤝 Take charge for \(data.name)?" : "🗓 \(data.title) — \(Roster.span(data.start, data.end))") : nil
+        let text: String? = loud ? (data.type == "cover" ? (data.accept == 1 ? "🤝 \(data.toName) agreed to take charge for \(data.name)" + (data.leaveID == nil ? "" : " — leave ready for approval")
+                                                                            : data.accept == 2 ? "🤝 \(data.toName) can't take charge for \(data.name)" : "🤝 Take charge for \(data.name)?") : "🗓 \(data.title) — \(Roster.span(data.start, data.end))") : nil
         rosterSend([item], company: company.company, people: [data.userID, data.toUser], loud: loud, preview: text)
     }
 
@@ -713,21 +714,74 @@ extension SyncEngine {
     }
 
     /// Employees apply (pending); the owner or an admin can record a leave straight away.
+    @discardableResult
     func attSaveLeave(company: AttRecord, member: AttRecord, existing: AttRecord?, _ d: AttLeaveData, status: String,
-                      deleted: Bool = false, uploads: [String: String] = [:]) {
-        let id = existing?.id ?? "attl_" + UUID().uuidString
+                      deleted: Bool = false, uploads: [String: String] = [:], newID: String? = nil) -> String {
+        let id = existing?.id ?? newID ?? "attl_" + UUID().uuidString
         let item = AttItem(id: id, kind: "leave", companyID: company.id, memberID: member.id, day: Att.key(d.from),
                            status: status, deleted: deleted, data: AttItem.enc(d), by: me)
         let isRequest = status == "pending" && existing == nil
         attSend([item], company: company.company, about: member.member.userID, loud: isRequest || (existing?.status == "pending" && status != "pending"),
                 preview: isRequest ? "🌴 \(member.member.name.isEmpty ? myName : member.member.name) applied for leave" : nil, uploads: uploads)
+        return id
     }
+
+    /// The roster "cover" made for a leave with a mutual duty swap.
+    func leaveSwapCover(_ l: AttRecord) -> AttRecord? {
+        let lid = l.id, cid = l.companyID
+        return ((try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.companyID == cid && $0.kind == "roster" && !$0.deleted }))) ?? [])
+            .first { $0.roster.leaveID == lid }
+    }
+
+    /// Leave applied with a mutual duty swap: the colleague is asked first (a roster handover linked to the leave).
+    func leaveAskSwap(company: AttRecord, member: AttRecord, leaveID: String, d: AttLeaveData, toUser: String, toName: String, toMember: String) {
+        var r = AttRosterData()
+        r.type = "cover"
+        r.userID = member.member.userID; r.name = member.member.name.isEmpty ? myName : member.member.name
+        r.toUser = toUser; r.toName = toName; r.toMember = toMember
+        r.toDay = Att.key(d.to); r.accept = 0; r.leaveID = leaveID
+        let days = Att.key(d.from) == Att.key(d.to) ? Att.key(d.from) : Att.key(d.from) + " to " + Att.key(d.to)
+        r.notes = "Leave (\(d.type)) \(days) — mutual duty swap. When you accept, the request goes to the admin; when approved, this person's roster work moves to you."
+        rosterSave(company: company, memberID: member.id, day: Att.key(d.from), r, loud: true)
+    }
+
+    /// Approved leave with an agreed swap: the person's roster work on those days moves to the colleague.
+    @discardableResult
+    func leaveMoveDuty(_ l: AttRecord, cover: AttRecord) -> Int {
+        guard let company = attRecord(l.companyID) else { return 0 }
+        let c = cover.roster, d = l.leave
+        let target = !c.toMember.isEmpty ? attRecord(c.toMember)
+            : attAll("member", company: l.companyID).first { !$0.deleted && $0.member.userID == c.toUser }
+        guard let to = target else { return 0 }
+        let first = Att.key(d.from), last = Att.key(d.to)
+        let fromName = attRecord(l.memberID)?.member.name ?? c.name
+        var moved = 0
+        for w in attAll("roster", company: l.companyID) where !w.deleted && w.memberID == l.memberID && w.roster.type == "work" && w.day >= first && w.day <= last {
+            var n = w.roster
+            n.userID = to.member.userID; n.name = to.member.name.isEmpty ? name(of: to.member.userID) : to.member.name
+            n.accept = 1; n.done = false
+            n.notes = (n.notes.isEmpty ? "" : n.notes + "\n") + "Covering for \(fromName) (leave, mutual swap)"
+            rosterSave(company: company, memberID: to.id, day: w.day, n)
+            rosterSave(company: company, memberID: w.memberID, day: w.day, existing: w, w.roster, deleted: true)
+            moved += 1
+        }
+        if let g = conversation(company.company.adminConvID) {
+            sendText("🤝 \(fromName)'s leave approved — \(moved) roster item\(moved == 1 ? "" : "s") moved to \(n2(to))", in: g)
+        }
+        return moved
+    }
+    private func n2(_ m: AttRecord) -> String { m.member.name.isEmpty ? name(of: m.member.userID) : m.member.name }
 
     func attDecideLeave(_ l: AttRecord, approve: Bool, note: String, paid: Bool) {
         guard let company = attRecord(l.companyID), let member = attRecord(l.memberID) else { return }
         var d = l.leave
         d.decidedBy = me; d.note = note; d.paid = paid
         attSaveLeave(company: company, member: member, existing: l, d, status: approve ? "approved" : "rejected")
+        // Mutual duty swap: approved + agreed → the work moves; rejected → the colleague's handover is withdrawn.
+        if let cv = leaveSwapCover(l) {
+            if approve && cv.status == "accepted" { leaveMoveDuty(l, cover: cv) }
+            else if !approve { rosterSave(company: company, memberID: cv.memberID, day: cv.day, existing: cv, cv.roster, deleted: true) }
+        }
     }
 
     /// Owner: approved at once. Admin: waits for the owner.

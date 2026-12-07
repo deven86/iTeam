@@ -1367,11 +1367,11 @@ struct RosterCoverView: View {
                 Section("Work handed over") { Text(c.notes.isEmpty ? "No work listed." : c.notes).font(.footnote) }
                 if c.toUser == board.me && c.status == "waiting" {
                     Section {
-                        Button("Accept — I take charge", systemImage: "checkmark.circle.fill") { update({ $0.accept = 1 }) }
+                        Button("Accept — I take charge", systemImage: "checkmark.circle.fill") { update({ $0.accept = 1 }, loud: true) }
                         Button("I cannot", systemImage: "xmark.circle", role: .destructive) { declining = true }
                         if declining {
                             TextField("Reason", text: $reason)
-                            Button("Send") { update({ $0.accept = 2; $0.reason = reason }) }.disabled(reason.trimmingCharacters(in: .whitespaces).isEmpty)
+                            Button("Send") { update({ $0.accept = 2; $0.reason = reason }, loud: true) }.disabled(reason.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
                     }
                 }

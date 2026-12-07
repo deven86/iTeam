@@ -3309,5 +3309,14 @@
 "Travel": "यात्रा",
 "Courier & postage": "कूरियर और डाक",
 "Clerk charges": "क्लर्क शुल्क",
-"Counsel / senior advocate fees": "काउंसल / वरिष्ठ वकील फ़ीस"
+"Counsel / senior advocate fees": "काउंसल / वरिष्ठ वकील फ़ीस",
+"Assign my duty (mutual agreement)": "मेरा काम सौंपें (आपसी सहमति)",
+"Colleague who takes my work": "मेरा काम लेने वाला सहकर्मी",
+"Your colleague is asked first. When they agree, the request goes to the admin (or the owner). When it is approved, your roster work on these days moves to them.": "पहले सहकर्मी से पूछा जाता है। सहमति पर अनुरोध एडमिन (या मालिक) के पास जाता है। मंज़ूरी पर इन दिनों का आपका रोस्टर काम उनके पास चला जाता है।",
+"Leave it off to apply as usual.": "सामान्य तरीके से आवेदन के लिए बंद रखें।",
+"Mutual duty swap": "आपसी ड्यूटी अदला-बदली",
+"Takes the work": "काम लेने वाला",
+"Agreed": "सहमत",
+"Waiting for the colleague to agree to the duty swap before you approve.": "मंज़ूरी से पहले सहकर्मी की सहमति का इंतज़ार।",
+"Show older": "पुराने दिखाएँ"
 }

@@ -298,18 +298,61 @@ fun Sync.attDecideChange(x: Rec, approve: Boolean) {
     if (approve) attSaveEntry(company, member, store.attRec(ch.optString("entryID")), AttData.date(x.s("day")), ch.optString("proposedStatus"), ch.optBoolean("deleteEntry"))
 }
 
-fun Sync.attSaveLeave(company: Rec, member: Rec, existing: Rec?, d: JSONObject, status: String, deleted: Boolean = false) {
+fun Sync.attSaveLeave(company: Rec, member: Rec, existing: Rec?, d: JSONObject, status: String, deleted: Boolean = false): String {
     val id = existing?.id ?: ("attl_" + newID())
     val item = attItem(id, "leave", company.id, member.id, AttData.key(d.dateMs("from") ?: System.currentTimeMillis()), status, deleted, d, me)
     val isRequest = status == "pending" && existing == null
     attSend(listOf(item), company.d, about = member.d.optString("userID"), loud = isRequest || (existing?.status == "pending" && status != "pending"),
         preview = if (isRequest) "🌴 ${member.memberName.ifEmpty { store.myName }} applied for leave" else null)
+    return id
+}
+
+private fun Sync.mName(m: Rec) = m.memberName.ifEmpty { m.d.optString("name") }.ifEmpty { store.name(m.d.optString("userID")) }
+
+/** The roster "cover" made for a leave with a mutual duty swap (same as the iPhone). */
+fun Sync.leaveSwapCover(l: Rec): Rec? = store.attList().firstOrNull { it.ak == "roster" && !it.deleted && it.s("companyID") == l.s("companyID") && it.d.optString("leaveID") == l.id }
+
+fun Sync.leaveAskSwap(company: Rec, member: Rec, leaveID: String, d: JSONObject, toUser: String, toName: String, toMember: String) {
+    val from = d.dateMs("from") ?: System.currentTimeMillis(); val to = d.dateMs("to") ?: from
+    val days = if (AttData.key(from) == AttData.key(to)) AttData.key(from) else AttData.key(from) + " to " + AttData.key(to)
+    val r = JSONObject().put("type", "cover").put("userID", member.d.optString("userID")).put("name", mName(member).ifEmpty { store.myName })
+        .put("toUser", toUser).put("toName", toName).put("toMember", toMember).put("toDay", AttData.key(to)).put("accept", 0).put("leaveID", leaveID)
+        .put("notes", "Leave (${d.optString("type")}) $days — mutual duty swap. When you accept, the request goes to the admin; when approved, this person's roster work moves to you.")
+    rosterSave(company, member.id, AttData.key(from), null, r, loud = true)
+}
+
+/** Approved leave with an agreed swap: the person's roster work on those days moves to the colleague. */
+fun Sync.leaveMoveDuty(l: Rec, cover: Rec): Int {
+    val company = store.attRec(l.s("companyID")) ?: return 0
+    val c = cover.d
+    val to = c.optString("toMember").takeIf { it.isNotEmpty() }?.let { store.attRec(it) }
+        ?: store.attList().firstOrNull { it.ak == "member" && !it.deleted && it.s("companyID") == l.s("companyID") && it.d.optString("userID") == c.optString("toUser") } ?: return 0
+    val first = AttData.key(l.d.dateMs("from") ?: return 0); val last = AttData.key(l.d.dateMs("to") ?: l.d.dateMs("from")!!)
+    val fromName = store.attRec(l.s("memberID"))?.let { mName(it) } ?: c.optString("name")
+    var moved = 0
+    store.attList().filter { it.ak == "roster" && !it.deleted && it.s("companyID") == l.s("companyID") && it.s("memberID") == l.s("memberID") &&
+        it.d.optString("type", "work") == "work" && it.s("day") >= first && it.s("day") <= last }.forEach { w ->
+        val n = JSONObject(w.d.toString()).put("userID", to.d.optString("userID")).put("name", mName(to)).put("accept", 1).put("done", false)
+            .put("notes", (w.d.optString("notes").let { if (it.isEmpty()) "" else it + "\n" }) + "Covering for $fromName (leave, mutual swap)")
+        rosterSave(company, to.id, w.s("day"), null, n)
+        rosterSave(company, w.s("memberID"), w.s("day"), w, w.d, deleted = true)
+        moved++
+    }
+    company.d.optString("adminConvID").takeIf { it.isNotEmpty() && store.conv(it) != null }?.let {
+        runCatching { sendText(it, "🤝 $fromName's leave approved — $moved roster item${if (moved == 1) "" else "s"} moved to ${mName(to)}") }
+    }
+    return moved
 }
 
 fun Sync.attDecideLeave(l: Rec, approve: Boolean, paid: Boolean) {
     val company = store.attRec(l.s("companyID")) ?: return
     val member = store.attRec(l.s("memberID")) ?: return
     attSaveLeave(company, member, l, JSONObject(l.d.toString()).put("decidedBy", me).put("paid", paid), if (approve) "approved" else "rejected")
+    // Mutual duty swap: approved + agreed → the work moves; rejected → the colleague's handover is withdrawn.
+    leaveSwapCover(l)?.let { cv ->
+        if (approve && cv.status == "accepted") leaveMoveDuty(l, cv)
+        else if (!approve) rosterSave(company, cv.s("memberID"), cv.s("day"), cv, cv.d, deleted = true)
+    }
 }
 
 fun Sync.attSaveHoliday(company: Rec, date: Long, name: String, existing: Rec? = null, status: String? = null, deleted: Boolean = false) {
@@ -893,7 +936,10 @@ fun Sync.rosterItem(company: String, memberID: String, day: String, existing: Re
 
 fun Sync.rosterSave(company: Rec, memberID: String, day: String, existing: Rec?, data: JSONObject, deleted: Boolean = false, loud: Boolean = false) {
     val item = rosterItem(company.id, memberID, day, existing, data, deleted)
-    val text = if (!loud) null else if (data.optString("type") == "cover") "🤝 Take charge for ${data.optString("name")}?"
+    val text = if (!loud) null else if (data.optString("type") == "cover") when (data.optInt("accept")) {
+            1 -> "🤝 ${data.optString("toName")} agreed to take charge for ${data.optString("name")}" + (if (data.has("leaveID")) " — leave ready for approval" else "")
+            2 -> "🤝 ${data.optString("toName")} can't take charge for ${data.optString("name")}"
+            else -> "🤝 Take charge for ${data.optString("name")}?" }
         else "🗓 ${data.optString("title")} — ${Roster.span(data.optInt("start"), data.optInt("end"))}"
     rosterSend(listOf(item), company.d, listOf(data.optString("userID"), data.optString("toUser")), loud, text)
 }

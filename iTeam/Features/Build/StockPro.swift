@@ -212,6 +212,7 @@ struct ReqSection: View {
     /// The Stock screen opens the form (a form opened from a list row could close the whole module).
     let onRaise: () -> Void
     @EnvironmentObject var engine: SyncEngine
+    @State private var shown = 30
 
     var body: some View {
         let open = reqs.filter(ReqFlow.isOpen)
@@ -229,7 +230,7 @@ struct ReqSection: View {
                     }
                 }
             }
-            ForEach(reqs.prefix(30)) { r in
+            ForEach(reqs.prefix(shown)) { r in
                 NavigationLink { ReqDetailView(r: r) } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
@@ -243,6 +244,7 @@ struct ReqSection: View {
                         ReqTracker(r: r, compact: true)
                     }
                 }
+                .onAppear { if r.id == reqs.prefix(shown).last?.id, shown < reqs.count { shown += 30 } }
             }
         } header: { Text("Requirements · \(open.count) open") }
     }

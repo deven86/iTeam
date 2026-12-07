@@ -3105,6 +3105,22 @@
     }
    }
   },
+  "Agreed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सहमत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मान्य"
+     }
+    }
+   }
+  },
   "Agreement": {
    "localizations": {
     "hi": {
@@ -4861,6 +4877,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "एखादे काम द्या (फिरायला नेणे, खाऊ घालणे, डॉक्टर)"
+     }
+    }
+   }
+  },
+  "Assign my duty (mutual agreement)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा काम सौंपें (आपसी सहमति)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे काम सोपवा (परस्पर संमती)"
      }
     }
    }
@@ -9501,6 +9533,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोड, अटी, कोण वापरू शकतो"
+     }
+    }
+   }
+  },
+  "Colleague who takes my work": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा काम लेने वाला सहकर्मी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे काम घेणारा सहकारी"
      }
     }
    }
@@ -22449,6 +22497,22 @@
     }
    }
   },
+  "Leave it off to apply as usual.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सामान्य तरीके से आवेदन के लिए बंद रखें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नेहमीप्रमाणे अर्ज करण्यासाठी बंद ठेवा."
+     }
+    }
+   }
+  },
   "Leave not found": {
    "localizations": {
     "hi": {
@@ -25565,6 +25629,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नोटिफिकेशन म्यूट करा"
+     }
+    }
+   }
+  },
+  "Mutual duty swap": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपसी ड्यूटी अदला-बदली"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परस्पर ड्युटी अदलाबदल"
      }
     }
    }
@@ -41185,6 +41265,22 @@
     }
    }
   },
+  "Show older": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुराने दिखाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुने दाखवा"
+     }
+    }
+   }
+  },
   "Show when you're online?": {
    "localizations": {
     "hi": {
@@ -43261,6 +43357,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "घेतले"
+     }
+    }
+   }
+  },
+  "Takes the work": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम लेने वाला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम घेणारा"
      }
     }
    }
@@ -48145,6 +48257,22 @@
     }
    }
   },
+  "Waiting for the colleague to agree to the duty swap before you approve.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूरी से पहले सहकर्मी की सहमति का इंतज़ार।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुरीपूर्वी सहकाऱ्याच्या संमतीची वाट."
+     }
+    }
+   }
+  },
   "Waiting for the owner": {
    "localizations": {
     "hi": {
@@ -50829,6 +50957,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचा कोड"
+     }
+    }
+   }
+  },
+  "Your colleague is asked first. When they agree, the request goes to the admin (or the owner). When it is approved, your roster work on these days moves to them.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहले सहकर्मी से पूछा जाता है। सहमति पर अनुरोध एडमिन (या मालिक) के पास जाता है। मंज़ूरी पर इन दिनों का आपका रोस्टर काम उनके पास चला जाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आधी सहकाऱ्याला विचारले जाते. त्यांनी मान्य केल्यावर विनंती ॲडमिन (किंवा मालक) कडे जाते. मंजूर झाल्यावर या दिवसांचे तुमचे रोस्टर काम त्यांच्याकडे जाते."
      }
     }
    }

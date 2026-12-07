@@ -257,6 +257,9 @@ struct AttLeaveData: Codable, Equatable {
     var note = ""
     /// Applied later than the company's notice rule: stays unpaid even when approved.
     var late: Bool? = nil
+    /// Mutual duty swap: the colleague who agreed to take the work (the roster "cover" record carries leaveID).
+    var swapUser: String? = nil
+    var swapName: String? = nil
 
     var days: Double {
         if halfDay { return 0.5 }
@@ -579,6 +582,8 @@ struct AttRosterData: Codable, Equatable {
     var toUser = ""
     var toName = ""
     var toMember = ""
+    /// cover made by a leave request with a mutual duty swap.
+    var leaveID: String? = nil
     var toDay = ""
     var leaveID = ""
     /// Sent with other entries: no separate line in the chat.

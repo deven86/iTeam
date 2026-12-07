@@ -495,6 +495,20 @@ struct AttLeaveDetail: View {
                     }
                 }
             }
+            if let cv = recs.first(where: { $0.kind == "roster" && !$0.deleted && $0.roster.leaveID == l.id }) {
+                Section {
+                    LabeledContent("Takes the work", value: cv.roster.toName)
+                    switch cv.status {
+                    case "accepted": Label("Agreed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    case "declined": Label("Declined" + (cv.roster.reason.isEmpty ? "" : " — " + cv.roster.reason), systemImage: "xmark.circle.fill").foregroundStyle(.red)
+                    default: Label("Waiting for \(cv.roster.toName) to agree", systemImage: "hourglass").foregroundStyle(.orange)
+                    }
+                } header: { Text("Mutual duty swap") } footer: {
+                    Text(l.status == "approved" ? "Approved — the roster work on these days moved to \(cv.roster.toName)."
+                         : cv.status == "declined" ? "The colleague can't take it. Pick someone else from Roster → handover, or the leave can be decided as a normal leave."
+                         : "When approved, the roster work on these days moves to \(cv.roster.toName).")
+                }
+            }
             if staff && l.status == "pending" && !l.deleted, let w = AttSandwich.note(d, data: data) {
                 Section { Label(w, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.orange) } footer: { Text("Only a flag for you — you decide. Many companies count such offs as leave (sandwich rule).") }
             }
@@ -507,7 +521,9 @@ struct AttLeaveDetail: View {
                         Toggle("Paid leave", isOn: $paid)
                     }
                     TextField("Note (optional)", text: $note)
-                    Button("Approve", systemImage: "checkmark.circle.fill") { engine.attDecideLeave(l, approve: true, note: note, paid: d.late == true ? false : paid); Haptics.success(); dismiss() }
+let swapWaiting = recs.first(where: { $0.kind == "roster" && !$0.deleted && $0.roster.leaveID == l.id })?.status == "waiting"
+                    if swapWaiting { Label("Waiting for the colleague to agree to the duty swap before you approve.", systemImage: "hourglass").font(.footnote).foregroundStyle(.orange) }
+                                        Button("Approve", systemImage: "checkmark.circle.fill") { engine.attDecideLeave(l, approve: true, note: note, paid: d.late == true ? false : paid); Haptics.success(); dismiss() }.disabled(swapWaiting)
                     Button("Reject", systemImage: "xmark.circle.fill", role: .destructive) { engine.attDecideLeave(l, approve: false, note: note, paid: paid); dismiss() }
                 }
             }
@@ -551,6 +567,18 @@ struct AttLeaveEditor: View {
     @State private var approveNow = true
     @State private var uploads: [String: String] = [:]
     @State private var fileError: String?
+    @State private var swapOn = false
+    @State private var swapTo = ""
+    @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
+
+    /// Colleagues who can take my work: the company's people I can see, else my iTeam contacts.
+    private var swapChoices: [(id: String, user: String, name: String, member: String)] {
+        let me = engine.me
+        let ms = recs.filter { $0.member.active && $0.member.isUser && $0.member.userID != me }
+            .map { (id: "m:" + $0.id, user: $0.member.userID, name: $0.member.name.isEmpty ? engine.name(of: $0.member.userID) : $0.member.name, member: $0.id) }
+        if !ms.isEmpty { return ms }
+        return contacts.filter { $0.userID != me }.map { (id: "u:" + $0.userID, user: $0.userID, name: $0.name, member: "") }
+    }
 
     init(company: AttRecord, member: AttRecord?, staff: Bool) {
         self.company = company; self.member = member; self.staff = staff
@@ -620,12 +648,26 @@ struct AttLeaveEditor: View {
                 }
             } header: { Text("Attachments (medical certificate, letter…)") } footer: { FileKeepNote() }
             if staff { Section { Toggle("Approve now", isOn: $approveNow) } footer: { Text("Approved leave shows on the employee's calendar and in payable days.") } }
+            if !staff {
+                Section {
+                    Toggle("Assign my duty (mutual agreement)", isOn: $swapOn)
+                    if swapOn {
+                        Picker("Colleague who takes my work", selection: $swapTo) {
+                            Text("Choose").tag("")
+                            ForEach(swapChoices, id: \.id) { c in Text(c.name).tag(c.id) }
+                        }
+                    }
+                } footer: {
+                    Text(swapOn ? "Your colleague is asked first. When they agree, the request goes to the admin (or the owner). When it is approved, your roster work on these days moves to them."
+                                : "Leave it off to apply as usual.")
+                }
+            }
         }
         .navigationTitle(staff ? "Record leave" : "Apply for leave")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) { Button(staff ? "Save" : "Send") { save() }.disabled(member == nil && who.isEmpty) }
+            ToolbarItem(placement: .confirmationAction) { Button(staff ? "Save" : "Send") { save() }.disabled((member == nil && who.isEmpty) || (swapOn && swapTo.isEmpty)) }
         }
         .onAppear { if let t = company.company.leaveTypes.first, !company.company.leaveTypes.contains(d.type) { d.type = t } }
         .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) { Button("OK") {} }
@@ -639,7 +681,10 @@ struct AttLeaveEditor: View {
         if lateLeave { d.paid = false; d.late = true }
         if !Calendar.current.isDate(d.from, inSameDayAs: d.to) { d.halfDay = false }
         if d.to < d.from { d.to = d.from }
-        engine.attSaveLeave(company: company, member: m, existing: nil, d, status: staff && approveNow ? "approved" : "pending", uploads: uploads)
+        let swap = (!staff && swapOn) ? swapChoices.first { $0.id == swapTo } : nil
+        if let sw = swap { d.swapUser = sw.user; d.swapName = sw.name }
+        let lid = engine.attSaveLeave(company: company, member: m, existing: nil, d, status: staff && approveNow ? "approved" : "pending", uploads: uploads)
+        if let sw = swap { engine.leaveAskSwap(company: company, member: m, leaveID: lid, d: d, toUser: sw.user, toName: sw.name, toMember: sw.member) }
         Haptics.success()
         dismiss()
     }

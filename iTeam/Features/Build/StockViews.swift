@@ -61,13 +61,14 @@ struct StockHomeView: View {
                 } else {
                     dashboard
                     placePicker
+                    lowSection
+                    itemsSection
+                    // Requirements grow without end, so they sit at the bottom: newest first, more while scrolling.
                     if let place {
                         let reqs = recs.filter { $0.kind == "req" && $0.projectID == place.id }.sorted { $0.createdAt > $1.createdAt }
                         ReqSection(place: place, reqs: reqs) { raising = RaiseTarget(store: place, item: nil) }
                         StockPointsSection(reqs: reqs)
                     }
-                    lowSection
-                    itemsSection
                 }
             }
             .listStyle(.insetGrouped)

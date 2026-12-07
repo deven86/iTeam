@@ -54,7 +54,6 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 }
             }
             item { StatTiles("${items.size}" to "Items", "${low.size}" to "Finishing / finished", money(value) to "Stock value") }
-            if (place != null) item { ReqSection(app, place, open) }
             if (place == null) item { Empty(tr("Add a store (shop, warehouse, office) — or a Builder site — then add items and receive / issue stock.")) }
             if (low.isNotEmpty()) {
                 item { SectionTitle(tr("Finishing or finished"), low.size) }
@@ -97,6 +96,8 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 item { SectionTitle(tr("Items"), items.size) }
                 items(items, key = { it.id }) { r -> StockRow(app, r) { open(Page.BuildRec(r.id)) } }
             }
+            // Requirements grow without end, so they sit at the bottom: newest first, more while scrolling.
+            if (place != null) item(key = "reqs") { ReqSection(app, place, open) }
             item { Spacer(Modifier.height(90.dp)) }
         }
     }

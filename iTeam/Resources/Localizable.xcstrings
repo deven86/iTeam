@@ -897,6 +897,22 @@
     }
    }
   },
+  "About the company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी के बारे में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनीबद्दल"
+     }
+    }
+   }
+  },
   "Absent": {
    "localizations": {
     "hi": {
@@ -1565,6 +1581,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मत जोडा"
+     }
+    }
+   }
+  },
+  "Add an auto-answer": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑटो-जवाब जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑटो-उत्तर जोडा"
      }
     }
    }
@@ -5137,6 +5169,38 @@
     }
    }
   },
+  "Auto-accept new chats and groups": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नई चैट और ग्रुप अपने-आप स्वीकार करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन चॅट आणि ग्रुप आपोआप स्वीकारा"
+     }
+    }
+   }
+  },
+  "Auto-answers (bot)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑटो-जवाब (बॉट)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑटो-उत्तरे (बॉट)"
+     }
+    }
+   }
+  },
   "Automatic": {
    "localizations": {
     "hi": {
@@ -5213,6 +5277,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ऑफिसबाहेर"
+     }
+    }
+   }
+  },
+  "Away message": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुपस्थिति संदेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुपस्थित संदेश"
      }
     }
    }
@@ -8225,6 +8305,22 @@
     }
    }
   },
+  "Choose": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निवडा"
+     }
+    }
+   }
+  },
   "Choose a Fluffy": {
    "localizations": {
     "hi": {
@@ -9041,6 +9137,22 @@
     }
    }
   },
+  "Closes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बंद होता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बंद होते"
+     }
+    }
+   }
+  },
   "Co-owner": {
    "localizations": {
     "hi": {
@@ -9501,6 +9613,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "कंपनी / टीमचे नाव"
+     }
+    }
+   }
+  },
+  "Company desk": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी डेस्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी डेस्क"
+     }
+    }
+   }
+  },
+  "Company desk (kiosk iPad)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी डेस्क (कियोस्क iPad)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी डेस्क (किऑस्क iPad)"
+     }
+    }
+   }
+  },
+  "Company desk (kiosk)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी डेस्क (कियोस्क)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी डेस्क (किऑस्क)"
+     }
+    }
+   }
+  },
+  "Company desk on this device": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस डिवाइस पर कंपनी डेस्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या डिव्हाइसवर कंपनी डेस्क"
      }
     }
    }
@@ -10193,6 +10369,22 @@
     }
    }
   },
+  "Conversations": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बातचीत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संवाद"
+     }
+    }
+   }
+  },
   "Copied": {
    "localizations": {
     "hi": {
@@ -10717,6 +10909,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पोल तयार करा"
+     }
+    }
+   }
+  },
+  "Create your company in Attendance first.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहले हाज़िरी में अपनी कंपनी बनाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आधी हजेरीमध्ये तुमची कंपनी तयार करा."
      }
     }
    }
@@ -21473,6 +21681,22 @@
     }
    }
   },
+  "Leave desk": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क छोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क सोडा"
+     }
+    }
+   }
+  },
   "Leave group": {
    "localizations": {
     "hi": {
@@ -21521,6 +21745,22 @@
     }
    }
   },
+  "Leave the desk screen?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क स्क्रीन छोड़ें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क स्क्रीन सोडायची?"
+     }
+    }
+   }
+  },
   "Leave types (comma separated)": {
    "localizations": {
     "hi": {
@@ -21549,6 +21789,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रजा"
+     }
+    }
+   }
+  },
+  "Leaving the desk screen": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क स्क्रीन छोड़ना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क स्क्रीन सोडणे"
      }
     }
    }
@@ -26321,6 +26577,22 @@
     }
    }
   },
+  "No chats yet. When someone scans the code and writes, they appear here.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई चैट नहीं। जब कोई कोड स्कैन करके लिखेगा, वह यहाँ दिखेगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून चॅट नाहीत. कोणी कोड स्कॅन करून लिहिले की ते इथे दिसेल."
+     }
+    }
+   }
+  },
   "No comments yet.": {
    "localizations": {
     "hi": {
@@ -28449,6 +28721,22 @@
     }
    }
   },
+  "Office hours": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्यालय समय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्यालयीन वेळ"
+     }
+    }
+   }
+  },
   "Office location": {
    "localizations": {
     "hi": {
@@ -29441,6 +29729,22 @@
     }
    }
   },
+  "Opens": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुलता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उघडते"
+     }
+    }
+   }
+  },
   "Opens in Excel, Numbers or Google Sheets: tasks with status, people and due dates, plus every expense.": {
    "localizations": {
     "hi": {
@@ -29901,6 +30205,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "PIN"
+     }
+    }
+   }
+  },
+  "PIN is set — type a new one to change": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PIN सेट है — बदलने के लिए नया लिखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PIN सेट आहे — बदलण्यासाठी नवीन लिहा"
      }
     }
    }
@@ -36993,6 +37313,22 @@
     }
    }
   },
+  "Save PIN": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PIN सहेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PIN जतन करा"
+     }
+    }
+   }
+  },
   "Save a copy to Google Drive, OneDrive, Files…": {
    "localizations": {
     "hi": {
@@ -37501,6 +37837,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कॅमेऱ्याने स्कॅन करा"
+     }
+    }
+   }
+  },
+  "Scan with iTeam to chat with us": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हमसे चैट करने के लिए iTeam से स्कैन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आमच्याशी चॅट करण्यासाठी iTeam ने स्कॅन करा"
      }
     }
    }
@@ -38305,6 +38657,22 @@
     }
    }
   },
+  "Sent with the welcome, together with the company's people from the company profile.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वागत के साथ भेजा जाता है, कंपनी प्रोफ़ाइल के लोगों के साथ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वागतासोबत पाठवले जाते, कंपनी प्रोफाइलमधील लोकांसह."
+     }
+    }
+   }
+  },
   "Sent — thank you!": {
    "localizations": {
     "hi": {
@@ -38381,6 +38749,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सेशन"
+     }
+    }
+   }
+  },
+  "Set a 4-digit PIN": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "4 अंकों का PIN सेट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "4 अंकी PIN सेट करा"
      }
     }
    }
@@ -40289,6 +40673,22 @@
     }
    }
   },
+  "Start the desk screen (kiosk)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क स्क्रीन शुरू करें (कियोस्क)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क स्क्रीन सुरू करा (किऑस्क)"
+     }
+    }
+   }
+  },
   "Start using iTeam": {
    "localizations": {
     "hi": {
@@ -41937,6 +42337,22 @@
     }
    }
   },
+  "Tell the admin group about every message (informant)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर संदेश की जानकारी एडमिन ग्रुप को दें (सूचक)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक संदेशाची माहिती ॲडमिन ग्रुपला द्या (माहितगार)"
+     }
+    }
+   }
+  },
   "Tell us what to build next. Requests go to the iTeam team (not end-to-end encrypted).": {
    "localizations": {
     "hi": {
@@ -42221,6 +42637,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "PDF मध्ये तुमच्या कंपनीचा लोगो, अक्षरी रक्कम आणि सहीची जागा असते. iTeam चॅटमध्ये पाठवा, शेअर करा (WhatsApp, Mail…) किंवा प्रिंट करा."
+     }
+    }
+   }
+  },
+  "The PIN is asked before leaving the desk screen. For a locked kiosk also turn on Settings → Accessibility → Guided Access on the iPad.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क स्क्रीन छोड़ने से पहले PIN पूछा जाता है। बंद कियोस्क के लिए iPad पर सेटिंग्स → एक्सेसिबिलिटी → गाइडेड एक्सेस भी चालू करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क स्क्रीन सोडण्यापूर्वी PIN विचारला जातो. लॉक किऑस्कसाठी iPad वर सेटिंग्ज → ॲक्सेसिबिलिटी → गाइडेड ॲक्सेसही सुरू करा."
+     }
+    }
+   }
+  },
+  "The PIN is asked before leaving the desk screen. For a locked kiosk also use Android's screen pinning (Settings → Security → App pinning).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क स्क्रीन छोड़ने से पहले PIN पूछा जाता है। बंद कियोस्क के लिए Android की स्क्रीन पिनिंग भी इस्तेमाल करें (सेटिंग्स → सुरक्षा → ऐप पिनिंग)।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेस्क स्क्रीन सोडण्यापूर्वी PIN विचारला जातो. लॉक किऑस्कसाठी Android चे स्क्रीन पिनिंगही वापरा (सेटिंग्ज → सुरक्षा → ॲप पिनिंग)."
      }
     }
    }
@@ -44833,6 +45281,38 @@
     }
    }
   },
+  "Use a company iPad or phone on the counter. Vendors, clients and visitors scan its QR code and chat with your company. Settings stay on this device.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काउंटर पर कंपनी का iPad या फ़ोन रखें। वेंडर, क्लाइंट और विज़िटर उसका QR कोड स्कैन करके आपकी कंपनी से चैट करते हैं। सेटिंग्स इसी डिवाइस पर रहती हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काउंटरवर कंपनीचा iPad किंवा फोन ठेवा. विक्रेते, क्लायंट आणि अभ्यागत त्याचा QR कोड स्कॅन करून तुमच्या कंपनीशी चॅट करतात. सेटिंग्ज याच डिव्हाइसवर राहतात."
+     }
+    }
+   }
+  },
+  "Use a company phone or tablet on the counter. Vendors, clients and visitors scan its QR code and chat with your company. Settings stay on this device.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काउंटर पर कंपनी का फ़ोन या टैबलेट रखें। वेंडर, क्लाइंट और विज़िटर उसका QR कोड स्कैन करके आपकी कंपनी से चैट करते हैं। सेटिंग्स इसी डिवाइस पर रहती हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काउंटरवर कंपनीचा फोन किंवा टॅबलेट ठेवा. विक्रेते, क्लायंट आणि अभ्यागत त्याचा QR कोड स्कॅन करून तुमच्या कंपनीशी चॅट करतात. सेटिंग्ज याच डिव्हाइसवर राहतात."
+     }
+    }
+   }
+  },
   "Use a photo from my library": {
    "localizations": {
     "hi": {
@@ -44909,6 +45389,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नैसर्गिक आवाज वापरा"
+     }
+    }
+   }
+  },
+  "Use office hours": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्यालय समय इस्तेमाल करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्यालयीन वेळ वापरा"
      }
     }
    }
@@ -46273,6 +46769,22 @@
     }
    }
   },
+  "We're open — we reply quickly.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हम खुले हैं — जल्दी जवाब देते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आम्ही सुरू आहोत — लवकर उत्तर देतो."
+     }
+    }
+   }
+  },
   "Website": {
    "localizations": {
     "hi": {
@@ -46413,6 +46925,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "वजन नोंद"
+     }
+    }
+   }
+  },
+  "Welcome": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वागत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वागत"
+     }
+    }
+   }
+  },
+  "Welcome message": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वागत संदेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वागत संदेश"
      }
     }
    }
@@ -47041,6 +47585,22 @@
     }
    }
   },
+  "When a message has one of the words, the answer is sent at once. “menu” lists the topics.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जब संदेश में इनमें से कोई शब्द हो, जवाब तुरंत भेजा जाता है। “menu” से विषयों की सूची मिलती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संदेशात यापैकी एखादा शब्द असल्यास उत्तर लगेच पाठवले जाते. “menu” विषयांची यादी दाखवते."
+     }
+    }
+   }
+  },
   "When does it answer?": {
    "localizations": {
     "hi": {
@@ -47629,6 +48189,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "लोकर / फर"
+     }
+    }
+   }
+  },
+  "Words (e.g. price, rate, cost)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शब्द (जैसे price, rate, cost)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शब्द (उदा. price, rate, cost)"
      }
     }
    }

@@ -525,6 +525,11 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 line(p.optString("text"), false, p.getString("id"), atts, p.optStringOrNull("replyTo"), notify = showAt == null || from == me)
                 val i = store.msgs.indexOfLast { it.id == p.getString("id") }
                 if (i >= 0) store.msgs[i] = store.msgs[i].copy(once = p.optBoolean("once"), expires = if (ttl > 0) at + ttl * 1000L else null, showAt = showAt)
+                // 🛎️ Company desk: welcome, auto-answers, informant (only when the desk is on, on this device).
+                if (from != me && !conv.isGroup && CompanyDesk.on(store)) {
+                    val (cid, txt, t) = Triple(convID, p.optString("text"), at)
+                    Thread { runCatching { CompanyDesk.incoming(this, cid, from, txt, t) } }.start()
+                }
             }
             "edit" -> store.msgs.firstOrNull { it.id == v.optString("id") && it.from == from }?.let { it.text = v.optString("text"); it.edited = true }
             "unsend" -> {

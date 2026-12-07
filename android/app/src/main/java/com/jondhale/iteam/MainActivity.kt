@@ -331,6 +331,8 @@ sealed class Page {
     object Help : Page()
     object BackupPage : Page()
     object EmailBox : Page()
+    object Desk : Page()
+    object DeskKiosk : Page()
     object ModuleRequest : Page()
 }
 
@@ -423,6 +425,8 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             Page.Help -> HelpScreen(app, onBack = { pop() })
             Page.BackupPage -> BackupScreen(app, onBack = { pop() })
             Page.EmailBox -> EmailDraftsScreen(app, onBack = { pop() })
+            Page.Desk -> CompanyDeskScreen(app, onBack = { pop() }, openDesk = { push(Page.DeskKiosk) })
+            Page.DeskKiosk -> DeskKioskScreen(app, onLeave = { pop() }, openChat = { push(Page.Chat(it)) })
             Page.ModuleRequest -> ModuleRequestScreen(app, onBack = { pop() })
             Page.Modules -> ModulesHub(app, onBack = { pop() }, open = { push(it) })
             is Page.BizModule -> BizModuleScreen(app, top.module, onBack = { pop() }, open = { push(it) })

@@ -81,6 +81,11 @@ struct EventApplier {
             if !local && e.from != me {
                 if engine.openConversation != conv.id { conv.unread += 1 }
                 conv.archived = false
+                // 🛎️ Company desk: welcome, auto-answers, informant (only when the desk is on, on this device).
+                if !conv.isGroup, CompanyDesk.shared.s.on {
+                    let (cid, from, text, at, eng) = (conv.id, e.from, p.text, e.at, engine)
+                    Task { @MainActor in CompanyDesk.shared.incoming(convID: cid, from: from, text: text, at: at, engine: eng) }
+                }
                 if mentionsMe(p.text) {
                     ctx.insert(ActivityItem(kind: .mention, text: "\(engine.name(of: e.from)) mentioned you: \(p.text.prefix(120))",
                                             convID: conv.id, actorID: e.from, date: e.at))
@@ -904,6 +909,7 @@ struct EventApplier {
             // "Who can add me to groups: My contacts" — strangers' groups wait for Join / Leave.
             if e.from != me, MyDetails.groupsContactsOnly, engine.contact(e.from)?.saved != true {
                 c.pendingInvite = true
+                if CompanyDesk.shared.s.on { let eng = engine; Task { @MainActor in CompanyDesk.shared.acceptGroup(c, engine: eng) } }
             }
             if e.from == me {
                 system(c, "You created “\(g.title)”", at: e.at)

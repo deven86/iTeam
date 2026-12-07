@@ -6,6 +6,7 @@ import SwiftData
 /// a sidebar with room for everything, so all modules are listed there.
 struct RootView: View {
     @ObservedObject private var admin = Admin.shared
+    @ObservedObject private var desk = CompanyDesk.shared
     @ObservedObject private var invite = InvitePrompt.shared
     @EnvironmentObject var engine: SyncEngine
     @EnvironmentObject var router: Router
@@ -316,6 +317,7 @@ struct RootView: View {
             }
             .sheet(isPresented: $router.openModuleStore) { NavigationStack { ModuleStoreView() } }
             .sheet(isPresented: $invite.show) { InvitePopup().presentationDetents([.large]).presentationCornerRadius(32) }
+            .fullScreenCover(isPresented: $desk.kiosk) { DeskKioskView() }
             .fullScreenCover(isPresented: Binding(get: { !tourDone && engine.isSetUp }, set: { if !$0 { tourDone = true } })) { WelcomeTour() }
             .overlay { if admin.updateRequired { UpdateRequiredView() } }
             .alert("Please reopen iTeam", isPresented: Binding(get: { UserDefaults.standard.bool(forKey: "store.openFailed") }, set: { if !$0 { UserDefaults.standard.set(false, forKey: "store.openFailed") } })) {

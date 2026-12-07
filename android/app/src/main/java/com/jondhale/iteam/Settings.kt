@@ -177,6 +177,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.Lock, "Privacy & lock", "Fingerprint lock, photo, About, read receipts") { open(Page.Privacy) }
                 Row1(Icons.Default.Lightbulb, "Request a module") { open(Page.ModuleRequest) }
                 Row1(Icons.Default.Email, "Email drafts (Gmail)") { open(Page.EmailBox) }
+                Row1(Icons.Default.NotificationsActive, "Company desk (kiosk)") { open(Page.Desk) }
                 Row1(Icons.Default.Feedback, "Help & grievances") { open(Page.Help) }
                 HorizontalDivider()
                 Row1(Icons.Default.NearMe, "People & businesses nearby") { open(Page.Nearby) }

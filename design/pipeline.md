@@ -20,11 +20,11 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Guide PDF updated (pages 18–19).
 
 ### A3. Asked 7 Dec 2026 (10:40) — next to build (iPhone + Android)
-1. **Hourly attendance (per-hour employees):** an employee paid per hour punches in with a selfie and punches out with a selfie (can be several in/out pairs a day). Hours = sum of the pairs; a missing punch-out is flagged for the admin, never guessed. Hourly rate on the employee → pay for the period.
-2. **Roster: cover for an absent person.** When someone is absent (no punch / on leave) at a roster spot, suggest staff who are free at that time — not rostered elsewhere in those hours, present today, same skill/department first, fewest hours this week first. Admin taps **Allot**; the person must accept (same rule as tasks).
+1. **Hourly attendance — VISITING staff (not regular):** hourly people are **visiting** staff, flagged "Visiting" on their profile and everywhere they appear, and **never mixed with regular employees** — separate list/tab in Attendance, separate counts, not in regular payroll, late marks, leave or the regular hours totals (their own totals and report instead). They punch in and out with a selfie, several times a day if needed; hours = sum of the in–out pairs; a missing punch-out is flagged for the admin, never guessed. Hourly rate on the visiting person → their pay for the period (separate visiting-staff payout sheet).
+2. **Roster: cover for an absent person.** When someone is absent (no punch / on leave) at a roster spot, suggest staff who are free at that time (regular first; visiting staff marked "Visiting") — not rostered elsewhere in those hours, present today, same skill/department first, fewest hours this week first. Admin taps **Allot**; the person must accept (same rule as tasks).
 3. **Roster: many spots a day.** A day can have several spots (desk, site, counter…) each with its own people and hours; one employee can have different work at different spots in the same day. No double-booking of one person in overlapping hours.
 4. **Vacant spots for the admin:** a "Vacant now / today" list (spot, time, who was meant to be there) with the **Allot** button and the suggestions from 2.
-5. **Working hours per employee:** daily, weekly, monthly, quarterly and yearly totals (from punches; hourly staff and normal staff). Shown in **Company profile** and in **Attendance**, visible **only to the owner and admins**; PDF/Excel export with charts.
+5. **Working hours per employee:** daily, weekly, monthly, quarterly and yearly totals from punches — regular and visiting shown in separate sections, never added together. Shown in **Company profile** and in **Attendance**, visible **only to the owner and admins**; PDF/Excel export with charts.
 (Owner wrote "insane working hours" — read as "in the same working day / hours"; confirm if it meant something else.)
 
 ### B. Older asks still open (not found in the code on 7 Dec)

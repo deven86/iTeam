@@ -3457,6 +3457,22 @@
     }
    }
   },
+  "Allot": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सौंपें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोपवा"
+     }
+    }
+   }
+  },
   "Allow": {
    "localizations": {
     "hi": {
@@ -17873,6 +17889,22 @@
     }
    }
   },
+  "Free people: present and not rostered in those hours, regular staff first, least work this week. The person is asked to accept.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाली लोग: मौजूद और उन घंटों में रोस्टर पर नहीं; पहले नियमित स्टाफ़, इस हफ़्ते सबसे कम काम वाले। व्यक्ति से स्वीकृति माँगी जाती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोकळे लोक: उपस्थित आणि त्या वेळेत रोस्टरवर नाहीत; आधी नियमित स्टाफ, या आठवड्यात सर्वात कमी काम असलेले. व्यक्तीला स्वीकारण्यास सांगितले जाते."
+     }
+    }
+   }
+  },
   "Free. You play turn by turn — each move arrives like a message, so you can be anywhere.": {
    "localizations": {
     "hi": {
@@ -28513,6 +28545,22 @@
     }
    }
   },
+  "Nobody is free in these hours.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इन घंटों में कोई खाली नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या वेळेत कोणी मोकळे नाही."
+     }
+    }
+   }
+  },
   "Non-residential": {
    "localizations": {
     "hi": {
@@ -30029,6 +30077,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "iTeam वर"
+     }
+    }
+   }
+  },
+  "On leave": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी पर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजेवर"
      }
     }
    }
@@ -38801,6 +38865,22 @@
     }
    }
   },
+  "Said no": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मना किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नकार दिला"
+     }
+    }
+   }
+  },
   "Sale": {
    "localizations": {
     "hi": {
@@ -42173,6 +42253,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "खर्च झाला"
+     }
+    }
+   }
+  },
+  "Spot / place (desk, counter, site…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जगह (डेस्क, काउंटर, साइट…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जागा (डेस्क, काउंटर, साइट…)"
      }
     }
    }
@@ -47485,6 +47581,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "VS"
+     }
+    }
+   }
+  },
+  "Vacant spots": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाली जगहें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिकाम्या जागा"
      }
     }
    }

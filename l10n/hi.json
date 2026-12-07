@@ -3341,5 +3341,12 @@
 "Visiting staff today": "आज का विज़िटिंग स्टाफ़",
 "Quarter": "तिमाही",
 "pay": "भुगतान",
-"days": "दिन"
+"days": "दिन",
+"Vacant spots": "खाली जगहें",
+"Nobody is free in these hours.": "इन घंटों में कोई खाली नहीं।",
+"Allot": "सौंपें",
+"Free people: present and not rostered in those hours, regular staff first, least work this week. The person is asked to accept.": "खाली लोग: मौजूद और उन घंटों में रोस्टर पर नहीं; पहले नियमित स्टाफ़, इस हफ़्ते सबसे कम काम वाले। व्यक्ति से स्वीकृति माँगी जाती है।",
+"Spot / place (desk, counter, site…)": "जगह (डेस्क, काउंटर, साइट…)",
+"On leave": "छुट्टी पर",
+"Said no": "मना किया"
 }

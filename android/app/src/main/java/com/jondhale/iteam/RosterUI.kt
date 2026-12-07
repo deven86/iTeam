@@ -35,15 +35,19 @@ private val RLeaveC = Color(0xFF8E44AD)
 
 data class RSlot(val id: String, val memberID: String, val userID: String, val name: String, val day: String, val start: Int, val end: Int,
                  val title: String, val tag: String, val notes: String, val status: String, val by: String, val byName: String, val reason: String,
-                 val doneBy: String, val linkTitle: String, val link: String = "") {
+                 val doneBy: String, val linkTitle: String, val link: String = "", val spot: String = "") {
     val minutes: Int get() = if (status == "declined") 0 else maxOf(end - start, 0)
+    /** "Title @ spot" */
+    val label: String get() = if (spot.isEmpty()) title else "$title @ $spot"
 }
+/** A roster spot nobody is covering (same as the iPhone). */
+data class RVacant(val slot: RSlot, val why: String, val suggest: List<RPerson>)
 data class RCover(val id: String, val memberID: String, val userID: String, val name: String, val toUser: String, val toName: String,
                   val day: String, val toDay: String, val status: String, val reason: String, val notes: String) {
     val lastDay: String get() = toDay.ifEmpty { day }
     fun covers(k: String) = k >= day && k <= lastDay
 }
-data class RPerson(val id: String, val userID: String, val name: String, val role: String)
+data class RPerson(val id: String, val userID: String, val name: String, val role: String, val visiting: Boolean = false)
 data class RLeave(val id: String, val memberID: String, val from: String, val to: String, val status: String)
 
 sealed class RAct {
@@ -88,6 +92,7 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
     private val byKey: Map<String, List<RSlot>>
     val suggestions: List<RNote>
     val attention: List<RNote>
+    var vacant: List<RVacant> = emptyList()
 
     init {
         val ppl = mutableListOf<RPerson>()
@@ -97,7 +102,7 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
             val user = d.optString("userID")
             if (user == me) myMember = m.id
             if (!isStaff && user != me) continue
-            ppl.add(RPerson(m.id, user, m.memberName.ifEmpty { app.store.name(user) }, d.optString("designation")))
+            ppl.add(RPerson(m.id, user, m.memberName.ifEmpty { app.store.name(user) }, d.optString("designation"), d.optBoolean("visiting")))
         }
         people = ppl.sortedBy { it.name.lowercase() }
         val sl = mutableListOf<RSlot>(); val cv = mutableListOf<RCover>(); val cl = mutableSetOf<String>()
@@ -110,7 +115,7 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
                     r.s("day"), d.optString("toDay"), r.status, d.optString("reason"), d.optString("notes")))
                 else -> if (isStaff || d.optString("userID") == me) sl.add(RSlot(r.id, r.s("memberID"), d.optString("userID"), d.optString("name"), r.s("day"),
                     d.optInt("start"), d.optInt("end"), d.optString("title"), d.optString("tag", "Work"), d.optString("notes"), r.status,
-                    r.s("by").ifEmpty { r.owner }, d.optString("byName"), d.optString("reason"), d.optString("doneBy"), d.optString("linkTitle"), d.optString("link")))
+                    r.s("by").ifEmpty { r.owner }, d.optString("byName"), d.optString("reason"), d.optString("doneBy"), d.optString("linkTitle"), d.optString("link"), d.optString("spot")))
             }
         }
         slots = sl.sortedWith(compareBy({ it.day }, { it.start })); covers = cv; closed = cl
@@ -128,11 +133,40 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
             pm[p.s("memberID")] = t
         }
         punches = pm
+        if (isStaff) vacant = buildVacant(key)
         suggestions = buildSuggestions(dateMs)
         attention = buildAttention()
     }
 
     fun slots(member: String, day: String): List<RSlot> = byKey[member + "|" + day] ?: emptyList()
+
+    /** Spots without their person: on leave (no accepted handover), said no, or — today — not punched in 30 min after the start. */
+    private fun buildVacant(day: String): List<RVacant> {
+        val today = AttData.key(System.currentTimeMillis())
+        val cal = Calendar.getInstance(); val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val anyPunch = punches.isNotEmpty()
+        return slots.filter { it.day == day && it.tag != "Break" }.mapNotNull { s ->
+            val onLeave = leaves.any { it.memberID == s.memberID && it.status == "approved" && it.from <= day && it.to >= day }
+            val covered = covers.any { it.memberID == s.memberID && it.covers(day) && it.status == "accepted" }
+            val why = when {
+                s.status == "declined" -> "Said no" + (if (s.reason.isEmpty()) "" else " — ${s.reason}")
+                onLeave && !covered -> "On leave"
+                day == today && anyPunch && punches[s.memberID] == null && nowMin > s.start + 30 && nowMin < s.end -> "Not punched in"
+                else -> return@mapNotNull null
+            }
+            RVacant(s, why, free(s))
+        }
+    }
+
+    /** Free for a spot: not on leave, nothing overlapping; punched-in and regular people first, then least work this week. */
+    fun free(s: RSlot): List<RPerson> {
+        val week = rWeek(AttData.date(s.day)).map { AttData.key(it) }.toSet()
+        return people.filter { p -> p.id != s.memberID && p.userID.isNotEmpty() &&
+            leaves.none { it.memberID == p.id && it.status == "approved" && it.from <= s.day && it.to >= s.day } &&
+            slots(p.id, s.day).none { it.status != "declined" && it.start < s.end && s.start < it.end } }
+            .sortedWith(compareBy<RPerson>({ it.visiting }, { punches[it.id] == null }, { p -> slots.filter { it.memberID == p.id && it.day in week }.sumOf { it.minutes } }))
+            .take(4)
+    }
     fun minutes(member: String, day: String): Int = slots(member, day).sumOf { it.minutes }
     fun person(id: String): RPerson? = people.firstOrNull { it.id == id }
     fun leave(member: String, day: String): RLeave? = leaves.firstOrNull { it.memberID == member && day >= it.from && day <= it.to }
@@ -395,6 +429,33 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 item { SectionHeader(tr("Needs attention")) }
                 items(notes, key = { "n" + it.id }) { n -> RNoteRow(n, primary) { perform(n.act) } }
             }
+            if (b.isStaff && b.vacant.isNotEmpty()) {
+                item { SectionHeader(tr("Vacant spots") + " (${b.vacant.size})") }
+                items(b.vacant, key = { "v" + it.slot.id }) { v ->
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        Text("${Roster.span(v.slot.start, v.slot.end)} · ${v.slot.label}", fontWeight = FontWeight.SemiBold)
+                        Text("${v.slot.name} — ${v.why}", fontSize = 12.sp, color = RBad)
+                        if (v.suggest.isEmpty()) Text(tr("Nobody is free in these hours."), fontSize = 12.sp)
+                        v.suggest.forEach { p ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(p.name + (if (p.visiting) " · " + tr("Visiting") else "") + (if (b.punches[p.id] != null) " · in" else ""), Modifier.weight(1f), fontSize = 13.sp)
+                                Button({
+                                    // Allot: the spot moves to them; they are asked to accept; logged in the roster.
+                                    val old = app.store.attRec(v.slot.id)
+                                    if (old != null) app.bg {
+                                        val n = JSONObject(old.d.toString()).put("userID", p.userID).put("name", p.name).put("accept", if (p.userID == b.me) 1 else 0)
+                                            .put("done", false).put("reason", "").put("notes", old.d.optString("notes").let { if (it.isEmpty()) "" else it + "\n" } + "Allotted in place of ${v.slot.name}")
+                                        app.sync.rosterSave(company, p.id, v.slot.day, null, n, loud = true)
+                                        app.sync.rosterSave(company, old.s("memberID"), old.s("day"), old, old.d, deleted = true)
+                                    }
+                                }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) { Text(tr("Allot"), fontSize = 12.sp) }
+                            }
+                        }
+                    }
+                }
+                item { Text(tr("Free people: present and not rostered in those hours, regular staff first, least work this week. The person is asked to accept."), fontSize = 11.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp)) }
+            }
             when (mode) {
                 "week" -> {
                     val week = rWeek(date)
@@ -655,6 +716,7 @@ private fun RosterEditDialog(app: AppState, b: RBoard, company: Rec, e: RDialog.
     var members by remember { mutableStateOf(if (e.member.isEmpty()) emptySet() else setOf(e.member)) }
     var linkTitle by remember { mutableStateOf(old?.d?.optString("linkTitle") ?: "") }
     var link by remember { mutableStateOf(old?.d?.optString("link") ?: "") }
+    var spot by remember { mutableStateOf(old?.d?.optString("spot") ?: "") }
     var tagOpen by remember { mutableStateOf(false) }
     var repOpen by remember { mutableStateOf(false) }
     var taskOpen by remember { mutableStateOf(false) }
@@ -672,10 +734,11 @@ private fun RosterEditDialog(app: AppState, b: RBoard, company: Rec, e: RDialog.
         while (d <= last && out.size < 370) { if (!b.isOff(d)) out.add(d); d = rAdd(d, Calendar.DAY_OF_YEAR, 1) }
         return out
     }
-    val clash = members.count { m -> b.slots(m, AttData.key(day)).any { it.id != e.existing && it.status != "declined" && it.start < end && start < it.end } }
+    val clash = members.count { m -> b.slots(m, AttData.key(day)).any { it.id != e.existing && it.status != "declined" && it.tag != "Break" && it.start < end && start < it.end } }
     AlertDialog(onDismissRequest = onClose, title = { Text(tr(if (isEdit) "Change work" else "Add work")) }, text = {
         Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
             OutlinedTextField(title, { title = it }, label = { Text(tr("What has to be done")) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(spot, { spot = it }, label = { Text(tr("Spot / place (desk, counter, site…)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             Box { TextButton({ tagOpen = true }) { Text(tr("Kind") + ": $tag") }
                 DropdownMenu(tagOpen, { tagOpen = false }) { Roster.tags.forEach { t -> DropdownMenuItem({ Text(t) }, { tag = t; tagOpen = false }) } } }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -715,6 +778,7 @@ private fun RosterEditDialog(app: AppState, b: RBoard, company: Rec, e: RDialog.
             for (p in chosen) for (d in list) {
                 val x = (if (old != null) JSONObject(old.d.toString()) else Roster.data("work")).put("type", "work").put("userID", p.userID).put("name", p.name)
                     .put("start", start).put("end", end).put("title", t).put("tag", tag).put("notes", notes).put("link", link).put("linkTitle", linkTitle)
+                    .put("spot", spot.trim())
                     .put("accept", if (p.userID.isEmpty() || p.userID == b.me) 1 else 0).put("done", false).put("doneBy", "").put("reason", "")
                     .put("quiet", items.isNotEmpty()).put("batch", "")
                 x.remove("doneAt")
@@ -724,7 +788,7 @@ private fun RosterEditDialog(app: AppState, b: RBoard, company: Rec, e: RDialog.
             sendChunks(app, company, items, users, "🗓 $t — ${Roster.span(start, end)}")
         }
         onClose()
-    }, enabled = title.isNotBlank() && members.isNotEmpty() && end > start) { Text(tr("Save")) } }, dismissButton = { TextButton(onClose) { Text(tr("Cancel")) } })
+    }, enabled = title.isNotBlank() && members.isNotEmpty() && end > start && (clash == 0 || tag == "Break")) { Text(tr("Save")) } }, dismissButton = { TextButton(onClose) { Text(tr("Cancel")) } })
 }
 
 @Composable

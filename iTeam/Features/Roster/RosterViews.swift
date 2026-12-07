@@ -25,7 +25,10 @@ struct RSlot: Identifiable, Hashable {
     let doneBy: String
     let link: String
     let linkTitle: String
+    var spot = ""
     var minutes: Int { status == "declined" ? 0 : max(end - start, 0) }
+    /// "Title @ spot"
+    var label: String { spot.isEmpty ? title : title + " @ " + spot }
 }
 
 struct RCover: Identifiable, Hashable {
@@ -49,6 +52,16 @@ struct RPerson: Identifiable, Hashable {
     let userID: String
     let name: String
     let role: String
+    /// Visiting (hourly) staff — suggested after regular people, always marked.
+    var visiting = false
+}
+
+/// A roster spot nobody is covering: the person is on leave, said no, or has not punched in.
+struct RVacant: Identifiable, Hashable {
+    var id: String { slot.id }
+    let slot: RSlot
+    let why: String
+    let suggest: [RPerson]
 }
 
 struct RLeave: Hashable {
@@ -92,6 +105,7 @@ struct RosterBoard {
     var closed: Set<String> = []
     var leaves: [RLeave] = []
     var punches: [String: String] = [:]
+    var vacant: [RVacant] = []
     var byKey: [String: [RSlot]] = [:]
     var attention: [RNote] = []
     var suggestions: [RNote] = []
@@ -168,6 +182,7 @@ struct RosterDraft: Identifiable {
     var notes = ""
     var link = ""
     var linkTitle = ""
+    var spot = ""
     var repeatMode = 0
 }
 
@@ -217,7 +232,7 @@ enum RosterSheet: Identifiable {
             guard d.active, d.accepted != false else { continue }
             if d.userID == me { b.myMember = m.id }
             guard b.isStaff || d.userID == me else { continue }
-            people.append(RPerson(id: m.id, userID: d.userID, name: d.name.isEmpty ? engine.name(of: d.userID) : d.name, role: d.designation))
+            people.append(RPerson(id: m.id, userID: d.userID, name: d.name.isEmpty ? engine.name(of: d.userID) : d.name, role: d.designation, visiting: d.isVisiting))
         }
         b.people = people.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 
@@ -231,7 +246,7 @@ enum RosterSheet: Identifiable {
             default:
                 let s = RSlot(id: r.id, memberID: r.memberID, userID: d.userID, name: d.name, day: r.day, start: d.start, end: d.end,
                               title: d.title, tag: d.tag, notes: d.notes, status: r.status, by: r.by, byName: d.byName, reason: d.reason,
-                              doneBy: d.doneBy, link: d.link, linkTitle: d.linkTitle)
+                              doneBy: d.doneBy, link: d.link, linkTitle: d.linkTitle, spot: d.spot ?? "")
                 guard b.isStaff || d.userID == me else { continue }
                 b.slots.append(s)
             }
@@ -251,6 +266,7 @@ enum RosterSheet: Identifiable {
             if let o = e.outAt { t += " · out " + o.formatted(date: .omitted, time: .shortened) }
             b.punches[p.memberID] = t
         }
+        if b.isStaff { b.vacant = vacant(b, day: key) }
         b.suggestions = suggestions(b, date: date)
         b.attention = attention(b)
         return b
@@ -352,6 +368,49 @@ enum RosterSheet: Identifiable {
     }
 
     /// The person with the least work on those days who is free and not on leave.
+    /// Spots without their person: on leave (no accepted handover), said no, or — today — not punched in 30 min after the start.
+    static func vacant(_ b: RosterBoard, day: String) -> [RVacant] {
+        let today = Att.key(.now)
+        let cal = Calendar.current
+        let nowMin = cal.component(.hour, from: .now) * 60 + cal.component(.minute, from: .now)
+        let anyPunch = !b.punches.isEmpty
+        var out: [RVacant] = []
+        for s in b.slots where s.day == day && s.tag != "Break" {
+            var why = ""
+            let onLeave = b.leaves.contains { $0.memberID == s.memberID && $0.status == "approved" && $0.from <= day && $0.to >= day }
+            let covered = b.covers.contains { $0.memberID == s.memberID && $0.covers(day) && $0.status == "accepted" }
+            if s.status == "declined" { why = "Said no" + (s.reason.isEmpty ? "" : " — " + s.reason) }
+            else if onLeave && !covered { why = "On leave" }
+            else if day == today && anyPunch && b.punches[s.memberID] == nil && nowMin > s.start + 30 && nowMin < s.end { why = "Not punched in" }
+            guard !why.isEmpty else { continue }
+            out.append(RVacant(slot: s, why: why, suggest: free(b, for: s)))
+        }
+        return out
+    }
+
+    /// Free for a spot: not the same person, not on leave, nothing overlapping that day. Punched-in and regular people first, then least work this week.
+    static func free(_ b: RosterBoard, for s: RSlot) -> [RPerson] {
+        let week = RosterCal.week(Att.date(s.day)).map { Att.key($0) }
+        let ranked: [(RPerson, Int)] = b.people.compactMap { p in
+            guard p.id != s.memberID, !p.userID.isEmpty else { return nil }
+            if b.leaves.contains(where: { $0.memberID == p.id && $0.from <= s.day && $0.to >= s.day && $0.status == "approved" }) { return nil }
+            if b.slots(p.id, s.day).contains(where: { $0.status != "declined" && $0.start < s.end && s.start < $0.end }) { return nil }
+            let load = b.slots.filter { $0.memberID == p.id && week.contains($0.day) }.reduce(0) { $0 + $1.minutes }
+            return (p, load)
+        }
+        return ranked.sorted { a, c in
+            if a.0.visiting != c.0.visiting { return !a.0.visiting }
+            let pa = b.punches[a.0.id] != nil, pc = b.punches[c.0.id] != nil
+            if pa != pc { return pa }
+            return a.1 < c.1
+        }.prefix(4).map(\.0)
+    }
+
+    /// Another roster entry of the same person that overlaps these hours on that day.
+    static func clash(_ b: RosterBoard, member: String, day: String, start: Int, end: Int, except: String) -> RSlot? {
+        b.slots(member, day).first { $0.id != except && $0.status != "declined" && $0.tag != "Break" && $0.start < end && start < $0.end }
+    }
+
     static func suggestCover(_ b: RosterBoard, for member: String, from: String, to: String) -> RPerson? {
         var best: (RPerson, Int)?
         for p in b.people where p.id != member && !p.userID.isEmpty {
@@ -528,6 +587,7 @@ struct RosterHomeView: View {
             Section { tiles }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             Section { controls }
             if !board.attention.isEmpty || !board.suggestions.isEmpty { attentionSection }
+            if board.isStaff && !board.vacant.isEmpty { vacantSection }
             switch mode {
             case "week": weekSection
             case "month": monthSection
@@ -626,6 +686,41 @@ struct RosterHomeView: View {
 
     // MARK: Day
 
+    /// Vacant spots with the people free for them, and Allot.
+    private var vacantSection: some View {
+        Section {
+            ForEach(board.vacant) { v in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("\(Roster.span(v.slot.start, v.slot.end)) · \(v.slot.label)").font(.subheadline.weight(.semibold))
+                    Text("\(v.slot.name) — \(v.why)").font(.caption).foregroundStyle(.red)
+                    if v.suggest.isEmpty { Text("Nobody is free in these hours.").font(.caption).foregroundStyle(.secondary) }
+                    ForEach(v.suggest) { p in
+                        HStack {
+                            Text(p.name + (p.visiting ? " · Visiting" : "") + (board.punches[p.id] != nil ? " · in" : "")).font(.caption)
+                            Spacer()
+                            Button("Allot") { allot(v.slot, to: p) }.buttonStyle(.borderedProminent).controlSize(.mini)
+                        }
+                    }
+                }
+            }
+        } header: { Text("Vacant spots (\(board.vacant.count))") } footer: {
+            Text("Free people: present and not rostered in those hours, regular staff first, least work this week. The person is asked to accept.")
+        }
+    }
+
+    /// Moves the spot to someone free; they are asked to accept, and the change is logged.
+    private func allot(_ s: RSlot, to p: RPerson) {
+        guard let comp = engine.attRecord(board.companyID), let old = engine.attRecord(s.id) else { return }
+        var d = old.roster
+        d.userID = p.userID; d.name = p.name
+        d.accept = p.userID == board.me ? 1 : 0; d.done = false; d.reason = ""
+        d.notes = (d.notes.isEmpty ? "" : d.notes + "\n") + "Allotted in place of \(s.name)"
+        engine.rosterSave(company: comp, memberID: p.id, day: s.day, d, loud: true)
+        engine.rosterSave(company: comp, memberID: old.memberID, day: old.day, existing: old, old.roster, deleted: true)
+        Haptics.big()
+        rebuild()
+    }
+
     @ViewBuilder private var daySections: some View {
         if sel.isEmpty { everyoneDay } else { personDay(sel) }
     }
@@ -723,11 +818,11 @@ struct RosterHomeView: View {
                     RoundedRectangle(cornerRadius: 2).fill(slotColor(s)).frame(width: 4, height: 30)
                     if t == s.start {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(s.title.isEmpty ? s.tag : s.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                            Text(s.title.isEmpty ? s.tag : s.label).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                             Text("\(s.tag) · until \(Roster.time(s.end))").font(.caption2).foregroundStyle(.secondary)
                         }
                     } else {
-                        Text(s.title.isEmpty ? s.tag : s.title).font(.caption).foregroundStyle(.secondary)
+                        Text(s.title.isEmpty ? s.tag : s.label).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
                     if t == s.start { Image(systemName: slotIcon(s)).foregroundStyle(slotColor(s)) }
@@ -1045,7 +1140,7 @@ struct RosterEditView: View {
     private var clash: Int {
         let k = Att.key(draft.day)
         return draft.members.filter { m in
-            board.slots(m, k).contains { $0.id != draft.existingID && $0.status != "declined" && $0.start < draft.end && draft.start < $0.end }
+            board.slots(m, k).contains { $0.id != draft.existingID && $0.status != "declined" && $0.tag != "Break" && $0.start < draft.end && draft.start < $0.end }
         }.count
     }
 
@@ -1054,6 +1149,7 @@ struct RosterEditView: View {
             Form {
                 Section("Work") {
                     TextField("What has to be done", text: $draft.title)
+                    TextField("Spot / place (desk, counter, site…)", text: $draft.spot)
                     Picker("Kind", selection: $draft.tag) { ForEach(Roster.tags, id: \.self) { Text($0).tag($0) } }
                     TextField("Notes (optional)", text: $draft.notes, axis: .vertical).lineLimit(1...4)
                 }
@@ -1097,7 +1193,8 @@ struct RosterEditView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save") { save() }.disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty || draft.members.isEmpty || draft.end <= draft.start)
+                    // No double booking: one person can't be in two places in the same hours (breaks excepted).
+                    Button("Save") { save() }.disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty || draft.members.isEmpty || draft.end <= draft.start || (clash > 0 && draft.tag != "Break"))
                 }
             }
         }
@@ -1117,6 +1214,7 @@ struct RosterEditView: View {
                 x.type = "work"; x.userID = p.userID; x.name = p.name
                 x.start = draft.start; x.end = draft.end; x.title = draft.title.trimmingCharacters(in: .whitespaces)
                 x.tag = draft.tag; x.notes = draft.notes; x.link = draft.link; x.linkTitle = draft.linkTitle
+                x.spot = draft.spot.trimmingCharacters(in: .whitespaces).isEmpty ? nil : draft.spot.trimmingCharacters(in: .whitespaces)
                 x.accept = (p.userID.isEmpty || p.userID == engine.me) ? 1 : 0
                 x.done = false; x.doneAt = nil; x.doneBy = ""; x.reason = ""
                 x.quiet = !items.isEmpty; x.batch = ""
@@ -1195,7 +1293,7 @@ struct RosterSlotView: View {
     @ViewBuilder private func details(_ s: RSlot) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
-                Text(s.title).font(.headline)
+                Text(s.label).font(.headline)
                 Text("\(RosterCal.short(s.day)) · \(Roster.span(s.start, s.end)) · \(Roster.hours(max(s.end - s.start, 0)))").font(.subheadline).foregroundStyle(.secondary)
             }
             LabeledContent("For", value: s.name)
@@ -1246,7 +1344,7 @@ struct RosterSlotView: View {
                     Button("Change", systemImage: "pencil") {
                         var d = RosterDraft()
                         d.existingID = s.id; d.members = [s.memberID]; d.day = Att.date(s.day); d.start = s.start; d.end = s.end
-                        d.title = s.title; d.tag = s.tag; d.notes = s.notes; d.link = s.link; d.linkTitle = s.linkTitle
+                        d.title = s.title; d.tag = s.tag; d.notes = s.notes; d.link = s.link; d.linkTitle = s.linkTitle; d.spot = s.spot
                         edit(d)
                     }
                     Button("Remove", systemImage: "trash", role: .destructive) { confirmDelete = true }
@@ -1421,7 +1519,7 @@ struct RosterCloseView: View {
                                 Image(systemName: s.status == "done" ? "checkmark.circle.fill" : (s.status == "waiting" ? "hourglass" : "circle"))
                                     .foregroundStyle(s.status == "done" ? Color.green : Color.orange)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(s.title).font(.subheadline)
+                                    Text(s.label).font(.subheadline)
                                     Text(Roster.span(s.start, s.end)).font(.caption).foregroundStyle(.secondary)
                                 }
                             }

@@ -612,6 +612,8 @@ struct AttRosterData: Codable, Equatable {
     var toMember = ""
     /// cover made by a leave request with a mutual duty swap.
     var leaveID: String? = nil
+    /// work: the spot / place (desk, counter, site…) — one day can have many spots.
+    var spot: String? = nil
     var toDay = ""
     var leaveID = ""
     /// Sent with other entries: no separate line in the chat.

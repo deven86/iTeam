@@ -517,7 +517,7 @@ final class ModuleRegistry: ObservableObject {
         benefits: ["Badges for 5 active users, 1, 3 and 10 active teams", "Premium themes and recognition — never cash for installs"],
         previews: [.assistant], note: "Premium · in development.")
 
-    static let all: [ModuleInfo, marketing] = [hr, roster, businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, farm, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace, calls, webApp, crush, rewards]
+    static let all: [ModuleInfo] = [hr, roster, businessTasks, businessPro, iLifeCare, travel, events, safety, rooms, bills, kids, khata, tuition, rent, legal, clinic, petCare, admissions, vendors, procurement, home, lostfound, grievance, research, farm, survey, crm, society, build, stock, attendance, finance, financePro, gymTraining, mindfulness, teamWorkspace, calls, webApp, crush, rewards, marketing]
 
     @Published private var enabled: [String: Bool]
     /// Modules the user wants in the iPhone bottom bar, in order (Router.TabID raw values).

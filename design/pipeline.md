@@ -27,6 +27,9 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 5. **Working hours per employee:** daily, weekly, monthly, quarterly and yearly totals from punches — regular and visiting shown in separate sections, never added together. Shown in **Company profile** and in **Attendance**, visible **only to the owner and admins**; PDF/Excel export with charts.
 (Owner wrote "insane working hours" — read as "in the same working day / hours"; confirm if it meant something else.)
 
+6. **Stock Pro: Requirements list to the bottom** (screenshot 7 Dec, 12:42). The "Requirements · n open" block (ongoing + completed requirements with the Procurement → Vendor → Accounts → Delivery → Check steps) grows long and pushes Items, Fixed assets and Transfers down. Move it to the **bottom of Stock Pro**, below Items / Fixed assets / Transfers, as an endless list — **newest at top, older below** (load more while scrolling). Keep "Raise a requirement" and the stage counts at the top of that block. iPhone + Android.
+7. **Leave with mutual duty swap.** When applying for leave, an option **"Assign my duty (mutual agreement)"**: pick the colleague who agreed to take the work → they get a request → when they accept, it goes to the **admin** (no admin → company owner/creator) → when the admin approves, the leave is approved **and** that person's roster work for those days moves to the colleague in the Roster module (each moved slot logged). If the colleague declines, the applicant is told and can pick someone else or apply normally. Leave without this option works exactly as now. iPhone + Android.
+
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).
 - **App Store:** after 1.0.3 is approved, submit the Friday draft (themes Diamond Solitaire + Emerald Baguette) on its own.

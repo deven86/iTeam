@@ -53,6 +53,20 @@ object AttData {
 }
 
 val Rec.ak get() = s("kind")
+/** Visiting staff: paid by the hour, kept apart from regular employees. */
+val Rec.isVisiting get() = d.optBoolean("visiting")
+
+/** Every in–out pair of the day (ms), the first one included. */
+fun attPairs(d: JSONObject): List<Pair<Long, Long?>> {
+    val p = mutableListOf<Pair<Long, Long?>>()
+    d.optDoubleOrNull("inAt")?.let { p += SwiftDate.toMillis(it) to d.optDoubleOrNull("outAt")?.let { o -> SwiftDate.toMillis(o) } }
+    d.optJSONArray("more")?.let { a -> for (i in 0 until a.length()) { val x = a.getJSONObject(i)
+        x.optDoubleOrNull("inAt")?.let { p += SwiftDate.toMillis(it) to x.optDoubleOrNull("outAt")?.let { o -> SwiftDate.toMillis(o) } } } }
+    return p
+}
+/** Minutes worked: only closed pairs count — a missing punch-out is never guessed. */
+fun attWorked(d: JSONObject): Int = attPairs(d).sumOf { (a, b) -> if (b == null) 0 else maxOf(0, ((b - a) / 60_000).toInt()) }
+fun attOpen(d: JSONObject): Boolean = attPairs(d).lastOrNull()?.second == null && attPairs(d).isNotEmpty()
 fun Rec.dutyStart(c: JSONObject) = if (d.has("dutyStart") && !d.isNull("dutyStart")) d.optInt("dutyStart") else c.optInt("dutyStart", 570)
 fun Rec.dutyEnd(c: JSONObject) = if (d.has("dutyEnd") && !d.isNull("dutyEnd")) d.optInt("dutyEnd") else c.optInt("dutyEnd", 1110)
 val Rec.memberName: String get() = listOf(d.optString("first"), d.optString("last")).filter { it.isNotEmpty() }.joinToString(" ")
@@ -263,6 +277,14 @@ fun Sync.attPunch(member: Rec, company: Rec, qr: String = "", photo: String = ""
         !d.has("inAt") -> { d.put("inAt", SwiftDate.now()).put("method", if (qr.isNotEmpty()) "qr" else if (photo.isNotEmpty()) "photo" else if (lat != null) "geo" else "self").put("markedBy", me)
             if (qr.isNotEmpty()) d.put("qrIn", qr); if (photo.isNotEmpty()) d.put("photoIn", photo); "in" }
         !d.has("outAt") -> { d.put("outAt", SwiftDate.now()); if (qr.isNotEmpty()) d.put("qrOut", qr); if (photo.isNotEmpty()) d.put("photoOut", photo); "out" }
+        member.isVisiting -> {
+            // Visiting staff: a new in–out pair, or closing the open one (same as the iPhone).
+            val more = d.optJSONArray("more") ?: JSONArray()
+            val last = if (more.length() > 0) more.getJSONObject(more.length() - 1) else null
+            val w = if (last != null && !last.has("outAt")) { last.put("outAt", SwiftDate.now()); if (photo.isNotEmpty()) last.put("photoOut", photo); "out" }
+                else { more.put(JSONObject().put("inAt", SwiftDate.now()).also { if (photo.isNotEmpty()) it.put("photoIn", photo) }); "in" }
+            d.put("more", more); w
+        }
         else -> return "done"
     }.also {
         if (lat != null && lon != null) { d.put("lat", lat).put("lon", lon); if (distance != null) d.put("distance", distance) }

@@ -403,9 +403,13 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
     fun save(d: JSONObject) { app.bg { app.sync.attSaveCompany(rec, d) } }
     val mods = c.optJSONArray("kioskModules")?.strings() ?: listOf("attendance", "stockreq", "track", "grievance", "feedback")
     Scaffold(topBar = { PremiumTopBar(c.optString("name"), onBack) }) { pad ->
+        var hours by remember { mutableStateOf(false) }
+        if (hours) AttHoursScreen(app, rec) { hours = false }
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp)) {
             item {
                 Text(tr("Owner") + ": " + app.store.name(c.optString("ownerID")), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Owner and admins only: hours per person, regular and visiting kept apart.
+                if (canEdit) OutlinedButton({ hours = true }, Modifier.padding(top = 6.dp)) { Text("🕘 " + tr("Working hours per person")) }
                 SectionTitle(tr("People & roles"), c.roles().size, if (canEdit) tr("+ Assign") else null) { editRole = JSONObject().put("id", newID()) }
             }
             items(c.roles()) { r ->

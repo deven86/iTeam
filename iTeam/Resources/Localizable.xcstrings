@@ -11825,6 +11825,22 @@
     }
    }
   },
+  "Daily, weekly, monthly, quarterly and yearly — regular and visiting staff kept apart. Only the owner and admins see this.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दैनिक, साप्ताहिक, मासिक, तिमाही और वार्षिक — नियमित और विज़िटिंग अलग। सिर्फ़ मालिक और एडमिन देखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दैनिक, साप्ताहिक, मासिक, तिमाही आणि वार्षिक — नियमित आणि व्हिजिटिंग वेगळे. फक्त मालक आणि ॲडमिन पाहतात."
+     }
+    }
+   }
+  },
   "Dairy": {
    "localizations": {
     "hi": {
@@ -27745,6 +27761,22 @@
     }
    }
   },
+  "No employees yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई कर्मचारी नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून कर्मचारी नाहीत."
+     }
+    }
+   }
+  },
   "No entries yet. Add income or an expense.": {
    "localizations": {
     "hi": {
@@ -28369,6 +28401,22 @@
     }
    }
   },
+  "No visiting staff. Mark a member “Visiting staff” in their profile.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई विज़िटिंग स्टाफ़ नहीं। सदस्य की प्रोफ़ाइल में “Visiting staff” चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हिजिटिंग स्टाफ नाही. सदस्याच्या प्रोफाइलमध्ये “Visiting staff” निवडा."
+     }
+    }
+   }
+  },
   "No visitors logged.": {
    "localizations": {
     "hi": {
@@ -28781,6 +28829,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून भरले नाही (देय)"
+     }
+    }
+   }
+  },
+  "Not punched in": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच इन नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच इन नाही"
+     }
+    }
+   }
+  },
+  "Not punched in today": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज पंच इन नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज पंच इन नाही"
      }
     }
    }
@@ -30241,6 +30321,22 @@
     }
    }
   },
+  "Only closed in–out pairs count. A missing punch-out is never guessed — fix it from the person's day.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केवल पूरे इन–आउट जोड़े गिने जाते हैं। छूटा पंच-आउट कभी अनुमान से नहीं भरा जाता — व्यक्ति के दिन से ठीक करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त पूर्ण इन–आउट जोड्या मोजल्या जातात. चुकलेला पंच-आउट कधीही अंदाजाने भरला जात नाही — त्या व्यक्तीच्या दिवसातून दुरुस्त करा."
+     }
+    }
+   }
+  },
   "Only for a limited time": {
    "localizations": {
     "hi": {
@@ -30397,6 +30493,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फक्त “Be findable” चालू केलेले लोक आणि व्यवसाय दिसतात. अंतर अंदाजे आहे (सुमारे 1 km)."
+     }
+    }
+   }
+  },
+  "Only the owner and admins": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केवल मालिक और एडमिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त मालक आणि ॲडमिन"
      }
     }
    }
@@ -35153,6 +35265,22 @@
     }
    }
   },
+  "Quarter": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तिमाही"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तिमाही"
+     }
+    }
+   }
+  },
   "Quarterly": {
    "localizations": {
     "hi": {
@@ -35453,6 +35581,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "App Store वर रेटिंग द्या"
+     }
+    }
+   }
+  },
+  "Rate per hour (₹)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रति घंटा दर (₹)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रति तास दर (₹)"
      }
     }
    }
@@ -36429,6 +36573,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रजिस्टर (PDF)"
+     }
+    }
+   }
+  },
+  "Regular employees": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नियमित कर्मचारी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नियमित कर्मचारी"
      }
     }
    }
@@ -47969,6 +48129,86 @@
     }
    }
   },
+  "Visiting": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज़िटिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हिजिटिंग"
+     }
+    }
+   }
+  },
+  "Visiting staff": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज़िटिंग स्टाफ़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हिजिटिंग स्टाफ"
+     }
+    }
+   }
+  },
+  "Visiting staff (paid by the hour)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज़िटिंग स्टाफ़ (घंटे के हिसाब से)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हिजिटिंग स्टाफ (तासावर)"
+     }
+    }
+   }
+  },
+  "Visiting staff are kept apart from regular employees: own list, own hours and payout, not in late marks, leave or payable days. They punch in and out with a selfie, as many times a day as needed.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज़िटिंग स्टाफ़ नियमित कर्मचारियों से अलग रहता है: अपनी सूची, अपने घंटे और भुगतान; लेट, छुट्टी या वेतन-दिनों में नहीं। वे सेल्फ़ी से पंच इन-आउट करते हैं, दिन में जितनी बार चाहिए।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हिजिटिंग स्टाफ नियमित कर्मचाऱ्यांपासून वेगळे ठेवले जाते: स्वतःची यादी, तास आणि पगार; उशीर, रजा किंवा पगार-दिवसांत नाही. ते सेल्फीने पंच इन-आउट करतात, दिवसात कितीही वेळा."
+     }
+    }
+   }
+  },
+  "Visiting staff today": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज का विज़िटिंग स्टाफ़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजचा व्हिजिटिंग स्टाफ"
+     }
+    }
+   }
+  },
   "Visitor": {
    "localizations": {
     "hi": {
@@ -50113,6 +50353,70 @@
     }
    }
   },
+  "Working hours": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम के घंटे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कामाचे तास"
+     }
+    }
+   }
+  },
+  "Working hours (day · week · month · quarter · year)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम के घंटे (दिन · सप्ताह · महीना · तिमाही · वर्ष)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कामाचे तास (दिवस · आठवडा · महिना · तिमाही · वर्ष)"
+     }
+    }
+   }
+  },
+  "Working hours are visible to the company's owner and admins.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम के घंटे केवल कंपनी के मालिक और एडमिन देख सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कामाचे तास फक्त कंपनीचे मालक आणि ॲडमिन पाहू शकतात."
+     }
+    }
+   }
+  },
+  "Working hours per person": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर व्यक्ति के काम के घंटे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येकाचे कामाचे तास"
+     }
+    }
+   }
+  },
   "Working on it": {
    "localizations": {
     "hi": {
@@ -51377,6 +51681,22 @@
     }
    }
   },
+  "days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिवस"
+     }
+    }
+   }
+  },
   "days left": {
    "localizations": {
     "hi": {
@@ -52049,6 +52369,22 @@
     }
    }
   },
+  "in now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी अंदर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता आत"
+     }
+    }
+   }
+  },
   "is relaxing": {
    "localizations": {
     "hi": {
@@ -52193,6 +52529,22 @@
     }
    }
   },
+  "missing punch-out": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छूटा पंच-आउट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चुकलेला पंच-आउट"
+     }
+    }
+   }
+  },
   "need attention this week": {
    "localizations": {
     "hi": {
@@ -52285,6 +52637,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "₹2,000 पैकी"
+     }
+    }
+   }
+  },
+  "pay": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भुगतान"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पगार"
      }
     }
    }

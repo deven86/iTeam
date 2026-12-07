@@ -219,6 +219,11 @@ struct AttMemberData: Codable, Equatable {
     var termsVer: Int? = nil
     var termsAt: Date? = nil
 
+    /// Visiting staff: paid by the hour, kept apart from regular employees (own list, totals and payout).
+    var visiting: Bool? = nil
+    var hourlyRate: Double? = nil
+    var isVisiting: Bool { visiting == true }
+
     var name: String { [first, last].filter { !$0.isEmpty }.joined(separator: " ") }
     var isUser: Bool { !userID.isEmpty }
     var canPunch: Bool { active && (!isUser || accepted == true) }
@@ -240,9 +245,32 @@ struct AttEntryData: Codable, Equatable {
     var photoOut: Data? = nil
     var qrIn = ""
     var qrOut = ""
+    /// Visiting staff: more in–out pairs after the first (inAt / outAt) on the same day.
+    var more: [AttSession]? = nil
     var note = ""
     /// Who punched (the person themselves, or the owner/admin/kiosk phone).
     var markedBy = ""
+}
+
+struct AttSession: Codable, Equatable {
+    var inAt = Date.now
+    var outAt: Date? = nil
+    var photoIn: Data? = nil
+    var photoOut: Data? = nil
+}
+
+extension AttEntryData {
+    /// Every in–out pair of the day, the first one included.
+    var pairs: [(Date, Date?)] {
+        var p: [(Date, Date?)] = []
+        if let i = inAt { p.append((i, outAt)) }
+        for x in more ?? [] { p.append((x.inAt, x.outAt)) }
+        return p
+    }
+    /// Minutes worked: only closed pairs count — a missing punch-out is never guessed.
+    var workedMinutes: Int { pairs.reduce(0) { $0 + ($1.1.map { max(0, Int($0.timeIntervalSince($1.0) / 60)) } ?? 0) } }
+    /// Punched in, not out (yet).
+    var isOpen: Bool { pairs.last.map { $0.1 == nil } ?? false }
 }
 
 struct AttLeaveData: Codable, Equatable {

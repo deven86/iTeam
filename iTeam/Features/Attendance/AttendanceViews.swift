@@ -33,7 +33,9 @@ struct AttData {
         archived = recs.filter { $0.deleted && $0.kind != "company" }.sorted { $0.updatedAt > $1.updatedAt }
     }
 
-    var active: [AttRecord] { members.filter { $0.member.active } }
+    /// Regular employees only — visiting (hourly) staff are never mixed in: own list, totals and payout.
+    var active: [AttRecord] { members.filter { $0.member.active && !$0.member.isVisiting } }
+    var visitors: [AttRecord] { members.filter { $0.member.active && $0.member.isVisiting } }
 
     func entry(_ m: AttRecord, _ day: Date) -> AttRecord? {
         entryIndex[m.id + "|" + Att.key(day)]
@@ -316,6 +318,12 @@ struct AttStaffDashboard: View {
             NavigationLink { AttHolidaysView(companyID: companyID) } label: { Label("Holidays", systemImage: "flag.fill") }
             if isOwner { NavigationLink { AttChangesView(companyID: companyID) } label: { Label("Change requests", systemImage: "pencil.and.list.clipboard") } }
             NavigationLink { AttReportsView(companyID: companyID) } label: { Label("Reports & export (PDF · Excel · Tally)", systemImage: "chart.bar.doc.horizontal.fill") }
+            NavigationLink { AttHoursView(companyID: companyID) } label: { Label("Working hours (day · week · month · quarter · year)", systemImage: "clock.badge.checkmark.fill") }
+            if !data.visitors.isEmpty {
+                NavigationLink { AttVisitingTodayView(companyID: companyID) } label: {
+                    Label("Visiting staff (\(data.visitors.count)) · \(data.visitors.filter { data.entry($0, .now)?.entry.isOpen == true }.count) in now", systemImage: "person.badge.clock.fill")
+                }
+            }
             if isOwner { NavigationLink { AttSettingsView(companyID: companyID) } label: { Label("Rules & settings", systemImage: "slider.horizontal.3") } }
             NavigationLink { AttArchiveView(companyID: companyID) } label: { Label("Archive (\(data.archived.count))", systemImage: "archivebox.fill") }
             if let mine = data.members.first(where: { $0.member.userID == engine.me }) {
@@ -830,12 +838,13 @@ struct AttMyView: View {
                     AttStatusChip(status: st)
                 }
                 Text(AttFmt.times(e?.entry) ?? "Not punched in yet").font(.title3.bold())
-                if data.c.selfPunch && md.canPunch {
-                    let done = e?.entry.outAt != nil
+                if (data.c.selfPunch || md.isVisiting) && md.canPunch {
+                    // Visiting staff can punch in and out several times a day.
+                    let done = e?.entry.outAt != nil && !md.isVisiting
                     Button {
                         punch.start(e?.entry.inAt == nil ? "in" : "out")
                     } label: {
-                        Label(done ? "Done for today" : (e?.entry.inAt == nil ? "Punch in" : "Punch out"),
+                        Label(done ? "Done for today" : ((e?.entry.isOpen ?? false) ? "Punch out" : "Punch in"),
                               systemImage: e?.entry.inAt == nil ? "arrow.right.circle.fill" : "arrow.left.circle.fill")
                             .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
@@ -952,6 +961,14 @@ struct AttMemberEditor: View {
                 Toggle("Active", isOn: $d.active)
             } header: { Text("Timings & kiosk") } footer: {
                 Text("Company duty: \(Att.clock(company.company.dutyStart)) – \(Att.clock(company.company.dutyEnd)). Inactive members are kept but not counted.")
+            }
+            Section {
+                Toggle("Visiting staff (paid by the hour)", isOn: Binding(get: { d.visiting == true }, set: { d.visiting = $0 ? true : nil }))
+                if d.visiting == true {
+                    TextField("Rate per hour (₹)", value: Binding(get: { d.hourlyRate ?? 0 }, set: { d.hourlyRate = $0 > 0 ? $0 : nil }), format: .number).keyboardType(.decimalPad)
+                }
+            } header: { Text("Visiting") } footer: {
+                Text("Visiting staff are kept apart from regular employees: own list, own hours and payout, not in late marks, leave or payable days. They punch in and out with a selfie, as many times a day as needed.")
             }
         }
         .navigationTitle(existing == nil ? "Add member" : "Edit member")

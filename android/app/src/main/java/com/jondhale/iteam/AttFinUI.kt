@@ -97,7 +97,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val selfie = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
         if (!ok || !selfieFile.exists()) { app.toast = "A selfie is needed to punch"; pending = null; return@rememberLauncherForActivityResult }
         val (m, _) = pending ?: return@rememberLauncherForActivityResult
-        val label = if (app.sync.attTodayEntry(m)?.d?.has("inAt") == true) "Punch out" else "Punch in"
+        val label = if (app.sync.attTodayEntry(m)?.d?.let { attOpen(it) } == true) "Punch out" else "Punch in"
         app.run(scope) {
             val bmp = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(selfieFile)) { d, info, _ ->
                 val big = maxOf(info.size.width, info.size.height); if (big > 1600) d.setTargetSampleSize(big / 1600); d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE }
@@ -130,12 +130,12 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             "daily" -> if (!isDaily) { app.toast = "Scan today's printed QR"; pending = null; return@rememberLauncherForActivityResult }
         }
         scanned = code
-        if (comp.d.optBoolean("needPhoto")) takeSelfie() else finish("")
+        if (comp.d.optBoolean("needPhoto") || pending?.first?.isVisiting == true) takeSelfie() else finish("")
     }
     fun startPunch(m: Rec, comp: Rec) {
         pending = m to comp; scanned = ""
         // Geo-fence needs precise location (approximate is ~2 km off, so the office check always failed): ask first, then continue.
-        val needLoc = comp.d.optBoolean("needGeo") || comp.d.optBoolean("needPhoto")
+        val needLoc = comp.d.optBoolean("needGeo") || comp.d.optBoolean("needPhoto") || m.isVisiting
         val hasFine = androidx.core.content.ContextCompat.checkSelfPermission(ctxP, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (needLoc && !hasFine && afterPerm == null) {
             afterPerm = { startPunch(m, comp) }
@@ -144,7 +144,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         }
         when {
             comp.d.optBoolean("needQR") -> scanQR.launch(com.journeyapps.barcodescanner.ScanOptions().setPrompt("Scan the office attendance QR").setBeepEnabled(false).setOrientationLocked(false))
-            comp.d.optBoolean("needPhoto") -> takeSelfie()
+            comp.d.optBoolean("needPhoto") || m.isVisiting -> takeSelfie()   // visiting staff always punch with a selfie
             else -> finish("")
         }
     }
@@ -170,12 +170,15 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                         } else if (m.d.optBoolean("accepted")) {
                             val inAt = today?.d?.optDoubleOrNull("inAt"); val outAt = today?.d?.optDoubleOrNull("outAt")
                             if (inAt != null) Text("In ${time(SwiftDate.toMillis(inAt))}${outAt?.let { " · Out ${time(SwiftDate.toMillis(it))}" } ?: ""}")
+                            if (m.isVisiting && today != null) Text("🕘 " + tr("Visiting") + " · " + attPairs(today.d).joinToString(", ") { (a, b) -> time(a) + "–" + (b?.let { time(it) } ?: tr("in now")) } + " · " + AttHoursK.hm(attWorked(today.d)),
+                                style = MaterialTheme.typography.bodySmall)
                             val special = listOf("needPhoto", "needQR", "needGeo").filter { c.optBoolean(it) }
                             Row(Modifier.padding(top = 8.dp)) {
-                                if (!c.optBoolean("selfPunch", true)) Text(tr("Your admin marks attendance for you."), style = MaterialTheme.typography.bodySmall)
-                                else if (outAt == null) Button({ startPunch(m, comp) }) {
+                                val open = today?.d?.let { attOpen(it) } == true
+                                if (!c.optBoolean("selfPunch", true) && !m.isVisiting) Text(tr("Your admin marks attendance for you."), style = MaterialTheme.typography.bodySmall)
+                                else if (outAt == null || m.isVisiting) Button({ startPunch(m, comp) }) {
                                     Icon(if (c.optBoolean("needQR")) Icons.Default.QrCodeScanner else if (c.optBoolean("needPhoto")) Icons.Default.PhotoCamera else Icons.Default.Fingerprint, null)
-                                    Spacer(Modifier.width(6.dp)); Text(if (inAt == null) "Punch in" else "Punch out")
+                                    Spacer(Modifier.width(6.dp)); Text(if (m.isVisiting) (if (open) "Punch out" else "Punch in") else if (inAt == null) "Punch in" else "Punch out")
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 OutlinedButton({ leaveFor = m }) { Text(tr("Apply leave")) }
@@ -340,7 +343,10 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     val c = comp.d
     val owner = c.optString("ownerID") == me
     var rules by remember { mutableStateOf(false) }
-    val members = all.filter { it.ak == "member" && !it.deleted }.sortedBy { it.memberName.lowercase() }
+    // Regular employees only — visiting (hourly) staff are never mixed in (own list, hours and payout).
+    val members = all.filter { it.ak == "member" && !it.deleted && !it.isVisiting }.sortedBy { it.memberName.lowercase() }
+    val visitors = all.filter { it.ak == "member" && !it.deleted && it.isVisiting }.sortedBy { it.memberName.lowercase() }
+    var hoursOpen by remember { mutableStateOf(false) }
     val leaves = all.filter { it.ak == "leave" }; val hol = all.filter { it.ak == "holiday" }
     var day by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val dk = AttData.key(day)
@@ -356,11 +362,13 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     Scaffold(topBar = {
         TopAppBar(title = { Text(c.optString("name")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = {
+                IconButton({ hoursOpen = true }) { Icon(Icons.Default.Schedule, "Working hours") }
                 if (owner) IconButton({ rules = true }) { Icon(Icons.Default.Tune, "Rules & settings") }
                 if (owner) IconButton({ app.run(scope) { app.sync.attArchive(comp, !comp.d.optBoolean("archived")) }; app.toast = if (comp.d.optBoolean("archived")) "Company restored" else "Company archived" }) {
                     Icon(if (comp.d.optBoolean("archived")) Icons.Default.Unarchive else Icons.Default.Archive, if (comp.d.optBoolean("archived")) "Restore company" else "Archive company")
                 }
                 if (rules) AttRulesDialog(app, comp) { rules = false }
+                if (hoursOpen) AttHoursScreen(app, comp) { hoursOpen = false }
                 PdfButton("Attendance", "${c.optString("name")} — ${java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date())}") {
                     val days = (1..java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH)).map { d -> java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, d); set(java.util.Calendar.HOUR_OF_DAY, 12) }.timeInMillis }
                     val ents = all.filter { it.ak == "entry" && !it.deleted }
@@ -416,6 +424,18 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                             IconButton(enabled = !(r.ak == "leave" && app.sync.leaveSwapCover(r)?.status == "waiting"), onClick = { app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, true, !r.d.optBoolean("late")); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "approved"); else -> app.sync.attDecideChange(r, true) } } }) { Icon(Icons.Default.Check, "Approve", tint = Color(0xFF34C759)) }
                             IconButton({ app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, false, true); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "rejected"); else -> app.sync.attDecideChange(r, false) } } }) { Icon(Icons.Default.Close, "Reject", tint = Color(0xFFFF3B30)) }
                         } })
+                }
+            }
+            if (visitors.isNotEmpty()) {
+                // Visiting staff: their own list, never mixed with the regular people below.
+                item { SectionHeader(tr("Visiting staff") + " (${visitors.size})") }
+                items(visitors, key = { "v" + it.id }) { m ->
+                    val e = all.firstOrNull { it.ak == "entry" && !it.deleted && it.s("memberID") == m.id && it.s("day") == dk }
+                    val pairs = e?.let { attPairs(it.d) }.orEmpty()
+                    ListItem(headlineContent = { Text(m.memberName.ifEmpty { app.store.name(m.d.optString("userID")) } + " · " + tr("Visiting")) },
+                        supportingContent = { Text(if (pairs.isEmpty()) tr("Not punched in") else pairs.joinToString(", ") { (a, b) -> time(a) + "–" + (b?.let { time(it) } ?: tr("in now")) }) },
+                        trailingContent = { Text(AttHoursK.hm(e?.let { attWorked(it.d) } ?: 0), fontWeight = FontWeight.Bold) },
+                        modifier = Modifier.clickable { detailFor = m })
                 }
             }
             item { SectionHeader("People (${members.size})") }
@@ -709,6 +729,23 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                         TextButton(onMark) { Text(tr("Mark today")) }
                     } }
                 }
+                if (isStaff(c, app.store.me)) item {
+                    // Visiting staff: paid by the hour, kept apart from regular employees.
+                    var vis by remember(m.id) { mutableStateOf(m.isVisiting) }
+                    var rate by remember(m.id) { mutableStateOf(m.d.optDouble("hourlyRate", 0.0).let { if (it.isNaN() || it == 0.0) "" else it.toString() }) }
+                    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { Column(Modifier.padding(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("Visiting staff (paid by the hour)"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                            Switch(vis, { vis = it; app.bg { app.sync.attSaveMember(comp, m, JSONObject(m.d.toString()).apply { if (it) put("visiting", true) else remove("visiting") }) } })
+                        }
+                        if (vis) Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(rate, { rate = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.weight(1f), label = { Text(tr("Rate per hour (₹)")) }, singleLine = true)
+                            TextButton({ val v = rate.toDoubleOrNull() ?: 0.0; app.bg { app.sync.attSaveMember(comp, m, JSONObject(m.d.toString()).apply { if (v > 0) put("hourlyRate", v) else remove("hourlyRate") }) }; app.toast = tr("Saved") }) { Text(tr("Save")) }
+                        }
+                        Text(tr("Visiting staff are kept apart from regular employees: own list, own hours and payout, not in late marks, leave or payable days. They punch in and out with a selfie, as many times a day as needed."),
+                            style = MaterialTheme.typography.bodySmall)
+                    } }
+                }
                 item { Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { MonthStrip(app, m, c, all) } } }
                 item {
                     val withIn = entries.filter { it.d.has("inAt") }
@@ -728,6 +765,8 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(e.s("day"), fontWeight = FontWeight.SemiBold)
+                                if (d.has("more")) Text(attPairs(d).joinToString(", ") { (a, b) -> time(a) + "–" + (b?.let { time(it) } ?: "?") } + " · " + AttHoursK.hm(attWorked(d)),
+                                    style = MaterialTheme.typography.bodySmall)
                                 Text(listOfNotNull(inT?.let { "In $it" }, outT?.let { "Out $it" }, d.optString("method").takeIf { it.isNotEmpty() }?.let { "by $it" },
                                     d.optString("markedBy").takeIf { it.isNotEmpty() && it != m.d.optString("userID") }?.let { "marked by ${app.store.name(it)}" }).joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall)

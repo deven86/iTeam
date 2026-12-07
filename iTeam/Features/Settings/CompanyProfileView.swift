@@ -125,6 +125,11 @@ struct CompanyProfileView: View {
             reportSection
             if canEdit, let rec {
                 Section {
+                    NavigationLink { AttHoursView(companyID: rec.id) } label: { Label("Working hours per person", systemImage: "clock.badge.checkmark.fill") }
+                } footer: { Text("Daily, weekly, monthly, quarterly and yearly — regular and visiting staff kept apart. Only the owner and admins see this.") }
+            }
+            if canEdit, let rec {
+                Section {
                     HStack { Text("Refunds above"); Spacer()
                         TextField("no limit", value: Binding(get: { rec.company.refundLimit }, set: { v in var d = rec.company; d.refundLimit = (v ?? 0) > 0 ? v : nil; engine.attSaveCompany(rec, d) }), format: .number)
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 110)

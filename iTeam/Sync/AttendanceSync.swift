@@ -667,6 +667,12 @@ extension SyncEngine {
         } else if d.outAt == nil {
             d.outAt = .now; d.photoOut = photo; d.qrOut = qr
             what = "out"
+        } else if member.member.isVisiting {
+            // Visiting staff: a new in–out pair, or closing the open one.
+            var more = d.more ?? []
+            if let last = more.indices.last, more[last].outAt == nil { more[last].outAt = .now; more[last].photoOut = photo; what = "out" }
+            else { more.append(AttSession(inAt: .now, photoIn: photo)); what = "in" }
+            d.more = more
         } else { return "done" }
         if let lat, let lon { d.lat = lat; d.lon = lon; d.distance = distance }
         let id = existing?.id ?? "atte_\(member.id)_\(day)_\(UUID().uuidString.prefix(6))"

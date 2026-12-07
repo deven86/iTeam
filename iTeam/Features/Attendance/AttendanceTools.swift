@@ -144,7 +144,8 @@ struct AttPunchModifier: ViewModifier {
     }
 
     private func stepPhoto() {
-        guard c.needPhoto else { stepGeo(); return }
+        // Visiting staff always punch with a selfie.
+        guard c.needPhoto || member.member.isVisiting else { stepGeo(); return }
         guard Presenter.hasCamera else { flow.message = "A selfie is required, but no camera is available."; return }
         Presenter.camera(front: true) { img in
             Task { @MainActor in
@@ -162,7 +163,7 @@ struct AttPunchModifier: ViewModifier {
         }
     }
 
-    private var punchLabel: String { engine.attTodayEntry(member)?.entry.inAt == nil ? "Punch in" : "Punch out" }
+    private var punchLabel: String { (engine.attTodayEntry(member)?.entry.isOpen ?? false) ? "Punch out" : "Punch in" }
 
     private func stepGeo() {
         guard c.needGeo else { finish(); return }
@@ -180,7 +181,7 @@ struct AttPunchModifier: ViewModifier {
     }
 
     private func finish() {
-        let method = c.needQR ? "qr" : c.needPhoto ? "photo" : c.needGeo ? "geo" : "manual"
+        let method = c.needQR ? "qr" : (c.needPhoto || member.member.isVisiting) ? "photo" : c.needGeo ? "geo" : "manual"
         let r = engine.attPunch(member, company: company, method: method, photo: flow.photo,
                                 lat: flow.lat, lon: flow.lon, distance: flow.distance, qr: flow.qr)
         Haptics.success()

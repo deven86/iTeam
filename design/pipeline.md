@@ -80,6 +80,14 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
    d) Meetings: tap 5 min before (place / join link), one-tap "Running 10 min late" to the meeting group.
    e) Voice notes from the watch in chats (record → send via iPhone).
    f) Hide amounts on the watch until tapped (privacy toggle).
+   g) Today's court hearings (Law Pro): court, hall, item no.; quick "next date" entry when adjourned.
+   h) Owner/admin "Who's in now": 18 of 20 present, tap for late / missing.
+   i) Log an expense by voice ("₹500 fuel, Sharma Builders") → that company's Finance.
+   j) Add a task by voice ("Ask Rahul to send site photos by 5 pm") → assigned task (acceptance rules apply).
+   k) 8 pm evening summary: approved today, still waiting, today's attendance.
+   l) Different haptics for urgent items (approval waiting >1 day, stock finished).
+   m) Society gate: visitor photo on the wrist + Let in / Deny.
+   n) Family Safety from the wrist: "I'm safe" and SOS.
 
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).

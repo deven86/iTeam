@@ -641,6 +641,22 @@
     }
    }
   },
+  "A restore stopped part-way": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिस्टोर बीच में रुक गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिस्टोर मध्येच थांबले"
+     }
+    }
+   }
+  },
   "A saved audience": {
    "localizations": {
     "hi": {
@@ -15537,6 +15553,22 @@
     }
    }
   },
+  "Enter the password and pick the same file to continue.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जारी रखने के लिए पासवर्ड डालें और वही फ़ाइल चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढे चालू ठेवण्यासाठी पासवर्ड टाका आणि तीच फाइल निवडा."
+     }
+    }
+   }
+  },
   "Entrance test / interview": {
    "localizations": {
     "hi": {
@@ -22317,6 +22349,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "व्हिडिओ लहान ठेवा — ते याच डिव्हाइसवर ठेवले जातात. लांब ट्युटोरियलसाठी खाली लिंक पेस्ट करा."
+     }
+    }
+   }
+  },
+  "Keeps going when the phone is locked or you switch apps (see the notification). If it stops, pick the same file again — it continues from where it stopped.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोन लॉक होने या ऐप बदलने पर भी चलता रहता है (सूचना देखें)। रुक जाए तो वही फ़ाइल फिर चुनें — जहाँ रुका था वहीं से चलेगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोन लॉक असताना किंवा दुसरे ॲप उघडल्यावरही चालू राहते (सूचना पहा). थांबल्यास तीच फाइल पुन्हा निवडा — जिथे थांबले तिथूनच पुढे चालू होईल."
      }
     }
    }
@@ -52845,6 +52893,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "Zen स्किन"
+     }
+    }
+   }
+  },
+  "already copied": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहले ही कॉपी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आधीच कॉपी झाले"
      }
     }
    }

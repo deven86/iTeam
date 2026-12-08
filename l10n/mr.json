@@ -3419,5 +3419,9 @@
 "Nothing sent — add them as a contact first": "काहीही पाठवले नाही — आधी त्यांना संपर्कात जोडा",
 "Bring back old history": "जुना इतिहास परत आणा",
 "Earlier record": "आधीची नोंद",
-"Joins both into one record: the old history comes back and what was recorded since moves onto it.": "दोन्ही एका नोंदीत जोडते: जुना इतिहास परत येतो आणि नंतर नोंदवलेले सर्व त्यावर जाते."
+"Joins both into one record: the old history comes back and what was recorded since moves onto it.": "दोन्ही एका नोंदीत जोडते: जुना इतिहास परत येतो आणि नंतर नोंदवलेले सर्व त्यावर जाते.",
+"Keeps going when the phone is locked or you switch apps (see the notification). If it stops, pick the same file again — it continues from where it stopped.": "फोन लॉक असताना किंवा दुसरे ॲप उघडल्यावरही चालू राहते (सूचना पहा). थांबल्यास तीच फाइल पुन्हा निवडा — जिथे थांबले तिथूनच पुढे चालू होईल.",
+"A restore stopped part-way": "रिस्टोर मध्येच थांबले",
+"already copied": "आधीच कॉपी झाले",
+"Enter the password and pick the same file to continue.": "पुढे चालू ठेवण्यासाठी पासवर्ड टाका आणि तीच फाइल निवडा."
 }

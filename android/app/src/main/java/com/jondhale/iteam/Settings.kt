@@ -510,27 +510,35 @@ fun BackupScreen(app: AppState, onBack: () -> Unit) {
             busy = null
         }
     }
+    // Restore runs in a foreground service (notification with progress): it keeps going when the phone is locked or
+    // another app is opened, and a copy that stopped part-way continues from where it stopped.
     val openFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        busy = "Restoring…"
-        scope.launch {
-            try {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    ctx.contentResolver.openInputStream(uri)!!.use { Backup.restore(ctx, app.store, it, pass) }
-                }
-                app.toast = "✅ Restored — restarting…"
-                kotlinx.coroutines.delay(800)
-                val i = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                ctx.startActivity(i); Runtime.getRuntime().exit(0)
-            } catch (e: Exception) { app.toast = e.message ?: "Restore failed" }
-            busy = null
-        }
+        runCatching { ctx.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        RestoreService.start(ctx, uri, pass)
     }
+    var rStatus by remember { mutableStateOf(RestoreService.status) }
+    var rFraction by remember { mutableStateOf(RestoreService.fraction) }
+    LaunchedEffect(Unit) { while (true) { rStatus = RestoreService.status; rFraction = RestoreService.fraction; kotlinx.coroutines.delay(500) } }
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(RestoreService.running) { view.keepScreenOn = RestoreService.running; onDispose { view.keepScreenOn = false } }
     Scaffold(topBar = { PremiumTopBar(tr("Backup & restore"), onBack) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(tr("Your chats, tasks, files and keys in one encrypted file. Save it to Google Drive, OneDrive, Dropbox or your phone — you choose on the next screen."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (last != null) Text("Last backup: ${dateText(last)} ${time(last)}", fontWeight = FontWeight.SemiBold)
+            rStatus?.let { st ->
+                ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+                    Text(st, fontWeight = FontWeight.SemiBold)
+                    if (RestoreService.running) LinearProgressIndicator(progress = { rFraction }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                    Text(tr("Keeps going when the phone is locked or you switch apps (see the notification). If it stops, pick the same file again — it continues from where it stopped."),
+                        style = MaterialTheme.typography.labelSmall)
+                } }
+            }
+            RestoreService.resumeInfo(ctx)?.takeIf { !RestoreService.running }?.let { (bytes, _) ->
+                Text("⏸ " + tr("A restore stopped part-way") + " (${bytes / 1_048_576} MB " + tr("already copied") + "). " + tr("Enter the password and pick the same file to continue."),
+                    style = MaterialTheme.typography.bodySmall)
+            }
             OutlinedTextField(pass, { pass = it }, label = { Text(tr("Backup password (6+ characters)")) }, singleLine = true,
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
             OutlinedTextField(pass2, { pass2 = it }, label = { Text(tr("Type it again")) }, singleLine = true,

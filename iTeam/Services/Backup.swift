@@ -19,6 +19,8 @@ final class Backup: ObservableObject {
     }
     @Published var busy = false
     @Published var progress: String?
+    /// 0…1 while a backup uploads or a restore downloads (nil = no bar).
+    @Published var fraction: Double?
     @Published var lastError: String?
     /// The user's own iCloud is full, so backup can't save (chats still send — they use iTeam's space).
     @Published var iCloudFull: Bool = UserDefaults.standard.bool(forKey: "backup.icloudFull") {
@@ -117,15 +119,43 @@ final class Backup: ObservableObject {
             // Keep a copy so it can also be saved to Google Drive, OneDrive, Files… (Export backup file).
             try? FileManager.default.removeItem(at: Self.exportURL)
             try? FileManager.default.copyItem(at: sealed, to: Self.exportURL)
-            progress = "Uploading \(Fmt.bytes(Int(size)))…"
-            let id = Self.recordID(Self.deviceKind)
+            // Saved in parts of 20 MB (part 1 in the main record, the rest in their own records), so a restore can
+            // stop and continue part by part instead of starting again from zero.
+            let kind = Self.deviceKind
+            let setID = String(UUID().uuidString.prefix(8))
+            let partFiles = try await Task.detached(priority: .utility) { try Self.split(sealed, into: work) }.value
+            let n = partFiles.count
+            for i in 1..<max(1, n) {
+                progress = "Uploading part \(i + 1) of \(n) · \(Fmt.bytes(Int(size)))"
+                fraction = Double(i) / Double(n)
+                let pid = Self.partID(kind, setID, i)
+                let pr = CKRecord(recordType: "Backup", recordID: pid)
+                pr["archive"] = CKAsset(fileURL: partFiles[i])
+                pr["device"] = "part"
+                pr["size"] = Int64((try? FileManager.default.attributesOfItem(atPath: partFiles[i].path)[.size] as? Int64) ?? 0)
+                pr["version"] = setID
+                let (r, _) = try await db.modifyRecords(saving: [pr], deleting: [], savePolicy: .allKeys)
+                if case .failure(let e)? = r[pid] { throw e }
+                try? FileManager.default.removeItem(at: partFiles[i])
+            }
+            progress = "Uploading part 1 of \(n)…"
+            fraction = n > 1 ? Double(n - 1) / Double(n) : nil
+            let id = Self.recordID(kind)
             let record = (try? await db.record(for: id)) ?? CKRecord(recordType: "Backup", recordID: id)
-            record["archive"] = CKAsset(fileURL: sealed)
-            record["device"] = Self.deviceKind
+            let oldIndex = Self.index(record["version"] as? String)
+            record["archive"] = CKAsset(fileURL: partFiles[0])
+            record["device"] = kind
             record["size"] = size
-            record["version"] = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            let ver = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            record["version"] = n > 1 ? "\(ver) p=\(n) s=\(setID)" : ver
             let (saved, _) = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
             if case .failure(let e)? = saved[id] { throw e }
+            // The previous backup's extra parts are no longer needed.
+            if oldIndex.parts > 1, oldIndex.set != setID {
+                let old = (1..<oldIndex.parts).map { Self.partID(kind, oldIndex.set, $0) }
+                _ = try? await db.modifyRecords(saving: [], deleting: old)
+            }
+            fraction = nil
             lastDate = .now; lastSize = size
             iCloudFull = false
             UserDefaults.standard.set(lastDate, forKey: "backup.lastDate")
@@ -162,16 +192,107 @@ final class Backup: ObservableObject {
         }.sorted { $0.date > $1.date }
     }
 
-    /// Downloads and decrypts a backup into a staging folder; it replaces the data on the next launch.
+    // MARK: Parts
+
+    private func fetch(_ id: CKRecord.ID, keys: [String]) async throws -> CKRecord {
+        let r = try await db.records(for: [id], desiredKeys: keys)
+        guard let res = r[id] else { throw BackupError.empty }
+        return try res.get()
+    }
+
+    nonisolated private static let partSize = 20 * 1024 * 1024
+    private static func partID(_ kind: String, _ set: String, _ i: Int) -> CKRecord.ID { CKRecord.ID(recordName: "backup-\(kind)-\(set)-\(i)") }
+    /// "1.0.4 p=12 s=ab12cd34" → 12 parts in set ab12cd34 (older backups: one part).
+    nonisolated static func index(_ version: String?) -> (parts: Int, set: String) {
+        let v = version ?? ""
+        var p = 1, s = ""
+        for t in v.split(separator: " ") {
+            if t.hasPrefix("p="), let n = Int(t.dropFirst(2)) { p = max(1, n) }
+            if t.hasPrefix("s=") { s = String(t.dropFirst(2)) }
+        }
+        return (s.isEmpty ? 1 : p, s)
+    }
+    /// Cuts a file into 20 MB part files (part-0, part-1…).
+    nonisolated private static func split(_ file: URL, into dir: URL) throws -> [URL] {
+        let fh = try FileHandle(forReadingFrom: file)
+        defer { try? fh.close() }
+        var out: [URL] = []
+        while true {
+            let data = try fh.read(upToCount: partSize) ?? Data()
+            if data.isEmpty && !out.isEmpty { break }
+            let u = dir.appendingPathComponent("part-\(out.count)")
+            try data.write(to: u)
+            out.append(u)
+            if data.count < partSize { break }
+        }
+        return out
+    }
+
+    /// Folder where downloaded parts are kept until the restore finishes (survives closing the app).
+    nonisolated static var downloadDir: URL { URL.libraryDirectory.appendingPathComponent("RestoreDownload", isDirectory: true) }
+
+    /// A restore that stopped part-way: which backup, and how many parts are already on this phone.
+    var resumable: (device: String, done: Int, total: Int)? {
+        guard let dev = UserDefaults.standard.string(forKey: "restore.resume") else { return nil }
+        let total = UserDefaults.standard.integer(forKey: "restore.resumeParts")
+        let done = ((try? FileManager.default.contentsOfDirectory(atPath: Self.downloadDir.path)) ?? []).filter { $0.hasPrefix("part-") && !$0.hasSuffix(".tmp") }.count
+        return (dev, done, max(total, 1))
+    }
+
+    /// Downloads a backup part by part (each part kept as soon as it arrives, so closing the app, locking the phone or
+    /// losing the network only pauses it), then decrypts it into a staging folder; it replaces the data on the next launch.
     func prepareRestore(_ found: Found) async -> Bool {
-        busy = true; lastError = nil; progress = "Downloading backup…"
-        defer { busy = false; progress = nil }
+        busy = true; lastError = nil; progress = "Getting backup details…"; fraction = 0
+        let app = UIApplication.shared
+        app.isIdleTimerDisabled = true   // the screen stays on while the restore screen is open
+        var bg: UIBackgroundTaskIdentifier = .invalid
+        bg = app.beginBackgroundTask(withName: "iTeam restore") { app.endBackgroundTask(bg) }
+        defer {
+            busy = false; progress = nil; fraction = nil
+            app.isIdleTimerDisabled = false
+            app.endBackgroundTask(bg)
+        }
         do {
             guard let key = Self.key(create: false) else { throw BackupError.noKey }
-            let rec = try await db.record(for: Self.recordID(found.id))
-            guard let url = (rec["archive"] as? CKAsset)?.fileURL else { throw BackupError.empty }
-            progress = "Decrypting…"
+            let main = try await fetch(Self.recordID(found.id), keys: ["version", "size"])
+            let idx = Self.index(main["version"] as? String)
+            let tag = found.id + "|" + (idx.set.isEmpty ? "single" : idx.set)
+            let dir = Self.downloadDir
+            // A different backup than the one half-downloaded: start clean.
+            if UserDefaults.standard.string(forKey: "restore.resumeTag") != tag { try? FileManager.default.removeItem(at: dir) }
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            UserDefaults.standard.set(found.id, forKey: "restore.resume")
+            UserDefaults.standard.set(tag, forKey: "restore.resumeTag")
+            UserDefaults.standard.set(idx.parts, forKey: "restore.resumeParts")
+            let total = max(Int64(1), main["size"] as? Int64 ?? found.size)
+            for i in 0..<idx.parts {
+                let dst = dir.appendingPathComponent("part-\(i)")
+                if FileManager.default.fileExists(atPath: dst.path) { continue }
+                let got = min(Int64(i) * Int64(Self.partSize), total)
+                progress = "Downloading part \(i + 1) of \(idx.parts) · \(Fmt.bytes(Int(got))) of \(Fmt.bytes(Int(total))) · \(Int(Double(got) / Double(total) * 100))%"
+                fraction = Double(i) / Double(idx.parts)
+                let rid = i == 0 ? Self.recordID(found.id) : Self.partID(found.id, idx.set, i)
+                let rec = try await fetch(rid, keys: ["archive"])
+                guard let src = (rec["archive"] as? CKAsset)?.fileURL else { throw BackupError.empty }
+                let tmp = dir.appendingPathComponent("part-\(i).tmp")
+                try? FileManager.default.removeItem(at: tmp)
+                try FileManager.default.copyItem(at: src, to: tmp)
+                try FileManager.default.moveItem(at: tmp, to: dst)
+            }
+            progress = "Decrypting…"; fraction = 1
+            let parts = idx.parts
             try await Task.detached(priority: .userInitiated) {
+                let joined = dir.appendingPathComponent("all.bin")
+                try? FileManager.default.removeItem(at: joined)
+                FileManager.default.createFile(atPath: joined.path, contents: nil)
+                let out = try FileHandle(forWritingTo: joined)
+                for i in 0..<parts {
+                    let fh = try FileHandle(forReadingFrom: dir.appendingPathComponent("part-\(i)"))
+                    while let d = try fh.read(upToCount: 4 * 1024 * 1024), !d.isEmpty { try out.write(contentsOf: d) }
+                    try fh.close()
+                }
+                try out.close()
+                let url = joined
                 let work = FileManager.default.temporaryDirectory.appendingPathComponent("restore.bin")
                 try? FileManager.default.removeItem(at: work)
                 try Self.decrypt(url, to: work, key: key)
@@ -179,7 +300,9 @@ final class Backup: ObservableObject {
                 try? FileManager.default.removeItem(at: staging)
                 try Self.unpack(work, into: staging)
                 try? FileManager.default.removeItem(at: work)
+                try? FileManager.default.removeItem(at: dir)
             }.value
+            for k in ["restore.resume", "restore.resumeTag", "restore.resumeParts"] { UserDefaults.standard.removeObject(forKey: k) }
             UserDefaults.standard.set(true, forKey: "backup.restorePending")
             return true
         } catch {

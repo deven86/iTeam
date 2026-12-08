@@ -42,6 +42,7 @@ struct BackupView: View {
                     }
                 }
                 .disabled(backup.busy)
+                if let f = backup.fraction { ProgressView(value: f).tint(look.accent) }
                 if let p = backup.progress { Text(p).font(.caption).foregroundStyle(look.textSecondary) }
                 if let e = backup.lastError { Text(e).font(.caption).foregroundStyle(look.warning) }
                 Toggle("Back up automatically (daily)", isOn: $backup.auto)
@@ -65,6 +66,19 @@ struct BackupView: View {
             }
 
             Section("Restore") {
+                if let r = backup.resumable, !backup.busy {
+                    Button {
+                        Task { if await backup.prepareRestore(Backup.Found(id: r.device, date: .now, size: 0)) { restartNote = true } }
+                    } label: {
+                        Label("Continue restore — \(r.done) of \(r.total) parts already on this phone", systemImage: "arrow.clockwise.circle.fill")
+                    }
+                }
+                if backup.busy, let f = backup.fraction {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ProgressView(value: f)
+                        Text("If it stops (app closed, phone locked, no network), tap Continue restore — it carries on from the same part.").font(.caption2).foregroundStyle(look.textSecondary)
+                    }
+                }
                 if found.isEmpty {
                     Text("No backup found in your iCloud yet.").foregroundStyle(look.textSecondary)
                 }
@@ -121,6 +135,7 @@ struct RestoreOfferView: View {
             } else {
                 Text("A backup from your \(found.id == "ipad" ? "iPad" : "iPhone") was found — \(found.date.formatted(date: .abbreviated, time: .shortened)), \(Fmt.bytes(Int(found.size))).")
                     .multilineTextAlignment(.center).foregroundStyle(look.textSecondary)
+                if let f = backup.fraction { ProgressView(value: f) }
                 if let p = backup.progress { Text(p).font(.caption) }
                 if let e = backup.lastError { Text(e).font(.caption).foregroundStyle(look.warning).multilineTextAlignment(.center) }
                 Button {

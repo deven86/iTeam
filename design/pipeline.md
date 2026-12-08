@@ -32,6 +32,15 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 
 8. ~~**Android data wiped after restart / update / reinstall.**~~ DONE 8 Dec. Cause found: when the data file couldn't be read (too big for memory or one bad field) the app started empty and then saved the empty store over the real file. Now: last copy + daily copy kept, the app falls back to them, never writes an empty store over unreadable data, large heap. Reinstall: Settings → "Restore my company data" asks the owner/admin; their phone (iPhone or Android) re-sends the company, the person's records and the keys of shared groups. Both apps re-read a contact's new key when their direct message can't be opened. Limits: private chats from before a reinstall stay unreadable (old key); records in groups older than 45 days are not re-sent.
 
+### A4. Asked 8 Dec 2026 (14:14) — not started (iPhone + Android)
+1. Background syncing and backup.
+2. Roster badges: one duty completed = one badge.
+3. BUG Attendance: "Request a visit" not working; people's requests are not seen on the iPhone.
+4. BUG Settings share link: he reports it is the old link and Android users cannot install from it. Code shares iteamchat.in/get.html (has the current APK) — need to know which screen/link he used (Android invite text shares plain iteamchat.in).
+5. Leave swap: the "Employee" picker has no heading; label the swap part clearly ("Ask a colleague to swap").
+6. Stock: documents and attachments on raise requirement, procurement and vendor.
+7. Stock: scanning a requirement's QR code should open that requirement's details (now does nothing).
+
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).
 - **App Store:** after 1.0.3 is approved, submit the Friday draft (themes Diamond Solitaire + Emerald Baguette) on its own.

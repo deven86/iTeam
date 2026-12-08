@@ -20,7 +20,7 @@ fun newID() = UUID.randomUUID().toString().uppercase()
 
 class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(store)) {
     /** link: "req/<id>" or "fin/<id>" when the alert can carry a one-tap Approve. */
-    data class Notice(val conv: String, val title: String, val text: String, val link: String? = null)
+    data class Notice(val conv: String, val title: String, val text: String, val link: String? = null, val approval: Boolean = false)
 
     val me get() = store.me
     val cloudKit get() = cloud
@@ -536,13 +536,25 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 else -> null
             }
         }.getOrNull()
+        // Something waiting for my decision: the alert opens the Approvals inbox.
+        val decision: Boolean = quick != null || runCatching {
+            val items = p?.optJSONArray("items")
+            val list = (0 until (items?.length() ?: 0)).map { items!!.getJSONObject(it) }
+            when (case) {
+                "approval" -> true
+                "attendance" -> list.any { !it.optBoolean("deleted") && (it.optString("status") == "pending" || it.optString("status") == "waiting") }
+                "society" -> list.any { it.optString("kind") == "visitor" && it.optString("status") == "waiting" || it.optString("kind") == "bill" && it.optString("status") == "verifying" }
+                "biz" -> p?.optString("status") == "Claimed"
+                else -> false
+            }
+        }.getOrDefault(false)
         fun line(text: String, system: Boolean, id: String = newID(), atts: List<Att> = emptyList(), replyTo: String? = null, card: String? = null, notify: Boolean = true) {
             if (store.msgs.any { it.id == id }) return
             store.msgs += Msg(id, convID, from, text, at, system, atts = atts, replyTo = replyTo, card = card)
             conv.updated = maxOf(conv.updated, at)
             if (from != me && notify) {
                 conv.unread += 1
-                notices += Notice(convID, if (conv.isGroup) "${store.name(from)} · ${conv.title}" else store.name(from), text, quick)
+                notices += Notice(convID, if (conv.isGroup) "${store.name(from)} · ${conv.title}" else store.name(from), text, quick, decision)
             }
         }
         // Blocked people: their messages are dropped (they aren't told).

@@ -96,7 +96,7 @@ object Notify {
         val inFront = android.app.ActivityManager.RunningAppProcessInfo().also { android.app.ActivityManager.getMyMemoryState(it) }.importance <=
             android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
         for (n in notices.filter { !inFront || it.conv != foregroundConv }.takeLast(5)) {
-            val open = PendingIntent.getActivity(ctx, n.conv.hashCode(), Intent(ctx, MainActivity::class.java).putExtra("conv", n.conv),
+            val open = PendingIntent.getActivity(ctx, (n.conv + n.approval).hashCode(), Intent(ctx, MainActivity::class.java).apply { if (n.approval) putExtra("approvals", true) else putExtra("conv", n.conv) },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val b = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle(n.title)
                 .setContentText(n.text).setStyle(NotificationCompat.BigTextStyle().bigText(n.text)).setAutoCancel(true).setContentIntent(open)

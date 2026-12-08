@@ -96,6 +96,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     private val openSignIn = mutableStateOf(false)
     private fun handle(i: Intent?) {
         i?.getStringExtra("conv")?.let { openConv.value = it }
+        if (i?.getBooleanExtra("approvals", false) == true) openConv.value = "@approvals"
         if (i?.getBooleanExtra("signin", false) == true) openSignIn.value = true
         i?.data?.toString()?.takeIf { it.startsWith("iteam://add") }?.let { pastedInvite.value = it }
         // Back from Apple ID sign-in in the browser.
@@ -334,6 +335,7 @@ sealed class Page {
     object Desk : Page()
     object DeskKiosk : Page()
     object ModuleRequest : Page()
+    object Approvals : Page()
 }
 
 @Composable
@@ -372,7 +374,10 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         Probe.mark(steps.size, "END")
     }
 
-    LaunchedEffect(openConv.value) { openConv.value?.let { if (app.store.conv(it) != null) { stack.clear(); stack.add(Page.Chat(it)) }; openConv.value = null } }
+    LaunchedEffect(openConv.value) { openConv.value?.let {
+        if (it == "@approvals") { stack.clear(); stack.add(Page.Approvals) }
+        else if (app.store.conv(it) != null) { stack.clear(); stack.add(Page.Chat(it)) }
+        openConv.value = null } }
 
     val top = stack.lastOrNull()
     if (top != null) {
@@ -428,6 +433,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             Page.Desk -> CompanyDeskScreen(app, onBack = { pop() }, openDesk = { push(Page.DeskKiosk) })
             Page.DeskKiosk -> DeskKioskScreen(app, onLeave = { pop() }, openChat = { push(Page.Chat(it)) })
             Page.ModuleRequest -> ModuleRequestScreen(app, onBack = { pop() })
+            Page.Approvals -> ApprovalsScreen(app, onBack = { pop() }, open = { push(it) })
             Page.Modules -> ModulesHub(app, onBack = { pop() }, open = { push(it) })
             is Page.BizModule -> BizModuleScreen(app, top.module, onBack = { pop() }, open = { push(it) })
             is Page.BizParent -> BizParentScreen(app, top.module, top.id, onBack = { pop() }, open = { push(it) })
@@ -492,6 +498,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             when (val id = tabs[tab].id) {
                 "chats" -> ChatList(app, status, pastedInvite, open = go)
                 "tasks" -> TasksTab(app, open = go)
+                "approvals" -> ApprovalsScreen(app, onBack = null, open = go)
                 "rooms" -> RoomsTab(app, open = go)
                 "nearby" -> NearbyScreen(app, onBack = { tab = 0 }, open = go)
                 "build" -> BuilderHome(app, onBack = null, open = go)

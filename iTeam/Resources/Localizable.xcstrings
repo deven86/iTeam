@@ -1153,6 +1153,22 @@
     }
    }
   },
+  "Accounts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाते"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लेखा"
+     }
+    }
+   }
+  },
   "Active": {
    "localizations": {
     "hi": {
@@ -15921,6 +15937,22 @@
     }
    }
   },
+  "Everything waiting on you, from every module": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर मॉड्यूल से आपके निर्णय की प्रतीक्षा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक मॉड्यूलमधून तुमच्या निर्णयाची वाट"
+     }
+    }
+   }
+  },
   "Evidence & exhibits": {
    "localizations": {
     "hi": {
@@ -17901,6 +17933,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "खूप नैसर्गिक आवाजासाठी: iPhone Settings → Accessibility → Spoken Content → Voices → English (India) किंवा Hindi → Enhanced किंवा Premium असलेला आवाज डाउनलोड करा. मग इथे परत येऊन तो निवडा. ऐकण्यासाठी कोणत्याही आवाजावर टॅप करा."
+     }
+    }
+   }
+  },
+  "For me": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे लिए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्यासाठी"
      }
     }
    }
@@ -36973,6 +37021,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "परतावा मिळाला"
+     }
+    }
+   }
+  },
+  "Refunds": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिफ़ंड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परतावे"
      }
     }
    }

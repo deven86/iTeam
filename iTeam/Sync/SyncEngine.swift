@@ -126,7 +126,7 @@ final class SyncEngine: ObservableObject {
         guard !Self.storeUnavailable else { return }
         running = true
         CrashReporter.shared.crumb("sync start")
-        defer { running = false; CrashReporter.shared.crumb("sync end") }
+        defer { running = false; CrashReporter.shared.crumb("sync end"); WatchBridge.shared.pushSoon() }
         prunePunchPhotos()
         repeat {
             again = false

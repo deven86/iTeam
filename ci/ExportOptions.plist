@@ -18,6 +18,8 @@
         <string>match AppStore com.jondhale.iteam.notify</string>
         <key>com.jondhale.iteam.widgets</key>
         <string>match AppStore com.jondhale.iteam.widgets</string>
+        <key>com.jondhale.iteam.watchkitapp</key>
+        <string>match AppStore com.jondhale.iteam.watchkitapp</string>
     </dict>
     <key>manageAppVersionAndBuildNumber</key>
     <false/>

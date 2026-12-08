@@ -127,6 +127,8 @@ struct AttCompanyData: Codable, Equatable {
     var qrMode: String? = nil
     /// Owner archived the company: hidden from lists, no punching; data kept and readable.
     var archived: Bool? = nil
+    /// Allow punching from an Apple Watch when a selfie is required (the watch has no camera).
+    var watchPunch: Bool? = nil
     /// Company profile: who does what (CEO, accounts officer, stockist, librarian…), on iTeam or not.
     var roles: [CompanyRole]? = nil
     /// The company's own terms for its people, and their version (a new version asks everyone to accept again).

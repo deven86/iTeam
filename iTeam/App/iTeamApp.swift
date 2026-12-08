@@ -39,6 +39,7 @@ struct iTeamApp: App {
         MainActor.assumeIsolated {
             SyncEngine.shared.attach(container)
             ScreenshotMode.prepare(SyncEngine.shared)
+            WatchBridge.shared.start()
         }
     }
 

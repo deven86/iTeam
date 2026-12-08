@@ -42,6 +42,13 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 6. Stock: documents and attachments on raise requirement, procurement and vendor.
 7. Stock: scanning a requirement's QR code should open that requirement's details (now does nothing).
 8. BUG Invite pop-up ("share with friends, get a theme") shares the old link. Cause: iPhone InvitePopup.swift and Android Invite.kt share plain iteamchat.in, whose home-page Android button still points to an old Google Drive APK. Fix: change both to iteamchat.in/get.html AND point the home-page Android button at iteamchat.in/iTeam-Android.apk (this also fixes links already sent). Home-page change needs his OK (live website).
+9. AUTO company-data restore after reinstall / logout-login (asked 8 Dec 18:07; real case: employee reinstalled, name gone, admin deleted + re-added her = history split).
+   a) Small "where I belong" pointer in CloudKit per user: only company IDs + owner/admin user IDs (no attendance data). Written when someone is added to a company, removed when removed.
+   b) On first open after sign-in with an empty phone: read the pointer, automatically send the restore request to ALL owners/admins of those companies (no button needed), show "Getting your company data from Sharma Builders… waiting for an admin's phone" with a progress count.
+   c) Admin side already auto-answers (attRestore) when their app syncs; any one admin answering is enough; duplicates ignored. Also re-send the new device key (refreshKeyIfChanged).
+   d) Re-adding the same person (same iTeam ID) must REVIVE the old member record (undelete, same member ID) instead of making a new one — so history stays joined. Warn admin "Already a member before — restore her old record?".
+   e) Admin screen: "Restore data for this employee" button on the member page (manual push without waiting for her request).
+   f) Limits to tell him: needs one owner/admin phone to open iTeam (iPhone can't answer while closed); only company data (attendance, leaves, roster, tasks/records in company groups), not personal chats older than 45 days.
 
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).

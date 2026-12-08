@@ -290,11 +290,21 @@ extension SyncEngine {
     }
 
     /// Units for every wing × floor of a building.
-    func bGenerateUnits(_ b: BuildRecord, perFloor: Int, type: String, carpet: String, price: String, fromFloor: Int, toFloor: Int) {
+    func bGenerateUnits(_ b: BuildRecord, perFloor: Int, type: String, carpet: String, price: String, fromFloor: Int, toFloor: Int, names: [String] = []) {
         let wings = b.f("wings").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let existing = Set(bChildren(b.id, kind: "unit").map(\.title))
         var items: [BuildItem] = []
         for w in (wings.isEmpty ? [""] : wings) {
+            // My own names: one unit per name in each wing (no floor numbering).
+            for name in names {
+                var d = BuildData()
+                d["wing"] = w; d["number"] = name
+                d["type"] = type; d["carpet"] = carpet; d["price"] = price
+                guard !existing.contains(d.title("unit")) else { continue }
+                items.append(item("bun_" + UUID().uuidString, kind: "unit", company: b.companyID, project: b.projectID, parent: b.id,
+                                  status: "Available", owner: b.ownerID, data: d))
+            }
+            if !names.isEmpty { continue }
             for fl in fromFloor...max(fromFloor, toFloor) {
                 for n in 1...max(1, perFloor) {
                     var d = BuildData()

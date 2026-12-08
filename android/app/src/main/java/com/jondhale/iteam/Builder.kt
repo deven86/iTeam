@@ -369,23 +369,39 @@ private fun GenerateUnits(app: AppState, b: Rec, onDone: () -> Unit) {
     var type by remember { mutableStateOf("2 BHK") }
     var carpet by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
+    var ownNames by remember { mutableStateOf(false) }
+    var namesText by remember { mutableStateOf("") }
+    var customType by remember { mutableStateOf("") }
+    val names = namesText.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }
+    val finalType = if (type == "Custom…") customType.trim() else type
     val scope = rememberCoroutineScope()
     AlertDialog(onDismissRequest = onDone, title = { Text(tr("Generate units")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Wings: ${b.f("wings").ifEmpty { "(one wing)" }}", style = MaterialTheme.typography.bodySmall)
                 val nk = KeyboardOptions(keyboardType = KeyboardType.Number)
-                Row { OutlinedTextField(from, { from = it }, label = { Text(tr("From floor")) }, keyboardOptions = nk, modifier = Modifier.weight(1f)); Spacer(Modifier.width(6.dp))
-                    OutlinedTextField(to, { to = it }, label = { Text(tr("To floor")) }, keyboardOptions = nk, modifier = Modifier.weight(1f)) }
-                OutlinedTextField(perFloor, { perFloor = it }, label = { Text(tr("Units per floor")) }, keyboardOptions = nk, modifier = Modifier.fillMaxWidth())
+                Text(tr("Unit names"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+                Row { FilterChip(!ownNames, { ownNames = false }, label = { Text(tr("Floor numbers")) }); Spacer(Modifier.width(6.dp))
+                    FilterChip(ownNames, { ownNames = true }, label = { Text(tr("My own names")) }) }
+                if (ownNames) {
+                    OutlinedTextField(namesText, { namesText = it }, label = { Text(tr("Your unit names")) }, placeholder = { Text("Shop 1, Shop 2, Office G-1…") },
+                        minLines = 3, modifier = Modifier.fillMaxWidth())
+                    Text(tr("One per line or separated by commas."), style = MaterialTheme.typography.labelSmall)
+                } else {
+                    Row { OutlinedTextField(from, { from = it }, label = { Text(tr("From floor")) }, keyboardOptions = nk, modifier = Modifier.weight(1f)); Spacer(Modifier.width(6.dp))
+                        OutlinedTextField(to, { to = it }, label = { Text(tr("To floor")) }, keyboardOptions = nk, modifier = Modifier.weight(1f)) }
+                    OutlinedTextField(perFloor, { perFloor = it }, label = { Text(tr("Units per floor")) }, keyboardOptions = nk, modifier = Modifier.fillMaxWidth())
+                }
                 Text(tr("Type"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
-                FlowRow { BuildKinds.unitTypes.take(10).forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }, modifier = Modifier.padding(end = 4.dp)) } }
+                FlowRow { (BuildKinds.unitTypes.take(10) + "Custom…").forEach { t -> FilterChip(type == t, { type = t }, label = { Text(tr(t)) }, modifier = Modifier.padding(end = 4.dp)) } }
+                if (type == "Custom…") OutlinedTextField(customType, { customType = it }, label = { Text(tr("Your unit type (e.g. Studio, Kiosk)")) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(carpet, { carpet = it }, label = { Text(tr("Carpet area (sq ft)")) }, keyboardOptions = nk, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(price, { price = it }, label = { Text(tr("Price")) }, keyboardOptions = nk, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = { TextButton({
-            app.run(scope) { app.sync.bGenerateUnits(b, perFloor.toIntOrNull() ?: 4, type, carpet, price, from.toIntOrNull() ?: 1, to.toIntOrNull() ?: 1) }
+            if ((ownNames && names.isEmpty()) || finalType.isEmpty()) { app.toast = tr("Add at least one name and a type."); return@TextButton }
+            app.run(scope) { app.sync.bGenerateUnits(b, perFloor.toIntOrNull() ?: 4, finalType, carpet, price, from.toIntOrNull() ?: 1, to.toIntOrNull() ?: 1, if (ownNames) names else emptyList()) }
             onDone()
         }) { Text(tr("Generate")) } },
         dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
@@ -470,16 +486,20 @@ private fun FieldInputs(kind: BKind, values: MutableMap<String, String>) {
 @Composable
 private fun ChoiceField(f: F, value: String, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    var typing by remember { mutableStateOf(false) }
     Box(Modifier.padding(top = 4.dp)) {
         OutlinedButton({ open = true }, Modifier.fillMaxWidth()) {
             Text(if (value.isEmpty()) f.label else "${f.label}: $value", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(Icons.Default.ArrowDropDown, null)
         }
         DropdownMenu(open, { open = false }, Modifier.heightIn(max = 360.dp)) {
-            DropdownMenuItem({ Text("—") }, { onChange(""); open = false })
-            f.options.forEach { o -> DropdownMenuItem({ Text(o) }, { onChange(o); open = false }) }
+            DropdownMenuItem({ Text("—") }, { onChange(""); typing = false; open = false })
+            f.options.forEach { o -> DropdownMenuItem({ Text(o) }, { onChange(o); typing = false; open = false }) }
+            DropdownMenuItem({ Text(tr("Custom…")) }, { typing = true; if (value in f.options) onChange(""); open = false })
         }
     }
+    if (typing || (value.isNotEmpty() && value !in f.options))
+        OutlinedTextField(value, onChange, label = { Text(tr("Your own") + " " + f.label.lowercase()) }, modifier = Modifier.fillMaxWidth())
 }
 
 // MARK: - FSI calculator (Maharashtra UDCPR-2020 or any country's ratio)

@@ -1681,6 +1681,22 @@
     }
    }
   },
+  "Add at least one name and a type.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कम से कम एक नाम और प्रकार जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किमान एक नाव आणि प्रकार जोडा."
+     }
+    }
+   }
+  },
   "Add blank exercise": {
    "localizations": {
     "hi": {
@@ -11761,6 +11777,22 @@
     }
    }
   },
+  "Custom…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपना…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वतःचे…"
+     }
+    }
+   }
+  },
   "DD": {
    "localizations": {
     "hi": {
@@ -17405,6 +17437,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मजला"
+     }
+    }
+   }
+  },
+  "Floor numbers": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़िल नंबर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मजला क्रमांक"
      }
     }
    }
@@ -26129,6 +26177,22 @@
     }
    }
   },
+  "My own names": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे अपने नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझी स्वतःची नावे"
+     }
+    }
+   }
+  },
   "My people": {
    "localizations": {
     "hi": {
@@ -29889,6 +29953,22 @@
     }
    }
   },
+  "Numbered by floor, like 101, 102 … 201, 202.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़िल अनुसार नंबर, जैसे 101, 102 … 201, 202।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मजल्यानुसार क्रमांक, जसे 101, 102 … 201, 202."
+     }
+    }
+   }
+  },
   "Nutrition": {
    "localizations": {
     "hi": {
@@ -30381,6 +30461,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमच्याबद्दल एक ओळ (पर्यायी)"
+     }
+    }
+   }
+  },
+  "One per line or separated by commas.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर लाइन में एक या कॉमा से अलग।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक ओळीत एक किंवा स्वल्पविरामाने वेगळे."
      }
     }
    }
@@ -46881,6 +46977,22 @@
     }
    }
   },
+  "Type your own names, one per line or separated by commas — e.g. Shop 1, Shop 2, Office G-1, Parking P1.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपने नाम लिखें, हर लाइन में एक या कॉमा से अलग — जैसे Shop 1, Shop 2, Office G-1, Parking P1।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमची नावे लिहा, प्रत्येक ओळीत एक किंवा स्वल्पविरामाने वेगळी — उदा. Shop 1, Shop 2, Office G-1, Parking P1."
+     }
+    }
+   }
+  },
   "Typing & xerox": {
    "localizations": {
     "hi": {
@@ -47053,6 +47165,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "एकक"
+     }
+    }
+   }
+  },
+  "Unit names": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यूनिट के नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "युनिटची नावे"
      }
     }
    }
@@ -51761,6 +51889,22 @@
     }
    }
   },
+  "Your own": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका अपना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे स्वतःचे"
+     }
+    }
+   }
+  },
   "Your own wallpaper": {
    "localizations": {
     "hi": {
@@ -51917,6 +52061,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचा सुरक्षा कोड"
+     }
+    }
+   }
+  },
+  "Your unit names": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके यूनिट नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमची युनिट नावे"
+     }
+    }
+   }
+  },
+  "Your unit type (e.g. Studio, Kiosk)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका यूनिट प्रकार (जैसे स्टूडियो, कियोस्क)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा युनिट प्रकार (उदा. स्टुडिओ, कियोस्क)"
      }
     }
    }

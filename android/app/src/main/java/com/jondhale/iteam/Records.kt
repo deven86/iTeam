@@ -300,11 +300,17 @@ fun Sync.bSaveProject(r: Rec, f: Map<String, String>, team: List<String>, admins
 }
 
 /** Units for every wing × floor of a building. */
-fun Sync.bGenerateUnits(b: Rec, perFloor: Int, type: String, carpet: String, price: String, fromFloor: Int, toFloor: Int) {
+fun Sync.bGenerateUnits(b: Rec, perFloor: Int, type: String, carpet: String, price: String, fromFloor: Int, toFloor: Int, names: List<String> = emptyList()) {
     val wings = b.f("wings").split(",").map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("") }
     val existing = bChildren(b.id, "unit").map { it.btitle }.toSet()
     val items = mutableListOf<JSONObject>()
-    for (w in wings) for (fl in fromFloor..maxOf(fromFloor, toFloor)) for (n in 1..maxOf(1, perFloor)) {
+    // My own names: one unit per name in each wing (no floor numbering).
+    if (names.isNotEmpty()) for (w in wings) for (name in names) {
+        val d = BuildData.new(mapOf("wing" to w, "number" to name, "type" to type, "carpet" to carpet, "price" to price))
+        if (BuildData.title("unit", d) in existing) continue
+        items += buildItem("bun_" + newID(), "unit", b.companyID, b.projectID, b.id, "Available", b.ownerID, d)
+    }
+    if (names.isEmpty()) for (w in wings) for (fl in fromFloor..maxOf(fromFloor, toFloor)) for (n in 1..maxOf(1, perFloor)) {
         val number = if (fl == 0) "G0$n" else "$fl${"%02d".format(n)}"
         val d = BuildData.new(mapOf("wing" to w, "floor" to "$fl", "number" to number, "type" to type, "carpet" to carpet, "price" to price))
         if (BuildData.title("unit", d) in existing) continue

@@ -3361,5 +3361,16 @@
 "Asked — the data arrives when their phone syncs": "मागितले — त्यांचा फोन सिंक झाल्यावर डेटा येईल",
 "How iTeam uses permissions": "iTeam परवानग्या कशा वापरते",
 "Notification settings": "सूचना सेटिंग्ज",
-"With location set to \"Always\", iTeam can tell them you arrived even when it's closed. Their phone still alerts them if you're late.": "लोकेशन \"नेहमी\" वर असल्यास iTeam बंद असतानाही तुम्ही पोहोचल्याचे त्यांना कळवू शकते. उशीर झाल्यास त्यांचा फोन तरीही त्यांना सूचना देतो."
+"With location set to \"Always\", iTeam can tell them you arrived even when it's closed. Their phone still alerts them if you're late.": "लोकेशन \"नेहमी\" वर असल्यास iTeam बंद असतानाही तुम्ही पोहोचल्याचे त्यांना कळवू शकते. उशीर झाल्यास त्यांचा फोन तरीही त्यांना सूचना देतो.",
+"Unit names": "युनिटची नावे",
+"Floor numbers": "मजला क्रमांक",
+"My own names": "माझी स्वतःची नावे",
+"Your unit names": "तुमची युनिट नावे",
+"Custom…": "स्वतःचे…",
+"One per line or separated by commas.": "प्रत्येक ओळीत एक किंवा स्वल्पविरामाने वेगळे.",
+"Your unit type (e.g. Studio, Kiosk)": "तुमचा युनिट प्रकार (उदा. स्टुडिओ, कियोस्क)",
+"Add at least one name and a type.": "किमान एक नाव आणि प्रकार जोडा.",
+"Your own": "तुमचे स्वतःचे",
+"Numbered by floor, like 101, 102 … 201, 202.": "मजल्यानुसार क्रमांक, जसे 101, 102 … 201, 202.",
+"Type your own names, one per line or separated by commas — e.g. Shop 1, Shop 2, Office G-1, Parking P1.": "तुमची नावे लिहा, प्रत्येक ओळीत एक किंवा स्वल्पविरामाने वेगळी — उदा. Shop 1, Shop 2, Office G-1, Parking P1."
 }

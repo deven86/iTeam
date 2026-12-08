@@ -115,21 +115,18 @@ struct BuildFieldRow: View {
         }
     }
 
+    @State private var typing = false
+
     @ViewBuilder private var choice: some View {
-        if field.options.count > 8 {
-            Picker(field.label, selection: value) {
-                Text("—").tag("")
-                ForEach(field.options, id: \.self) { Text($0).tag($0) }
-                if !d[field.key].isEmpty && !field.options.contains(d[field.key]) { Text(d[field.key]).tag(d[field.key]) }
-            }
-            .pickerStyle(.navigationLink)
-        } else {
-            Picker(field.label, selection: value) {
-                Text("—").tag("")
-                ForEach(field.options, id: \.self) { Text($0).tag($0) }
-                if !d[field.key].isEmpty && !field.options.contains(d[field.key]) { Text(d[field.key]).tag(d[field.key]) }
-            }
+        let own = !d[field.key].isEmpty && !field.options.contains(d[field.key])
+        Picker(field.label, selection: Binding(get: { typing || own ? "Custom…" : d[field.key] },
+                                              set: { v in if v == "Custom…" { typing = true; if !own { d[field.key] = "" } } else { typing = false; d[field.key] = v } })) {
+            Text("—").tag("")
+            ForEach(field.options, id: \.self) { Text($0).tag($0) }
+            Text("Custom…").tag("Custom…")
         }
+        .pickerStyle(.navigationLink)
+        if typing || own { TextField("Your own \(field.label.lowercased())", text: value) }
     }
 }
 
@@ -684,20 +681,49 @@ struct BuildGenerateUnits: View {
     @State private var type = "2 BHK"
     @State private var carpet = ""
     @State private var price = ""
+    @State private var ownNames = false
+    @State private var namesText = ""
+    @State private var customType = ""
+
+    private var names: [String] {
+        namesText.split(whereSeparator: { $0 == "\n" || $0 == "," }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+    private var finalType: String { type == "Custom…" ? customType.trimmingCharacters(in: .whitespaces) : type }
+    private var wingCount: Int { max(1, building.f("wings").split(separator: ",").count) }
+    private var total: Int { ownNames ? wingCount * names.count : wingCount * perFloor * (to - from + 1) }
 
     var body: some View {
         Form {
             Section {
+                Picker("Unit names", selection: $ownNames) {
+                    Text("Floor numbers").tag(false)
+                    Text("My own names").tag(true)
+                }.pickerStyle(.segmented)
+            } footer: {
+                Text(ownNames ? "Type your own names, one per line or separated by commas — e.g. Shop 1, Shop 2, Office G-1, Parking P1."
+                              : "Numbered by floor, like 101, 102 … 201, 202.")
+            }
+            if ownNames {
+                Section("Your unit names") {
+                    TextField("Shop 1, Shop 2, Office G-1…", text: $namesText, axis: .vertical).lineLimit(3...10)
+                }
+            }
+            Section {
                 Text("Wings: \(building.f("wings").isEmpty ? "none (single block)" : building.f("wings"))").foregroundStyle(.secondary)
-                Stepper("Units per floor: \(perFloor)", value: $perFloor, in: 1...40)
-                Stepper("From floor: \(from == 0 ? "Ground" : String(from))", value: $from, in: 0...200)
-                Stepper("To floor: \(to)", value: $to, in: max(from, 0)...200)
-                Picker("Type", selection: $type) { ForEach(BuildKinds.unitTypes, id: \.self) { Text($0).tag($0) } }.pickerStyle(.navigationLink)
+                if !ownNames {
+                    Stepper("Units per floor: \(perFloor)", value: $perFloor, in: 1...40)
+                    Stepper("From floor: \(from == 0 ? "Ground" : String(from))", value: $from, in: 0...200)
+                    Stepper("To floor: \(to)", value: $to, in: max(from, 0)...200)
+                }
+                Picker("Type", selection: $type) {
+                    ForEach(BuildKinds.unitTypes, id: \.self) { Text($0).tag($0) }
+                    Text("Custom…").tag("Custom…")
+                }.pickerStyle(.navigationLink)
+                if type == "Custom…" { TextField("Your unit type (e.g. Studio, Kiosk)", text: $customType) }
                 TextField("Carpet area (\(BuildFmt.areaUnit))", text: $carpet).keyboardType(.decimalPad)
                 TextField("Price (optional)", text: $price).keyboardType(.decimalPad)
             } footer: {
-                let w = max(1, building.f("wings").split(separator: ",").count)
-                Text("Creates \(w * perFloor * (to - from + 1)) units numbered like 101, 102 … per wing. Existing numbers are skipped; edit any unit later.")
+                Text("Creates \(total) units per the names above, in each wing. Existing names are skipped; edit any unit later.")
             }
         }
         .navigationTitle("Generate units")
@@ -706,14 +732,15 @@ struct BuildGenerateUnits: View {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create") {
-                    let b = building, e = engine, p = perFloor, t = type, c = carpet, pr = price, f = from, to = to
+                    let b = building, e = engine, p = perFloor, t = finalType, c = carpet, pr = price, f = from, to = to, nm = ownNames ? names : []
                     Haptics.big()
                     dismiss()
                     // Add the units after the sheet has closed, so the screen underneath isn't rebuilt mid-dismiss.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                        e.bGenerateUnits(b, perFloor: p, type: t, carpet: c, price: pr, fromFloor: f, toFloor: to)
+                        e.bGenerateUnits(b, perFloor: p, type: t, carpet: c, price: pr, fromFloor: f, toFloor: to, names: nm)
                     }
                 }.bold()
+                .disabled((ownNames && names.isEmpty) || finalType.isEmpty)
             }
         }
     }

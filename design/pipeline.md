@@ -49,7 +49,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
    d) Re-adding the same person (same iTeam ID) must REVIVE the old member record (undelete, same member ID) instead of making a new one — so history stays joined. Warn admin "Already a member before — restore her old record?".
    e) Admin screen: "Restore data for this employee" button on the member page (manual push without waiting for her request).
    f) Limits to tell him: needs one owner/admin phone to open iTeam (iPhone can't answer while closed); only company data (attendance, leaves, roster, tasks/records in company groups), not personal chats older than 45 days.
-10. ONE APPROVALS INBOX (asked 8 Dec 18:24). Today approvals sit inside each module; some alerts open only the module, not the item.
+10. DONE 8 Dec (iPhone + Android, compiled; NOT uploaded yet) — ONE APPROVALS INBOX (asked 8 Dec 18:24). Today approvals sit inside each module; some alerts open only the module, not the item.
    a) "Approvals" inbox collecting everything waiting on ME: leave + duty swap, attendance corrections / visit requests, roster, stock requirements & procurement steps, payments/RTGS/cheques (Finance Pro), core Approvals, task acceptances, Builder/legal/other Biz approvals, Company desk hand-offs.
    b) Each row: module icon, what, who, amount, how long waiting; Approve / Reject (reason) right in the row; tap = opens the EXACT item. Overdue in red. Filters: company, module. Tab "Waiting on others" = things I raised.
    c) Bulk approve only for simple items (no form needed), with a confirm.

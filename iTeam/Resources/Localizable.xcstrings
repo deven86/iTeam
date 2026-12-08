@@ -3553,6 +3553,22 @@
     }
    }
   },
+  "Allow Apple Watch punch without selfie": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फ़ी के बिना Apple Watch से पंच की अनुमति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फीशिवाय Apple Watch ने पंचला परवानगी"
+     }
+    }
+   }
+  },
   "Allow camera access for iTeam in Settings.": {
    "localizations": {
     "hi": {

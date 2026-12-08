@@ -73,6 +73,13 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
    c) "Clash list": existing roster duties that fall on holidays added later → admin can move, keep (as holiday duty) or cancel in one go.
    d) Employee sees "Holiday" instead of a duty unless specifically assigned; reminders skip holidays.
    e) Roster PDF/report marks holidays. iPhone + Android.
+15. APPLE WATCH — next features (picked 8 Dec 21:47):
+   a) Watch-face complication / Smart Stack: approvals waiting, punched in/out, next meeting. Needs App Group on com.jondhale.iteam.watchkitapp (one portal step) + watch widget extension target.
+   b) Today's roster duty + spot on the wrist, Accept / Mark done.
+   c) Raise a stock requirement by voice ("50 bags cement, urgent") → parsed like the phone's voice requirement.
+   d) Meetings: tap 5 min before (place / join link), one-tap "Running 10 min late" to the meeting group.
+   e) Voice notes from the watch in chats (record → send via iPhone).
+   f) Hide amounts on the watch until tapped (privacy toggle).
 
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).

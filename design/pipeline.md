@@ -67,6 +67,12 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
    d) Edit mode: add / remove / drag to reorder / resize (small, wide, large); several dashboards (e.g. "Owner", "Site", "Personal"); tap a card = opens that item/module.
    e) Pin to bottom bar (iPhone tab "Dashboard", Android pinned tab); export dashboard as PDF; optional home-screen widget later.
    f) Built on this phone's data only (what has reached the phone); company charts only for owner/admin. iPhone + Android (Android charts: same types).
+14. ROSTER ↔ HOLIDAYS (asked 8 Dec 21:44). Roster reads the company's approved holiday list from Attendance (and weekly offs):
+   a) Holidays shown on the roster calendar/board (🎌 name) for every day/week view.
+   b) Warn when assigning duty on a holiday ("Diwali — company holiday. Assign anyway?"); count holiday duty separately (holiday work / comp-off).
+   c) "Clash list": existing roster duties that fall on holidays added later → admin can move, keep (as holiday duty) or cancel in one go.
+   d) Employee sees "Holiday" instead of a duty unless specifically assigned; reminders skip holidays.
+   e) Roster PDF/report marks holidays. iPhone + Android.
 
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).

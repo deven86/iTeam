@@ -678,6 +678,9 @@ final class SyncEngine: ObservableObject {
             c.verified = false
             E2E.deleteConversationKey(conv: Self.directID(me, c.userID), version: 0)
             context.insert(ActivityItem(kind: .contact, text: "\(c.name)'s security key changed (new device or reinstall). Verify it with them.", actorID: c.userID))
+            save()
+            // Reinstalled employee: their company data goes back to them automatically.
+            attAutoRestore(c.userID)
         }
         save()
     }

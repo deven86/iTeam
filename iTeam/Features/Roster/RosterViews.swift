@@ -103,6 +103,8 @@ struct RosterBoard {
     var slots: [RSlot] = []
     var covers: [RCover] = []
     var closed: Set<String> = []
+    /// Approved company holidays from Attendance: day key → name.
+    var holidays: [String: String] = [:]
     var leaves: [RLeave] = []
     var punches: [String: String] = [:]
     var vacant: [RVacant] = []
@@ -115,7 +117,10 @@ struct RosterBoard {
     func person(_ id: String) -> RPerson? { people.first { $0.id == id } }
     func leave(_ member: String, _ day: String) -> RLeave? { leaves.first { $0.memberID == member && day >= $0.from && day <= $0.to } }
     func cover(_ member: String, _ day: String) -> RCover? { covers.first { $0.memberID == member && $0.covers(day) && $0.status != "declined" } }
-    func isOff(_ d: Date) -> Bool { weeklyOff.contains(Calendar.current.component(.weekday, from: d)) }
+    func isOff(_ d: Date) -> Bool { weeklyOff.contains(Calendar.current.component(.weekday, from: d)) || holidays[Att.key(d)] != nil }
+    func holiday(_ day: String) -> String? { holidays[day] }
+    /// "Diwali" — shown next to a day that is a company holiday.
+    func dayNote(_ d: Date) -> String { holidays[Att.key(d)].map { "🎌 " + $0 } ?? "" }
 
     /// Half-hours between the first start and the last end of the day with nothing entered.
     func gaps(_ member: String, _ day: String) -> Int {
@@ -144,7 +149,9 @@ struct RosterBoard {
         let list = slots(member, day)
         if closed.contains(day) && !list.isEmpty { return (5, "Closed") }
         if let l = leave(member, day) { return (4, l.status == "approved" ? "On leave" : "Leave applied") }
+        if list.isEmpty, let h = holidays[day] { return (0, "Holiday · \(h)") }
         if list.isEmpty { return isOff(date) ? (0, "Off") : (3, "Not set") }
+        if let h = holidays[day], list.contains(where: { $0.status != "declined" && $0.tag != "Holiday duty" }) { return (2, "Holiday · \(h)") }
         let waiting = list.filter { $0.status == "waiting" }.count
         if waiting > 0 { return (2, "\(waiting) waiting") }
         if list.contains(where: { $0.status == "declined" }) { return (2, "Declined") }
@@ -253,6 +260,8 @@ enum RosterSheet: Identifiable {
         }
         b.slots.sort { $0.day == $1.day ? $0.start < $1.start : $0.day < $1.day }
         b.byKey = Dictionary(grouping: b.slots, by: { $0.memberID + "|" + $0.day })
+        // Company holidays (approved in Attendance) show on the roster and warn about work given on them.
+        for h in engine.attAll("holiday", company: cid) where !h.deleted && h.status == "approved" { b.holidays[h.day] = h.holiday.name }
         for r in engine.attAll("leave", company: cid) where !r.deleted && r.status != "rejected" {
             let l = r.leave
             b.leaves.append(RLeave(id: r.id, memberID: r.memberID, from: Att.key(l.from), to: Att.key(l.to), status: r.status))
@@ -279,6 +288,13 @@ enum RosterSheet: Identifiable {
         let now = RosterCal.nowMinutes
         for s in b.slots where s.userID == b.me && s.status == "waiting" && s.day >= today {
             out.append(RNote(id: "w" + s.id, icon: "hand.raised.fill", text: "Accept or decline: \(s.title) — \(RosterCal.short(s.day)), \(Roster.span(s.start, s.end))", tint: 0, act: .slot(s.id)))
+        }
+        // Work that falls on a company holiday (holiday added later, or given by mistake): move, keep as holiday duty or cancel.
+        for s in b.slots where s.day >= today && s.status != "declined" && s.status != "done" && s.tag != "Holiday duty" && s.tag != "Break" {
+            guard let h = b.holidays[s.day], b.isStaff || s.userID == b.me else { continue }
+            let who = s.userID == b.me ? "You have" : "\(s.name) has"
+            out.append(RNote(id: "h" + s.id, icon: "flag.fill", text: "\(who) “\(s.title)” on \(RosterCal.short(s.day)) — company holiday (\(h)). Move it, keep it as holiday duty or cancel it.",
+                             tint: 2, act: .slot(s.id)))
         }
         for c in b.covers where c.toUser == b.me && c.status == "waiting" {
             out.append(RNote(id: "c" + c.id, icon: "person.2.fill", text: "\(c.name) asks you to take charge — \(RosterCal.short(c.day))", tint: 0, act: .cover(c.id)))
@@ -631,7 +647,7 @@ struct RosterHomeView: View {
             return w[0].formatted(.dateTime.day().month(.abbreviated)) + " – " + w[6].formatted(.dateTime.day().month(.abbreviated))
         case "month": return date.formatted(.dateTime.month(.wide).year())
         case "year": return date.formatted(.dateTime.year())
-        default: return date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
+        default: return date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) + (board.dayNote(date).isEmpty ? "" : " · " + board.dayNote(date))
         }
     }
     private func step(_ n: Int) {
@@ -911,6 +927,7 @@ struct RosterHomeView: View {
         return HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(d.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                if !board.dayNote(d).isEmpty { Text(board.dayNote(d)).font(.caption.weight(.semibold)).foregroundStyle(.blue) }
                 Text(span).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -1051,14 +1068,14 @@ struct RosterHomeView: View {
         var out = "Roster — \(board.companyName)\n\(title)\n"
         for row in weekRows() {
             out += "\n\(row.0) — \(Roster.hours(row.2))\n"
-            for (i, c) in row.1.enumerated() where !c.isEmpty { out += "  \(week[i].formatted(.dateTime.weekday(.abbreviated).day())): \(c)\n" }
+            for (i, c) in row.1.enumerated() where !c.isEmpty { out += "  \(week[i].formatted(.dateTime.weekday(.abbreviated).day()))\(board.holiday(Att.key(week[i])).map { " (holiday: \($0))" } ?? ""): \(c)\n" }
         }
         return out
     }
     private func weekHTML() -> String {
         let week = RosterCal.week(date)
         var h = "<h2>\(board.companyName)</h2><p>Week of \(week[0].formatted(.dateTime.day().month(.wide).year()))</p><table border='1' cellspacing='0' cellpadding='4' style='border-collapse:collapse;font-size:10px;width:100%'><tr><th>Person</th>"
-        for d in week { h += "<th>\(d.formatted(.dateTime.weekday(.abbreviated).day()))</th>" }
+        for d in week { h += "<th>\(d.formatted(.dateTime.weekday(.abbreviated).day()))\(board.holiday(Att.key(d)).map { "<br><span style='color:#007AFF'>🎌 \($0)</span>" } ?? "")</th>" }
         h += "<th>Hours</th></tr>"
         for row in weekRows() {
             h += "<tr><td><b>\(row.0)</b></td>"
@@ -1113,6 +1130,9 @@ struct RosterEditView: View {
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.dismiss) private var dismiss
     @Query(filter: #Predicate<TaskItem> { !$0.deleted }) private var tasks: [TaskItem]
+    @State private var confirmHoliday = false
+    /// The chosen single day is a company holiday (repeats already skip holidays).
+    private var holidayName: String? { (isEdit || draft.repeatMode == 0) ? board.holiday(Att.key(draft.day)) : nil }
 
     private static let repeats = ["Only this day", "Every working day this week", "Every working day this month", "Every working day for 3 months", "Every working day until the end of the year"]
     private var times: [Int] { Array(stride(from: 0, through: 1440, by: 30)) }
@@ -1194,9 +1214,16 @@ struct RosterEditView: View {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
                     // No double booking: one person can't be in two places in the same hours (breaks excepted).
-                    Button("Save") { save() }.disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty || draft.members.isEmpty || draft.end <= draft.start || (clash > 0 && draft.tag != "Break"))
+                    Button("Save") {
+                        if holidayName != nil && draft.tag != "Holiday duty" { confirmHoliday = true } else { save() }
+                    }.disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty || draft.members.isEmpty || draft.end <= draft.start || (clash > 0 && draft.tag != "Break"))
                 }
             }
+            .confirmationDialog("\(holidayName ?? "This day") is a company holiday", isPresented: $confirmHoliday, titleVisibility: .visible) {
+                Button("Assign as holiday duty") { draft.tag = "Holiday duty"; save() }
+                Button("Assign anyway") { save() }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("Holiday duty is counted separately (for comp-off or extra pay).") }
         }
     }
 

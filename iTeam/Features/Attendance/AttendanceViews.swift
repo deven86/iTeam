@@ -571,6 +571,8 @@ struct AttMemberDetail: View {
     @State private var leave = false
     @State private var confirmRemove = false
     @State private var shareItems: ShareItems?
+    @State private var confirmMerge = false
+    @State private var sentNote: String?
     @Environment(\.dismiss) private var dismiss
 
     init(companyID: String, memberID: String) {
@@ -606,12 +608,36 @@ struct AttMemberDetail: View {
                         engine.attSetAdmin(company: comp, m, on: m.status != "admin")
                     }
                 }
+                if m.member.isUser && m.member.userID != engine.me && (isOwner || data.c.admins.contains(engine.me)) {
+                    Button("Send company data to their phone", systemImage: "arrow.triangle.2.circlepath") {
+                        let n = engine.attRestore(for: m.member.userID)
+                        sentNote = n > 0 ? "Sent \(n) records. They arrive when their phone syncs." : "Nothing sent — add them as a contact first."
+                    }
+                }
                 if isOwner { Button("Remove member", systemImage: "person.fill.xmark", role: .destructive) { confirmRemove = true } }
             } footer: {
                 Text(isOwner ? "Admins mark everyone's attendance and approve leaves. Changing an existing entry by an admin needs your approval."
                              : "Changes to existing entries go to the owner for approval.")
             }
             .lookRows()
+            if isOwner, m.member.isUser, let old = engine.attEarlierMember(company: companyID, userID: m.member.userID, except: m.id) {
+                let oldCount = recs.filter { $0.memberID == old.id && $0.kind == "entry" && !$0.deleted }.count
+                Section {
+                    Label("An earlier record of this person was removed\(old.deletedBy.isEmpty ? "" : " by \(engine.name(of: old.deletedBy))"). It holds \(oldCount) attendance day\(oldCount == 1 ? "" : "s").", systemImage: "clock.arrow.circlepath")
+                        .font(.footnote)
+                    Button("Bring back old history", systemImage: "arrow.uturn.backward.circle.fill") { confirmMerge = true }
+                } header: { Text("Earlier record") } footer: { Text("Joins both into one record: the old history comes back and what was recorded since moves onto it.") }
+                .lookRows()
+                .confirmationDialog("Join the earlier record with this one?", isPresented: $confirmMerge, titleVisibility: .visible) {
+                    Button("Bring back old history") {
+                        let moved = engine.attMergeMember(company: comp, old: old, into: m)
+                        sentNote = "Joined. \(moved) recent record\(moved == 1 ? "" : "s") moved onto the old one; it's sent to their phone too."
+                        Haptics.success()
+                        let eng = engine, oid = old.id
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { _ = eng; _ = oid; dismiss() }
+                    }
+                }
+            }
             // Staff file (ID, appointment letter, salary slips…) — shared only with the owner and attendance admins.
             DocumentsSection(module: "attendance", recordID: m.id, recordOwner: data.c.ownerID, convID: data.c.adminConvID, title: data.name(m, engine),
                              canAdd: isOwner || data.c.admins.contains(engine.me)).lookRows()
@@ -636,6 +662,7 @@ struct AttMemberDetail: View {
             Button("Remove from all modules", role: .destructive) { engine.attRemoveEverywhere(company: comp, m); dismiss() }
         } message: { Text("“All modules” also removes them from the company's admin and CRM groups. Their records stay in the archive and in your exports.") }
         .shareSheet($shareItems)
+        .alert(sentNote ?? "", isPresented: Binding(get: { sentNote != nil }, set: { if !$0 { sentNote = nil } })) { Button("OK") {} }
     }
 
     @ViewBuilder

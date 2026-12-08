@@ -5073,6 +5073,38 @@
     }
    }
   },
+  "Assign anyway": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिर भी दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तरीही द्या"
+     }
+    }
+   }
+  },
+  "Assign as holiday duty": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी ड्यूटी के रूप में दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुट्टीची ड्युटी म्हणून द्या"
+     }
+    }
+   }
+  },
   "Assign my duty (mutual agreement)": {
    "localizations": {
     "hi": {
@@ -6717,6 +6749,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "जात, टॅग / QR क्रमांक (1–100), लसीकरण, Documents मध्ये फोटो"
+     }
+    }
+   }
+  },
+  "Bring back old history": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुराना इतिहास वापस लाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुना इतिहास परत आणा"
      }
     }
    }
@@ -14769,6 +14817,22 @@
     }
    }
   },
+  "Earlier record": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछला रिकॉर्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आधीची नोंद"
+     }
+    }
+   }
+  },
   "Edit": {
    "localizations": {
     "hi": {
@@ -18673,6 +18737,22 @@
     }
    }
   },
+  "Get my company data": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा कंपनी डेटा पाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा कंपनी डेटा मिळवा"
+     }
+    }
+   }
+  },
   "Get — Free": {
    "localizations": {
     "hi": {
@@ -20257,6 +20337,38 @@
     }
    }
   },
+  "Holiday duty": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी ड्यूटी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुट्टीची ड्युटी"
+     }
+    }
+   }
+  },
+  "Holiday duty is counted separately (for comp-off or extra pay).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी ड्यूटी अलग गिनी जाती है (कॉम्प-ऑफ़ या अतिरिक्त भुगतान के लिए)।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुट्टीची ड्युटी वेगळी मोजली जाते (कॉम्प-ऑफ किंवा जादा पगारासाठी)."
+     }
+    }
+   }
+  },
   "Holidays": {
    "localizations": {
     "hi": {
@@ -21005,6 +21117,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हे बंद केल्यास तुम्ही त्यांचे मेसेज वाचले हे लोकांना दिसणार नाही. पोहोचल्याच्या टिक दिसत राहतील."
+     }
+    }
+   }
+  },
+  "If you work in a company on iTeam, get your attendance, leave and roster back from your owner or admin.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगर आप iTeam पर किसी कंपनी में काम करते हैं, तो अपनी उपस्थिति, छुट्टी और रोस्टर मालिक या एडमिन से वापस पाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही iTeam वर एखाद्या कंपनीत काम करत असल्यास, तुमची हजेरी, रजा आणि रोस्टर मालक किंवा ॲडमिनकडून परत मिळवा."
      }
     }
    }
@@ -21949,6 +22077,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोणाच्या कोडने सामील झालात?"
+     }
+    }
+   }
+  },
+  "Joins both into one record: the old history comes back and what was recorded since moves onto it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोनों को एक रिकॉर्ड में जोड़ता है: पुराना इतिहास वापस आता है और बाद में दर्ज सब उस पर चला जाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोन्ही एका नोंदीत जोडते: जुना इतिहास परत येतो आणि नंतर नोंदवलेले सर्व त्यावर जाते."
      }
     }
    }
@@ -27377,6 +27521,22 @@
     }
    }
   },
+  "New on this phone?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस फ़ोन पर नए हैं?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या फोनवर नवीन आहात?"
+     }
+    }
+   }
+  },
   "New people get it as a request and start once they accept.": {
    "localizations": {
     "hi": {
@@ -29233,6 +29393,22 @@
     }
    }
   },
+  "Not needed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज़रूरत नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गरज नाही"
+     }
+    }
+   }
+  },
   "Not now": {
    "localizations": {
     "hi": {
@@ -29965,6 +30141,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून काही नोंदवले नाही."
+     }
+    }
+   }
+  },
+  "Nothing sent — add them as a contact first": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुछ नहीं भेजा — पहले उन्हें संपर्क में जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काहीही पाठवले नाही — आधी त्यांना संपर्कात जोडा"
      }
     }
    }
@@ -40749,6 +40941,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आव्हान पाठवा आणि रिंगणात उतरा"
+     }
+    }
+   }
+  },
+  "Send company data to their phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उनके फ़ोन पर कंपनी डेटा भेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांच्या फोनवर कंपनी डेटा पाठवा"
      }
     }
    }
@@ -52685,6 +52893,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सह-संशोधक"
+     }
+    }
+   }
+  },
+  "company holiday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी छुट्टी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी सुट्टी"
      }
     }
    }

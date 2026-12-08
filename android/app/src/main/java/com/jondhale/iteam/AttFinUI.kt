@@ -467,6 +467,11 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 TextButton({ leaveFor = m; marking = null }) { Text(tr("Record leave…")) }
                 val u = m.d.optString("userID")
                 if (owner && u.isNotEmpty() && m.d.optBoolean("accepted")) TextButton({ app.run(scope) { app.sync.attSetAdmin(comp, m, m.status != "admin") }; marking = null }) { Text(if (m.status == "admin") "Remove as admin" else "Make admin") }
+                // Send their company data again (reinstall / new phone).
+                if (u.isNotEmpty() && u != app.store.me) TextButton({ app.run(scope) { val n = app.sync.attRestore(u); app.toast = if (n > 0) "Sent $n records — they arrive when their phone syncs" else tr("Nothing sent — add them as a contact first") }; marking = null }) { Text(tr("Send company data to their phone")) }
+                // An earlier (removed) record of the same person: join it back so the history stays together.
+                val old = if (owner) app.sync.attEarlierMember(comp.id, u, m.id) else null
+                if (old != null) TextButton({ app.run(scope) { val n = app.sync.attMergeMember(comp, old, m); app.toast = "Joined — old history back, $n recent records moved" }; marking = null }) { Text(tr("Bring back old history")) }
                 if (owner) TextButton({ app.run(scope) { app.sync.attDelete(m) }; marking = null }) { Text(tr("Remove from attendance"), color = MaterialTheme.colorScheme.error) }
                 if (owner) TextButton({ app.run(scope) { app.sync.attRemoveEverywhere(comp, m) }; marking = null }) { Text(tr("Remove from all modules"), color = MaterialTheme.colorScheme.error) }
             }

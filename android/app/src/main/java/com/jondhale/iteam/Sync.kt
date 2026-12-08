@@ -141,6 +141,8 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         c.pubkey = p.pubkey
         store.setSecret("conv.${directID(me, user)}.0", null)
         store.save()
+        // Reinstalled employee: their company data goes back to them automatically.
+        runCatching { attAutoRestore(user) }
         return true
     }
 

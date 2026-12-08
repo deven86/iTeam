@@ -93,6 +93,11 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
     val suggestions: List<RNote>
     val attention: List<RNote>
     var vacant: List<RVacant> = emptyList()
+    /** Approved company holidays from Attendance: day key → name. */
+    val holidays: Map<String, String> = app.sync.attAll("holiday", company.id).filter { !it.deleted && it.status == "approved" }
+        .associate { it.s("day") to it.d.optString("name") }
+    fun holiday(day: String): String? = holidays[day]
+    fun dayNote(ms: Long): String = holidays[AttData.key(ms)]?.let { "🎌 $it" } ?: ""
 
     init {
         val ppl = mutableListOf<RPerson>()
@@ -171,7 +176,7 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
     fun person(id: String): RPerson? = people.firstOrNull { it.id == id }
     fun leave(member: String, day: String): RLeave? = leaves.firstOrNull { it.memberID == member && day >= it.from && day <= it.to }
     fun cover(member: String, day: String): RCover? = covers.firstOrNull { it.memberID == member && it.covers(day) && it.status != "declined" }
-    fun isOff(ms: Long): Boolean = Calendar.getInstance().apply { timeInMillis = ms }.get(Calendar.DAY_OF_WEEK) in weeklyOff
+    fun isOff(ms: Long): Boolean = Calendar.getInstance().apply { timeInMillis = ms }.get(Calendar.DAY_OF_WEEK) in weeklyOff || holidays.containsKey(AttData.key(ms))
 
     fun gaps(member: String, day: String): Int {
         val live = slots(member, day).filter { it.status != "declined" }
@@ -195,7 +200,9 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
         val list = slots(member, day)
         if (day in closed && list.isNotEmpty()) return 5 to "Closed"
         leave(member, day)?.let { return 4 to (if (it.status == "approved") "On leave" else "Leave applied") }
+        if (list.isEmpty()) holidays[day]?.let { return 0 to "Holiday · $it" }
         if (list.isEmpty()) return if (isOff(ms)) 0 to "Off" else 3 to "Not set"
+        holidays[day]?.let { h -> if (list.any { it.status != "declined" && it.tag != "Holiday duty" }) return 2 to "Holiday · $h" }
         val waiting = list.count { it.status == "waiting" }
         if (waiting > 0) return 2 to "$waiting waiting"
         if (list.any { it.status == "declined" }) return 2 to "Declined"
@@ -211,6 +218,13 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
         val now = AttData.minutes(System.currentTimeMillis())
         for (s in slots) if (s.userID == me && s.status == "waiting" && s.day >= today)
             out.add(RNote("w" + s.id, "✋", "Accept or decline: ${s.title} — ${rShort(s.day)}, ${Roster.span(s.start, s.end)}", 0, RAct.Slot(s.id)))
+        // Work on a company holiday (holiday added later, or given by mistake): move it, keep it as holiday duty or cancel it.
+        for (s in slots) {
+            if (s.day < today || s.status == "declined" || s.status == "done" || s.tag == "Holiday duty" || s.tag == "Break") continue
+            val h = holidays[s.day] ?: continue
+            if (!isStaff && s.userID != me) continue
+            out.add(RNote("h" + s.id, "🎌", "${if (s.userID == me) "You have" else s.name + " has"} “${s.title}” on ${rShort(s.day)} — company holiday ($h). Move it, keep it as holiday duty or cancel it.", 2, RAct.Slot(s.id)))
+        }
         for (cv in covers) if (cv.toUser == me && cv.status == "waiting")
             out.add(RNote("c" + cv.id, "🤝", "${cv.name} asks you to take charge — ${rShort(cv.day)}", 0, RAct.Cover(cv.id)))
         var late = 0
@@ -378,7 +392,7 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             "week" -> rWeek(date).let { rFmt(it[0], "d MMM") + " – " + rFmt(it[6], "d MMM") }
             "month" -> rFmt(date, "MMMM yyyy")
             "year" -> rFmt(date, "yyyy")
-            else -> rFmt(date, "EEEE d MMM")
+            else -> rFmt(date, "EEEE d MMM") + b.dayNote(date).let { if (it.isEmpty()) "" else " · $it" }
         }
 
         LazyColumn(Modifier.padding(pad)) {
@@ -482,7 +496,7 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                         items(week, key = { "wd$it" }) { d ->
                             val k = AttData.key(d); val st = b.state(sel, d)
                             val list = b.slots(sel, k).filter { it.status != "declined" }
-                            ListItem(headlineContent = { Text(rFmt(d, "EEEE d MMM"), fontWeight = FontWeight.SemiBold) },
+                            ListItem(headlineContent = { Text(rFmt(d, "EEEE d MMM") + b.dayNote(d).let { if (it.isEmpty()) "" else "  $it" }, fontWeight = FontWeight.SemiBold) },
                                 supportingContent = { Text(if (list.isEmpty()) tr("No work entered") else Roster.span(list.minOf { it.start }, list.maxOf { it.end })) },
                                 trailingContent = { Column(horizontalAlignment = Alignment.End) { Text(Roster.hours(b.minutes(sel, k))); Text(st.second, fontSize = 11.sp, color = stateColor(st.first)) } },
                                 modifier = Modifier.clickable { date = d; mode = "day" })
@@ -718,6 +732,14 @@ private fun RosterEditDialog(app: AppState, b: RBoard, company: Rec, e: RDialog.
     var link by remember { mutableStateOf(old?.d?.optString("link") ?: "") }
     var spot by remember { mutableStateOf(old?.d?.optString("spot") ?: "") }
     var tagOpen by remember { mutableStateOf(false) }
+    var holidayAsk by remember { mutableStateOf<String?>(null) }
+    var holidayOk by remember { mutableStateOf(false) }
+    holidayAsk?.let { h ->
+        AlertDialog(onDismissRequest = { holidayAsk = null }, title = { Text("$h — " + tr("company holiday")) },
+            text = { Text(tr("Holiday duty is counted separately (for comp-off or extra pay).")) },
+            confirmButton = { TextButton({ tag = "Holiday duty"; holidayAsk = null; holidayOk = true }) { Text(tr("Assign as holiday duty")) } },
+            dismissButton = { TextButton({ holidayAsk = null; holidayOk = true }) { Text(tr("Assign anyway")) } })
+    }
     var repOpen by remember { mutableStateOf(false) }
     var taskOpen by remember { mutableStateOf(false) }
     val repeats = listOf("Only this day", "Every working day this week", "Every working day this month", "Every working day for 3 months", "Every working day until the end of the year")
@@ -770,6 +792,8 @@ private fun RosterEditDialog(app: AppState, b: RBoard, company: Rec, e: RDialog.
             }
         }
     }, confirmButton = { TextButton({
+        val hName = if (isEdit || repeat == 0) b.holiday(AttData.key(day)) else null
+        if (hName != null && tag != "Holiday duty" && !holidayOk) { holidayAsk = hName; return@TextButton }
         val list = days(); val chosen = b.people.filter { it.id in members }
         val t = title.trim()
         app.bg {
@@ -1030,9 +1054,9 @@ private fun rosterWeekLines(b: RBoard, week: List<Long>, who: List<RPerson>): Li
         for (d in week) {
             val k = AttData.key(d); val sl = b.slots(p.id, k).sortedBy { it.start }
             val lv = b.leave(p.id, k)
-            if (sl.isEmpty() && lv == null) { if (!b.isOff(d)) out += "  " + rShort(k) + ": —"; continue }
+            if (sl.isEmpty() && lv == null) { b.holiday(k)?.let { out += "  " + rShort(k) + ": holiday — $it" } ?: run { if (!b.isOff(d)) out += "  " + rShort(k) + ": —" }; continue }
             total += b.minutes(p.id, k)
-            out += "  " + rShort(k) + "  ·  " + Roster.hours(b.minutes(p.id, k)) + (if (lv != null) "  ·  ON LEAVE" else "") + (b.cover(p.id, k)?.let { "  ·  charge with " + it.toName } ?: "")
+            out += "  " + rShort(k) + (b.holiday(k)?.let { "  ·  HOLIDAY ($it)" } ?: "") + "  ·  " + Roster.hours(b.minutes(p.id, k)) + (if (lv != null) "  ·  ON LEAVE" else "") + (b.cover(p.id, k)?.let { "  ·  charge with " + it.toName } ?: "")
             for (s in sl) out += "      " + Roster.span(s.start, s.end) + "   " + s.title + "  [" + s.tag + "]  " +
                 when (s.status) { "done" -> "✓ done"; "declined" -> "✗ declined"; "waiting" -> "… waiting"; else -> "" }
         }

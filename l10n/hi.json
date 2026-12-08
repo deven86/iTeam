@@ -3405,5 +3405,19 @@
 "Couldn't read that photo": "वह फ़ोटो पढ़ा नहीं जा सका",
 "Scan a requirement or item QR": "ज़रूरत या आइटम का QR स्कैन करें",
 "Scan": "स्कैन",
-"Not found on this phone": "इस फ़ोन पर नहीं मिला"
+"Not found on this phone": "इस फ़ोन पर नहीं मिला",
+"Assign as holiday duty": "छुट्टी ड्यूटी के रूप में दें",
+"Assign anyway": "फिर भी दें",
+"company holiday": "कंपनी छुट्टी",
+"Holiday duty is counted separately (for comp-off or extra pay).": "छुट्टी ड्यूटी अलग गिनी जाती है (कॉम्प-ऑफ़ या अतिरिक्त भुगतान के लिए)।",
+"Holiday duty": "छुट्टी ड्यूटी",
+"New on this phone?": "इस फ़ोन पर नए हैं?",
+"If you work in a company on iTeam, get your attendance, leave and roster back from your owner or admin.": "अगर आप iTeam पर किसी कंपनी में काम करते हैं, तो अपनी उपस्थिति, छुट्टी और रोस्टर मालिक या एडमिन से वापस पाएँ।",
+"Get my company data": "मेरा कंपनी डेटा पाएँ",
+"Not needed": "ज़रूरत नहीं",
+"Send company data to their phone": "उनके फ़ोन पर कंपनी डेटा भेजें",
+"Nothing sent — add them as a contact first": "कुछ नहीं भेजा — पहले उन्हें संपर्क में जोड़ें",
+"Bring back old history": "पुराना इतिहास वापस लाएँ",
+"Earlier record": "पिछला रिकॉर्ड",
+"Joins both into one record: the old history comes back and what was recorded since moves onto it.": "दोनों को एक रिकॉर्ड में जोड़ता है: पुराना इतिहास वापस आता है और बाद में दर्ज सब उस पर चला जाता है।"
 }

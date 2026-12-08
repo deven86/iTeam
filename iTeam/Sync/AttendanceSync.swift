@@ -220,6 +220,8 @@ extension EventApplier {
         r.memberID = it.memberID; r.day = it.day; r.status = status; r.data = data
         r.updatedAt = it.at; r.by = it.by ?? from
         if deleted && !r.deleted { r.deleted = true; r.deletedBy = from }
+        // A removed person added again by the owner or an admin: the old record (and all its history) comes back.
+        else if !deleted && r.deleted && it.kind == "member", let c, c.isStaff(from) { r.deleted = false; r.deletedBy = "" }
         return r
     }
 
@@ -467,6 +469,17 @@ extension SyncEngine {
 
     func attSaveMember(company: AttRecord, existing: AttRecord?, _ d: AttMemberData) {
         let c = company.company
+        // Same person added again after being removed: bring the old record back instead of starting a new one,
+        // so their attendance, leave and roster history stay together (8 Dec: a re-added employee lost her history).
+        if existing == nil, d.isUser, d.userID != me, let old = attEarlierMember(company: company.id, userID: d.userID, except: "") {
+            var nd = d
+            nd.joined = old.member.joined ?? d.joined ?? .now
+            nd.accepted = old.member.accepted
+            attSend([AttItem(id: old.id, kind: "member", companyID: company.id, status: old.status.isEmpty ? "employee" : old.status,
+                             deleted: false, data: AttItem.enc(nd), by: me)], company: c, about: d.userID)
+            Task { @MainActor in _ = self.attRestore(for: d.userID) }
+            return
+        }
         let id = existing?.id ?? "attm_" + UUID().uuidString
         var d = d
         if existing == nil { d.joined = d.joined ?? .now; if d.isUser && d.userID != me { d.accepted = nil } else { d.accepted = true } }
@@ -651,6 +664,53 @@ extension SyncEngine {
         save()
         Task { await sync() }
         return total
+    }
+
+    /// A removed record for the same person in this company (the oldest one keeps the most history).
+    func attEarlierMember(company: String, userID: String, except: String) -> AttRecord? {
+        guard !userID.isEmpty else { return nil }
+        return attAll("member", company: company).filter { $0.deleted && $0.member.userID == userID && $0.id != except }
+            .sorted { $0.createdAt < $1.createdAt }.first
+    }
+
+    /// Owner: joins a person's earlier (removed) record with the new one — the old record comes back, everything recorded on
+    /// the new one moves onto it, and the new one is removed. Returns how many records moved.
+    @discardableResult
+    func attMergeMember(company: AttRecord, old: AttRecord, into new: AttRecord) -> Int {
+        guard company.company.ownerID == me else { return 0 }
+        let revive = AttItem(id: old.id, kind: "member", companyID: company.id, status: new.status.isEmpty ? "employee" : new.status,
+                             deleted: false, data: AttItem.enc(new.member), by: me)
+        var moved: [AttItem] = []
+        for r in attAllFor(company: company.id) where r.memberID == new.id && r.kind != "member" && !r.deleted {
+            var it = AttItem(r); it.memberID = old.id; moved.append(it)
+        }
+        let gone = AttItem(id: new.id, kind: "member", companyID: company.id, status: new.status, deleted: true, data: new.data, by: me)
+        let all = [revive] + moved + [gone]
+        for i in stride(from: 0, to: all.count, by: 100) {
+            attSend(Array(all[i..<min(i + 100, all.count)]), company: company.company, about: new.member.userID)
+        }
+        Task { @MainActor in _ = self.attRestore(for: new.member.userID) }
+        return moved.count
+    }
+
+    /// Every record of a company (any kind).
+    func attAllFor(company: String) -> [AttRecord] {
+        let cid = company
+        return (try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.companyID == cid }))) ?? []
+    }
+
+    /// Someone's key changed (reinstall or new phone): if I run a company they belong to, send their company data again
+    /// without anyone asking (at most once every 6 hours per person).
+    func attAutoRestore(_ user: String) {
+        guard !user.isEmpty, user != me else { return }
+        let mine = ((try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? [])
+            .filter { $0.company.isStaff(me) }
+        let isMember = mine.contains { c in attAll("member", company: c.id).contains { !$0.deleted && $0.member.userID == user } }
+        guard isMember else { return }
+        let k = "autoRestore." + user
+        if let t = UserDefaults.standard.object(forKey: k) as? Date, Date.now.timeIntervalSince(t) < 6 * 3600 { return }
+        UserDefaults.standard.set(Date.now, forKey: k)
+        attRestore(for: user)
     }
 
     func attRemoveMember(company: AttRecord, _ m: AttRecord) {

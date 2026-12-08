@@ -135,6 +135,7 @@ struct ChatListView: View {
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 syncBanner
+                NewPhoneRestoreBanner(chatCount: conversations.filter { !$0.isDemo }.count)
                 AppUpdateBanner()
                 AndroidBridgePrompt()
                 if backup.iCloudFull {
@@ -628,5 +629,30 @@ struct ChatsHeaderSwitch: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+    }
+}
+
+
+/// Fresh install with (almost) no chats: offer to get company data back from the owner or an admin.
+struct NewPhoneRestoreBanner: View {
+    let chatCount: Int
+    @AppStorage("restore.banner.done") private var done = false
+    @State private var open = false
+
+    var body: some View {
+        if !done && chatCount <= 3 {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("New on this phone?", systemImage: "arrow.triangle.2.circlepath").font(.headline)
+                Text("If you work in a company on iTeam, get your attendance, leave and roster back from your owner or admin.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                HStack {
+                    Button("Get my company data") { open = true }.buttonStyle(.glassProminent)
+                    Button("Not needed") { done = true }.buttonStyle(.glass)
+                }
+                .controlSize(.small)
+            }
+            .padding(.vertical, 6)
+            .sheet(isPresented: $open, onDismiss: { done = true }) { NavigationStack { RestoreCompanyView() } }
+        }
     }
 }

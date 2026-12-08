@@ -663,7 +663,7 @@ extension AttRecord {
 }
 
 enum Roster {
-    static let tags = ["Work", "Shift", "Duty", "Meeting", "Field", "Training", "On call", "Break"]
+    static let tags = ["Work", "Shift", "Duty", "Meeting", "Field", "Training", "On call", "Break", "Holiday duty"]
 
     static func time(_ m: Int) -> String {
         let h = (m / 60) % 24, mm = m % 60

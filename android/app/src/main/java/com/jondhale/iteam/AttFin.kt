@@ -197,10 +197,49 @@ fun Sync.roleInvite(role: JSONObject, company: Rec) {
     if (store.contacts[u] != null) runCatching { sendText(ensureDirect(u), "🏢 You're invited as ${role.optString("title")} in “${company.d.optString("name")}”. Open Attendance and tap Accept to start.") }
 }
 
+/** A removed record for the same person in this company (the oldest keeps the most history). */
+fun Sync.attEarlierMember(company: String, user: String, except: String): Rec? =
+    if (user.isEmpty()) null else store.attList().filter { it.ak == "member" && it.deleted && it.s("companyID") == company && it.d.optString("userID") == user && it.id != except }
+        .minByOrNull { it.created }
+
+/** Owner: joins a person's earlier (removed) record with the new one, like the iPhone. Returns how many records moved. */
+fun Sync.attMergeMember(company: Rec, old: Rec, into: Rec): Int {
+    if (company.d.optString("ownerID") != me) return 0
+    val user = into.d.optString("userID")
+    val revive = attItem(old.id, "member", company.id, status = into.status.ifEmpty { "employee" }, deleted = false, data = JSONObject(into.d.toString()), by = me)
+    val moved = store.attList().filter { it.s("companyID") == company.id && it.s("memberID") == into.id && it.ak != "member" && !it.deleted }
+        .map { it.attItem().put("memberID", old.id) }
+    val gone = attItem(into.id, "member", company.id, status = into.status, deleted = true, data = JSONObject(into.d.toString()), by = me)
+    (listOf(revive) + moved + listOf(gone)).chunked(100).forEach { attSend(it, company.d, about = user) }
+    runCatching { attRestore(user) }
+    return moved.size
+}
+
+/** Someone's key changed (reinstall / new phone): if I run a company they belong to, send their data again (max every 6 h). */
+fun Sync.attAutoRestore(user: String) {
+    if (user.isEmpty() || user == me) return
+    val member = store.attList().any { m -> m.ak == "member" && !m.deleted && m.d.optString("userID") == user &&
+        store.attRec(m.s("companyID"))?.let { !it.deleted && isStaff(it.d, me) } == true }
+    if (!member) return
+    val k = "autoRestore.$user"
+    val last = store.pref(k).toLongOrNull() ?: 0L
+    if (System.currentTimeMillis() - last < 6 * 3_600_000L) return
+    store.setPref(k, System.currentTimeMillis().toString())
+    runCatching { attRestore(user) }
+}
+
 fun Sync.attSaveMember(company: Rec, existing: Rec?, d: JSONObject) {
     val c = company.d
-    val id = existing?.id ?: ("attm_" + newID())
     val user = d.optString("userID")
+    // Same person added again after being removed: bring the old record back (history stays together), like the iPhone.
+    if (existing == null && user.isNotEmpty() && user != me) attEarlierMember(company.id, user, "")?.let { old ->
+        val nd = JSONObject(d.toString()).put("joined", old.d.opt("joined") ?: SwiftDate.now())
+        if (old.d.has("accepted")) nd.put("accepted", old.d.opt("accepted")) else nd.remove("accepted")
+        attSend(listOf(attItem(old.id, "member", company.id, status = old.status.ifEmpty { "employee" }, deleted = false, data = nd, by = me)), c, about = user)
+        runCatching { attRestore(user) }
+        return
+    }
+    val id = existing?.id ?: ("attm_" + newID())
     if (existing == null) {
         if (!d.has("joined")) d.put("joined", SwiftDate.now())
         if (user.isNotEmpty() && user != me) d.remove("accepted") else d.put("accepted", true)
@@ -597,7 +636,7 @@ private fun Sync.attWrite(it: JSONObject, existing: Rec?, from: String, eventAt:
         else -> return null
     }
     val p = JSONObject().put("id", it.optString("id")).put("kind", kind).put("companyID", if (kind == "company") it.optString("id") else it.optString("companyID"))
-        .put("memberID", it.optString("memberID")).put("day", it.optString("day")).put("status", status).put("deleted", existing?.deleted == true || deleted)
+        .put("memberID", it.optString("memberID")).put("day", it.optString("day")).put("status", status).put("deleted", if (kind == "member" && !deleted && existing?.deleted == true && c != null && isStaff(c, from)) false else existing?.deleted == true || deleted)
         .put("by", it.optString("by").ifEmpty { from }).put("d", data)
     val r = existing ?: Rec(it.optString("id"), "", from, from, System.currentTimeMillis(), p)
     r.p = p; r.updated = it.optDouble("at")
@@ -909,7 +948,7 @@ fun Sync.hrShareHistory() {
 // ---------------------------------------------------------------- Roster (AttRecord kind "roster"), same data and rules as iPhone
 
 object Roster {
-    val tags = listOf("Work", "Shift", "Duty", "Meeting", "Field", "Training", "On call", "Break")
+    val tags = listOf("Work", "Shift", "Duty", "Meeting", "Field", "Training", "On call", "Break", "Holiday duty")
     fun time(m: Int): String {
         val h = (m / 60) % 24; val mm = m % 60
         val h12 = if (h % 12 == 0) 12 else h % 12

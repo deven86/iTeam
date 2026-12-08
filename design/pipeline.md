@@ -42,7 +42,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 6. DONE 8 Dec (batch 1, Documents section on requirements; Procurement/Vendors already had it) — Stock: documents and attachments on raise requirement, procurement and vendor.
 7. DONE 8 Dec (batch 1) — Stock: scanning a requirement's QR code should open that requirement's details (now does nothing).
 8. FIXED in app 8 Dec (pop-up now shares get.html; home-page button still needs his OK) — BUG Invite pop-up ("share with friends, get a theme") shares the old link. Cause: iPhone InvitePopup.swift and Android Invite.kt share plain iteamchat.in, whose home-page Android button still points to an old Google Drive APK. Fix: change both to iteamchat.in/get.html AND point the home-page Android button at iteamchat.in/iTeam-Android.apk (this also fixes links already sent). Home-page change needs his OK (live website).
-9. AUTO company-data restore after reinstall / logout-login (asked 8 Dec 18:07; real case: employee reinstalled, name gone, admin deleted + re-added her = history split).
+9. DONE 8 Dec batch 2 (auto-resend on key change, new-phone banner, revive on re-add, join earlier record, admin button; NOT the CloudKit pointer) — AUTO company-data restore after reinstall / logout-login (asked 8 Dec 18:07; real case: employee reinstalled, name gone, admin deleted + re-added her = history split).
    a) Small "where I belong" pointer in CloudKit per user: only company IDs + owner/admin user IDs (no attendance data). Written when someone is added to a company, removed when removed.
    b) On first open after sign-in with an empty phone: read the pointer, automatically send the restore request to ALL owners/admins of those companies (no button needed), show "Getting your company data from Sharma Builders… waiting for an admin's phone" with a progress count.
    c) Admin side already auto-answers (attRestore) when their app syncs; any one admin answering is enough; duplicates ignored. Also re-send the new device key (refreshKeyIfChanged).
@@ -67,7 +67,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
    d) Edit mode: add / remove / drag to reorder / resize (small, wide, large); several dashboards (e.g. "Owner", "Site", "Personal"); tap a card = opens that item/module.
    e) Pin to bottom bar (iPhone tab "Dashboard", Android pinned tab); export dashboard as PDF; optional home-screen widget later.
    f) Built on this phone's data only (what has reached the phone); company charts only for owner/admin. iPhone + Android (Android charts: same types).
-14. ROSTER ↔ HOLIDAYS (asked 8 Dec 21:44). Roster reads the company's approved holiday list from Attendance (and weekly offs):
+14. DONE 8 Dec batch 2 — ROSTER ↔ HOLIDAYS (asked 8 Dec 21:44). Roster reads the company's approved holiday list from Attendance (and weekly offs):
    a) Holidays shown on the roster calendar/board (🎌 name) for every day/week view.
    b) Warn when assigning duty on a holiday ("Diwali — company holiday. Assign anyway?"); count holiday duty separately (holiday work / comp-off).
    c) "Clash list": existing roster duties that fall on holidays added later → admin can move, keep (as holiday duty) or cancel in one go.

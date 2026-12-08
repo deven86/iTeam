@@ -101,7 +101,7 @@ struct PermissionsView: View {
                 Button("Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                     .buttonStyle(.bordered).controlSize(.small)
             case .unknown:
-                Button("Allow") { Task { await ask(k) } }
+                Button("Continue") { Task { await ask(k) } }
                     .buttonStyle(.borderedProminent).controlSize(.small)
             }
         }

@@ -121,7 +121,7 @@ struct SettingsView: View {
                         Label("Notifications", systemImage: "bell.badge.fill")
                     }
                     if notifStatus != .authorized {
-                        Button("Turn on notifications") {
+                        Button("Notification settings") {
                             Task {
                                 _ = await Reminders.shared.requestAuthorization()
                                 await loadStatus()

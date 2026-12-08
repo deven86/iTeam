@@ -3358,5 +3358,8 @@
 "What comes back: the company, your profile there, your attendance days, leaves and roster, and the groups you share. Private chats from before the reinstall can't be read again — they were locked with your old key.": "काय परत येते: कंपनी, तिथली तुमची प्रोफाइल, हजेरीचे दिवस, रजा आणि रोस्टर, आणि सामायिक ग्रुप. पुन्हा इंस्टॉलपूर्वीचे खाजगी चॅट पुन्हा वाचता येत नाहीत — ते जुन्या कीने बंद होते.",
 "Ask": "विचारा",
 "Ask for my company data": "माझा कंपनी डेटा मागा",
-"Asked — the data arrives when their phone syncs": "मागितले — त्यांचा फोन सिंक झाल्यावर डेटा येईल"
+"Asked — the data arrives when their phone syncs": "मागितले — त्यांचा फोन सिंक झाल्यावर डेटा येईल",
+"How iTeam uses permissions": "iTeam परवानग्या कशा वापरते",
+"Notification settings": "सूचना सेटिंग्ज",
+"With location set to \"Always\", iTeam can tell them you arrived even when it's closed. Their phone still alerts them if you're late.": "लोकेशन \"नेहमी\" वर असल्यास iTeam बंद असतानाही तुम्ही पोहोचल्याचे त्यांना कळवू शकते. उशीर झाल्यास त्यांचा फोन तरीही त्यांना सूचना देतो."
 }

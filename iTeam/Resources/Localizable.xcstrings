@@ -20321,6 +20321,22 @@
     }
    }
   },
+  "How iTeam uses permissions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam अनुमतियों का उपयोग कैसे करता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam परवानग्या कशा वापरते"
+     }
+    }
+   }
+  },
   "How long": {
    "localizations": {
     "hi": {
@@ -29725,6 +29741,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नोटीस व पत्रव्यवहार"
+     }
+    }
+   }
+  },
+  "Notification settings": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचना सेटिंग्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचना सेटिंग्ज"
      }
     }
    }
@@ -50461,6 +50493,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विंग (उदा. A)"
+     }
+    }
+   }
+  },
+  "With location set to \"Always\", iTeam can tell them you arrived even when it's closed. Their phone still alerts them if you're late.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लोकेशन \"हमेशा\" पर हो तो iTeam बंद होने पर भी उन्हें आपके पहुँचने की सूचना दे सकता है। देर होने पर उनका फ़ोन फिर भी उन्हें सचेत करता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लोकेशन \"नेहमी\" वर असल्यास iTeam बंद असतानाही तुम्ही पोहोचल्याचे त्यांना कळवू शकते. उशीर झाल्यास त्यांचा फोन तरीही त्यांना सूचना देतो."
      }
     }
    }

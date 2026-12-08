@@ -141,7 +141,7 @@ struct CheckInSheet: View {
                 } footer: {
                     Text(monitor.hasAlways
                          ? "When you arrive, \(conv.title) is told automatically. If you're not there 15 minutes after this time, their phone alerts them."
-                         : "Allow location \"Always\" so iTeam can tell them you arrived even when it's closed. Their phone still alerts them if you're late.")
+                         : "With location set to \"Always\", iTeam can tell them you arrived even when it's closed. Their phone still alerts them if you're late.")
                 }
             }
         }

@@ -45,7 +45,7 @@ struct OnboardingView: View {
                     case .backup: backupStep
                     case .permissions:
                         VStack(spacing: 8) {
-                            Text("Allow what you need").font(.title.bold()).padding(.top, 30)
+                            Text("How iTeam uses permissions").font(.title.bold()).padding(.top, 30)
                             PermissionsView(onboarding: true, onDone: finishFromPermissions)
                                 .frame(minHeight: 520)
                         }
@@ -278,10 +278,9 @@ struct OnboardingView: View {
             Button {
                 Task { await finish(askPermission: true) }
             } label: {
-                Group { if busy { ProgressView() } else { Text("Turn on notifications") } }.frame(maxWidth: .infinity)
+                Group { if busy { ProgressView() } else { Text("Continue") } }.frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent).controlSize(.large).disabled(busy)
-            Button("Not now") { Task { await finish(askPermission: false) } }.disabled(busy)
         }
     }
 

@@ -700,7 +700,7 @@ fun WelcomeSetup(store: Store, onFinish: () -> Unit) {
             TextButton(onClick = { page = 0 }, modifier = Modifier.fillMaxWidth()) { Text(tr("Back")) }
         }
         if (page == 2) {
-            Text(tr("Allow what you need"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(tr("How iTeam uses permissions"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             PermissionsList(Modifier.weight(1f))
             Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(tr("Start using iTeam")) }
         }
@@ -731,7 +731,7 @@ fun PermissionsList(modifier: Modifier = Modifier) {
                             Text(why, style = MaterialTheme.typography.bodySmall)
                         }
                         if (granted) Text("✓", color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                        else Button({ launcher.launch(perm) }) { Text(tr("Allow")) }
+                        else Button({ launcher.launch(perm) }) { Text(tr("Continue")) }
                     }
                 }
             }

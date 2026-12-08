@@ -26945,6 +26945,22 @@
     }
    }
   },
+  "My duty today": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज मेरी ड्यूटी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज माझी ड्युटी"
+     }
+    }
+   }
+  },
   "My form cues": {
    "localizations": {
     "hi": {
@@ -29933,6 +29949,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून फोल्डरमध्ये नाही"
+     }
+    }
+   }
+  },
+  "Not in yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी नहीं आए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून आले नाहीत"
      }
     }
    }
@@ -52077,6 +52109,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोण जात आहे"
+     }
+    }
+   }
+  },
+  "Who's in now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कौन है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता कोण आहे"
      }
     }
    }

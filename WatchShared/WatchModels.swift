@@ -12,6 +12,40 @@ struct WSnapshot: Codable {
     var meetings: [WMeeting] = []
     var chats: [WChat] = []
     var punches: [WPunch] = []
+    var duties: [WDuty]? = nil
+    var whoIn: [WWhoIn]? = nil
+    var doses: [WDose]? = nil
+}
+
+/// Today's roster work for me.
+struct WDuty: Codable, Identifiable, Hashable {
+    var id: String
+    var title: String
+    var time: String
+    var spot = ""
+    var company = ""
+    /// waiting, accepted, done
+    var status = "accepted"
+}
+
+/// Owner / admin: who is in right now, per company.
+struct WWhoIn: Codable, Identifiable, Hashable {
+    var id: String
+    var company: String
+    var present: Int
+    var total: Int
+    var late: [String] = []
+    var missing: [String] = []
+}
+
+/// A medicine dose due today (Care).
+struct WDose: Codable, Identifiable, Hashable {
+    var id: String          // DoseLog key
+    var med: String
+    var profile: String
+    var name: String
+    var who: String
+    var at: Date
 }
 
 struct WApproval: Codable, Identifiable, Hashable {
@@ -76,6 +110,7 @@ struct WPunch: Codable, Identifiable, Hashable {
 enum WCmd {
     static let key = "cmd"
     static let refresh = "refresh", approve = "approve", reject = "reject", done = "done", punch = "punch", reply = "reply", messages = "messages"
+    static let duty = "duty", dose = "dose"
 }
 
 enum WCodec {

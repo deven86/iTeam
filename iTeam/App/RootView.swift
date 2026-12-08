@@ -149,6 +149,7 @@ struct RootView: View {
             moduleTabs
             moduleTabs2
             moduleTabs3
+            moduleTabs4
 
             Tab("Settings", systemImage: "gearshape.fill", value: Router.TabID.settings) {
                 SettingsHost()
@@ -240,6 +241,20 @@ struct RootView: View {
         .hidden(!now.bar.contains(.roster))
     }
 
+    /// Approvals and My Dashboard (own builder: one builder takes at most 10 tabs).
+    @TabContentBuilder<Router.TabID>
+    private var moduleTabs4: some TabContent<Router.TabID> {
+        Tab("Dashboard", systemImage: "square.grid.2x2.fill", value: Router.TabID.dashboard) {
+            NavigationStack { MyDashboardView() }
+        }
+        .hidden(!now.bar.contains(.dashboard))
+
+        Tab("Approvals", systemImage: "checkmark.seal.fill", value: Router.TabID.approvals) {
+            NavigationStack { ApprovalsInboxView() }
+        }
+        .hidden(!now.bar.contains(.approvals))
+    }
+
     @TabContentBuilder<Router.TabID>
     private var moduleTabs2: some TabContent<Router.TabID> {
         Tab("Meetings", systemImage: "person.3.fill", value: Router.TabID.meetings) {
@@ -291,16 +306,6 @@ struct RootView: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .mind) }
         }
         .hidden(!now.bar.contains(.mind))
-
-        Tab("Dashboard", systemImage: "square.grid.2x2.fill", value: Router.TabID.dashboard) {
-            NavigationStack { MyDashboardView() }
-        }
-        .hidden(!now.bar.contains(.dashboard))
-
-        Tab("Approvals", systemImage: "checkmark.seal.fill", value: Router.TabID.approvals) {
-            NavigationStack { ApprovalsInboxView() }
-        }
-        .hidden(!now.bar.contains(.approvals))
 
         Tab("Activity", systemImage: "bell.fill", value: Router.TabID.activity) {
             ActivityView()

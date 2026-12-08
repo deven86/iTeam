@@ -43,6 +43,17 @@ struct WatchHome: View {
                         ForEach(store.snap.punches) { p in PunchRow(p: p) }
                     }
                 }
+                if let duties = store.snap.duties, !duties.isEmpty {
+                    Section("My duty today") { ForEach(duties) { d in DutyRow(d: d) } }
+                }
+                if let doses = store.snap.doses, !doses.isEmpty {
+                    Section("Medicines") { ForEach(doses) { d in DoseRow(d: d) } }
+                }
+                if let who = store.snap.whoIn, !who.isEmpty {
+                    Section("Who's in now") {
+                        ForEach(who) { w in NavigationLink { WhoInView(w: w) } label: { WhoInRow(w: w) } }
+                    }
+                }
                 Section {
                     NavigationLink { TodayList() } label: {
                         HomeTile(icon: "sun.max.fill", color: .orange, title: "Today",
@@ -368,5 +379,76 @@ struct ChatView: View {
         text = ""
         msgs.append(WMessage(id: UUID().uuidString, mine: true, sender: "You", text: s, at: .now))
         Task { await store.send([WCmd.key: WCmd.reply, "id": chat.id, "text": s]) }
+    }
+}
+
+
+// MARK: - Duty, medicines, who's in
+
+struct DutyRow: View {
+    let d: WDuty
+    @EnvironmentObject var store: WatchStore
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(d.title).font(.headline).lineLimit(2)
+            Text([d.time, d.spot].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption2).foregroundStyle(.secondary)
+            switch d.status {
+            case "waiting":
+                Button { Task { await store.send([WCmd.key: WCmd.duty, "id": d.id, "text": "accept"]) } } label: { Label("Accept", systemImage: "hand.thumbsup.fill").frame(maxWidth: .infinity) }
+                    .tint(.blue).buttonStyle(.borderedProminent)
+            case "done":
+                Label("Done", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.green)
+            default:
+                Button { Task { await store.send([WCmd.key: WCmd.duty, "id": d.id, "text": "done"]) } } label: { Label("Mark done", systemImage: "checkmark").frame(maxWidth: .infinity) }
+                    .tint(.green).buttonStyle(.borderedProminent)
+            }
+        }
+    }
+}
+
+struct DoseRow: View {
+    let d: WDose
+    @EnvironmentObject var store: WatchStore
+    @State private var gone = false
+    var body: some View {
+        if !gone {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(d.name).font(.headline).lineLimit(2)
+                Text("\(d.who) · \(d.at.formatted(date: .omitted, time: .shortened))").font(.caption2).foregroundStyle(d.at < .now ? .orange : .secondary)
+                HStack {
+                    Button("Taken") { send(true) }.tint(.green).buttonStyle(.borderedProminent)
+                    Button("Skip") { send(false) }
+                }
+                .font(.caption)
+            }
+        }
+    }
+    private func send(_ taken: Bool) {
+        gone = true
+        Task { await store.send([WCmd.key: WCmd.dose, "id": d.id, "med": d.med, "profile": d.profile, "at": d.at.timeIntervalSince1970, "text": taken ? "taken" : "skip"]) }
+    }
+}
+
+struct WhoInRow: View {
+    let w: WWhoIn
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(w.company).font(.headline).lineLimit(1)
+            Text("\(w.present) of \(w.total) in").font(.title3.bold())
+            if !w.late.isEmpty || !w.missing.isEmpty {
+                Text("\(w.late.count) late · \(w.missing.count) not in").font(.caption2).foregroundStyle(.orange)
+            }
+        }
+    }
+}
+
+struct WhoInView: View {
+    let w: WWhoIn
+    var body: some View {
+        List {
+            Section("Late") { if w.late.isEmpty { Text("No one").foregroundStyle(.secondary) }; ForEach(w.late, id: \.self) { Text($0) } }
+            Section("Not in yet") { if w.missing.isEmpty { Text("Everyone is in").foregroundStyle(.secondary) }; ForEach(w.missing, id: \.self) { Text($0) } }
+        }
+        .navigationTitle(w.company)
     }
 }

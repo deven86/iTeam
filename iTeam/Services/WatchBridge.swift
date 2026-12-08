@@ -58,6 +58,9 @@ final class WatchBridge: NSObject {
         s.meetings = todaysMeetings(ctx)
         s.chats = recentChats(ctx)
         s.punches = punches(e)
+        s.duties = duties(e, ctx)
+        s.whoIn = whoIn(e, ctx)
+        s.doses = doses(ctx)
         return s
     }
 
@@ -103,6 +106,58 @@ final class WatchBridge: NSObject {
         return out
     }
 
+    /// My roster work today (all companies).
+    private func duties(_ e: SyncEngine, _ ctx: ModelContext) -> [WDuty] {
+        let me = e.me, today = Att.key(.now)
+        let recs = (try? ctx.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "roster" && $0.day == today && !$0.deleted }))) ?? []
+        return recs.filter { $0.roster.type == "work" && $0.roster.userID == me && $0.status != "declined" }
+            .sorted { $0.roster.start < $1.roster.start }
+            .map { r in
+                let d = r.roster
+                return WDuty(id: r.id, title: d.title.isEmpty ? "Duty" : d.title, time: Roster.span(d.start, d.end), spot: d.spot ?? "",
+                             company: e.attRecord(r.companyID)?.company.name ?? "", status: r.status)
+            }
+    }
+
+    /// Owner / admin: present now out of regular staff, with who is late or not in yet.
+    private func whoIn(_ e: SyncEngine, _ ctx: ModelContext) -> [WWhoIn] {
+        let comps = ((try? ctx.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? [])
+            .filter { $0.company.isStaff(e.me) && $0.company.archived != true }
+        let today = Att.key(.now)
+        return comps.prefix(4).map { c in
+            let cid = c.id
+            let recs = (try? ctx.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.companyID == cid && ($0.kind != "entry" || $0.day == today) }))) ?? []
+            let data = AttData(recs, companyID: cid)
+            var present = 0, late: [String] = [], missing: [String] = []
+            for m in data.active {
+                let st = data.status(m, .now)
+                if ["present", "grace", "late", "halfday"].contains(st) { present += 1; if st == "late" || st == "halfday" { late.append(data.name(m, e)) } }
+                else if !["leave", "unpaid", "holiday", "off"].contains(st) { missing.append(data.name(m, e)) }
+            }
+            return WWhoIn(id: cid, company: c.company.name, present: present, total: data.active.count, late: late, missing: missing)
+        }
+    }
+
+    /// Care doses still to take today (same people the reminders are for).
+    private func doses(_ ctx: ModelContext) -> [WDose] {
+        let off = Set(UserDefaults.standard.stringArray(forKey: "care.remindOff") ?? [])
+        let profiles = Dictionary(uniqueKeysWithValues: ((try? ctx.fetch(FetchDescriptor<CareProfile>(predicate: #Predicate { !$0.deleted }))) ?? []).map { ($0.id, $0) })
+        let meds = (try? ctx.fetch(FetchDescriptor<Medicine>(predicate: #Predicate { $0.active && !$0.deleted }))) ?? []
+        let since = Date.now.addingTimeInterval(-86_400)
+        let logged = Set(((try? ctx.fetch(FetchDescriptor<DoseLog>(predicate: #Predicate { $0.scheduled > since }))) ?? []).map(\.id))
+        let endOfDay = Calendar.current.startOfDay(for: .now).addingTimeInterval(86_400)
+        var out: [WDose] = []
+        for med in meds {
+            guard let p = profiles[med.profileID], !off.contains(p.id) else { continue }
+            for t in med.schedule(on: .now) where t < endOfDay && t > Date.now.addingTimeInterval(-6 * 3600) {
+                let key = DoseLog.key(med.id, t)
+                guard !logged.contains(key) else { continue }
+                out.append(WDose(id: key, med: med.id, profile: p.id, name: "\(med.name) \(med.dose)".trimmingCharacters(in: .whitespaces), who: p.name, at: t))
+            }
+        }
+        return out.sorted { $0.at < $1.at }
+    }
+
     /// Why this person can't punch from the watch here ("" = allowed).
     private func watchBlock(_ c: AttCompanyData, _ m: AttRecord) -> String {
         if !c.selfPunch { return "Punch at the office kiosk" }
@@ -137,6 +192,20 @@ final class WatchBridge: NSObject {
             reply["msg"] = "Done ✓"
         case WCmd.punch:
             reply = await punch(id, lat: msg["lat"] as? Double, lon: msg["lon"] as? Double)
+        case WCmd.duty:
+            guard let r = e.attRecord(id), let c = e.attRecord(r.companyID) else { reply = ["ok": false, "msg": "Duty not found"]; break }
+            var d = r.roster
+            d.quiet = false; d.batch = ""
+            if (msg["text"] as? String) == "accept" { d.accept = 1; reply["msg"] = "Accepted ✓" }
+            else { d.done = true; d.doneAt = .now; d.doneBy = e.myName; reply["msg"] = "Marked done ✓" }
+            e.rosterSave(company: c, memberID: r.memberID, day: r.day, existing: r, d)
+        case WCmd.dose:
+            guard let ctx = e.context, let medID = msg["med"] as? String, let pid = msg["profile"] as? String, let at = msg["at"] as? Double,
+                  let med = try? ctx.fetch(FetchDescriptor<Medicine>(predicate: #Predicate { $0.id == medID })).first,
+                  let profile = e.careProfile(pid) else { reply = ["ok": false, "msg": "Medicine not found"]; break }
+            let taken = (msg["text"] as? String) != "skip"
+            e.logDose(med, profile: profile, scheduled: Date(timeIntervalSince1970: at), taken: taken)
+            reply["msg"] = taken ? "Taken ✓" : "Skipped"
         case WCmd.reply:
             let text = (msg["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty, let conv = e.conversation(id) else { reply = ["ok": false, "msg": "Chat not found"]; break }

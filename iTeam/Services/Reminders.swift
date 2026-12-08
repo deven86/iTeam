@@ -106,8 +106,23 @@ final class Reminders {
 
         // My Day: morning brief and end-of-day review.
         if MyDaySettings.enabled {
+            // Evening summary with today's numbers (also shows on Apple Watch). Refreshed every time this list is rebuilt.
+            var evening = "See what got done and move what's left."
+            let waitingOnMe = Inbox.count(SyncEngine.shared)
+            let dayStart = cal.startOfDay(for: now)
+            let doneToday = ((try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { !$0.deleted && $0.completedAt != nil }))) ?? [])
+                .filter { ($0.completedAt ?? .distantPast) >= dayStart && ($0.completedBy == me || $0.doneBy[me] != nil) }.count
+            var bits = ["\(doneToday) task\(doneToday == 1 ? "" : "s") done today", "\(waitingOnMe) approval\(waitingOnMe == 1 ? "" : "s") waiting on you"]
+            for c in ((try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? []).filter({ $0.company.isStaff(me) }).prefix(2) {
+                let cid = c.id, key = Att.key(now)
+                let recs = (try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.companyID == cid && ($0.kind != "entry" || $0.day == key) }))) ?? []
+                let data = AttData(recs, companyID: cid)
+                let inn = data.active.filter { ["present", "grace", "late", "halfday"].contains(data.status($0, now)) }.count
+                bits.append("\(c.company.name): \(inn)/\(data.active.count) came in")
+            }
+            evening = bits.joined(separator: " · ")
             for (kind, minutes, title, text) in [("morning", MyDaySettings.morning, "☀️ Your day", "Your brief and suggestions for today are ready."),
-                                                 ("evening", MyDaySettings.evening, "🌙 How was your day?", "See what got done and move what's left.")] {
+                                                 ("evening", MyDaySettings.evening, "🌙 How was your day?", evening)] {
                 for dayOffset in 0..<2 {
                     guard let day = cal.date(byAdding: .day, value: dayOffset, to: cal.startOfDay(for: now)) else { continue }
                     let fire = day.addingTimeInterval(Double(minutes) * 60)

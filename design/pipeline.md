@@ -49,6 +49,16 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
    d) Re-adding the same person (same iTeam ID) must REVIVE the old member record (undelete, same member ID) instead of making a new one — so history stays joined. Warn admin "Already a member before — restore her old record?".
    e) Admin screen: "Restore data for this employee" button on the member page (manual push without waiting for her request).
    f) Limits to tell him: needs one owner/admin phone to open iTeam (iPhone can't answer while closed); only company data (attendance, leaves, roster, tasks/records in company groups), not personal chats older than 45 days.
+10. ONE APPROVALS INBOX (asked 8 Dec 18:24). Today approvals sit inside each module; some alerts open only the module, not the item.
+   a) "Approvals" inbox collecting everything waiting on ME: leave + duty swap, attendance corrections / visit requests, roster, stock requirements & procurement steps, payments/RTGS/cheques (Finance Pro), core Approvals, task acceptances, Builder/legal/other Biz approvals, Company desk hand-offs.
+   b) Each row: module icon, what, who, amount, how long waiting; Approve / Reject (reason) right in the row; tap = opens the EXACT item. Overdue in red. Filters: company, module. Tab "Waiting on others" = things I raised.
+   c) Bulk approve only for simple items (no form needed), with a confirm.
+   d) Placement: bell with red count at the top of Chats (first screen) + first tile in Modules hub + can be pinned in the bottom bar + home-screen widget. NOT in Settings (settings = configuration).
+   e) Fix every approval notification to open the exact item (audit all modules).
+   f) Android same.
+11. APPLE WATCH APP (asked 8 Dec 18:24). watchOS app inside the same App Store app; phone does the sync, watch talks to phone (and works on its own over Wi-Fi/LTE for cached items).
+   Watch-first features: Approvals inbox (approve/reject, Double Tap to approve), punch in/out with location, today's tasks + meetings, read chats + reply by dictation/emoji, actionable alerts, complications/Smart Stack (approvals count, punched-in status), timer for hourly staff.
+   Limits: watch has no camera, so no selfie punch (company setting "allow watch punch without selfie" or not); not every module fits a watch screen — big forms/PDFs stay on phone. Android parity = Wear OS app later.
 
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).

@@ -290,8 +290,10 @@ final class SyncEngine: ObservableObject {
     /// Sends what's waiting in the outbox immediately, up to 4 at a time.
     func quickFlush() async {
         guard isSetUp, context != nil, !ScreenshotMode.on else { return }
-        let items = ((try? context.fetch(FetchDescriptor<OutboxItem>(sortBy: [SortDescriptor(\.createdAt)]))) ?? [])
-            .filter { $0.attempts == 0 && !inFlight.contains($0.id) }
+        // Only never-tried items: fetching every stuck item (with its payload) on each send froze the screen.
+        var fd = FetchDescriptor<OutboxItem>(predicate: #Predicate { $0.attempts == 0 }, sortBy: [SortDescriptor(\.createdAt)])
+        fd.fetchLimit = 40
+        let items = ((try? context.fetch(fd)) ?? []).filter { !inFlight.contains($0.id) }
         guard !items.isEmpty else { return }
         for batch in stride(from: 0, to: items.count, by: 4).map({ Array(items[$0..<min($0 + 4, items.count)]) }) {
             await withTaskGroup(of: Void.self) { group in
@@ -554,20 +556,27 @@ final class SyncEngine: ObservableObject {
         guard !items.isEmpty else { return }
         CrashReporter.shared.crumb("retry \(items.count) waiting")
         // Keys first, then the rest, twice (a key may unlock a group event that creates the conversation).
+        // 93 waiting messages opened twice in a row froze the screen for 25 s (8 Dec): stop after ~1.5 s of work
+        // and carry on at the next sync; a second pass only when the first opened something (a key may unlock more).
+        let started = Date.now
         var n = 0
         for pass in 0..<2 {
+            var opened = 0
             for p in items.sorted(by: { $0.kind > $1.kind }) where !p.isDeleted {
                 // Long-stuck ones only on the 10-minute retry.
                 if p.tries >= 6 && !due { continue }
                 if await process(conv: p.conv, from: p.from, kind: p.kind, body: p.body) {
-                    context.delete(p)
+                    context.delete(p); opened += 1
                 } else if pass == 0 {
                     p.tries += 1
                 }
                 n += 1
-                if n % 8 == 0 { await Task.yield() }   // let the screen draw between items
+                if n % 2 == 0 { await Task.yield() }   // let the screen draw between items
+                if Date.now.timeIntervalSince(started) > 1.5 { pendingMayUnlock = true; save(); return }
             }
+            if opened == 0 { break }
         }
+        save()
     }
 
     // MARK: - Receipts

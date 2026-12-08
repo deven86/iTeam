@@ -41,7 +41,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 5. Leave swap: the "Employee" picker has no heading; label the swap part clearly ("Ask a colleague to swap").
 6. Stock: documents and attachments on raise requirement, procurement and vendor.
 7. Stock: scanning a requirement's QR code should open that requirement's details (now does nothing).
-8. BUG Invite pop-up ("share with friends, get a theme") shares the old link. Cause: iPhone InvitePopup.swift and Android Invite.kt share plain iteamchat.in, whose home-page Android button still points to an old Google Drive APK. Fix: change both to iteamchat.in/get.html AND point the home-page Android button at iteamchat.in/iTeam-Android.apk (this also fixes links already sent). Home-page change needs his OK (live website).
+8. FIXED in app 8 Dec (pop-up now shares get.html; home-page button still needs his OK) — BUG Invite pop-up ("share with friends, get a theme") shares the old link. Cause: iPhone InvitePopup.swift and Android Invite.kt share plain iteamchat.in, whose home-page Android button still points to an old Google Drive APK. Fix: change both to iteamchat.in/get.html AND point the home-page Android button at iteamchat.in/iTeam-Android.apk (this also fixes links already sent). Home-page change needs his OK (live website).
 9. AUTO company-data restore after reinstall / logout-login (asked 8 Dec 18:07; real case: employee reinstalled, name gone, admin deleted + re-added her = history split).
    a) Small "where I belong" pointer in CloudKit per user: only company IDs + owner/admin user IDs (no attendance data). Written when someone is added to a company, removed when removed.
    b) On first open after sign-in with an empty phone: read the pointer, automatically send the restore request to ALL owners/admins of those companies (no button needed), show "Getting your company data from Sharma Builders… waiting for an admin's phone" with a progress count.
@@ -56,7 +56,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
    d) Placement: bell with red count at the top of Chats (first screen) + first tile in Modules hub + can be pinned in the bottom bar + home-screen widget. NOT in Settings (settings = configuration).
    e) Fix every approval notification to open the exact item (audit all modules).
    f) Android same.
-11. APPLE WATCH APP (asked 8 Dec 18:24). watchOS app inside the same App Store app; phone does the sync, watch talks to phone (and works on its own over Wi-Fi/LTE for cached items).
+11. BUILT 8 Dec v1 (watch app + iPhone bridge; complications need App Group on the watch App ID — next) — APPLE WATCH APP (asked 8 Dec 18:24). watchOS app inside the same App Store app; phone does the sync, watch talks to phone (and works on its own over Wi-Fi/LTE for cached items).
    Watch-first features: Approvals inbox (approve/reject, Double Tap to approve), punch in/out with location, today's tasks + meetings, read chats + reply by dictation/emoji, actionable alerts, complications/Smart Stack (approvals count, punched-in status), timer for hourly staff.
    Limits: watch has no camera, so no selfie punch (company setting "allow watch punch without selfie" or not); not every module fits a watch screen — big forms/PDFs stay on phone. Android parity = Wear OS app later.
 

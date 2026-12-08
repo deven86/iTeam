@@ -181,11 +181,14 @@ struct AttStaffDashboard: View {
 
     init(companyID: String) {
         self.companyID = companyID
-        _recs = Query(filter: #Predicate<AttRecord> { $0.companyID == companyID })
+        // Entries carry punch selfies: loading every day since the start made this screen freeze. The dashboard
+        // needs recent days only (reports and hours load their own data).
+        let cutoff = Att.key(Date.now.addingTimeInterval(-120 * 86_400))
+        _recs = Query(filter: #Predicate<AttRecord> { $0.companyID == companyID && ($0.kind != "entry" || $0.day >= cutoff) })
     }
 
     private var d: AttData { AttData(recs, companyID: companyID) }
-    private var isOwner: Bool { d.c.ownerID == engine.me }
+    private var isOwner: Bool { recs.first { $0.id == companyID }?.company.ownerID == engine.me }
 
     var body: some View {
         let data = d

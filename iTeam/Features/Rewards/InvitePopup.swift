@@ -37,7 +37,7 @@ struct InvitePopup: View {
     private var themeName: String { peacock?.name ?? "Peacock" }
     private var message: String {
         "Join me on iTeam Chat 💬 — private chat, teams, tasks & business in one app.\n" +
-        "Download: https://iteamchat.in\nUse my reference code \(code) when you join 🎁"
+        "Download: https://iteamchat.in/get.html\nUse my reference code \(code) when you join 🎁"
     }
 
     var body: some View {

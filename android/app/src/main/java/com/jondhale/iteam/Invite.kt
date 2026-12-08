@@ -80,7 +80,7 @@ fun InvitePopup(app: AppState, onClose: () -> Unit) {
     LaunchedEffect(Unit) { appear = true }
     val pop by animateFloatAsState(if (appear) 1f else 0.6f, spring(dampingRatio = 0.55f, stiffness = 180f), label = "pop")
     val msg = "Join me on iTeam Chat 💬 — private chat, teams, tasks & business in one app (iPhone and Android).\n" +
-        "Download: https://iteamchat.in\nUse my reference code $code when you join 🎁"
+        "Download: https://iteamchat.in/get.html\nUse my reference code $code when you join 🎁"
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Card(Modifier.fillMaxWidth(0.92f), shape = RoundedCornerShape(32.dp)) {
             Box {

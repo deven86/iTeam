@@ -52,6 +52,16 @@ enum Inbox {
 
     static func count(_ e: SyncEngine) -> Int { load(e).forMe.count }
 
+    /// For the bell on Chats: recounted only when something that can need a decision changed, at most every 5 s.
+    private static var cached: (key: String, at: Date, n: Int) = ("", .distantPast, 0)
+    static func cachedCount(_ e: SyncEngine, key: String) -> Int {
+        if cached.key == key && Date.now.timeIntervalSince(cached.at) < 5 { return cached.n }
+        if cached.key == key && Date.now.timeIntervalSince(cached.at) < 60 && !cached.key.isEmpty { return cached.n }
+        let n = count(e)
+        cached = (key, .now, n)
+        return n
+    }
+
     // MARK: Core approvals
     private static func coreApprovals(_ e: SyncEngine, _ ctx: ModelContext, _ me: String, _ forMe: inout [InboxItem], _ mine: inout [InboxItem]) {
         let all = (try? ctx.fetch(FetchDescriptor<Approval>())) ?? []
@@ -501,8 +511,8 @@ struct ApprovalsBell: View {
     @Query(filter: #Predicate<TaskItem> { $0.needsAcceptance }) private var tasks: [TaskItem]
 
     var body: some View {
-        let _ = (att.count, approvals.count, fin.count, reqs.count, tasks.count)
-        let n = Inbox.count(engine)
+        let key = "\(att.count)-\(att.map(\.status).joined().count)-\(approvals.count)-\(fin.count)-\(reqs.filter { ReqFlow.isOpen($0) }.count)-\(tasks.count)"
+        let n = Inbox.cachedCount(engine, key: key)
         Button { router.openItem = Router.OpenItem(kind: "approvals", module: "", id: "") } label: {
             Image(systemName: n > 0 ? "checkmark.seal.fill" : "checkmark.seal")
                 .overlay(alignment: .topTrailing) { if n > 0 { CountBadge(count: n).offset(x: 10, y: -8) } }

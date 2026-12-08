@@ -90,13 +90,16 @@ enum Inbox {
                 let theirs = e.attRecord(r.memberID)?.member.userID ?? ""
                 if cd.isStaff(me) && theirs != me {
                     let swapWaiting = e.leaveSwapCover(r)?.status == "waiting"
-                    let paid = l.late == true ? false : l.paid
-                    forMe.append(InboxItem(id: "att:" + r.id, module: "Leave", icon: "beach.umbrella.fill", color: 0x5856D6,
-                                           title: "\(who) — \(l.type) leave", detail: span + (swapWaiting ? " · colleague hasn't agreed to the duty swap yet" : (l.reason.isEmpty ? "" : " · " + l.reason)),
-                                           since: r.createdAt, company: cname, quick: !swapWaiting,
-                                           approve: swapWaiting ? nil : { e.attDecideLeave(r, approve: true, note: "", paid: paid) },
-                                           reject: { n in e.attDecideLeave(r, approve: false, note: n, paid: l.paid) },
-                                           open: .leave(id: r.id, company: r.companyID)))
+                    let paid: Bool = l.late == true ? false : l.paid
+                    let note: String = swapWaiting ? " · colleague hasn't agreed to the duty swap yet" : (l.reason.isEmpty ? "" : " · " + l.reason)
+                    var it = InboxItem(id: "att:" + r.id, module: "Leave", icon: "beach.umbrella.fill", color: 0x5856D6,
+                                       title: "\(who) — \(l.type) leave", detail: span + note, since: r.createdAt)
+                    it.company = cname; it.quick = !swapWaiting
+                    if !swapWaiting { it.approve = { e.attDecideLeave(r, approve: true, note: "", paid: paid) } }
+                    let wasPaid = l.paid
+                    it.reject = { n in e.attDecideLeave(r, approve: false, note: n, paid: wasPaid) }
+                    it.open = .leave(id: r.id, company: r.companyID)
+                    forMe.append(it)
                 } else if theirs == me {
                     mine.append(InboxItem(id: "att:" + r.id, module: "Leave", icon: "beach.umbrella.fill", color: 0x5856D6,
                                           title: "My \(l.type) leave", detail: span + " · waiting for \(cname)", since: r.createdAt, company: cname,
@@ -176,14 +179,20 @@ enum Inbox {
             let title = [r.f("code"), r.f("name"), [r.f("qty"), r.f("unit")].filter { !$0.isEmpty }.joined(separator: " ")].filter { !$0.isEmpty }.joined(separator: " · ")
             let amount = r.num("amount") > 0 ? r.num("amount") : nil
             if onMe {
-                forMe.append(InboxItem(id: "req:" + r.id, module: "Stock", icon: ReqFlow.icons[min(i, ReqFlow.icons.count - 1)], color: 0xAF52DE,
-                                       title: title.isEmpty ? "Requirement" : title, detail: "Step: \(r.status) · raised by \(r.f("an_r"))",
-                                       amount: amount, since: ReqFlow.since(r), company: cname, quick: i == 0,
-                                       approve: i == 0 ? {
-                                           var d = r.d; d["pnote"] = "Approved from Approvals"
-                                           e.reqAdvance(r, data: d)
-                                       } : nil,
-                                       reject: { n in e.reqCancel(r, reason: n.isEmpty ? "Rejected" : n) }, open: .req(r)))
+                let icon: String = ReqFlow.icons[min(i, ReqFlow.icons.count - 1)]
+                var it = InboxItem(id: "req:" + r.id, module: "Stock", icon: icon, color: 0xAF52DE,
+                                   title: title.isEmpty ? "Requirement" : title, detail: "Step: \(r.status) · raised by \(r.f("an_r"))",
+                                   amount: amount, since: ReqFlow.since(r))
+                it.company = cname; it.quick = i == 0
+                if i == 0 {
+                    it.approve = {
+                        var d = r.d; d["pnote"] = "Approved from Approvals"
+                        e.reqAdvance(r, data: d)
+                    }
+                }
+                it.reject = { n in e.reqCancel(r, reason: n.isEmpty ? "Rejected" : n) }
+                it.open = .req(r)
+                forMe.append(it)
             } else if r.f("a_r") == me {
                 mine.append(InboxItem(id: "req:" + r.id, module: "Stock", icon: "cart.badge.plus", color: 0xAF52DE, title: title.isEmpty ? "Requirement" : title,
                                       detail: "At \(r.status)" + (owner.isEmpty ? "" : " · with \(e.name(of: owner))"), amount: amount,

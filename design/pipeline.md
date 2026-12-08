@@ -60,6 +60,13 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
    Watch-first features: Approvals inbox (approve/reject, Double Tap to approve), punch in/out with location, today's tasks + meetings, read chats + reply by dictation/emoji, actionable alerts, complications/Smart Stack (approvals count, punched-in status), timer for hourly staff.
    Limits: watch has no camera, so no selfie punch (company setting "allow watch punch without selfie" or not); not every module fits a watch screen — big forms/PDFs stay on phone. Android parity = Wear OS app later.
 12. Builder & Infra: PROJECT PHOTO (asked 8 Dec 21:40). A cover photo per project (camera or gallery), shown on the project card in the Builder list, at the top of the project page, and on the project's PDFs/brochure. Owner/admin can change or remove it; shared with the project team like other records (stored as an attachment, kept small). iPhone + Android.
+13. "MY DASHBOARD" MODULE (asked 8 Dec 21:43). User builds their own dashboard from cards and pins it to the bottom bar.
+   a) Card types: number tile (e.g. pending approvals, today's attendance, money due, open requirements), list (approvals waiting, today's tasks/meetings, overdue items), charts.
+   b) Charts: pie, donut, bar, stacked bar, line, area, SPIDER/RADAR (e.g. team performance across punctuality, tasks done, leave, attendance), gauge, heat-map calendar. Pick module + measure + period (today/week/month/quarter/year) + company.
+   c) Data sources: Attendance, Approvals inbox, Tasks, Finance, Stock/Procurement, Builder, CRM, Legal/Biz modules, Gym, Society.
+   d) Edit mode: add / remove / drag to reorder / resize (small, wide, large); several dashboards (e.g. "Owner", "Site", "Personal"); tap a card = opens that item/module.
+   e) Pin to bottom bar (iPhone tab "Dashboard", Android pinned tab); export dashboard as PDF; optional home-screen widget later.
+   f) Built on this phone's data only (what has reached the phone); company charts only for owner/admin. iPhone + Android (Android charts: same types).
 
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).

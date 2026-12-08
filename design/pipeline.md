@@ -147,7 +147,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
   - The client sees only expenses marked recoverable, in their "Managed by X" view.
   - Case PDF and the client statement PDF list fees and expenses separately, with a pie of expense types.
   - Sync works through the existing BizRecord child-kind (new `expense` kind in the Legal BizSpec), so it's added on iPhone and Android together.
-- **Group task "everyone finishes" mode doesn't complete the task** (screen recording, 2 Dec 2026).
+- ~~**Group task "everyone finishes" mode doesn't complete the task**~~ DONE (confirmed by owner 8 Dec) (screen recording, 2 Dec 2026).
   - Example: "iTeam Mobile Application implementation". Status shows "2 of 2 finished" (Me + Nilesh Badwar) and the checklist is 5/5, but the task stays open.
   - The status ring stays empty, the task still shows under Group tasks / VJCOP – FAMILY, and it isn't listed under Completed.
   - Fix: when the last person finishes their part, mark the whole task done and move it to Completed, on iPhone and Android. Log "✅ Everyone finished — task done" in the chat. "Undo my part" should reopen it.

@@ -88,6 +88,12 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
    l) Different haptics for urgent items (approval waiting >1 day, stock finished).
    m) Society gate: visitor photo on the wrist + Let in / Deny.
    n) Family Safety from the wrist: "I'm safe" and SOS.
+   o) Care medicine doses: "Time for <medicine> — Taken / Skip" on the wrist.
+   p) CRM: "Call Mr Patil — quote follow-up" with tap-to-call, Done / Remind in 1 hour.
+   q) Dues due today (rent, society maintenance, fees) with "Mark received".
+   r) Next-deadline countdown on the watch face (hearing, task deadline, payment).
+   s) Quick note to self by voice → Notes to self chat.
+   t) Gym trainer: mark a client's session attended.
 
 ### B. Older asks still open (not found in the code on 7 Dec)
 - **Apple Health in 1.0.4** — visible "Apple Health" card in Gym & Nutrition, App Store text, HealthKit data never synced or shared (Guideline 2.5.1).

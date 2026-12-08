@@ -336,6 +336,7 @@ sealed class Page {
     object DeskKiosk : Page()
     object ModuleRequest : Page()
     object Approvals : Page()
+    object MyDash : Page()
 }
 
 @Composable
@@ -434,6 +435,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             Page.DeskKiosk -> DeskKioskScreen(app, onLeave = { pop() }, openChat = { push(Page.Chat(it)) })
             Page.ModuleRequest -> ModuleRequestScreen(app, onBack = { pop() })
             Page.Approvals -> ApprovalsScreen(app, onBack = { pop() }, open = { push(it) })
+            Page.MyDash -> DashboardScreen(app, onBack = { pop() })
             Page.Modules -> ModulesHub(app, onBack = { pop() }, open = { push(it) })
             is Page.BizModule -> BizModuleScreen(app, top.module, onBack = { pop() }, open = { push(it) })
             is Page.BizParent -> BizParentScreen(app, top.module, top.id, onBack = { pop() }, open = { push(it) })
@@ -499,6 +501,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
                 "chats" -> ChatList(app, status, pastedInvite, open = go)
                 "tasks" -> TasksTab(app, open = go)
                 "approvals" -> ApprovalsScreen(app, onBack = null, open = go)
+                "dashboard" -> DashboardScreen(app, onBack = null)
                 "rooms" -> RoomsTab(app, open = go)
                 "nearby" -> NearbyScreen(app, onBack = { tab = 0 }, open = go)
                 "build" -> BuilderHome(app, onBack = null, open = go)

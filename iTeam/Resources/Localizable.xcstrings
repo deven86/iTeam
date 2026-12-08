@@ -1345,6 +1345,22 @@
     }
    }
   },
+  "Add a card": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड जोडा"
+     }
+    }
+   }
+  },
   "Add a comment": {
    "localizations": {
     "hi": {
@@ -1741,6 +1757,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रिकामा व्यायाम जोडा"
+     }
+    }
+   }
+  },
+  "Add cards: approvals, attendance, tasks, money, stock, leads — as numbers, lists or charts (pie, bar, line, spider…).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड जोड़ें: अनुमोदन, उपस्थिति, काम, पैसा, स्टॉक, लीड — संख्या, सूची या चार्ट (पाई, बार, लाइन, स्पाइडर…) के रूप में।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड जोडा: मंजुरी, हजेरी, कामे, पैसे, स्टॉक, लीड — संख्या, यादी किंवा चार्ट (पाय, बार, लाइन, स्पायडर…) स्वरूपात."
      }
     }
    }
@@ -2173,6 +2205,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "लोक जोडा"
+     }
+    }
+   }
+  },
+  "Add people in Attendance to compare them": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुलना के लिए उपस्थिति में लोग जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुलना करण्यासाठी हजेरीत लोक जोडा"
      }
     }
    }
@@ -4417,6 +4465,22 @@
     }
    }
   },
+  "Approvals waiting on me": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे पास बाकी अनुमोदन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्याकडे प्रलंबित मंजुरी"
+     }
+    }
+   }
+  },
   "Approvals, meetings and polls from the + in any chat": {
    "localizations": {
     "hi": {
@@ -4813,6 +4877,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "युक्तिवाद"
+     }
+    }
+   }
+  },
+  "Arrange": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रम बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रम लावा"
      }
     }
    }
@@ -5457,6 +5537,38 @@
     }
    }
   },
+  "Attendance calendar": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपस्थिति कैलेंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हजेरी दिनदर्शिका"
+     }
+    }
+   }
+  },
+  "Attendance today": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज की उपस्थिति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजची हजेरी"
+     }
+    }
+   }
+  },
   "Audience": {
    "localizations": {
     "hi": {
@@ -5885,6 +5997,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "Rooms मधून बंदी"
+     }
+    }
+   }
+  },
+  "Bar": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बार"
      }
     }
    }
@@ -6865,6 +6993,22 @@
     }
    }
   },
+  "Build your dashboard": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपना डैशबोर्ड बनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा डॅशबोर्ड बनवा"
+     }
+    }
+   }
+  },
   "Builder": {
    "localizations": {
     "hi": {
@@ -7277,6 +7421,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कॅब"
+     }
+    }
+   }
+  },
+  "Calendar heat map": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैलेंडर हीट मैप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिनदर्शिका हीट मॅप"
      }
     }
    }
@@ -10273,6 +10433,22 @@
     }
    }
   },
+  "Company cards show only for companies you own or run as an admin.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी कार्ड सिर्फ़ उन कंपनियों के लिए दिखते हैं जिनके आप मालिक या एडमिन हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी कार्ड फक्त तुम्ही मालक किंवा ॲडमिन असलेल्या कंपन्यांसाठी दिसतात."
+     }
+    }
+   }
+  },
   "Company desk": {
    "localizations": {
     "hi": {
@@ -12273,6 +12449,38 @@
     }
    }
   },
+  "Dashboard": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डैशबोर्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डॅशबोर्ड"
+     }
+    }
+   }
+  },
+  "Dashboards": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डैशबोर्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डॅशबोर्ड"
+     }
+    }
+   }
+  },
   "Data": {
    "localizations": {
     "hi": {
@@ -13133,6 +13341,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "टास्क हटवा"
+     }
+    }
+   }
+  },
+  "Delete this dashboard": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह डैशबोर्ड हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा डॅशबोर्ड हटवा"
      }
     }
    }
@@ -14305,6 +14529,22 @@
     }
    }
   },
+  "Donut": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डोनट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डोनट"
+     }
+    }
+   }
+  },
   "Dose": {
    "localizations": {
     "hi": {
@@ -14909,6 +15149,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "एडिट करून पुन्हा पाठवा"
+     }
+    }
+   }
+  },
+  "Edit card": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड बदला"
      }
     }
    }
@@ -16529,6 +16785,22 @@
     }
    }
   },
+  "Export dashboard (PDF)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डैशबोर्ड निर्यात (PDF)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डॅशबोर्ड निर्यात (PDF)"
+     }
+    }
+   }
+  },
   "Export guest lists (PDF)": {
    "localizations": {
     "hi": {
@@ -17437,6 +17709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पूर्ण झालेले काम"
+     }
+    }
+   }
+  },
+  "First company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहली कंपनी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहिली कंपनी"
      }
     }
    }
@@ -18653,6 +18941,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "गेट आणि रिसेप्शन कियॉस्क"
+     }
+    }
+   }
+  },
+  "Gauge": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गेज"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गेज"
      }
     }
    }
@@ -22593,6 +22897,38 @@
     }
    }
   },
+  "Large": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बड़ा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोठा"
+     }
+    }
+   }
+  },
+  "Last 12 months": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछले 12 महीने"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागील 12 महिने"
+     }
+    }
+   }
+  },
   "Last 14 days": {
    "localizations": {
     "hi": {
@@ -22609,6 +22945,38 @@
     }
    }
   },
+  "Last 3 months": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछले 3 महीने"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागील 3 महिने"
+     }
+    }
+   }
+  },
+  "Last 30 days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछले 30 दिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागील 30 दिवस"
+     }
+    }
+   }
+  },
   "Last 60 days": {
    "localizations": {
     "hi": {
@@ -22621,6 +22989,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मागील 60 दिवस"
+     }
+    }
+   }
+  },
+  "Last 7 days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछले 7 दिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागील 7 दिवस"
      }
     }
    }
@@ -22893,6 +23277,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "लीड आणि पाठपुरावा"
+     }
+    }
+   }
+  },
+  "Leads by stage": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चरण अनुसार लीड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टप्प्यानुसार लीड"
      }
     }
    }
@@ -23409,6 +23809,22 @@
     }
    }
   },
+  "Line": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लाइन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लाइन"
+     }
+    }
+   }
+  },
   "Link": {
    "localizations": {
     "hi": {
@@ -23517,6 +23933,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "लिंक कोणीही पुढे पाठवू शकतो, त्यामुळे एखाद्याला जोडण्याचा सर्वात सुरक्षित मार्ग स्कॅन केलेला QR कोड आहे."
+     }
+    }
+   }
+  },
+  "List": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूची"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यादी"
      }
     }
    }
@@ -25873,6 +26305,38 @@
     }
    }
   },
+  "Money due & waiting": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बकाया और प्रतीक्षा में पैसा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थकीत आणि प्रलंबित पैसे"
+     }
+    }
+   }
+  },
+  "Money in vs out": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आया बनाम गया पैसा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आलेले विरुद्ध गेलेले पैसे"
+     }
+    }
+   }
+  },
   "Money on this matter": {
    "localizations": {
     "hi": {
@@ -26269,6 +26733,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "परस्पर ड्युटी अदलाबदल"
+     }
+    }
+   }
+  },
+  "My Dashboard": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा डैशबोर्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा डॅशबोर्ड"
      }
     }
    }
@@ -26769,6 +27249,22 @@
     }
    }
   },
+  "My tasks by status": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्थिति अनुसार मेरे काम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्थितीनुसार माझी कामे"
+     }
+    }
+   }
+  },
   "My training": {
    "localizations": {
     "hi": {
@@ -26797,6 +27293,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "माझ्या भेटीच्या विनंत्या"
+     }
+    }
+   }
+  },
+  "My working hours": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे काम के घंटे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे कामाचे तास"
      }
     }
    }
@@ -27405,6 +27917,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नवीन कंपनी…"
+     }
+    }
+   }
+  },
+  "New dashboard": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नया डैशबोर्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन डॅशबोर्ड"
      }
     }
    }
@@ -28301,6 +28829,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून क्रॅश रिपोर्ट नाहीत. 🎉"
+     }
+    }
+   }
+  },
+  "No data for this period yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस अवधि का अभी कोई डेटा नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या कालावधीचा अद्याप डेटा नाही"
      }
     }
    }
@@ -30077,6 +30621,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आज काहीही देय नाही. 🎉"
+     }
+    }
+   }
+  },
+  "Nothing here": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यहाँ कुछ नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "येथे काही नाही"
      }
     }
    }
@@ -33313,6 +33873,22 @@
     }
    }
   },
+  "People present per day": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर दिन उपस्थित लोग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दररोज उपस्थित लोक"
+     }
+    }
+   }
+  },
   "People you chat with see your name and photo. Email and mobile stay on this device.": {
    "localizations": {
     "hi": {
@@ -33997,6 +34573,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचा फायटर निवडा, मग प्रतिस्पर्धी. सराव कॉम्प्युटरविरुद्ध आहे — ऑनलाइन लढती iPhone वर राहतात."
+     }
+    }
+   }
+  },
+  "Pie": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाय"
      }
     }
    }
@@ -34973,6 +35565,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रेझेंटेशन आणि फाइल्स"
+     }
+    }
+   }
+  },
+  "Preview": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूर्वावलोकन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूर्वावलोकन"
      }
     }
    }
@@ -37761,6 +38369,22 @@
     }
    }
   },
+  "Remove card": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ड काढा"
+     }
+    }
+   }
+  },
   "Remove demo chats": {
    "localizations": {
     "hi": {
@@ -38077,6 +38701,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नाव बदला"
+     }
+    }
+   }
+  },
+  "Rename dashboard": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डैशबोर्ड का नाम बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डॅशबोर्डचे नाव बदला"
      }
     }
    }
@@ -38829,6 +39469,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आवश्यक"
+     }
+    }
+   }
+  },
+  "Requirements by stage": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चरण अनुसार ज़रूरतें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टप्प्यानुसार गरजा"
      }
     }
    }
@@ -42353,6 +43009,22 @@
     }
    }
   },
+  "Show as": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस रूप में दिखाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या स्वरूपात दाखवा"
+     }
+    }
+   }
+  },
   "Show in the app": {
    "localizations": {
     "hi": {
@@ -42657,6 +43329,22 @@
     }
    }
   },
+  "Size": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आकार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आकार"
+     }
+    }
+   }
+  },
   "Skin": {
    "localizations": {
     "hi": {
@@ -42749,6 +43437,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्लायडर"
+     }
+    }
+   }
+  },
+  "Small": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छोटा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लहान"
      }
     }
    }
@@ -43185,6 +43889,22 @@
     }
    }
   },
+  "Spending by category": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "श्रेणी अनुसार खर्च"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्गानुसार खर्च"
+     }
+    }
+   }
+  },
   "Spent": {
    "localizations": {
     "hi": {
@@ -43197,6 +43917,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "खर्च झाला"
+     }
+    }
+   }
+  },
+  "Spider": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्पाइडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्पायडर"
      }
     }
    }
@@ -44993,6 +45729,22 @@
     }
    }
   },
+  "Tasks finished per day": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर दिन पूरे काम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दररोज पूर्ण झालेली कामे"
+     }
+    }
+   }
+  },
   "Tasks report": {
    "localizations": {
     "hi": {
@@ -45197,6 +45949,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फक्त टीम (क्लायंट नाही)"
+     }
+    }
+   }
+  },
+  "Team performance (spider)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम प्रदर्शन (स्पाइडर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम कामगिरी (स्पायडर)"
      }
     }
    }
@@ -46797,6 +47565,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आजची औषधे"
+     }
+    }
+   }
+  },
+  "Today's meetings & tasks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज की बैठकें और काम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजच्या बैठका आणि कामे"
      }
     }
    }
@@ -50689,6 +51473,22 @@
     }
    }
   },
+  "What to show": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या दिखाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय दाखवायचे"
+     }
+    }
+   }
+  },
   "What was it for? (e.g. Court fee, Taxi)": {
    "localizations": {
     "hi": {
@@ -51325,6 +52125,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "का? (ऐच्छिक)"
+     }
+    }
+   }
+  },
+  "Wide": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चौड़ा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रुंद"
      }
     }
    }
@@ -52669,6 +53485,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचे स्वतःचे"
+     }
+    }
+   }
+  },
+  "Your own numbers, lists and charts in one place": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी संख्याएँ, सूचियाँ और चार्ट एक जगह"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या संख्या, याद्या आणि चार्ट एकाच ठिकाणी"
      }
     }
    }

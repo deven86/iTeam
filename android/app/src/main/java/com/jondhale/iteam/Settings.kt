@@ -95,6 +95,7 @@ object LookState {
 data class TabOption(val id: String, val title: String, val icon: ImageVector)
 val tabOptions: List<TabOption> get() = listOf(
     TabOption("approvals", "Approvals", Icons.Default.Verified),
+    TabOption("dashboard", "Dashboard", Icons.Default.Dashboard),
     TabOption("myday", "My Day", Icons.Default.WbSunny),
     TabOption("views", "mini", Icons.Default.PlayCircle),
     TabOption("meetings", "Meetings", Icons.Default.Groups),

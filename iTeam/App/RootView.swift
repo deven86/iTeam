@@ -95,6 +95,8 @@ struct RootView: View {
         a.append(.activity)
         // One inbox for every decision waiting on me — first tile in Modules.
         a.insert(.approvals, at: 0)
+        // Your own dashboard of numbers, lists and charts — can be pinned to the bottom bar.
+        a.insert(.dashboard, at: 1)
         return a
     }
 
@@ -290,6 +292,11 @@ struct RootView: View {
         }
         .hidden(!now.bar.contains(.mind))
 
+        Tab("Dashboard", systemImage: "square.grid.2x2.fill", value: Router.TabID.dashboard) {
+            NavigationStack { MyDashboardView() }
+        }
+        .hidden(!now.bar.contains(.dashboard))
+
         Tab("Approvals", systemImage: "checkmark.seal.fill", value: Router.TabID.approvals) {
             NavigationStack { ApprovalsInboxView() }
         }
@@ -310,7 +317,7 @@ struct RootView: View {
             .onChange(of: now.bar) { _, bar in
                 router.barTabs = bar
                 // A tab that just left the bar reopens inside the hub instead of vanishing.
-                if [Router.TabID.views, .events, .rooms, .doctor, .safety, .khata, .tuition, .rent, .legal, .clinic, .bills, .kids, .travel, .petcare, .admissions, .vendors, .home, .lostfound, .procurement, .grievance, .research, .farm, .marketing, .survey, .crm, .society, .build, .stock, .meetings, .attendance, .finance, .tasks, .care, .gym, .mind, .activity, .approvals].contains(router.tab), !bar.contains(router.tab) {
+                if [Router.TabID.views, .events, .rooms, .doctor, .safety, .khata, .tuition, .rent, .legal, .clinic, .bills, .kids, .travel, .petcare, .admissions, .vendors, .home, .lostfound, .procurement, .grievance, .research, .farm, .marketing, .survey, .crm, .society, .build, .stock, .meetings, .attendance, .finance, .tasks, .care, .gym, .mind, .activity, .approvals, .dashboard].contains(router.tab), !bar.contains(router.tab) {
                     router.tab = .chats
                 }
             }
@@ -477,6 +484,7 @@ struct ModulesHubView: View {
         case .gym: GymModuleView()
         case .mind: MindHomeView()
         case .approvals: NavigationStack { ApprovalsInboxView() }
+        case .dashboard: NavigationStack { MyDashboardView() }
         default: ActivityView()
         }
     }
@@ -573,6 +581,7 @@ struct ModulesHubView: View {
         case .gym: ("Gym", ModuleRegistry.gymTraining.icon, ModuleRegistry.gymTraining.colors)
         case .mind: ("Mind", ModuleRegistry.mindfulness.icon, ModuleRegistry.mindfulness.colors)
         case .approvals: ("Approvals", "checkmark.seal.fill", [0x34C759, 0x0A84FF])
+        case .dashboard: ("My Dashboard", "square.grid.2x2.fill", [0x5B5BF7, 0x00B4D8])
         default: ("Activity", "bell.fill", [0xFFB347, 0xFF6F61])
         }
     }

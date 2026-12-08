@@ -97,6 +97,7 @@ fun ModulesHub(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 Text(tr("All modules are free on Android. They sync with iPhone and iPad through your chats."), Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ModuleTile(tr("Approvals"), "Everything waiting on you, from every module", listOf(Color(0xFF34C759), Color(0xFF0A84FF)), Icons.Default.Verified) { open(Page.Approvals) }
+                ModuleTile(tr("My Dashboard"), "Your own numbers, lists and charts in one place", listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)), Icons.Default.Dashboard) { open(Page.MyDash) }
                 ModuleTile(tr("Module Store"), "Add Builder, Khata, Tuition, Rent, Legal, Clinic and more — free", listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)), Icons.Default.Storefront) { open(Page.ModuleStore) }
                 ModuleTile(tr("My Day"), "Everything due today in one list", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.WbSunny) { open(Page.MyDay) }
                 ModuleTile(tr("Meetings"), "Agenda, attendance, polls, minutes", listOf(Color(0xFF3D6AE0), Color(0xFF00B4D8)), Icons.Default.Groups) { open(Page.Meetings) }

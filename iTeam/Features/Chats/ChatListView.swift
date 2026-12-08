@@ -276,6 +276,7 @@ struct ChatListView: View {
             }
             ToolbarItem(placement: .principal) { Greeting(name: engine.myName) }
             ToolbarItemGroup(placement: .topBarTrailing) {
+                ApprovalsBell()
                 Menu {
                     Button("Add contact (QR or link)", systemImage: "qrcode") { showAddContact = true }
                     ShareLink(item: URL(string: "https://iteamchat.in/get.html")!,

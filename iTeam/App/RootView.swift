@@ -93,6 +93,8 @@ struct RootView: View {
         if modules.isOn(ModuleRegistry.gymTraining) || (sharedGym && modules.isVisible(ModuleRegistry.gymTraining)) { a.append(.gym) }
         if modules.isOn(ModuleRegistry.mindfulness) { a.append(.mind) }
         a.append(.activity)
+        // One inbox for every decision waiting on me — first tile in Modules.
+        a.insert(.approvals, at: 0)
         return a
     }
 
@@ -288,6 +290,11 @@ struct RootView: View {
         }
         .hidden(!now.bar.contains(.mind))
 
+        Tab("Approvals", systemImage: "checkmark.seal.fill", value: Router.TabID.approvals) {
+            NavigationStack { ApprovalsInboxView() }
+        }
+        .hidden(!now.bar.contains(.approvals))
+
         Tab("Activity", systemImage: "bell.fill", value: Router.TabID.activity) {
             ActivityView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .activity) }
@@ -303,7 +310,7 @@ struct RootView: View {
             .onChange(of: now.bar) { _, bar in
                 router.barTabs = bar
                 // A tab that just left the bar reopens inside the hub instead of vanishing.
-                if [Router.TabID.views, .events, .rooms, .doctor, .safety, .khata, .tuition, .rent, .legal, .clinic, .bills, .kids, .travel, .petcare, .admissions, .vendors, .home, .lostfound, .procurement, .grievance, .research, .farm, .marketing, .survey, .crm, .society, .build, .stock, .meetings, .attendance, .finance, .tasks, .care, .gym, .mind, .activity].contains(router.tab), !bar.contains(router.tab) {
+                if [Router.TabID.views, .events, .rooms, .doctor, .safety, .khata, .tuition, .rent, .legal, .clinic, .bills, .kids, .travel, .petcare, .admissions, .vendors, .home, .lostfound, .procurement, .grievance, .research, .farm, .marketing, .survey, .crm, .society, .build, .stock, .meetings, .attendance, .finance, .tasks, .care, .gym, .mind, .activity, .approvals].contains(router.tab), !bar.contains(router.tab) {
                     router.tab = .chats
                 }
             }
@@ -469,6 +476,7 @@ struct ModulesHubView: View {
         case .care: CareHomeView()
         case .gym: GymModuleView()
         case .mind: MindHomeView()
+        case .approvals: NavigationStack { ApprovalsInboxView() }
         default: ActivityView()
         }
     }
@@ -564,6 +572,7 @@ struct ModulesHubView: View {
         case .care: ("Care", ModuleRegistry.iLifeCare.icon, ModuleRegistry.iLifeCare.colors)
         case .gym: ("Gym", ModuleRegistry.gymTraining.icon, ModuleRegistry.gymTraining.colors)
         case .mind: ("Mind", ModuleRegistry.mindfulness.icon, ModuleRegistry.mindfulness.colors)
+        case .approvals: ("Approvals", "checkmark.seal.fill", [0x34C759, 0x0A84FF])
         default: ("Activity", "bell.fill", [0xFFB347, 0xFF6F61])
         }
     }
@@ -687,9 +696,22 @@ struct OpenItemView: View {
         case "meeting": NavigationStack { MeetingDetailView(meetingID: item.id) }
         case "game": GameOpenView(gameID: item.id)
         case "crm": NavigationStack { CRMLeadDetailView(leadID: item.id) }
+        case "approvals": ApprovalsSheet(focus: item.id)
         default: ContentUnavailableView("Not found", systemImage: "questionmark")
         }
     }
 }
 
 
+
+/// The Approvals inbox opened on top (from the bell, a notification or a link).
+struct ApprovalsSheet: View {
+    let focus: String
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ApprovalsInboxView(focus: focus)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+    }
+}

@@ -547,7 +547,7 @@ private struct LedgerAdd: View {
     }
 }
 
-private struct LedgerDecide: View {
+struct LedgerDecide: View {
     let r: BizRecord
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.dismiss) private var dismiss

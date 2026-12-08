@@ -115,7 +115,7 @@ struct iTeamApp: App {
 @MainActor
 final class Router: ObservableObject {
     static let shared = Router()
-    enum TabID: String, Hashable { case hr, roster, chats, views, rooms, doctor, safety, events, khata, tuition, rent, legal, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm, marketing, survey, crm, society, build, stock, meetings, attendance, finance, tasks, care, gym, mind, activity, hub, settings }
+    enum TabID: String, Hashable { case hr, roster, chats, views, rooms, doctor, safety, events, khata, tuition, rent, legal, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm, marketing, survey, crm, society, build, stock, meetings, attendance, finance, tasks, care, gym, mind, activity, approvals, hub, settings }
 
     @Published var tab: TabID = .chats { didSet { if tab != oldValue { BarUsage.record(tab) } } }
     /// Module tabs currently in the bottom bar (set by RootView). Others open inside the Modules hub.
@@ -153,9 +153,10 @@ final class Router: ObservableObject {
 
     func handle(_ url: URL) {
         // Widgets and Live Activities: iteam://open/<tab>, iteam://task/<id>
-        if url.scheme == "iteam", url.host == "approve" {
+        // Anything waiting for a decision opens the Approvals inbox, on that exact item.
+        if url.scheme == "iteam", url.host == "approve" || url.host == "approvals" {
             let parts = url.pathComponents.filter { $0 != "/" }
-            if parts.first == "req" { go(.stock) } else { go(.finance) }
+            openItem = OpenItem(kind: "approvals", module: "", id: parts.count >= 2 ? parts[1] : "")
             return
         }
         if url.scheme == "iteam", url.host == "open" || url.host == "task" {

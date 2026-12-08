@@ -38,7 +38,7 @@ enum NotifyRoute {
         case .comment(let p): return ("tasks", "iteam://task/\(p.taskID)")
         case .taskPart(let id, _): return ("tasks", "iteam://task/\(id)")
         case .taskFile(let p): return ("tasks", "iteam://task/\(p.taskID)")
-        case .approval(let p): return ("tasks", p.taskID.map { "iteam://task/\($0)" })
+        case .approval(let p): return ("tasks", "iteam://approvals/apr/\(p.id)")
         case .decision: return ("tasks", nil)
         case .expense(let p): return ("tasks", "iteam://task/\(p.taskID)")
         case .taskAccept(let id, _, _): return ("tasks", "iteam://task/\(id)")
@@ -53,7 +53,9 @@ enum NotifyRoute {
         case .gymPlan(let p): return ("gym", "iteam://item/gym/\(p.memberID)")
         case .gymSession(let p): return ("gym", "iteam://item/gym/\(p.memberID)")
         case .gymPayment(let p): return ("gym", "iteam://item/gym/\(p.memberID)")
-        case .society: return ("society", "iteam://open/society")
+        case .society(let p):
+            if let r = p.items.first(where: { $0.kind == "visitor" && $0.status == "waiting" || $0.kind == "bill" && $0.status == "verifying" }) { return ("society", "iteam://approvals/soc/\(r.id)") }
+            return ("society", "iteam://open/society")
         case .build(let p):
             if let r = p.items.first(where: { $0.kind == "req" }) { return ("build", "iteam://approve/req/\(r.id)") }
             return ("build", "iteam://open/build")
@@ -69,7 +71,9 @@ enum NotifyRoute {
         case .invite, .rsvp: return ("events", "iteam://open/events")
         case .meeting(let p): return ("meetings", "iteam://item/meeting/\(p.id)")
         case .meetingVote(let id, _, _), .meetingAttend(let id): return ("meetings", "iteam://item/meeting/\(id)")
-        case .attendance: return ("attendance", "iteam://open/attendance")
+        case .attendance(let p):
+            if let r = p.items.first(where: { !$0.deleted && ($0.status == "pending" || $0.status == "waiting") }) { return ("attendance", "iteam://approvals/att/\(r.id)") }
+            return ("attendance", "iteam://open/attendance")
         case .game(let p): return ("games", "iteam://item/game/\(p.id)")
         case .finance(let p):
             if let r = p.items.first(where: { $0.status == "pending" }) { return ("finance", "iteam://approve/fin/\(r.id)") }

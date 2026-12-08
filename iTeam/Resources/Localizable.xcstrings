@@ -4385,6 +4385,22 @@
     }
    }
   },
+  "Approve all": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सब अनुमोदित करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व मंजूर करा"
+     }
+    }
+   }
+  },
   "Approve how much?": {
    "localizations": {
     "hi": {
@@ -10477,6 +10493,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आजार (उदा. मधुमेह, BP)"
+     }
+    }
+   }
+  },
+  "Confirm": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुष्टि करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुष्टी करा"
      }
     }
    }
@@ -22769,6 +22801,22 @@
     }
    }
   },
+  "Leave, payments, requirements, duties and approvals from every module appear here.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर मॉड्यूल की छुट्टी, भुगतान, ज़रूरतें, ड्यूटी और अनुमोदन यहाँ दिखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक मॉड्यूलमधील रजा, पेमेंट, गरजा, ड्युटी आणि मंजुरी येथे दिसतात."
+     }
+    }
+   }
+  },
   "Leaves": {
    "localizations": {
     "hi": {
@@ -22877,6 +22925,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "लांबी"
+     }
+    }
+   }
+  },
+  "Let in": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंदर आने दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आत येऊ द्या"
      }
     }
    }
@@ -29729,6 +29793,38 @@
     }
    }
   },
+  "Nothing waiting on others": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूसरों के पास कुछ बाकी नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इतरांकडे काहीही प्रलंबित नाही"
+     }
+    }
+   }
+  },
+  "Nothing waiting on you": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके लिए कुछ बाकी नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्यासाठी काहीही प्रलंबित नाही"
+     }
+    }
+   }
+  },
   "Nothing yet.": {
    "localizations": {
     "hi": {
@@ -30641,6 +30737,22 @@
     }
    }
   },
+  "Only items that need no form are approved. Others stay in the list.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ बिना फ़ॉर्म वाले आइटम अनुमोदित होंगे। बाकी सूची में रहेंगे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त फॉर्म लागणाऱ्या नसलेल्या बाबी मंजूर होतील. इतर यादीत राहतील."
+     }
+    }
+   }
+  },
   "Only me": {
    "localizations": {
     "hi": {
@@ -31229,6 +31341,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आता मॉड्यूल स्टोअर उघडा"
+     }
+    }
+   }
+  },
+  "Open to decide": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निर्णय के लिए खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निर्णयासाठी उघडा"
      }
     }
    }
@@ -38157,6 +38285,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विनंत्या iCloud मार्फत iTeam टीमकडे जातात. चॅटप्रमाणे त्या एंड-टू-एंड एन्क्रिप्टेड नसतात, त्यामुळे गोपनीय तपशील टाकू नका."
+     }
+    }
+   }
+  },
+  "Requests you raised that are still pending appear here.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके भेजे अनुरोध जो अभी बाकी हैं, यहाँ दिखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही पाठवलेल्या आणि अजून प्रलंबित विनंत्या येथे दिसतात."
      }
     }
    }
@@ -48977,6 +49121,22 @@
     }
    }
   },
+  "Waiting on others": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूसरों पर बाकी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इतरांकडे प्रलंबित"
+     }
+    }
+   }
+  },
   "Waiting to accept": {
    "localizations": {
     "hi": {
@@ -50573,6 +50733,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपूर्ण वर्कफ्लो (PDF, जोडलेल्या फाइलींसह)"
+     }
+    }
+   }
+  },
+  "Why? (optional)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्यों? (वैकल्पिक)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "का? (ऐच्छिक)"
      }
     }
    }
@@ -53341,6 +53517,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विरुद्ध"
+     }
+    }
+   }
+  },
+  "waiting 1 day": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 दिन से बाकी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 दिवस प्रलंबित"
      }
     }
    }

@@ -3372,5 +3372,17 @@
 "Add at least one name and a type.": "किमान एक नाव आणि प्रकार जोडा.",
 "Your own": "तुमचे स्वतःचे",
 "Numbered by floor, like 101, 102 … 201, 202.": "मजल्यानुसार क्रमांक, जसे 101, 102 … 201, 202.",
-"Type your own names, one per line or separated by commas — e.g. Shop 1, Shop 2, Office G-1, Parking P1.": "तुमची नावे लिहा, प्रत्येक ओळीत एक किंवा स्वल्पविरामाने वेगळी — उदा. Shop 1, Shop 2, Office G-1, Parking P1."
+"Type your own names, one per line or separated by commas — e.g. Shop 1, Shop 2, Office G-1, Parking P1.": "तुमची नावे लिहा, प्रत्येक ओळीत एक किंवा स्वल्पविरामाने वेगळी — उदा. Shop 1, Shop 2, Office G-1, Parking P1.",
+"Waiting on others": "इतरांकडे प्रलंबित",
+"Nothing waiting on you": "तुमच्यासाठी काहीही प्रलंबित नाही",
+"Nothing waiting on others": "इतरांकडे काहीही प्रलंबित नाही",
+"Leave, payments, requirements, duties and approvals from every module appear here.": "प्रत्येक मॉड्यूलमधील रजा, पेमेंट, गरजा, ड्युटी आणि मंजुरी येथे दिसतात.",
+"Requests you raised that are still pending appear here.": "तुम्ही पाठवलेल्या आणि अजून प्रलंबित विनंत्या येथे दिसतात.",
+"Approve all": "सर्व मंजूर करा",
+"Only items that need no form are approved. Others stay in the list.": "फक्त फॉर्म लागणाऱ्या नसलेल्या बाबी मंजूर होतील. इतर यादीत राहतील.",
+"Why? (optional)": "का? (ऐच्छिक)",
+"Open to decide": "निर्णयासाठी उघडा",
+"waiting 1 day": "1 दिवस प्रलंबित",
+"Let in": "आत येऊ द्या",
+"Confirm": "पुष्टी करा"
 }

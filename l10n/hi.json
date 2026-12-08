@@ -3372,5 +3372,17 @@
 "Add at least one name and a type.": "कम से कम एक नाम और प्रकार जोड़ें।",
 "Your own": "आपका अपना",
 "Numbered by floor, like 101, 102 … 201, 202.": "मंज़िल अनुसार नंबर, जैसे 101, 102 … 201, 202।",
-"Type your own names, one per line or separated by commas — e.g. Shop 1, Shop 2, Office G-1, Parking P1.": "अपने नाम लिखें, हर लाइन में एक या कॉमा से अलग — जैसे Shop 1, Shop 2, Office G-1, Parking P1।"
+"Type your own names, one per line or separated by commas — e.g. Shop 1, Shop 2, Office G-1, Parking P1.": "अपने नाम लिखें, हर लाइन में एक या कॉमा से अलग — जैसे Shop 1, Shop 2, Office G-1, Parking P1।",
+"Waiting on others": "दूसरों पर बाकी",
+"Nothing waiting on you": "आपके लिए कुछ बाकी नहीं",
+"Nothing waiting on others": "दूसरों के पास कुछ बाकी नहीं",
+"Leave, payments, requirements, duties and approvals from every module appear here.": "हर मॉड्यूल की छुट्टी, भुगतान, ज़रूरतें, ड्यूटी और अनुमोदन यहाँ दिखते हैं।",
+"Requests you raised that are still pending appear here.": "आपके भेजे अनुरोध जो अभी बाकी हैं, यहाँ दिखते हैं।",
+"Approve all": "सब अनुमोदित करें",
+"Only items that need no form are approved. Others stay in the list.": "सिर्फ़ बिना फ़ॉर्म वाले आइटम अनुमोदित होंगे। बाकी सूची में रहेंगे।",
+"Why? (optional)": "क्यों? (वैकल्पिक)",
+"Open to decide": "निर्णय के लिए खोलें",
+"waiting 1 day": "1 दिन से बाकी",
+"Let in": "अंदर आने दें",
+"Confirm": "पुष्टि करें"
 }

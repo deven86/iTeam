@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -37,7 +38,7 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         r.contents?.let { t -> scanPage(app, t)?.let(open) ?: run { app.toast = tr("Not found on this phone") } }
     }
     Scaffold(topBar = { PremiumTopBar(tr("Stock Pro"), onBack) {
-            IconButton({ scanReq.launch(com.journeyapps.barcodescanner.ScanOptions().setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE).setPrompt(tr("Scan a requirement or item QR")).setBeepEnabled(false)) }) { Icon(Icons.Default.QrCodeScanner, tr("Scan")) }
+            IconButton({ scanReq.launch(com.journeyapps.barcodescanner.ScanOptions().setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE).setPrompt(tr("Scan a requirement or item QR")).setBeepEnabled(false)) }) { Icon(androidx.compose.material.icons.Icons.Default.QrCodeScanner, tr("Scan")) }
             // This store / site: items in stock and every entry (received, issued, returned, transferred, corrected).
             if (place != null) PdfButton("Stock Pro", tr("Stock") + " — " + place.btitle) {
                 fun fmtNum(v: Double) = if (v == Math.rint(v) && kotlin.math.abs(v) < 1e15) v.toLong().toString() else String.format(java.util.Locale.US, "%.2f", v)

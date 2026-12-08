@@ -34,7 +34,7 @@ private fun miscList(app: AppState, t: String) = app.store.miscList(t)
 @Composable
 private fun Screen(title: String, onBack: (() -> Unit)?, fab: (@Composable () -> Unit)? = null, pdf: (() -> List<String>)? = null,
                    charts: () -> List<Chart> = { emptyList() }, module: String = title, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    Scaffold(topBar = { PremiumTopBar(title, onBack) { pdf?.let { PdfButton(module, "$title report", charts, it) } } },
+    Scaffold(topBar = { PremiumTopBar(title, onBack) { pdf?.let { PdfButton(module, "$title report", charts, lines = it) } } },
         floatingActionButton = { fab?.invoke() }) { pad -> LazyColumn(Modifier.padding(pad), content = content) }
 }
 

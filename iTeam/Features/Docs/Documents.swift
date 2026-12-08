@@ -69,6 +69,7 @@ enum DocFolders {
         case "task": ["Working files", "Drafts", "Final", "Other"]
         case "admissions": ["Application form", "Marksheets", "Leaving / transfer certificate", "ID & birth proof", "Photos", "Fee receipts", "Other"]
         case "vendors": ["Contracts & AMCs", "Quotations & rate cards", "Work orders", "Delivery challans", "Bills & invoices", "KYC & GST", "Other"]
+        case "stock": ["Quotations", "Approvals", "Purchase orders", "Delivery challans", "Bills & invoices", "Photos", "Other"]
         case "procurement": ["Requisition", "Quotations", "Approvals", "Purchase orders", "Delivery / GRN", "Bills", "Other"]
         case "marketing": ["Creatives & designs", "Ad invoices", "Offer terms", "Reports", "Agreements", "Other"]
         case "farm": ["Animal records & vaccinations", "Crop & soil reports", "Bills & receipts", "Contracts", "Photos", "Government schemes & subsidy", "Other"]

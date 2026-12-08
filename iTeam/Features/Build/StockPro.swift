@@ -369,6 +369,9 @@ struct ReqDetailView: View {
             }
             // Shared in the store's team chat, like the requirement itself.
             let chat = engine.bRecord(r.projectID)?.d.convID ?? ""
+            // Quotes, bills, challans and photos for this requirement, shared with the store team.
+            DocumentsSection(module: "stock", recordID: r.id, recordOwner: r.ownerID, convID: chat, title: "\(r.f("code")) \(r.title)",
+                             canAdd: true, loose: r.d.files).lookRows()
             TrailSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat)
             LedgerSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat, company: r.companyID, cancelled: r.status == ReqFlow.cancelled)
             TalkSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat)

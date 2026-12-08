@@ -3389,5 +3389,21 @@
 "Refunds": "रिफ़ंड",
 "Accounts": "खाते",
 "Everything waiting on you, from every module": "हर मॉड्यूल से आपके निर्णय की प्रतीक्षा",
-"Allow Apple Watch punch without selfie": "सेल्फ़ी के बिना Apple Watch से पंच की अनुमति"
+"Allow Apple Watch punch without selfie": "सेल्फ़ी के बिना Apple Watch से पंच की अनुमति",
+"My visit requests": "मेरे विज़िट अनुरोध",
+"Visits": "विज़िट",
+"Goes to the owner and admins for approval.": "अनुमोदन के लिए मालिक और एडमिन को जाता है।",
+"Visit request sent": "विज़िट अनुरोध भेजा गया",
+"You're not a member of this company": "आप इस कंपनी के सदस्य नहीं हैं",
+"Whose leave": "किसकी छुट्टी",
+"Ask a colleague to take my duty": "सहकर्मी से मेरी ड्यूटी लेने को कहें",
+"Colleague": "सहकर्मी",
+"Project photo": "प्रोजेक्ट फ़ोटो",
+"Add project photo": "प्रोजेक्ट फ़ोटो जोड़ें",
+"Change photo": "फ़ोटो बदलें",
+"Shown on the project page and on its PDFs, for the whole project team.": "पूरी प्रोजेक्ट टीम के लिए प्रोजेक्ट पेज और उसकी PDF पर दिखता है।",
+"Couldn't read that photo": "वह फ़ोटो पढ़ा नहीं जा सका",
+"Scan a requirement or item QR": "ज़रूरत या आइटम का QR स्कैन करें",
+"Scan": "स्कैन",
+"Not found on this phone": "इस फ़ोन पर नहीं मिला"
 }

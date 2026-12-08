@@ -606,10 +606,12 @@ struct AttLeaveEditor: View {
         Form {
             AIScanSection(spec: scanSpec, onApply: applyScan)
             if member == nil {
-                Picker("Employee", selection: $who) {
-                    Text("Choose…").tag("")
-                    ForEach(recs.filter { $0.member.active }) { m in Text(m.member.name.isEmpty ? engine.name(of: m.member.userID) : m.member.name).tag(m.id) }
-                }
+                Section {
+                    Picker("Employee", selection: $who) {
+                        Text("Choose…").tag("")
+                        ForEach(recs.filter { $0.member.active }) { m in Text(m.member.name.isEmpty ? engine.name(of: m.member.userID) : m.member.name).tag(m.id) }
+                    }
+                } header: { Text("Whose leave") }
             }
             Section {
                 DatePicker("From", selection: $d.from, displayedComponents: .date)
@@ -653,12 +655,12 @@ struct AttLeaveEditor: View {
                 Section {
                     Toggle("Assign my duty (mutual agreement)", isOn: $swapOn)
                     if swapOn {
-                        Picker("Colleague who takes my work", selection: $swapTo) {
+                        Picker("Colleague", selection: $swapTo) {
                             Text("Choose").tag("")
                             ForEach(swapChoices, id: \.id) { c in Text(c.name).tag(c.id) }
                         }
                     }
-                } footer: {
+                } header: { Text("Ask a colleague to take my duty") } footer: {
                     Text(swapOn ? "Your colleague is asked first. When they agree, the request goes to the admin (or the owner). When it is approved, your roster work on these days moves to them."
                                 : "Leave it off to apply as usual.")
                 }

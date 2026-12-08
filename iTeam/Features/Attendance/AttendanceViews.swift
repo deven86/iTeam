@@ -262,12 +262,25 @@ struct AttStaffDashboard: View {
     @ViewBuilder
     private func attention(_ data: AttData) -> some View {
         let leaves = data.leaves.filter { $0.status == "pending" }
+        let visits = recs.filter { $0.kind == "visit" && !$0.deleted && $0.status == "pending" }
         let changes = isOwner ? data.changes.filter { $0.status == "pending" } : []
         let holidays = isOwner ? data.holidays.filter { $0.status == "pending" } : []
         let waiting = data.members.filter { $0.member.isUser && $0.member.accepted == nil }
         let declined = data.members.filter { $0.member.isUser && $0.member.accepted == false }
-        if !(leaves.isEmpty && changes.isEmpty && holidays.isEmpty && waiting.isEmpty && declined.isEmpty) {
+        if !(leaves.isEmpty && visits.isEmpty && changes.isEmpty && holidays.isEmpty && waiting.isEmpty && declined.isEmpty) {
             Section("Needs attention") {
+                ForEach(visits) { v in
+                    let vd = v.visit
+                    VStack(alignment: .leading, spacing: 6) {
+                        AttLine(icon: "car.fill", color: 0x34AADC, title: "\(data.name(v.memberID, engine)) — visit to \(vd.place)",
+                                detail: vd.from.formatted(date: .abbreviated, time: .shortened) + " – " + vd.to.formatted(date: .omitted, time: .shortened) + (vd.purpose.isEmpty ? "" : " · " + vd.purpose), trailing: "")
+                        HStack {
+                            Button("Approve") { engine.attDecideVisit(v, approve: true, note: ""); Haptics.success() }.buttonStyle(.glassProminent)
+                            Button("Reject", role: .destructive) { engine.attDecideVisit(v, approve: false, note: "") }.buttonStyle(.glass)
+                        }
+                        .controlSize(.small)
+                    }
+                }
                 ForEach(leaves) { l in
                     Button { leaveToDecide = l } label: {
                         AttLine(icon: "beach.umbrella.fill", color: 0x5856D6, title: "\(data.name(l.memberID, engine)) — \(l.leave.type) leave",
@@ -751,7 +764,7 @@ struct AttMyView: View {
         if let m = data.members.first(where: { $0.id == memberID }), let comp = data.company {
             list(data, m, comp)
                 .sheet(isPresented: $applyLeave) { NavigationStack { AttLeaveEditor(company: comp, member: m, staff: false) } }
-                .sheet(isPresented: $askVisit) { NavigationStack { AttVisitRequest(company: comp) } }
+                .sheet(isPresented: $askVisit) { NavigationStack { AttVisitRequest(company: comp, member: m) } }
                 .confirmationDialog("Resign from “\(comp.company.name)”?", isPresented: $confirmResign, titleVisibility: .visible) {
                     Button("Resign", role: .destructive) {
                         // Let the dialog close before the screen it sits on changes (this crashed before).
@@ -789,6 +802,7 @@ struct AttMyView: View {
                 }
                 .listRowBackground(Color.clear)
                 leaves(data, m)
+                myVisits(m)
                 holidays(data)
             }
         }
@@ -796,11 +810,26 @@ struct AttMyView: View {
         .navigationTitle(data.c.name)
         .refreshable { await engine.sync() }
         .toolbar {
-            if m.member.accepted == true {
+            if m.member.accepted != false {
                 ToolbarItem(placement: .primaryAction) { Button("Apply leave", systemImage: "beach.umbrella") { applyLeave = true } }
                 ToolbarItem(placement: .primaryAction) { Button("Request a visit", systemImage: "car.fill") { askVisit = true } }
                 ToolbarItem(placement: .secondaryAction) { Button("Resign from company", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { confirmResign = true } }
             }
+        }
+    }
+
+    @ViewBuilder private func myVisits(_ m: AttRecord) -> some View {
+        let mine = Array(recs.filter { $0.kind == "visit" && !$0.deleted && $0.memberID == m.id }.sorted { $0.createdAt > $1.createdAt }.prefix(5))
+        if !mine.isEmpty {
+            Section("My visit requests") {
+                ForEach(mine) { v in
+                    let vd = v.visit
+                    AttLine(icon: "car.fill", color: 0x34AADC, title: vd.place,
+                            detail: vd.from.formatted(date: .abbreviated, time: .shortened) + (vd.note.isEmpty ? "" : " · " + vd.note),
+                            trailing: v.status == "pending" ? "Waiting" : v.status.capitalized)
+                }
+            }
+            .lookRows()
         }
     }
 
@@ -1166,6 +1195,7 @@ struct AttMarkSheet: View {
 /// Going out during work hours: the employee asks; the owner approves or rejects (sent as an Approval in their chat).
 struct AttVisitRequest: View {
     let company: AttRecord
+    let member: AttRecord
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.dismiss) private var dismiss
     @State private var place = ""
@@ -1181,7 +1211,7 @@ struct AttVisitRequest: View {
                 TextField("Purpose", text: $purpose, axis: .vertical)
                 DatePicker("Leave at", selection: $from)
                 DatePicker("Back by", selection: $to, in: from...)
-            } footer: { Text("Goes to \(engine.name(of: company.company.ownerID)) for approval. You'll get a notification with the answer.") }
+            } footer: { Text("Goes to the owner and admins of \(company.company.name) for approval. You'll get a notification with the answer.") }
             if let error { Text(error).foregroundStyle(.red) }
         }
         .navigationTitle("Request a visit")
@@ -1191,13 +1221,14 @@ struct AttVisitRequest: View {
         }
     }
 
+    // Sent through the company (like leave) so the owner and every admin get it, on iPhone and Android,
+    // and it shows in Approvals. Before, it went only to the owner's direct chat and was easy to miss.
     private func send() {
-        let owner = company.company.ownerID
-        guard let ct = engine.contact(owner) else { error = "The owner isn't in your contacts yet — open the company chat once and try again."; return }
-        let conv = engine.directConversation(with: ct)
-        let f = from.formatted(date: .abbreviated, time: .shortened), t = to.formatted(date: .omitted, time: .shortened)
-        engine.requestApproval(in: conv, title: "🚗 Visit: \(place.trimmingCharacters(in: .whitespaces))",
-                               details: "\(company.company.name) · \(f) – \(t)\(purpose.isEmpty ? "" : "\n" + purpose)", amount: nil, approvers: [owner])
+        var d = AttVisitData()
+        d.place = place.trimmingCharacters(in: .whitespaces)
+        d.purpose = purpose.trimmingCharacters(in: .whitespacesAndNewlines)
+        d.from = from; d.to = max(to, from)
+        engine.attSaveVisit(company: company, member: member, existing: nil, d, status: "pending")
         Haptics.big()
         dismiss()
     }

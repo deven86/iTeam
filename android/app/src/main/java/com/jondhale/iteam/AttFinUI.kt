@@ -308,6 +308,7 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) { Switch(half, { half = it }); Spacer(Modifier.width(8.dp)); Text(tr("Half day")) }
             OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }, modifier = Modifier.fillMaxWidth())
             if (!staff) {
+                Text(tr("Ask a colleague to take my duty"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) { Switch(swapOn, { swapOn = it }); Spacer(Modifier.width(8.dp)); Text(tr("Assign my duty (mutual agreement)")) }
                 if (swapOn) {
                     Text(tr("Colleague who takes my work"), fontWeight = FontWeight.SemiBold)
@@ -352,7 +353,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     val dk = AttData.key(day)
     val entries = all.filter { it.ak == "entry" && it.s("day") == dk && !it.deleted }.associateBy { it.s("memberID") }
     val statusOf = members.associate { it.id to attStatus(it, c, day, entries[it.id], leaves, hol) }
-    val pending = all.filter { !it.deleted && it.status == "pending" && (it.ak == "leave" || (owner && it.ak in listOf("change", "holiday"))) }
+    val pending = all.filter { !it.deleted && it.status == "pending" && (it.ak == "leave" || it.ak == "visit" || (owner && it.ak in listOf("change", "holiday"))) }
     var marking by remember { mutableStateOf<Rec?>(null) }
     var adding by remember { mutableStateOf(false) }
     var holiday by remember { mutableStateOf(false) }
@@ -410,6 +411,8 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                     val text = when (r.ak) {
                         "leave" -> "🌴 $who · ${r.d.optString("type")} leave ${dateText(SwiftDate.toMillis(r.d.optDouble("from")))}${if (r.d.optBoolean("halfDay")) " (half)" else " – " + dateText(SwiftDate.toMillis(r.d.optDouble("to")))}"
                         "holiday" -> "🎌 Holiday “${r.d.optString("name")}” on ${dateText(AttData.date(r.s("day")))}"
+                        "visit" -> "🚗 $who · visit to ${r.d.optString("place")} · " + (r.d.dateMs("from")?.let { dateText(it) + " " + AttData.clock(AttData.minutes(it)) } ?: "") +
+                            (r.d.dateMs("to")?.let { " – " + AttData.clock(AttData.minutes(it)) } ?: "") + r.d.optString("purpose").let { if (it.isEmpty()) "" else "\n$it" }
                         else -> "✏️ $who · ${dateText(AttData.date(r.s("day")))} → ${AttData.label(r.d.optString("proposedStatus").ifEmpty { "present" })}"
                     }
                     ListItem(headlineContent = { Text(text) }, supportingContent = { if (r.ak == "leave") Column {
@@ -421,8 +424,8 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                                 else -> "Waiting for ${cv.d.optString("toName")} to agree to the duty swap" }, color = if (cv.status == "waiting") Color(0xFFF57C00) else Color.Unspecified) }
                         } },
                         trailingContent = { Row {
-                            IconButton(enabled = !(r.ak == "leave" && app.sync.leaveSwapCover(r)?.status == "waiting"), onClick = { app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, true, !r.d.optBoolean("late")); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "approved"); else -> app.sync.attDecideChange(r, true) } } }) { Icon(Icons.Default.Check, "Approve", tint = Color(0xFF34C759)) }
-                            IconButton({ app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, false, true); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "rejected"); else -> app.sync.attDecideChange(r, false) } } }) { Icon(Icons.Default.Close, "Reject", tint = Color(0xFFFF3B30)) }
+                            IconButton(enabled = !(r.ak == "leave" && app.sync.leaveSwapCover(r)?.status == "waiting"), onClick = { app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, true, !r.d.optBoolean("late")); "visit" -> app.sync.attDecideVisit(r, true, ""); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "approved"); else -> app.sync.attDecideChange(r, true) } } }) { Icon(Icons.Default.Check, "Approve", tint = Color(0xFF34C759)) }
+                            IconButton({ app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, false, true); "visit" -> app.sync.attDecideVisit(r, false, ""); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "rejected"); else -> app.sync.attDecideChange(r, false) } } }) { Icon(Icons.Default.Close, "Reject", tint = Color(0xFFFF3B30)) }
                         } })
                 }
             }
@@ -797,6 +800,21 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
 
 
 /** Going out during work hours: the employee asks; the owner approves or rejects (an Approval in their chat). */
+/** "2:00 PM", "2 pm", "14:30" → today at that time. */
+private fun visitTime(t: String): Long? {
+    val x = t.trim().uppercase().replace(".", "")
+    if (x.isEmpty()) return null
+    for (f in listOf("h:mm a", "h:mma", "h a", "ha", "H:mm")) {
+        val p = runCatching { java.text.SimpleDateFormat(f, java.util.Locale.US).apply { isLenient = false }.parse(x) }.getOrNull() ?: continue
+        val src = java.util.Calendar.getInstance().apply { time = p }
+        return java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, src.get(java.util.Calendar.HOUR_OF_DAY)); set(java.util.Calendar.MINUTE, src.get(java.util.Calendar.MINUTE))
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+    return null
+}
+
 @Composable
 private fun VisitDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
     var place by remember { mutableStateOf("") }
@@ -811,13 +829,20 @@ private fun VisitDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
             OutlinedTextField(purpose, { purpose = it }, label = { Text(tr("Purpose")) })
             Row { OutlinedTextField(leave, { leave = it }, label = { Text(tr("Leave at")) }, placeholder = { Text(tr("2:00 PM")) }, singleLine = true, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp)); OutlinedTextField(back, { back = it }, label = { Text(tr("Back by")) }, placeholder = { Text(tr("4:00 PM")) }, singleLine = true, modifier = Modifier.weight(1f)) }
-            Text("Goes to ${app.store.name(owner)} for approval.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Goes to the owner and admins for approval."), style = MaterialTheme.typography.bodySmall)
         }
     }, confirmButton = { TextButton({
+        // Sent through the company (like leave): the owner and every admin get it, on iPhone and Android, and it shows in Approvals.
+        val member = app.store.attList().firstOrNull { it.ak == "member" && !it.deleted && it.s("companyID") == comp.id && it.d.optString("userID") == app.store.me }
+        if (member == null) { app.toast = tr("You're not a member of this company"); onDone(); return@TextButton }
+        val now = System.currentTimeMillis()
+        val fromMs = visitTime(leave) ?: now
+        val toMs = (visitTime(back) ?: (fromMs + 2 * 3_600_000L)).coerceAtLeast(fromMs)
+        val d = org.json.JSONObject().put("place", place.trim()).put("purpose", purpose.trim())
+            .put("from", SwiftDate.from(fromMs)).put("to", SwiftDate.from(toMs)).put("decidedBy", "").put("note", "")
         app.run(scope) {
-            val conv = app.sync.addContactID(owner)
-            app.sync.askApproval(conv, "🚗 Visit: ${place.trim()}", "${comp.d.optString("name")} · ${dateText(System.currentTimeMillis())} ${leave.trim()} – ${back.trim()}" + if (purpose.isBlank()) "" else "\n${purpose.trim()}", null, listOf(owner))
-            app.toast = "Visit request sent"
+            app.sync.attSaveVisit(comp, member, null, d, "pending")
+            app.toast = tr("Visit request sent")
         }
         onDone()
     }, enabled = place.isNotBlank()) { Text(tr("Send")) } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })

@@ -36,6 +36,9 @@ object DocFolders {
         "society" -> listOf("Registration & bye-laws", "Minutes", "Notices", "Bills & receipts", "Insurance", "Audit", "Other")
         "gym" -> listOf("Medical & fitness", "Diet plans", "Receipts", "Photos", "Other")
         "rent" -> listOf("Agreements", "ID & KYC", "Receipts", "Photos", "Other")
+        "stock" -> listOf("Quotations", "Approvals", "Purchase orders", "Delivery challans", "Bills & invoices", "Photos", "Other")
+        "vendors" -> listOf("Contracts & AMCs", "Quotations & rate cards", "Work orders", "Delivery challans", "Bills & invoices", "KYC & GST", "Other")
+        "procurement" -> listOf("Requisition", "Quotations", "Approvals", "Purchase orders", "Delivery / GRN", "Bills", "Other")
         else -> listOf("Documents", "Photos", "Receipts", "Other")
     }
 }

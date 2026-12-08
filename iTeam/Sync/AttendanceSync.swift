@@ -142,6 +142,14 @@ extension EventApplier {
             if let existing { guard existing.status == "pending", it.status == "pending" else { return nil } }
             else { guard it.status == "pending", !it.deleted else { return nil } }
 
+        case "visit":
+            // Same rules as leave: the person asks (pending only); the owner and admins decide.
+            guard let c, let m = attFetch(it.memberID) else { return nil }
+            if c.isStaff(from) { break }
+            guard m.member.userID == from, !from.isEmpty else { return nil }
+            if let existing { guard existing.status == "pending", it.status == "pending" else { return nil } }
+            else { guard it.status == "pending", !it.deleted else { return nil } }
+
         case "holiday":
             guard let c else { return nil }
             if from == c.ownerID { break }
@@ -232,6 +240,7 @@ extension EventApplier {
             case "member": return "👤 \(who) removed \(attName(r.id)) from “\(c.name)” attendance"
             case "entry": return "🗑 \(who) deleted \(attName(r.memberID))'s attendance for \(dayText)"
             case "leave": return "🌴 \(who) cancelled \(attName(r.memberID))'s leave request"
+            case "visit": return "🚗 \(who) cancelled \(attName(r.memberID))'s visit request"
             case "holiday": return "🎌 \(who) removed the holiday “\(r.holiday.name)”"
             case "roster":
                 let d = r.roster
@@ -296,6 +305,14 @@ extension EventApplier {
             case "rejected": return "❌ \(who) rejected \(attName(r.memberID))'s leave (\(dates))\(l.note.isEmpty ? "" : " — " + l.note)"
             default: return "🌴 \(attName(r.memberID)) applied for \(span) \(l.type) leave (\(dates))"
             }
+        case "visit":
+            let v = r.visit
+            let when = v.from.formatted(date: .abbreviated, time: .shortened) + " – " + v.to.formatted(date: .omitted, time: .shortened)
+            switch r.status {
+            case "approved": return "✅ \(who) approved \(attName(r.memberID))'s visit to \(v.place) (\(when))"
+            case "rejected": return "❌ \(who) rejected \(attName(r.memberID))'s visit to \(v.place)\(v.note.isEmpty ? "" : " — " + v.note)"
+            default: return "🚗 \(attName(r.memberID)) asked to visit \(v.place) (\(when))\(v.purpose.isEmpty ? "" : " — " + v.purpose)"
+            }
         case "holiday":
             let h = r.holiday
             if r.status == "pending" { return "🎌 \(who) proposed the holiday “\(h.name)” on \(dayText) — waiting for the owner" }
@@ -349,7 +366,7 @@ extension EventApplier {
         let mineUser = attFetch(r.kind == "member" ? r.id : r.memberID)?.member.userID == me
         var kind: ActivityKind?
         switch r.kind {
-        case "leave": kind = r.status == "pending" ? (c.isStaff(me) ? .approval : nil) : (mineUser ? .taskUpdated : nil)
+        case "leave", "visit": kind = r.status == "pending" ? (c.isStaff(me) ? .approval : nil) : (mineUser ? .taskUpdated : nil)
         case "change", "holiday": kind = r.status == "pending" && c.ownerID == me ? .approval : nil
         case "member": kind = mineUser && isNew ? .taskAssigned : nil
         case "entry": kind = mineUser && c.isStaff(from) ? .taskUpdated : nil
@@ -760,6 +777,23 @@ extension SyncEngine {
 
     /// Employees apply (pending); the owner or an admin can record a leave straight away.
     @discardableResult
+    /// Going out during work hours: reaches the owner and every admin (like leave), who approve or reject.
+    func attSaveVisit(company: AttRecord, member: AttRecord, existing: AttRecord?, _ d: AttVisitData, status: String, deleted: Bool = false) {
+        let item = AttItem(id: existing?.id ?? "attv_" + UUID().uuidString, kind: "visit", companyID: company.id, memberID: member.id,
+                           day: Att.key(d.from), status: status, deleted: deleted, data: AttItem.enc(d), by: existing?.by ?? me)
+        let isRequest = status == "pending" && existing == nil
+        let who = member.member.name.isEmpty ? myName : member.member.name
+        attSend([item], company: company.company, about: member.member.userID, loud: isRequest || (existing?.status == "pending" && status != "pending"),
+                preview: isRequest ? "🚗 \(who) asked to visit \(d.place)" : nil)
+    }
+
+    func attDecideVisit(_ r: AttRecord, approve: Bool, note: String) {
+        guard let company = attRecord(r.companyID), let member = attRecord(r.memberID) else { return }
+        var d = r.visit
+        d.decidedBy = me; d.note = note
+        attSaveVisit(company: company, member: member, existing: r, d, status: approve ? "approved" : "rejected")
+    }
+
     func attSaveLeave(company: AttRecord, member: AttRecord, existing: AttRecord?, _ d: AttLeaveData, status: String,
                       deleted: Bool = false, uploads: [String: String] = [:], newID: String? = nil) -> String {
         let id = existing?.id ?? newID ?? "attl_" + UUID().uuidString

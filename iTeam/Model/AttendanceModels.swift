@@ -40,6 +40,8 @@ import CryptoKit
     var leave: AttLeaveData { get { AttDecodeCache.leave.value(id, data) { self.load(AttLeaveData.self) ?? AttLeaveData() } } set { store(newValue) } }
     var holiday: AttHolidayData { get { AttDecodeCache.holiday.value(id, data) { self.load(AttHolidayData.self) ?? AttHolidayData() } } set { store(newValue) } }
     var change: AttChangeData { get { load(AttChangeData.self) ?? AttChangeData() } set { store(newValue) } }
+    /// kind "visit": going out during work hours (client, site, bank…), asked by the person, decided by the owner or an admin.
+    var visit: AttVisitData { get { load(AttVisitData.self) ?? AttVisitData() } set { store(newValue) } }
     /// kind "voice": a grievance / complaint or feedback filed in a company. status: Open, Under review, Resolved, Closed.
     var voice: AttVoiceData { get { load(AttVoiceData.self) ?? AttVoiceData() } set { store(newValue) } }
 }
@@ -277,6 +279,15 @@ extension AttEntryData {
     }
     /// Punched in, not out (yet).
     var isOpen: Bool { pairs.last.map { $0.1 == nil } ?? false }
+}
+
+struct AttVisitData: Codable, Equatable {
+    var place = ""
+    var purpose = ""
+    var from = Date.now
+    var to = Date.now
+    var decidedBy = ""
+    var note = ""
 }
 
 struct AttLeaveData: Codable, Equatable {

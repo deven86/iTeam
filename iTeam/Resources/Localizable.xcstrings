@@ -2289,6 +2289,22 @@
     }
    }
   },
+  "Add project photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट फ़ोटो जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रकल्पाचा फोटो जोडा"
+     }
+    }
+   }
+  },
   "Add question": {
    "localizations": {
     "hi": {
@@ -4829,6 +4845,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विचारा"
+     }
+    }
+   }
+  },
+  "Ask a colleague to take my duty": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सहकर्मी से मेरी ड्यूटी लेने को कहें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सहकाऱ्याला माझी ड्युटी घ्यायला सांगा"
      }
     }
    }
@@ -8033,6 +8065,22 @@
     }
    }
   },
+  "Change photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो बदला"
+     }
+    }
+   }
+  },
   "Change requests": {
    "localizations": {
     "hi": {
@@ -9697,6 +9745,22 @@
     }
    }
   },
+  "Colleague": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सहकर्मी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सहकारी"
+     }
+    }
+   }
+  },
   "Colleague who takes my work": {
    "localizations": {
     "hi": {
@@ -11133,6 +11197,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचे ठिकाण मिळाले नाही. iTeam साठी Location चालू करा आणि पुन्हा प्रयत्न करा."
+     }
+    }
+   }
+  },
+  "Couldn't read that photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वह फ़ोटो पढ़ा नहीं जा सका"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तो फोटो वाचता आला नाही"
      }
     }
    }
@@ -18817,6 +18897,22 @@
     }
    }
   },
+  "Goes to the owner and admins for approval.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुमोदन के लिए मालिक और एडमिन को जाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजुरीसाठी मालक आणि ॲडमिनकडे जाते."
+     }
+    }
+   }
+  },
   "Going to (e.g. Home)": {
    "localizations": {
     "hi": {
@@ -26497,6 +26593,22 @@
     }
    }
   },
+  "My visit requests": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे विज़िट अनुरोध"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्या भेटीच्या विनंत्या"
+     }
+    }
+   }
+  },
   "NEW": {
    "localizations": {
     "hi": {
@@ -29037,6 +29149,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सापडले नाही"
+     }
+    }
+   }
+  },
+  "Not found on this phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस फ़ोन पर नहीं मिला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या फोनवर सापडले नाही"
      }
     }
    }
@@ -35281,6 +35409,22 @@
     }
    }
   },
+  "Project photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट फ़ोटो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रकल्पाचा फोटो"
+     }
+    }
+   }
+  },
   "Projects": {
    "localizations": {
     "hi": {
@@ -39841,6 +39985,22 @@
     }
    }
   },
+  "Scan": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्कैन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्कॅन"
+     }
+    }
+   }
+  },
   "Scan QR code": {
    "localizations": {
     "hi": {
@@ -39853,6 +40013,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "QR कोड स्कॅन करा"
+     }
+    }
+   }
+  },
+  "Scan a requirement or item QR": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज़रूरत या आइटम का QR स्कैन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गरज किंवा वस्तूचा QR स्कॅन करा"
      }
     }
    }
@@ -42061,6 +42237,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "Settings → Help & grievances मध्ये दिसते. भारतीय IT नियमांनुसार मध्यस्थांनी तक्रार अधिकारी प्रकाशित करणे, 24 तासांत पोच देणे आणि 15 दिवसांत निवारण करणे आवश्यक आहे."
+     }
+    }
+   }
+  },
+  "Shown on the project page and on its PDFs, for the whole project team.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूरी प्रोजेक्ट टीम के लिए प्रोजेक्ट पेज और उसकी PDF पर दिखता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपूर्ण प्रकल्प टीमसाठी प्रकल्प पानावर आणि त्याच्या PDF वर दिसतो."
      }
     }
    }
@@ -48769,6 +48961,22 @@
     }
    }
   },
+  "Visit request sent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज़िट अनुरोध भेजा गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेटीची विनंती पाठवली"
+     }
+    }
+   }
+  },
   "Visiting": {
    "localizations": {
     "hi": {
@@ -48925,6 +49133,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अभ्यागत आणि डिलिव्हरी"
+     }
+    }
+   }
+  },
+  "Visits": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज़िट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेटी"
      }
     }
    }
@@ -50817,6 +51041,22 @@
     }
    }
   },
+  "Whose leave": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसकी छुट्टी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणाची रजा"
+     }
+    }
+   }
+  },
   "Why? (optional)": {
    "localizations": {
     "hi": {
@@ -51789,6 +52029,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्ही आता या ग्रुपमध्ये नाही."
+     }
+    }
+   }
+  },
+  "You're not a member of this company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप इस कंपनी के सदस्य नहीं हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही या कंपनीचे सदस्य नाही"
      }
     }
    }

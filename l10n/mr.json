@@ -3389,5 +3389,21 @@
 "Refunds": "परतावे",
 "Accounts": "लेखा",
 "Everything waiting on you, from every module": "प्रत्येक मॉड्यूलमधून तुमच्या निर्णयाची वाट",
-"Allow Apple Watch punch without selfie": "सेल्फीशिवाय Apple Watch ने पंचला परवानगी"
+"Allow Apple Watch punch without selfie": "सेल्फीशिवाय Apple Watch ने पंचला परवानगी",
+"My visit requests": "माझ्या भेटीच्या विनंत्या",
+"Visits": "भेटी",
+"Goes to the owner and admins for approval.": "मंजुरीसाठी मालक आणि ॲडमिनकडे जाते.",
+"Visit request sent": "भेटीची विनंती पाठवली",
+"You're not a member of this company": "तुम्ही या कंपनीचे सदस्य नाही",
+"Whose leave": "कोणाची रजा",
+"Ask a colleague to take my duty": "सहकाऱ्याला माझी ड्युटी घ्यायला सांगा",
+"Colleague": "सहकारी",
+"Project photo": "प्रकल्पाचा फोटो",
+"Add project photo": "प्रकल्पाचा फोटो जोडा",
+"Change photo": "फोटो बदला",
+"Shown on the project page and on its PDFs, for the whole project team.": "संपूर्ण प्रकल्प टीमसाठी प्रकल्प पानावर आणि त्याच्या PDF वर दिसतो.",
+"Couldn't read that photo": "तो फोटो वाचता आला नाही",
+"Scan a requirement or item QR": "गरज किंवा वस्तूचा QR स्कॅन करा",
+"Scan": "स्कॅन",
+"Not found on this phone": "या फोनवर सापडले नाही"
 }

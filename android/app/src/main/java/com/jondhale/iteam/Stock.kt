@@ -33,7 +33,11 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val value = items.sumOf { maxOf(app.sync.bStock(it), 0.0) * it.fnum("rate") }
     var newStore by remember { mutableStateOf(false) }
     var newItem by remember { mutableStateOf(false) }
+    val scanReq = androidx.activity.compose.rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { r ->
+        r.contents?.let { t -> scanPage(app, t)?.let(open) ?: run { app.toast = tr("Not found on this phone") } }
+    }
     Scaffold(topBar = { PremiumTopBar(tr("Stock Pro"), onBack) {
+            IconButton({ scanReq.launch(com.journeyapps.barcodescanner.ScanOptions().setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE).setPrompt(tr("Scan a requirement or item QR")).setBeepEnabled(false)) }) { Icon(Icons.Default.QrCodeScanner, tr("Scan")) }
             // This store / site: items in stock and every entry (received, issued, returned, transferred, corrected).
             if (place != null) PdfButton("Stock Pro", tr("Stock") + " — " + place.btitle) {
                 fun fmtNum(v: Double) = if (v == Math.rint(v) && kotlin.math.abs(v) < 1e15) v.toLong().toString() else String.format(java.util.Locale.US, "%.2f", v)

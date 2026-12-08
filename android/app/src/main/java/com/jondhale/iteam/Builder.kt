@@ -75,7 +75,7 @@ fun BuilderHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val myHomes = all.filter { it.bkind == "sale" && it.d.optString("subjectID") == me && it.ownerID != me }
     var newProject by remember { mutableStateOf(false) }
     val scan = rememberLauncherForActivityResult(ScanContract()) { r ->
-        r.contents?.removePrefix("iteam-build:")?.let { id -> if (app.store.buildRec(id) != null) open(Page.BuildRec(id)) else app.toast = "Not found on this phone" }
+        r.contents?.let { t -> scanPage(app, t)?.let(open) ?: run { app.toast = tr("Not found on this phone") } }
     }
     Scaffold(topBar = {
         PremiumTopBar(tr("Builder & Infra"), onBack, actions = {
@@ -89,7 +89,12 @@ fun BuilderHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             if (projects.isEmpty()) item { Empty(tr("No projects yet. Tap New project — add your team and a project chat is created for them.")) }
             items(projects.sortedByDescending { it.updated }, key = { it.id }) { p ->
                 ListItem(modifier = Modifier.clickable { open(Page.BuildProject(p.id)) },
-                    leadingContent = { Icon(Icons.Default.Apartment, null) },
+                    leadingContent = {
+                        val bm = remember(p.f("photo")) { projectPhotoBitmap(p.f("photo")) }
+                        if (bm != null) androidx.compose.foundation.Image(bm.asImageBitmap(), null, Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        else Icon(Icons.Default.Apartment, null)
+                    },
                     headlineContent = { Text(p.btitle) },
                     supportingContent = { Text(listOf(p.f("type"), p.f("city"), p.status).filter { it.isNotEmpty() }.joinToString(" · ")) },
                     trailingContent = { if (p.ownerID != me) Text(tr("Team"), style = MaterialTheme.typography.labelSmall) })
@@ -115,7 +120,11 @@ fun BuilderHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
 @Composable
 private fun ProjectEditor(app: AppState, existing: Rec?, onDone: (String?) -> Unit) {
     val kind = BuildKinds.project
-    val values = remember { mutableStateMapOf<String, String>().apply { kind.fields.forEach { put(it.key, existing?.f(it.key) ?: "") } } }
+    val values = remember { mutableStateMapOf<String, String>().apply { kind.fields.forEach { put(it.key, existing?.f(it.key) ?: "") }; put("photo", existing?.f("photo") ?: "") } }
+    val ctxP = androidx.compose.ui.platform.LocalContext.current
+    val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) runCatching { values["photo"] = projectPhotoEncode(ctxP, uri) }.onFailure { app.toast = tr("Couldn't read that photo") }
+    }
     val team = remember { mutableStateListOf<String>().apply { existing?.team?.let { addAll(it) } } }
     val admins = remember { mutableStateListOf<String>().apply { existing?.admins?.let { addAll(it) } } }
     var status by remember { mutableStateOf(existing?.status ?: "Planning") }
@@ -124,6 +133,15 @@ private fun ProjectEditor(app: AppState, existing: Rec?, onDone: (String?) -> Un
     AlertDialog(onDismissRequest = { onDone(null) }, title = { Text(if (existing == null) "New project" else "Edit project") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(tr("Project photo"), style = MaterialTheme.typography.labelMedium)
+                projectPhotoBitmap(values["photo"].orEmpty())?.let { bm ->
+                    androidx.compose.foundation.Image(bm.asImageBitmap(), null, Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(12.dp)),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                }
+                Row {
+                    TextButton({ pickPhoto.launch("image/*") }) { Text(tr(if (values["photo"].isNullOrEmpty()) "Add project photo" else "Change photo")) }
+                    if (!values["photo"].isNullOrEmpty()) TextButton({ values["photo"] = "" }) { Text(tr("Remove photo")) }
+                }
                 FieldInputs(kind, values)
                 if (existing != null) {
                     Text(tr("Status"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
@@ -170,11 +188,15 @@ fun BuildProjectScreen(app: AppState, id: String, onBack: () -> Unit, open: (Pag
     Scaffold(topBar = {
         TopAppBar(title = { Text(p.btitle, maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } }, actions = {
                 p.d.optString("convID").takeIf { it.isNotEmpty() && app.store.conv(it) != null }?.let { c -> IconButton({ open(Page.Chat(c)) }) { Icon(Icons.Default.Chat, "Project chat") } }
-                PdfButton("Builder & Infra", p.btitle, charts = { ModuleCharts.build(app, p.id) }) { ReportText.build(app, p.id) }
+                PdfButton("Builder & Infra", p.btitle, charts = { ModuleCharts.build(app, p.id) }, cover = { projectPhotoBitmap(p.f("photo")) }) { ReportText.build(app, p.id) }
                 if (admin) IconButton({ editing = true }) { Icon(Icons.Default.Edit, "Edit") }
             })
     }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
+            projectPhotoBitmap(p.f("photo"))?.let { bm -> item(key = "photo") {
+                androidx.compose.foundation.Image(bm.asImageBitmap(), null, Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(top = 10.dp).height(180.dp).clip(RoundedCornerShape(24.dp)),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            } }
             item {
                 // Hero card: project, place, status, team photos.
                 Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).clip(RoundedCornerShape(24.dp))
@@ -316,6 +338,7 @@ fun BuildRecScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -
                 TrailBlock(app, "build:${r.id}", r.btitle, chat, open)
                 LedgerBlock(app, "build:${r.id}", r.btitle, chat, r.companyID, cancelled = r.status.contains("cancel", true))
                 TalkBlock(app, "build:${r.id}", r.btitle, chat)
+                DocumentsSection(app, "build", r, canAdd = canEdit)
             }
             item { Spacer(Modifier.height(40.dp)) }
         }
@@ -582,3 +605,29 @@ fun FSIScreen(onBack: () -> Unit) {
         }
     }
 }
+
+
+/** A scanned iTeam code → the page to open: requirement QR ("iteam:req:<id>") or a Builder / Stock sticker ("iteam-build:<id>"). */
+fun scanPage(app: AppState, text: String): Page? {
+    val t = text.trim()
+    val id = when {
+        t.startsWith("iteam:req:") -> t.removePrefix("iteam:req:")
+        t.startsWith("iteam-build:") -> t.removePrefix("iteam-build:")
+        else -> return null
+    }
+    val r = app.store.buildRec(id)?.takeIf { !it.deleted } ?: return null
+    return if (r.bkind == "req") Page.Req(id) else Page.BuildRec(id)
+}
+
+
+/** Project cover photo: a small JPEG (about 900 px wide) kept with the project, like the iPhone. */
+fun projectPhotoEncode(ctx: android.content.Context, uri: android.net.Uri): String {
+    val src = ctx.contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it) } ?: error("no image")
+    val scale = minOf(1f, 900f / src.width.coerceAtLeast(1))
+    val bm = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(src, (src.width * scale).toInt(), (src.height * scale).toInt(), true) else src
+    val out = java.io.ByteArrayOutputStream(); bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, out)
+    return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+}
+fun projectPhotoBitmap(b64: String): android.graphics.Bitmap? = if (b64.isEmpty()) null else runCatching {
+    val b = android.util.Base64.decode(b64, android.util.Base64.DEFAULT); android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)
+}.getOrNull()

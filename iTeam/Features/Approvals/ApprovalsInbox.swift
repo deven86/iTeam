@@ -115,6 +115,21 @@ enum Inbox {
                                           title: "My \(l.type) leave", detail: span + " · waiting for \(cname)", since: r.createdAt, company: cname,
                                           open: .leave(id: r.id, company: r.companyID)))
                 }
+            case "visit":
+                let v = r.visit
+                let when = v.from.formatted(date: .abbreviated, time: .shortened) + " – " + v.to.formatted(date: .omitted, time: .shortened)
+                let theirs = e.attRecord(r.memberID)?.member.userID ?? ""
+                if cd.isStaff(me) && theirs != me {
+                    var it = InboxItem(id: "att:" + r.id, module: "Visits", icon: "car.fill", color: 0x34AADC,
+                                       title: "\(who) — visit to \(v.place)", detail: when + (v.purpose.isEmpty ? "" : " · " + v.purpose), since: r.createdAt)
+                    it.company = cname
+                    it.approve = { e.attDecideVisit(r, approve: true, note: "") }
+                    it.reject = { n in e.attDecideVisit(r, approve: false, note: n) }
+                    forMe.append(it)
+                } else if theirs == me {
+                    mine.append(InboxItem(id: "att:" + r.id, module: "Visits", icon: "car.fill", color: 0x34AADC,
+                                          title: "My visit to \(v.place)", detail: when + " · waiting for \(cname)", since: r.createdAt, company: cname))
+                }
             case "change":
                 if cd.ownerID == me && r.by != me {
                     forMe.append(InboxItem(id: "att:" + r.id, module: "Attendance", icon: "pencil.circle.fill", color: 0xFF9500,

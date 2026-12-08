@@ -118,7 +118,10 @@ object TaskBadges {
     /** Tasks a person has completed (or finished their part of). */
     fun completed(store: Store, user: String): Int = store.taskList().count { t ->
         t.status == "done" && (t.p.optString("completedBy") == user || t.doneBy.containsKey(user))
-    }
+    } + rosterDone(store).count { it == user }
+    /** Roster duties finished, one entry per duty (the person's user id) — each counts like a task, same as the iPhone. */
+    private fun rosterDone(store: Store): List<String> = store.attList().filter { it.s("kind") == "roster" && !it.deleted && it.status == "done" }
+        .map { it.d.optString("userID") }.filter { it.isNotEmpty() }
     /** Everyone's counts at once (one pass over tasks). */
     fun counts(store: Store): Map<String, Int> {
         val m = mutableMapOf<String, Int>()
@@ -127,6 +130,7 @@ object TaskBadges {
             val who = t.doneBy.keys.toMutableSet(); t.p.optString("completedBy").takeIf { it.isNotEmpty() }?.let { who += it }
             who.forEach { m[it] = (m[it] ?: 0) + 1 }
         }
+        rosterDone(store).forEach { m[it] = (m[it] ?: 0) + 1 }
         return m
     }
 }

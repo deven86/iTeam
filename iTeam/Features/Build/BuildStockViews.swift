@@ -11,6 +11,8 @@ enum BuildQR {
     static func code(_ r: BuildRecord) -> String { prefix + r.id }
     static func id(from text: String) -> String? {
         if text.hasPrefix(prefix) { return String(text.dropFirst(prefix.count)) }
+        // Stock Pro requirement QR.
+        if text.hasPrefix("iteam:req:") { return String(text.dropFirst("iteam:req:".count)) }
         if let u = URL(string: text), u.scheme == "iteam", u.host == "item", u.pathComponents.count >= 3, u.pathComponents[1] == "build" { return u.pathComponents[2] }
         return nil
     }
@@ -152,7 +154,9 @@ struct BuildScanView: View {
             .navigationTitle("Scan sticker")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-            .navigationDestination(item: $found) { r in BuildDetail(r: r) }
+            .navigationDestination(item: $found) { r in
+                if r.kind == "req" { ReqDetailView(r: r) } else { BuildDetail(r: r) }
+            }
             .onChange(of: photo) { _, item in
                 Task {
                     guard let data = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: data) else { return }
@@ -164,7 +168,7 @@ struct BuildScanView: View {
 
     private func handle(_ text: String) {
         guard found == nil else { return }
-        guard let id = BuildQR.id(from: text) else { message = "That isn't an iTeam Builder sticker."; return }
+        guard let id = BuildQR.id(from: text) else { message = "That isn't an iTeam sticker or requirement code."; return }
         if let r = engine.bRecord(id), !r.deleted { Haptics.big(); found = r } else { message = "Sticker not found — it may belong to a project you're not in." }
     }
 }
@@ -286,7 +290,8 @@ enum BuildShare {
     }
 
     @MainActor static func projectHTML(_ p: BuildRecord, recs: [BuildRecord], engine: SyncEngine) -> String {
-        var h = "<h2>\(esc(p.title))</h2><p>\(esc(p.f("type"))) · \(esc(p.status)) · \(esc(p.f("address"))) \(esc(p.f("city")))</p>"
+        var h = p.f(ProjectPhoto.key).isEmpty ? "" : "<img src=\"data:image/jpeg;base64,\(p.f(ProjectPhoto.key))\" style=\"width:100%;max-height:260px;object-fit:cover;border-radius:12px\">"
+        h += "<h2>\(esc(p.title))</h2><p>\(esc(p.f("type"))) · \(esc(p.status)) · \(esc(p.f("address"))) \(esc(p.f("city")))</p>"
         h += "<p>RERA: \(esc(p.f("rera"))) · Plot: \(esc(p.f("plot"))) \(BuildFmt.areaUnit) · Authority: \(esc(p.f("authority")))</p>"
         func table(_ kind: String, _ cols: [String], _ row: (BuildRecord) -> [String]) {
             let list = recs.filter { $0.kind == kind }

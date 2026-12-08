@@ -316,6 +316,8 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
                 TrailBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, null)
                 LedgerBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, r.companyID, cancelled = r.status == ReqFlow.cancelled)
                 TalkBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv)
+                // Quotes, bills, challans and photos for this requirement (same as the iPhone).
+                DocumentsSection(app, "stock", r, canAdd = true)
                 val ctxA = LocalContext.current
                 TextButton({
                     val t = buildString {

@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import SwiftData
 
 // MARK: - Home
@@ -140,6 +141,17 @@ struct BuildDashboard: View {
 
     var body: some View {
         List {
+            if let img = ProjectPhoto.image(project) {
+                Section {
+                    Image(uiImage: img).resizable().scaledToFill()
+                        .frame(maxWidth: .infinity).frame(height: 180)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay(alignment: .bottomLeading) {
+                            Text(project.title).font(.title3.bold()).foregroundStyle(.white).shadow(radius: 4).padding(12)
+                        }
+                }
+                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+            }
             stats
             attention
             setupSection
@@ -430,6 +442,7 @@ struct BuildProjectEditor: View {
                     Text("The company is shared with Finance (its own book), CRM and Attendance, so everything stays connected.")
                 }
             }
+            ProjectPhotoPicker(d: $d)
             Section("Project") {
                 ForEach(BuildKinds.project.fields) { f in BuildFieldRow(field: f, d: $d) }
                 PlaceFields(d: $d)
@@ -574,6 +587,59 @@ struct BuildBillSheet: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") { engine.bToBill(title: "\(project): \(title)", amount: BuildData.number(amount), due: due); dismiss() }
                     .bold().disabled(title.isEmpty)
+            }
+        }
+    }
+}
+
+
+// MARK: - Project photo (cover)
+
+/// A small cover photo kept with the project (JPEG, about 900 px wide), so it reaches the whole team and the PDFs.
+enum ProjectPhoto {
+    static let key = "photo"
+    static func image(_ p: BuildRecord) -> UIImage? {
+        let s = p.f(key)
+        guard !s.isEmpty, let data = Data(base64Encoded: s) else { return nil }
+        return UIImage(data: data)
+    }
+    static func encode(_ img: UIImage) -> String {
+        let maxW: CGFloat = 900
+        let scale = min(1, maxW / max(img.size.width, 1))
+        let size = CGSize(width: img.size.width * scale, height: img.size.height * scale)
+        let r = UIGraphicsImageRenderer(size: size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }())
+        let small = r.image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        return small.jpegData(compressionQuality: 0.6)?.base64EncodedString() ?? ""
+    }
+}
+
+struct ProjectPhotoPicker: View {
+    @Binding var d: BuildData
+    @State private var item: PhotosPickerItem?
+    @State private var camera = false
+
+    var body: some View {
+        Section {
+            if let data = Data(base64Encoded: d[ProjectPhoto.key]), let img = UIImage(data: data) {
+                Image(uiImage: img).resizable().scaledToFill().frame(height: 150).frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+            PhotosPicker(selection: $item, matching: .images) {
+                Label(d[ProjectPhoto.key].isEmpty ? "Add project photo" : "Change photo", systemImage: "photo")
+            }
+            if Presenter.hasCamera {
+                Button("Take a photo", systemImage: "camera") {
+                    Presenter.camera(front: false) { img in Task { @MainActor in d[ProjectPhoto.key] = ProjectPhoto.encode(img) } }
+                }
+            }
+            if !d[ProjectPhoto.key].isEmpty {
+                Button("Remove photo", systemImage: "trash", role: .destructive) { d[ProjectPhoto.key] = "" }
+            }
+        } header: { Text("Project photo") } footer: { Text("Shown on the project page and on its PDFs, for the whole project team.") }
+        .onChange(of: item) { _, it in
+            Task {
+                guard let data = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: data) else { return }
+                d[ProjectPhoto.key] = ProjectPhoto.encode(img)
             }
         }
     }

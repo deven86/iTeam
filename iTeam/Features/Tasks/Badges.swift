@@ -116,7 +116,13 @@ enum TaskBadges {
 
     static func completed(by user: String, in ctx: ModelContext, conv: String? = nil) -> Int {
         let all = (try? ctx.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.completedAt != nil && !$0.deleted }))) ?? []
-        return all.filter { t in (conv == nil || t.convID == conv) && (t.completedBy == user || t.doneBy[user] != nil) }.count
+        var n = all.filter { t in (conv == nil || t.convID == conv) && (t.completedBy == user || t.doneBy[user] != nil) }.count
+        // Roster: every duty the person finished counts as one, like a task (personal total only).
+        if conv == nil {
+            let duties = (try? ctx.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "roster" && $0.status == "done" && !$0.deleted }))) ?? []
+            n += duties.filter { $0.roster.userID == user }.count
+        }
+        return n
     }
 }
 

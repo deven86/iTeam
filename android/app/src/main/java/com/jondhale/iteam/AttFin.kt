@@ -320,6 +320,20 @@ fun Sync.attDecideChange(x: Rec, approve: Boolean) {
     if (approve) attSaveEntry(company, member, store.attRec(ch.optString("entryID")), AttData.date(x.s("day")), ch.optString("proposedStatus"), ch.optBoolean("deleteEntry"))
 }
 
+/** Going out during work hours: reaches the owner and every admin (like leave). Same as the iPhone. */
+fun Sync.attSaveVisit(company: Rec, member: Rec, existing: Rec?, d: JSONObject, status: String, deleted: Boolean = false) {
+    val id = existing?.id ?: ("attv_" + newID())
+    val item = attItem(id, "visit", company.id, member.id, AttData.key(d.dateMs("from") ?: System.currentTimeMillis()), status, deleted, d, existing?.by?.ifEmpty { null } ?: me)
+    val isRequest = status == "pending" && existing == null
+    attSend(listOf(item), company.d, about = member.d.optString("userID"), loud = isRequest || (existing?.status == "pending" && status != "pending"),
+        preview = if (isRequest) "🚗 ${member.memberName.ifEmpty { store.myName }} asked to visit ${d.optString("place")}" else null)
+}
+fun Sync.attDecideVisit(r: Rec, approve: Boolean, note: String) {
+    val company = store.attRec(r.s("companyID")) ?: return
+    val member = store.attRec(r.s("memberID")) ?: return
+    attSaveVisit(company, member, r, JSONObject(r.d.toString()).put("decidedBy", me).put("note", note), if (approve) "approved" else "rejected")
+}
+
 fun Sync.attSaveLeave(company: Rec, member: Rec, existing: Rec?, d: JSONObject, status: String, deleted: Boolean = false): String {
     val id = existing?.id ?: ("attl_" + newID())
     val item = attItem(id, "leave", company.id, member.id, AttData.key(d.dateMs("from") ?: System.currentTimeMillis()), status, deleted, d, me)
@@ -518,7 +532,7 @@ private fun Sync.attWrite(it: JSONObject, existing: Rec?, from: String, eventAt:
                 }
             }
         }
-        "leave" -> {
+        "leave", "visit" -> {
             c ?: return null
             val m = store.att[it.optString("memberID")] ?: return null
             if (!isStaff(c, from)) {
@@ -606,6 +620,7 @@ private fun Sync.attLine(r: Rec, isNew: Boolean, oldStatus: String?, oldEntry: J
         "member" -> "👤 $who removed ${attName(r.id)} from “$name” attendance"
         "entry" -> "🗑 $who deleted ${attName(r.s("memberID"))}'s attendance for $dayText"
         "leave" -> "🌴 $who cancelled ${attName(r.s("memberID"))}'s leave request"
+        "visit" -> "🚗 $who cancelled ${attName(r.s("memberID"))}'s visit request"
         "holiday" -> "🎌 $who removed the holiday “${r.d.optString("name")}”"
         "roster" -> { val d = r.d
             if (d.optBoolean("quiet") || d.optString("type") == "close") "" else if (d.optString("type") == "cover") "🤝 $who cancelled the handover of ${d.optString("name")}'s charge"
@@ -664,6 +679,15 @@ private fun Sync.attLine(r: Rec, isNew: Boolean, oldStatus: String?, oldEntry: J
                     else "✅ $who approved ${attName(r.s("memberID"))}'s leave ($dates, ${if (paid) "paid" else "unpaid"})"
                 "rejected" -> "❌ $who rejected ${attName(r.s("memberID"))}'s leave ($dates)"
                 else -> "🌴 ${attName(r.s("memberID"))} applied for $span ${l.optString("type")} leave ($dates)"
+            }
+        }
+        "visit" -> {
+            val v = r.d; val place = v.optString("place"); val nm = attName(r.s("memberID"))
+            val whenT = (v.dateMs("from")?.let { dateText(it) + " " + AttData.clock(AttData.minutes(it)) } ?: "") + (v.dateMs("to")?.let { " – " + AttData.clock(AttData.minutes(it)) } ?: "")
+            when (r.status) {
+                "approved" -> "✅ $who approved $nm's visit to $place ($whenT)"
+                "rejected" -> "❌ $who rejected $nm's visit to $place" + v.optString("note").let { if (it.isEmpty()) "" else " — $it" }
+                else -> "🚗 $nm asked to visit $place ($whenT)" + v.optString("purpose").let { if (it.isEmpty()) "" else " — $it" }
             }
         }
         "holiday" -> {

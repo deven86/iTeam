@@ -96,6 +96,16 @@ private fun Sync.inboxAttendance(forMe: MutableList<InboxItem>, mine: MutableLis
                     mine += InboxItem("att:" + r.id, "Leave", 0xFF5856D6, "My ${l.optString("type")} leave", "$span · waiting for $cname", since = r.created, company = cname, open = open)
                 }
             }
+            "visit" -> {
+                val v = r.d; val theirs = member?.d?.optString("userID").orEmpty()
+                val whenT = (v.dateMs("from")?.let { dateText(it) + " " + AttData.clock(AttData.minutes(it)) } ?: "") + (v.dateMs("to")?.let { " – " + AttData.clock(AttData.minutes(it)) } ?: "")
+                if (isStaff(c, me) && theirs != me) {
+                    forMe += InboxItem("att:" + r.id, "Visits", 0xFF34AADC, "$who — visit to ${v.optString("place")}", whenT + v.optString("purpose").let { if (it.isEmpty()) "" else " · $it" },
+                        since = r.created, company = cname, approve = { attDecideVisit(r, true, "") }, reject = { n -> attDecideVisit(r, false, n) }, open = open)
+                } else if (theirs == me) {
+                    mine += InboxItem("att:" + r.id, "Visits", 0xFF34AADC, "My visit to ${v.optString("place")}", "$whenT · waiting for $cname", since = r.created, company = cname, open = open)
+                }
+            }
             "change" -> if (c.optString("ownerID") == me && r.by != me) {
                 forMe += InboxItem("att:" + r.id, "Attendance", 0xFFFF9500, "Attendance change for $who", dateText(AttData.date(r.s("day"))) +
                     r.d.optString("reason").let { if (it.isEmpty()) "" else " · $it" }, since = r.created, company = cname,

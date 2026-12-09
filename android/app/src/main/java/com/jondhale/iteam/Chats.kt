@@ -105,16 +105,18 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
         FloatingActionButton({ adding = true }, containerColor = Brand, contentColor = Color.White, shape = CircleShape) { Icon(Icons.Default.Add, "Add contact") }
     }) { pad ->
         var restoreOpen by remember { mutableStateOf(false) }
-        if (restoreOpen) RestoreCompanyDialog(app) { restoreOpen = false; app.store.setPref("restore.banner.done", true); app.changed() }
+        var restoreOne by remember { mutableStateOf(false) }
+        if (restoreOpen) WebNetworkScreen(app, onAskOne = { restoreOpen = false; restoreOne = true }) { restoreOpen = false; app.store.setPref("restore.banner.done", true); app.changed() }
+        if (restoreOne) RestoreCompanyDialog(app) { restoreOne = false; app.store.setPref("restore.banner.done", true); app.changed() }
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 76.dp)) {
             // New on this phone (almost no chats): offer to get company data back from the owner or an admin.
             if (!app.store.prefBool("restore.banner.done", false) && convs.size <= 3) item(key = "restoreBanner") {
                 ElevatedCard(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 6.dp)) {
                     Column(Modifier.padding(14.dp)) {
                         Text(tr("New on this phone?"), fontWeight = FontWeight.Bold)
-                        Text(tr("If you work in a company on iTeam, get your attendance, leave and roster back from your owner or admin."), style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Get your chats, tasks and company data back from your team's phones (Deven's Web Network)."), style = MaterialTheme.typography.bodySmall)
                         Row(Modifier.padding(top = 6.dp)) {
-                            Button({ restoreOpen = true }) { Text(tr("Get my company data")) }; Spacer(Modifier.width(8.dp))
+                            Button({ restoreOpen = true }) { Text(tr("Get my data back")) }; Spacer(Modifier.width(8.dp))
                             OutlinedButton({ app.store.setPref("restore.banner.done", true); app.changed() }) { Text(tr("Not needed")) }
                         }
                     }

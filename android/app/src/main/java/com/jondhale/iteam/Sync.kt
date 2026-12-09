@@ -141,8 +141,8 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         c.pubkey = p.pubkey
         store.setSecret("conv.${directID(me, user)}.0", null)
         store.save()
-        // Reinstalled employee: their company data goes back to them automatically.
-        runCatching { attAutoRestore(user) }
+        // Deven's Web Network: a reinstalled teammate gets everything we share back, without asking.
+        Thread { runCatching { webAnswer(user) } }.start()
         return true
     }
 
@@ -468,7 +468,10 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         runCatching { flushOutbox() }
         // Network first, outside the lock, so the screen never waits on it.
         val fresh = cloud.inbox(me, store.since)
-        return synchronized(store) { pollLocked(fresh) }
+        val out = synchronized(store) { pollLocked(fresh) }
+        // Deven's Web Network: ask newly learned people while recovering; once a day compare company data with the other owner / admins.
+        runCatching { webAskEveryone(); webDailyCheck() }
+        return out
     }
 
     private fun pollLocked(fresh: List<CloudKit.Incoming>): List<Notice> {
@@ -531,10 +534,25 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         val p = v.optJSONObject("_0")
         // "Send all data again" (same rules as the iPhone): earlier events of this chat with their original author and time.
         // Honoured from the other person of a direct chat or the group's owner / admin; anyone else may only re-send their own.
+        // Deven's Web Network: quiet messages between phones.
+        if (case == "web") {
+            if (from == me || replaying || p == null || from in store.prefList("blocked", emptyList())) return
+            when (p.optString("kind")) {
+                "ask" -> if (SwiftDate.toMillis(e.optDouble("at", SwiftDate.now())) > System.currentTimeMillis() - 7 * 86_400_000L) Thread { runCatching { webAnswer(from) } }.start()
+                "sent" -> { val h = Web.helpers(store); h.put(from, h.optInt(from) + p.optInt("n")); store.setPrefQuiet("web.helpers", h.toString()) }
+                "digest" -> Thread { runCatching { webCompare(p, from) } }.start()
+                "ids" -> Thread { runCatching { webFill(p, from) } }.start()
+                "want" -> Thread { runCatching { webGive(p, from) } }.start()
+            }
+            return
+        }
         if (case == "replay") {
             if (from == me || replaying) return
             val c = store.convs[convID] ?: return
-            val trusted = !c.isGroup || c.canManage(from)
+            if (c.isGroup && from !in c.members) return
+            // While I am getting my data back (I asked, 48 hours) any member of this chat may put history back;
+            // otherwise a person can only re-send what they wrote themselves.
+            val trusted = Web.recovering(store)
             val unread = c.unread
             replaying = true
             try {
@@ -544,6 +562,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                     if (inner == null || inner == "replay" || author.isEmpty()) return@forEachObj
                     if (!trusted && author != from) return@forEachObj
                     runCatching { apply(item, author, convID, mutableListOf()) }
+                    if (trusted) store.setPrefQuiet("web.received", (Web.received(store) + Web.size(item)).toString())
                 }
             } finally { replaying = false }
             c.unread = unread

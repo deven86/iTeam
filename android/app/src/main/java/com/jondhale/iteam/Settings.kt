@@ -130,7 +130,9 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
     var invite by remember { mutableStateOf(false) }
     var kioskPin by remember { mutableStateOf(false) }
     var restoreAsk by remember { mutableStateOf(false) }
+    var webOpen by remember { mutableStateOf(false) }
     if (restoreAsk) RestoreCompanyDialog(app) { restoreAsk = false }
+    if (webOpen) WebNetworkScreen(app, onAskOne = { webOpen = false; restoreAsk = true }) { webOpen = false }
     if (kioskPin) MyKioskPinDialog(app) { kioskPin = false }
     var deleteAcc by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -187,7 +189,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.NearMe, "People & businesses nearby") { open(Page.Nearby) }
                 Row1(Icons.Default.GroupAdd, "New group") { open(Page.NewGroup) }
                 Row1(Icons.Default.CloudUpload, "Backup & restore", "Google Drive, OneDrive, phone — encrypted") { open(Page.BackupPage) }
-                Row1(Icons.Default.Sync, "Restore my company data", "After a reinstall: the owner or an admin sends it back") { restoreAsk = true }
+                Row1(Icons.Default.Hub, "Deven's Web Network", "Get my data back from my team's phones · daily self-check") { webOpen = true }
                 // Version control: what's installed, what's newest, one tap to update.
                 var latest by remember { mutableStateOf<String?>(null) }
                 var checking by remember { mutableStateOf(false) }
@@ -703,4 +705,62 @@ fun RestoreCompanyDialog(app: AppState, onClose: () -> Unit) {
         app.bg { who.forEach { u -> runCatching { app.sync.sendText(app.sync.ensureDirect(u), RESTORE_ASK) } } }
         app.toast = tr("Asked — the data arrives when their phone syncs"); onClose()
     }) { Text(tr("Ask for my company data")) } }, dismissButton = { TextButton(onClose) { Text(tr("Cancel")) } })
+}
+
+
+/** Settings → Deven's Web Network: what it is, getting my data back, and what happened (same as the iPhone). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WebNetworkScreen(app: AppState, onAskOne: () -> Unit, onDone: () -> Unit) {
+    var tick by remember { mutableIntStateOf(0) }
+    var confirm by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(5000); tick++ } }
+    val s = app.store
+    val recovering = remember(tick, app.tick) { Web.recovering(s) }
+    val helpers = remember(tick, app.tick) { Web.helpers(s) }
+    androidx.compose.ui.window.Dialog(onDone, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Scaffold(topBar = { PremiumTopBar(tr("Deven's Web Network"), onDone) }) { pad ->
+                Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Card(shape = RoundedCornerShape(22.dp)) { Column(Modifier.padding(16.dp)) {
+                        Text("🕸️ " + tr("Your team's phones protect each other"), fontWeight = FontWeight.Bold)
+                        Text(tr("iTeam has no server. Every phone keeps the part of the company's data its person may see. If a phone loses its data — even the owner's — the other phones put it back. Once a day the owner's and admins' phones also compare what they hold and fill each other's gaps."),
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                    } }
+                    Card(shape = RoundedCornerShape(22.dp)) { Column(Modifier.padding(16.dp)) {
+                        Text(tr("Get my data back"), fontWeight = FontWeight.Bold)
+                        if (recovering) {
+                            val hours = maxOf(1, ((Web.recoverUntil(s) - System.currentTimeMillis()) / 3_600_000L).toInt())
+                            Text("🔄 " + tr("Getting your data back") + " — $hours h", color = Brand, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                            Text(tr("People asked") + ": ${Web.asked(s).size}  ·  " + tr("Phones that answered") + ": ${helpers.length()}")
+                            Text(tr("Items put back") + ": ${Web.received(s)}", fontWeight = FontWeight.SemiBold)
+                            helpers.keys().asSequence().toList().sortedByDescending { helpers.optInt(it) }.take(12).forEach { u ->
+                                Text("• ${s.name(u)} — ${helpers.optInt(u)}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            OutlinedButton({ app.sync.webStopRecovery(); tick++ }, Modifier.padding(top = 8.dp), shape = RoundedCornerShape(50)) { Text(tr("Stop accepting copies now")) }
+                        } else {
+                            Button({ confirm = true }, Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(50)) { Text(tr("Get my data back from my team")) }
+                        }
+                        Text(tr("Use this after a reinstall, a new phone or an old backup. Your teammates' phones answer by themselves when they are online; data keeps arriving for up to two days. For those 48 hours this phone accepts copies of your shared data from any teammate. Photos and files older than 45 days, Notes to self and personal Finance are on no other phone — they come back only from your own backup."),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                    } }
+                    Card(shape = RoundedCornerShape(22.dp)) { Column(Modifier.padding(16.dp)) {
+                        Text(tr("Daily self-check"), fontWeight = FontWeight.Bold)
+                        val last = remember(tick) { s.pref("web.lastCheck", "0").toLongOrNull() ?: 0L }
+                        Text(tr("Last check") + ": " + (if (last > 0) dateText(last) + " " + time(last) else tr("Not yet")), modifier = Modifier.padding(top = 6.dp))
+                        val healed = s.pref("web.lastHealed", "0").toIntOrNull() ?: 0
+                        if (healed > 0) Text(tr("Records sent to fill a gap") + ": $healed")
+                        OutlinedButton({ app.bg { app.sync.webDailyCheck(force = true) }; app.toast = tr("Checking…"); tick++ }, Modifier.padding(top = 8.dp), shape = RoundedCornerShape(50)) { Text(tr("Check now")) }
+                        Text(tr("For companies where you are the owner or an admin: attendance and company finance are compared with the other owner / admins, and only the missing records are sent."),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                    } }
+                    TextButton(onAskOne) { Text(tr("Ask one person (older app versions)")) }
+                }
+            }
+        }
+    }
+    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(tr("Get my data back from my team?")) },
+        text = { Text(tr("iTeam quietly asks everyone you know on iTeam. For 48 hours this phone accepts copies of your shared data from any of them.")) },
+        confirmButton = { TextButton({ confirm = false; app.sync.webStartRecovery(); app.bg { app.sync.webAskEveryone() }; tick++ }) { Text(tr("Ask my team")) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(tr("Cancel")) } })
 }

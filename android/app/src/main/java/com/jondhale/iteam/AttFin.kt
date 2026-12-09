@@ -446,7 +446,7 @@ const val RESTORE_ASK = "🔄 iTeam restore: please send my company data again"
 
 /** Owner/admin side (same as the iPhone): re-sends, for every company I run where they are a member, the company, their member record,
  *  holidays, their days, leaves and roster — and the current key of every group we share. */
-fun Sync.attRestore(user: String): Int {
+fun Sync.attRestore(user: String, quiet: Boolean = false): Int {
     if (user == me) return 0
     val dm = directID(me, user)
     var total = 0
@@ -455,6 +455,7 @@ fun Sync.attRestore(user: String): Int {
         val all = store.attList().filter { it.s("companyID") == company.id }
         val m = all.firstOrNull { it.ak == "member" && !it.deleted && it.d.optString("userID") == user } ?: continue
         val isAdmin = isStaff(company.d, user)
+        if (quiet && isAdmin) continue      // the Web Network sends an owner / admin the whole company itself
         val items = mutableListOf<JSONObject>()
         items += attItem(company.id, "company", company.id, data = JSONObject(company.d.toString()).also { if (!isAdmin) it.put("qrSecret", "") }, by = company.s("by").ifEmpty { company.owner })
         for (r in all) {
@@ -471,6 +472,7 @@ fun Sync.attRestore(user: String): Int {
     }
     // Everything else we share: chat messages, tasks and module records of our direct chat and shared groups.
     val more = runCatching { resendShared(user) }.getOrDefault(0 to 0)
+    if (quiet) return total + more.first + more.second      // the Web Network answers without a line in the chat
     runCatching { sendText(dm, "✅ Sent your data again: $total attendance records, ${more.first} messages, ${more.second} tasks and records, and the keys of $groups shared group${if (groups == 1) "" else "s"}. Photos and files older than 45 days can't be sent again.") }
     return total
 }
@@ -1118,4 +1120,222 @@ fun Sync.rosterSave(company: Rec, memberID: String, day: String, existing: Rec?,
             else -> "🤝 Take charge for ${data.optString("name")}?" }
         else "🗓 ${data.optString("title")} — ${Roster.span(data.optInt("start"), data.optInt("end"))}"
     rosterSend(listOf(item), company.d, listOf(data.optString("userID"), data.optString("toUser")), loud, text)
+}
+
+
+// =====================================================================================================================
+// Deven's Web Network — the phones protect each other (same rules as the iPhone: iTeam/Sync/WebNetwork.swift).
+//  1. A phone that lost its data asks the people it knows with a quiet web(ask); their phones answer with everything
+//     they share with that person. For 48 hours the asking phone accepts those copies from any teammate.
+//  2. When a person's security key changes, every phone that knows them answers without being asked.
+//  3. Once a day the owner's and admins' phones compare what they hold for each company and send only what is missing.
+// =====================================================================================================================
+object Web {
+    fun recoverUntil(s: Store): Long = s.pref("web.recoverUntil", "0").toLongOrNull() ?: 0L
+    fun recovering(s: Store): Boolean = recoverUntil(s) > System.currentTimeMillis()
+    fun asked(s: Store): Set<String> = s.prefList("web.asked", emptyList()).toSet()
+    fun received(s: Store): Int = s.pref("web.received", "0").toIntOrNull() ?: 0
+    fun helpers(s: Store): JSONObject = runCatching { JSONObject(s.pref("web.helpers", "{}")) }.getOrDefault(JSONObject())
+    /** The same number on iPhone and Android for the same set of ids (order does not matter). */
+    fun hash(ids: List<String>): Long {
+        var x = 0
+        for (id in ids) {
+            var h = -2128831035                     // 2166136261 as a 32-bit number
+            for (b in id.toByteArray(Charsets.UTF_8)) { h = h xor (b.toInt() and 0xff); h *= 16777619 }
+            x = x xor h
+        }
+        return x.toLong() and 0xffffffffL
+    }
+    /** How many records an event carries (for "items put back"). */
+    fun size(item: JSONObject): Int {
+        val body = item.optJSONObject("body") ?: return 1
+        val case = body.keys().asSequence().firstOrNull() ?: return 1
+        return if (case in listOf("attendance", "build", "finance")) body.optJSONObject(case)?.optJSONObject("_0")?.optJSONArray("items")?.length() ?: 1 else 1
+    }
+}
+
+private fun Sync.webSend(user: String, p: JSONObject) { runCatching { send(ensureDirect(user), ev("web", p), only = setOf(user)) } }
+
+fun Sync.webStartRecovery() {
+    store.setPref("web.asked", emptyList<String>()); store.setPref("web.received", "0"); store.setPref("web.helpers", "{}")
+    store.setPref("web.recoverUntil", (System.currentTimeMillis() + 48 * 3600_000L).toString())
+}
+fun Sync.webStopRecovery() { store.setPref("web.recoverUntil", "0") }
+
+/** While recovering: asks every person this phone knows, once (60 a round). People appear as their messages and groups come back. */
+fun Sync.webAskEveryone() {
+    if (!Web.recovering(store)) return
+    val asked = Web.asked(store).toMutableSet()
+    val blocked = store.prefList("blocked", emptyList())
+    val people = synchronized(store) { store.contacts.filter { it.value.pubkey.isNotEmpty() }.keys.toList() }
+        .filter { it.isNotEmpty() && it != me && it !in asked && it !in blocked && !it.startsWith("demo_") && !it.startsWith("probe") }
+    var n = 0
+    for (u in people) {
+        if (asked.size >= 400 || n >= 60) break
+        webSend(u, JSONObject().put("kind", "ask")); asked += u; n++
+    }
+    if (n > 0) store.setPref("web.asked", asked.toList())
+}
+
+/** A teammate's phone asks for its data (or their key changed): send back everything we share. At most once in 6 hours per person. */
+fun Sync.webAnswer(user: String, force: Boolean = false) {
+    if (user == me || user.isEmpty() || user in store.prefList("blocked", emptyList())) return
+    val k = "web.answered.$user"; val now = System.currentTimeMillis()
+    if (!force && now - (store.pref(k, "0").toLongOrNull() ?: 0L) < 6 * 3600_000L) return
+    store.setPref(k, now.toString())
+    val n = attRestore(user, quiet = true) + webSendCompanyData(user)
+    webSend(user, JSONObject().put("kind", "sent").put("n", n))
+}
+
+private fun finItemOf(r: Rec): JSONObject = JSONObject().put("id", r.id).put("kind", r.s("kind").ifEmpty { "entry" }).put("book", r.s("book"))
+    .put("date", r.p.optDouble("date", SwiftDate.now())).put("amount", r.p.optDouble("amount", 0.0)).put("direction", r.s("direction")).put("status", r.s("status"))
+    .put("category", r.s("category")).put("deleted", r.deleted).put("at", if (r.updated > 0) r.updated else SwiftDate.now())
+    .put("data", E2E.b64(r.d.toString().toByteArray()))
+
+/** Company data for a person who may see all of it (owner / admin), plus stock and builder records of the stores and projects they
+ *  belong to — as copies in the name of each record's owner, which only a phone that is getting its data back accepts. */
+fun Sync.webSendCompanyData(user: String): Int {
+    val dm = runCatching { ensureDirect(user) }.getOrNull() ?: return 0
+    val events = mutableListOf<JSONObject>(); var count = 0
+    fun event(from: String, body: JSONObject) = JSONObject().put("id", newID()).put("conv", dm).put("from", from).put("at", SwiftDate.now()).put("body", body)
+    val att = store.attList()
+    for (c in att.filter { it.ak == "company" && isStaff(it.d, user) }) {
+        val owner = c.d.optString("ownerID"); if (owner.isEmpty()) continue
+        val rest = att.filter { it.s("companyID") == c.id && it.ak != "company" }
+        val items = listOf(attItem(c.id, "company", c.id, deleted = c.deleted, data = JSONObject(c.d.toString()), by = c.s("by").ifEmpty { c.owner })) +
+            rest.filter { it.ak == "member" }.map { it.attItem() } + rest.filter { it.ak != "member" }.map { it.attItem() }
+        attBatches(items).forEach { ch -> events += event(owner, ev("attendance", JSONObject().put("items", JSONArray(ch)).put("bulk", true))) }
+        val fin = store.finList().filter { it.s("book") == c.id }
+        fin.chunked(100).forEach { ch -> events += event(owner, ev("finance", JSONObject().put("items", JSONArray(ch.map { finItemOf(it) })))) }
+        count += items.size + fin.size
+    }
+    // Stock & Builder: stores / projects they own, run or work in — and anything else they own. Each record in its owner's name.
+    val builds = store.buildList()
+    val mine = mutableListOf<Rec>(); val seen = mutableSetOf<String>()
+    builds.filter { it.bkind == "project" || it.bkind == "store" }.forEach { p ->
+        if (p.ownerID == user || user in p.admins || user in p.team) (listOf(p) + builds.filter { it.projectID == p.id && it.id != p.id }).forEach { if (seen.add(it.id)) mine += it }
+    }
+    builds.filter { it.ownerID == user }.forEach { if (seen.add(it.id)) mine += it }
+    val places = setOf("project", "store", "company")
+    val byOwner = (mine.filter { it.bkind in places } + mine.filter { it.bkind !in places }).filter { it.ownerID.isNotEmpty() }.groupBy { it.ownerID }
+    for (o in byOwner.keys.sortedBy { if (it == user) 0 else 1 }) {
+        val list = byOwner[o].orEmpty().map { r ->
+            JSONObject().put("id", r.id).put("kind", r.bkind).put("companyID", r.companyID).put("projectID", r.projectID).put("parentID", r.s("parentID"))
+                .put("status", r.s("status")).put("ownerID", r.ownerID).put("deleted", r.deleted)
+                .put("data", E2E.b64(BuildData.fill(JSONObject(r.d.toString())).toString().toByteArray())).put("at", if (r.updated > 0) r.updated else SwiftDate.now())
+        }
+        attBatches(list).forEach { ch -> events += event(o, ev("build", JSONObject().put("items", JSONArray(ch)))) }
+        count += list.size
+    }
+    var bundle = mutableListOf<JSONObject>(); var size = 0
+    fun flush() { if (bundle.isNotEmpty()) { runCatching { send(dm, ev("replay", JSONObject().put("items", JSONArray(bundle))), only = setOf(user)) }; bundle = mutableListOf(); size = 0 } }
+    for (e in events) {
+        val n = e.toString().length + 50
+        if (n > 700_000) continue
+        if (bundle.isNotEmpty() && size + n > 300_000) flush()
+        bundle += e; size += n
+    }
+    flush()
+    return count
+}
+
+/** Part name → ids of everything this phone holds for a company (attendance days split by month). Same names as the iPhone. */
+fun Sync.webParts(company: String): Map<String, List<String>> {
+    val out = sortedMapOf<String, MutableList<String>>()
+    store.attList().filter { it.s("companyID") == company && it.ak != "company" }.forEach { r ->
+        val day = r.s("day")
+        out.getOrPut(if (day.length >= 7) "att.${r.ak}.${day.take(7)}" else "att.${r.ak}") { mutableListOf() } += r.id
+    }
+    val fin = store.finList().filter { it.s("book") == company }.map { it.id }
+    if (fin.isNotEmpty()) out["fin"] = fin.toMutableList()
+    return out
+}
+
+/** Once a day: tell the other owner / admins of each company what this phone holds. */
+fun Sync.webDailyCheck(force: Boolean = false) {
+    val now = System.currentTimeMillis()
+    if (!force && now - (store.pref("web.lastCheck", "0").toLongOrNull() ?: 0L) < 20 * 3600_000L) return
+    store.setPref("web.lastCheck", now.toString())
+    val blocked = store.prefList("blocked", emptyList())
+    store.attList().filter { it.ak == "company" && !it.deleted && isStaff(it.d, me) }.forEach { c ->
+        val others = (listOf(c.d.optString("ownerID")) + (c.d.optJSONArray("admins")?.strings() ?: emptyList())).filter { it.isNotEmpty() && it != me && it !in blocked }.toSet()
+        if (others.isEmpty()) return@forEach
+        val sums = JSONObject()
+        webParts(c.id).forEach { (k, ids) -> sums.put(k, JSONArray().put(ids.size).put(Web.hash(ids))) }
+        others.forEach { u -> if (synchronized(store) { store.contacts[u] } != null) webSend(u, JSONObject().put("kind", "digest").put("company", c.id).put("sums", sums)) }
+    }
+}
+
+private fun Sync.webStaffPair(company: String, other: String): Rec? {
+    val c = store.attRec(company) ?: return null
+    return if (!c.deleted && isStaff(c.d, me) && isStaff(c.d, other)) c else null
+}
+
+/** Lists of ids in messages of about 250 KB; a part is never split across two messages. */
+private fun Sync.webSendLists(kind: String, lists: JSONObject, company: String, user: String) {
+    var part = JSONObject(); var size = 0
+    for (k in lists.keys().asSequence().toList().sorted()) {
+        val ids = lists.optJSONArray(k) ?: continue
+        val n = ids.toString().length + k.length + 8
+        if (n > 500_000) continue
+        if (part.length() > 0 && size + n > 250_000) { webSend(user, JSONObject().put("kind", kind).put("company", company).put("ids", part)); part = JSONObject(); size = 0 }
+        part.put(k, ids); size += n
+    }
+    if (part.length() > 0) webSend(user, JSONObject().put("kind", kind).put("company", company).put("ids", part))
+}
+
+/** Another owner / admin told me what they hold: for the parts where we differ, send my list of ids. */
+fun Sync.webCompare(p: JSONObject, from: String) {
+    val cid = p.optString("company"); webStaffPair(cid, from) ?: return
+    val theirs = p.optJSONObject("sums") ?: return
+    val key = "web.compared.$cid.$from"; val now = System.currentTimeMillis()
+    if (now - (store.pref(key, "0").toLongOrNull() ?: 0L) < 3 * 3600_000L) return
+    val mine = webParts(cid)
+    val differ = JSONObject()
+    (mine.keys + theirs.keys().asSequence().toList()).toSet().forEach { k ->
+        val m = mine[k] ?: emptyList()
+        val t = theirs.optJSONArray(k)
+        val same = if (t == null) m.isEmpty() else t.optLong(0) == m.size.toLong() && t.optLong(1) == Web.hash(m)
+        if (!same) differ.put(k, JSONArray(m))
+    }
+    if (differ.length() == 0) return
+    store.setPref(key, now.toString())
+    webSendLists("ids", differ, cid, from)
+}
+
+/** They sent their ids for the parts that differ: send them what they lack, and ask for what I lack. */
+fun Sync.webFill(p: JSONObject, from: String) {
+    val cid = p.optString("company"); val c = webStaffPair(cid, from) ?: return
+    val theirs = p.optJSONObject("ids") ?: return
+    val mine = webParts(cid)
+    val give = mutableSetOf<String>(); val want = JSONObject()
+    theirs.keys().asSequence().toList().forEach { k ->
+        val t = theirs.optJSONArray(k)?.strings()?.toSet() ?: emptySet()
+        val m = (mine[k] ?: emptyList()).toSet()
+        give += m - t
+        val w = t - m
+        if (w.isNotEmpty()) want.put(k, JSONArray(w.toList()))
+    }
+    webSendRecords(give, c, from)
+    if (want.length() > 0) webSendLists("want", want, cid, from)
+}
+
+/** They asked for records by id. */
+fun Sync.webGive(p: JSONObject, user: String) {
+    val cid = p.optString("company"); val c = webStaffPair(cid, user) ?: return
+    val lists = p.optJSONObject("ids") ?: return
+    val ids = lists.keys().asSequence().toList().flatMap { lists.optJSONArray(it)?.strings() ?: emptyList() }.toSet()
+    webSendRecords(ids, c, user)
+}
+
+/** Normal catch-up messages (in my own name, as an owner / admin) for the chosen records. */
+private fun Sync.webSendRecords(ids: Set<String>, c: Rec, user: String) {
+    if (ids.isEmpty()) return
+    val dm = runCatching { ensureDirect(user) }.getOrNull() ?: return
+    val recs = store.attList().filter { it.s("companyID") == c.id && it.ak != "company" && it.id in ids }
+    val items = recs.filter { it.ak == "member" }.map { it.attItem() } + recs.filter { it.ak != "member" }.map { it.attItem() }
+    attBatches(items).forEach { ch -> runCatching { send(dm, ev("attendance", JSONObject().put("items", JSONArray(ch)).put("bulk", true)), only = setOf(user)) } }
+    val fin = store.finList().filter { it.s("book") == c.id && it.id in ids }
+    fin.chunked(100).forEach { ch -> runCatching { send(dm, ev("finance", JSONObject().put("items", JSONArray(ch.map { finItemOf(it) }))), only = setOf(user)) } }
+    store.setPref("web.lastHealed", (items.size + fin.size).toString())
 }

@@ -252,7 +252,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                     }
                 }
             }
-            item { GuideCard(app, module, ModuleGuides.steps[module].orEmpty()) }
+            item { GuideCard(app, module, ModuleGuides.steps[module].orEmpty(), hasData = mine.isNotEmpty()) }
             if (module == "khata" && role != "client") item {
                 var bill by remember { mutableStateOf(false) }
                 FilledTonalButton({ bill = true }, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(50)) { Text("🛒 " + tr("Counter sale (new bill)")) }
@@ -348,7 +348,8 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
             item { Spacer(Modifier.height(90.dp)) }
         }
     }
-    adding?.let { k -> BizEditor(app, spec, k, null, null) { adding = null } }
+    // A new matter, customer, supplier… opens straight away, ready for its first entry.
+    adding?.let { k -> BizEditor(app, spec, k, null, null, onSaved = { id -> if (k.id == spec.parent?.id && id.isNotEmpty()) open(Page.BizParent(module, id)) }) { adding = null } }
     moving?.let { r ->
         AlertDialog(onDismissRequest = { moving = null }, title = { Text(tr("Move to company")) }, text = {
             Column { (listOf("" to tr("Personal")) + companies).forEach { (id, name) ->
@@ -543,7 +544,7 @@ private fun ClientAnswer(app: AppState, k: BizKind, r: Rec, onDone: () -> Unit) 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, parent: Rec?, onDone: () -> Unit) {
+fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, parent: Rec?, onSaved: (String) -> Unit = {}, onDone: () -> Unit) {
     val p0 = remember { existing?.p?.let { JSONObject(it.toString()) } ?: Biz.new(spec.module, kind.id, parent?.id ?: "") }
     val values = remember { mutableStateMapOf<BK, String>().apply {
         BK.values().forEach { k -> put(k, if (k == BK.amount) p0.optDouble("amount", 0.0).let { if (it == 0.0 || it.isNaN()) "" else (if (it % 1.0 == 0.0) "%.0f".format(it) else "$it") } else p0.optString(k.name)) }
@@ -630,6 +631,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                     .put("notes", "Last hearing " + (dates[BK.date]?.let { dateText(it) } ?: "") + " (" + (values[BK.status] ?: "") + ")" + (values[BK.notes].orEmpty().trim().let { if (it.isEmpty()) "" else ": $it" })) else null
                 app.run(scope) { app.sync.saveBiz(p, conv); if (next != null) app.sync.saveBiz(next, conv) }
                 onDone()
+                if (existing == null) onSaved(p.optString("id"))
             }, enabled = kind.fields.none { it.key == BK.title } || !values[BK.title].isNullOrBlank() || !values[BK.amount].isNullOrBlank()) { Text(tr("Save")) }
         },
         dismissButton = {

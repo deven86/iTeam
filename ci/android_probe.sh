@@ -103,7 +103,11 @@ press() {   # press "words" [which]
        echo "   on screen: $(grep -o 'text="[^"]*"\|content-desc="[^"]*"' "$OUT/ui.xml" | grep -v '=""' | cut -d'"' -f2 | head -40 | tr '\n' '|')" >> "$OUT/result.txt"; fi
   sleep 1.3
 }
-seen()  { ui; if python3 ci/ui_find.py "$OUT/ui.xml" "$1" >/dev/null; then echo "seen     $1" >> "$OUT/result.txt"; else echo "NOT SEEN: $1" | tee -a "$OUT/result.txt"; shot "notseen_$(echo "$1" | tr -c 'A-Za-z0-9' '_')"; fi; }
+seen()  {   # looks on the screen, then further down the page (lists sit under the summary and the guide)
+  ui; n=0
+  while ! python3 ci/ui_find.py "$OUT/ui.xml" "$1" >/dev/null && [ $n -lt 5 ]; do adb shell input swipe 540 1500 540 700 250; sleep 0.8; ui; n=$((n+1)); done
+  if python3 ci/ui_find.py "$OUT/ui.xml" "$1" >/dev/null; then echo "seen     $1" >> "$OUT/result.txt"; else echo "NOT SEEN: $1" | tee -a "$OUT/result.txt"; shot "notseen_$(echo "$1" | tr -c 'A-Za-z0-9' '_')"; fi
+}
 typed() { adb shell input text "$1"; sleep 0.8; }
 open_page() { adb shell am force-stop "$PKG"; adb logcat -c; adb shell am start -n "$PKG/$ACT" --ez probe true --es page "$1" >/dev/null 2>&1; sleep 7; }
 check() { if alive; then echo "still running after: $1" >> "$OUT/result.txt"; else echo "CRASH during: $1" | tee -a "$OUT/result.txt"; adb logcat -d -b crash > "$OUT/crash_press_$(echo "$1" | tr -c 'A-Za-z0-9' '_').txt" 2>/dev/null; fi; }

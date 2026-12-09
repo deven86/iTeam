@@ -101,14 +101,15 @@ fun ModuleHero(title: String, tagline: String, colors: List<Color>, icon: ImageV
     }
 }
 
-/** First-time guide: three plain steps in a compact card. "Got it" closes it; the small ? chip opens it again. */
+/** First-time guide: three plain steps in a compact card. "Got it" closes it; the small ? chip opens it again.
+ *  Once the module has records of its own the guide starts closed (the person's work comes first), unless they opened it. */
 @Composable
-fun GuideCard(app: AppState, key: String, steps: List<String>) {
+fun GuideCard(app: AppState, key: String, steps: List<String>, hasData: Boolean = false) {
     if (steps.isEmpty()) return
-    var open by remember(key) { mutableStateOf(app.store.pref("guide.done.$key", "") != "1") }
+    var open by remember(key, hasData) { mutableStateOf(when (app.store.pref("guide.done.$key", "")) { "1" -> false; "0" -> true; else -> !hasData }) }
     AnimatedVisibility(!open, enter = fadeIn(), exit = fadeOut()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-            Text("? " + tr("How it works"), Modifier.clip(RoundedCornerShape(50)).clickable { open = true; app.store.setPref("guide.done.$key", "") }
+            Text("? " + tr("How it works"), Modifier.clip(RoundedCornerShape(50)).clickable { open = true; app.store.setPref("guide.done.$key", "0") }
                 .padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = Brand)
         }
     }
@@ -186,7 +187,7 @@ object ModuleGuides {
     )
     /** The first-time guide of a priority module (the top bar or the module's summary card already names the module). */
     @Composable
-    fun Top(app: AppState, key: String, title: String, colors: List<Color>, icon: ImageVector) {
-        GuideCard(app, key, steps[key].orEmpty())
+    fun Top(app: AppState, key: String, title: String, colors: List<Color>, icon: ImageVector, hasData: Boolean = false) {
+        GuideCard(app, key, steps[key].orEmpty(), hasData)
     }
 }

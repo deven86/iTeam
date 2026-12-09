@@ -53,7 +53,7 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         } },
         floatingActionButton = { if (place != null) ExtendedFloatingActionButton(onClick = { newItem = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New item")) }, modifier = Modifier.semantics { contentDescription = tr("New item") }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
-            item { ModuleGuides.Top(app, "stock", "Stock", listOf(Color(0xFFF7971E), Color(0xFFFF5E62)), Icons.Default.Inventory2) }
+            item { ModuleGuides.Top(app, "stock", "Stock", listOf(Color(0xFFF7971E), Color(0xFFFF5E62)), Icons.Default.Inventory2, hasData = items.isNotEmpty()) }
             item {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp)) {
                     places.forEach { p -> FilterChip(p.id == place?.id, { placeID = p.id }, { Text((if (p.bkind == "store") "🏬 " else "🏗️ ") + p.btitle) }, Modifier.padding(end = 6.dp)) }

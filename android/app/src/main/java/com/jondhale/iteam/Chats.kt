@@ -108,9 +108,12 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
         var restoreOne by remember { mutableStateOf(false) }
         if (restoreOpen) WebNetworkScreen(app, onAskOne = { restoreOpen = false; restoreOne = true }) { restoreOpen = false; app.store.setPref("restore.banner.done", true); app.changed() }
         if (restoreOne) RestoreCompanyDialog(app) { restoreOne = false; app.store.setPref("restore.banner.done", true); app.changed() }
+        // One question at a time: while "New on this phone?" is waiting for an answer, the backup and notification
+        // warnings below stay hidden (they used to stack up and push the chats off the first screen).
+        val restoreBanner = !app.store.prefBool("restore.banner.done", false) && convs.size <= 3
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 76.dp)) {
             // New on this phone (almost no chats): offer to get company data back from the owner or an admin.
-            if (!app.store.prefBool("restore.banner.done", false) && convs.size <= 3) item(key = "restoreBanner") {
+            if (restoreBanner) item(key = "restoreBanner") {
                 ElevatedCard(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 6.dp)) {
                     Column(Modifier.padding(14.dp)) {
                         Text(tr("New on this phone?"), fontWeight = FontWeight.Bold)
@@ -202,7 +205,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
             item {
                 val st = app.store
                 var hideUntil by remember { mutableStateOf(st.pref("backupWarn.until", "0").toLongOrNull() ?: 0L) }
-                if (st.secret("backup.last") == null && System.currentTimeMillis() > hideUntil) {
+                if (!restoreBanner && st.secret("backup.last") == null && System.currentTimeMillis() > hideUntil) {
                     Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE))) {
                         Column(Modifier.padding(14.dp)) {
@@ -231,7 +234,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     val obs = androidx.lifecycle.LifecycleEventObserver { _, ev -> if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME) issue = Notify.healthIssue(ctx) }
                     owner.lifecycle.addObserver(obs); onDispose { owner.lifecycle.removeObserver(obs) }
                 }
-                issue?.let { iss ->
+                issue?.takeIf { !restoreBanner }?.let { iss ->
                     Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0))) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {

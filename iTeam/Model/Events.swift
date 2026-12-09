@@ -98,6 +98,8 @@ struct Event: Codable {
         /// "Send all data again" to one person: earlier events of this chat (messages, tasks, records) with their
         /// original author and time. Honoured only from the other person of a direct chat or a group's owner / admin.
         case replay(ReplayPayload)
+        /// Deven's Web Network: quiet messages between phones ("please send my data", "here is what I hold").
+        case web(WebPayload)
         /// My People list (names not on iTeam) — only to my own devices.
         case person(PersonPayload)
         /// "X added you as <name>" — accept to receive everything under that name.
@@ -528,4 +530,16 @@ extension KeyedDecodingContainer {
 /// Earlier events of one chat, sent again to a person who lost them (reinstall, new phone).
 struct ReplayPayload: Codable {
     var items: [Event]
+}
+
+/// Deven's Web Network (see Sync/WebNetwork.swift). kind: ask · sent · digest · ids · want.
+struct WebPayload: Codable {
+    var kind: String
+    var company: String? = nil
+    /// digest: part → [how many records, a number made from their ids]
+    var sums: [String: [Int]]? = nil
+    /// ids / want: part → record ids
+    var ids: [String: [String]]? = nil
+    /// sent: how many items went
+    var n: Int? = nil
 }

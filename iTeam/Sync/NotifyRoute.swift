@@ -29,7 +29,7 @@ enum NotifyRoute {
     /// (type, link) for an event. Link nil = open the chat.
     static func of(_ body: Event.Body) -> (String, String?) {
         switch body {
-        case .message, .edit, .unsend, .react, .facetime, .photo, .about, .chatTimer, .relax, .nowPlaying, .receipt, .leave, .replay:
+        case .message, .edit, .unsend, .react, .facetime, .photo, .about, .chatTimer, .relax, .nowPlaying, .receipt, .leave, .replay, .web:
             return ("messages", nil)
         case .group: return ("groups", nil)
         case .task(let p): return ("tasks", "iteam://task/\(p.id)")

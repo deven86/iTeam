@@ -126,7 +126,7 @@ final class SyncEngine: ObservableObject {
         guard !Self.storeUnavailable else { return }
         running = true
         CrashReporter.shared.crumb("sync start")
-        defer { running = false; CrashReporter.shared.crumb("sync end"); WatchBridge.shared.pushSoon() }
+        defer { running = false; CrashReporter.shared.crumb("sync end"); WatchBridge.shared.pushSoon(); webAskEveryone(); webDailyCheck() }
         prunePunchPhotos()
         repeat {
             again = false
@@ -139,6 +139,7 @@ final class SyncEngine: ObservableObject {
                         try await cloud.saveProfile(userID: me, name: myName, publicKey: myPublicKey, avatar: MyDetails.photoContactsOnly ? nil : myAvatar)
                     }
                     profileChecked = true
+                    webFirstRun(profileExisted: remote != nil)
                 }
                 // Contacts' names and photos, refreshed from their iCloud profiles twice a day.
                 let lastPics = UserDefaults.standard.double(forKey: "contacts.refreshedAt")
@@ -685,8 +686,8 @@ final class SyncEngine: ObservableObject {
             E2E.deleteConversationKey(conv: Self.directID(me, c.userID), version: 0)
             context.insert(ActivityItem(kind: .contact, text: "\(c.name)'s security key changed (new device or reinstall). Verify it with them.", actorID: c.userID))
             save()
-            // Reinstalled employee: their company data goes back to them automatically.
-            attAutoRestore(c.userID)
+            // Deven's Web Network: a reinstalled teammate gets everything we share back, without asking.
+            webAnswer(to: c.userID)
         }
         save()
     }

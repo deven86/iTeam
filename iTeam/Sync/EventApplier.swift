@@ -14,7 +14,7 @@ struct EventApplier {
     /// True while earlier events are being put back ("send all data again"): no unread counts, change lines,
     /// Activity rows, auto-replies or restore requests are produced for them.
     let replayFlag = ReplayFlag()
-    private var replaying: Bool { replayFlag.on }
+    var replaying: Bool { replayFlag.on }
 
     func apply(_ e: Event, local: Bool) -> Result {
         if case .replay(let p) = e.body { return applyReplay(e, p, local: local) }
@@ -30,9 +30,11 @@ struct EventApplier {
     private func applyReplay(_ e: Event, _ p: ReplayPayload, local: Bool) -> Result {
         if local { return .applied }                       // my own send: I already have all of it
         guard let conv = engine.conversation(e.conv) else { return .needsConversation }
-        // Who may put history back: the other person of a direct chat, or the group's owner / an admin.
-        let role = conv.role(of: e.from)
-        let trusted = e.from == me || !conv.isGroup || role == .owner || role == .admin
+        // Who may put history back (Deven's Web Network): while I am getting my data back (I asked, 48 hours) any
+        // member of this chat may; my own other devices always may. Otherwise a person can only re-send what they
+        // wrote themselves — nobody can plant records in someone else's name.
+        guard e.from == me || !conv.isGroup || conv.isMember(e.from) else { return .ignored }
+        let trusted = e.from == me || Web.recovering
         let unread = conv.unread
         let before = Set(ctx.insertedModelsArray.compactMap { ($0 as? ActivityItem)?.id })
         replayFlag.on = true
@@ -43,6 +45,7 @@ struct EventApplier {
             guard trusted || item.from == e.from else { continue }
             item.conv = e.conv
             _ = applyEvent(item, local: false)
+            if Web.recovering { Web.received += Web.size(of: item.body) }
         }
         conv.unread = unread
         for case let a as ActivityItem in ctx.insertedModelsArray where !before.contains(a.id) { ctx.delete(a) }
@@ -149,6 +152,9 @@ struct EventApplier {
 
         case .replay:
             return .ignored   // handled in apply(); never nested
+
+        case .web(let p):
+            return applyWeb(p, e, local: local)
 
         case .leave:
             guard let conv, conv.isGroup else { return .ignored }
@@ -1209,6 +1215,7 @@ struct EventApplier {
     }
 
     func system(_ conv: Conversation, _ text: String, at: Date, gameID: String? = nil) {
+        if replaying { return }   // history being put back: no new lines in the chat
         let m = Message(id: UUID().uuidString, convID: conv.id, senderID: "", text: text, createdAt: at, status: .sent, isSystem: true)
         m.gameID = gameID
         ctx.insert(m)

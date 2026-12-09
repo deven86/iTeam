@@ -649,7 +649,7 @@ extension SyncEngine {
     /// the company, their member record, holidays, their days, leaves, changes and roster — and the current key of every
     /// group we share, so group chats and records from the last 45 days open again on their phone.
     @discardableResult
-    func attRestore(for user: String) -> Int {
+    func attRestore(for user: String, quiet: Bool = false) -> Int {
         guard user != me, let ct = contact(user), !ct.blocked else { return 0 }
         let mineCompanies = ((try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? [])
             .filter { $0.company.isStaff(me) }
@@ -660,6 +660,7 @@ extension SyncEngine {
             let all = (try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.companyID == cid }))) ?? []
             guard let m = all.first(where: { $0.kind == "member" && !$0.deleted && $0.member.userID == user }) else { continue }
             let isAdmin = company.company.isStaff(user)
+            if quiet && isAdmin { continue }   // the Web Network sends an owner / admin the whole company itself
             var items: [AttItem] = isAdmin ? [AttItem(company)] : Self.attForEmployee([AttItem(company)])
             for r in all where r.kind != "company" {
                 let theirs = r.memberID == m.id || r.id == m.id || (r.kind == "roster" && (r.roster.toUser == user || r.roster.userID == user))
@@ -675,6 +676,8 @@ extension SyncEngine {
         }
         // Everything else we share: chat messages, tasks and module records of our direct chat and shared groups.
         let more = resendShared(to: user)
+        // The Web Network answers quietly (no line in the chat) and counts everything it sent.
+        if quiet { save(); Task { await sync() }; return total + more.messages + more.records }
         sendText("✅ Sent your data again: \(total) attendance records, \(more.messages) messages, \(more.records) tasks and records, and the keys of \(groups.count) shared group\(groups.count == 1 ? "" : "s"). Photos and files older than 45 days can't be sent again.", in: dm)
         save()
         Task { await sync() }

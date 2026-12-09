@@ -249,7 +249,7 @@ struct SettingsView: View {
                             }
                         } icon: { Image(systemName: "icloud.and.arrow.up") }
                     }
-                    NavigationLink { RestoreCompanyView() } label: { Label("Restore my company data (after a reinstall)", systemImage: "arrow.triangle.2.circlepath") }
+                    NavigationLink { WebNetworkView() } label: { Label("Deven's Web Network (get my data back)", systemImage: "point.3.connected.trianglepath.dotted") }
                     SyncStatusCard().listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                     LabeledContent("Downloaded files", value: Fmt.bytes(cacheSize))
                     Button("Clear downloaded files") { confirmClear = true }

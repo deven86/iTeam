@@ -388,6 +388,8 @@ final class Backup: ObservableObject {
         if fm.fileExists(atPath: root.appendingPathComponent(mediaManifestName).path) { UserDefaults.standard.set(true, forKey: "backup.mediaRestore") }
         UserDefaults.standard.set(false, forKey: "backup.restorePending")
         UserDefaults.standard.set(true, forKey: "backup.restoreOffered")
+        // The backup may be days old: the team's phones fill in what happened since (Deven's Web Network).
+        UserDefaults.standard.set(true, forKey: "web.afterRestore")
     }
 
     // MARK: - Changes-only backup ("smart")

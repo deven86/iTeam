@@ -643,16 +643,16 @@ struct NewPhoneRestoreBanner: View {
         if !done && chatCount <= 3 {
             VStack(alignment: .leading, spacing: 8) {
                 Label("New on this phone?", systemImage: "arrow.triangle.2.circlepath").font(.headline)
-                Text("If you work in a company on iTeam, get your attendance, leave and roster back from your owner or admin.")
+                Text(Web.recovering ? "Your team's phones are sending your data back. It keeps arriving for up to two days." : "Get your chats, tasks and company data back from your team's phones (Deven's Web Network).")
                     .font(.footnote).foregroundStyle(.secondary)
                 HStack {
-                    Button("Get my company data") { open = true }.buttonStyle(.glassProminent)
+                    Button(Web.recovering ? "See progress" : "Get my data back") { open = true }.buttonStyle(.glassProminent)
                     Button("Not needed") { done = true }.buttonStyle(.glass)
                 }
                 .controlSize(.small)
             }
             .padding(.vertical, 6)
-            .sheet(isPresented: $open, onDismiss: { done = true }) { NavigationStack { RestoreCompanyView() } }
+            .sheet(isPresented: $open, onDismiss: { done = true }) { NavigationStack { WebNetworkView() } }
         }
     }
 }

@@ -131,10 +131,12 @@ fun HRFileScreen(app: AppState, companyID: String, memberID: String, staff: Bool
                 val days = remember(app.tick) { app.sync.attAll("entry", companyID).count { !it.deleted && it.s("memberID") == memberID && it.s("day").startsWith(month) } }
                 val reqs = remember(app.tick) { app.store.buildList().filter { it.bkind == "req" && !it.deleted && it.companyID == companyID } }
                 val tasks = remember(app.tick) { app.store.taskList().filter { uid in it.assignees && it.status != "done" } }
-                Text(tr("Days punched in this month") + ": $days")
-                Text(tr("Badge points") + ": ${app.sync.stockPoints(reqs).firstOrNull { it.first == uid }?.third ?: 0}")
-                Text(tr("Requirements raised") + ": ${reqs.count { it.f("a_r") == uid }}")
-                Text(tr("Tasks working on") + " (${tasks.size})", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                Row(Modifier.padding(top = 6.dp)) {
+                    MiniFact("Days this month", "$days", Modifier.weight(1f)); Spacer(Modifier.width(8.dp))
+                    MiniFact("Badge points", "${app.sync.stockPoints(reqs).firstOrNull { it.first == uid }?.third ?: 0}", Modifier.weight(1f)); Spacer(Modifier.width(8.dp))
+                    MiniFact("Requirements", "${reqs.count { it.f("a_r") == uid }}", Modifier.weight(1f))
+                }
+                Text(tr("Tasks working on") + " (${tasks.size})", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
                 tasks.take(12).forEach { t -> Text("• " + t.title, Modifier.clickable { open(Page.Task(t.id)) }.padding(vertical = 2.dp), fontSize = 13.sp) }
                 if (tasks.isEmpty()) Text(tr("No open tasks in the chats you share."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -150,7 +152,7 @@ fun HRFileScreen(app: AppState, companyID: String, memberID: String, staff: Bool
             }
             item { SectionHeader(tr("Suggestions from HR")) }
             items(of("suggestion"), key = { it.id }) { r -> HRItemRow(app, r, company, m, staff, revoke = false) }
-            if (staff) item { TextButton({ issuing = "suggestion" }) { Text("💡 " + tr("Suggest a change")) } }
+            if (staff) item { Row(Modifier.padding(top = 4.dp)) { ActionPill(Icons.Default.Lightbulb, "Suggest a change") { issuing = "suggestion" } } }
             item { SectionHeader(tr("Documents HR asked for")) }
             items(of("request"), key = { it.id }) { r ->
                 val done = HR.done(r, items); val late = HR.overdue(r, items)
@@ -172,7 +174,7 @@ fun HRFileScreen(app: AppState, companyID: String, memberID: String, staff: Bool
                     }
                 }
             }
-            if (staff) item { TextButton({ issuing = "request" }) { Text("📥 " + tr("Ask for a document")) } }
+            if (staff) item { Row(Modifier.padding(top = 4.dp)) { ActionPill(Icons.Default.Inbox, "Ask for a document") { issuing = "request" } } }
             item { SectionHeader(tr("Certificates, biodata & reports")) }
             val docs = of("doc")
             if (docs.isEmpty()) item { Text(tr("No documents yet."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -181,7 +183,7 @@ fun HRFileScreen(app: AppState, companyID: String, memberID: String, staff: Bool
                 items(docs.filter { it.d.optString("category") == cat }, key = { it.id }) { r -> HRItemRow(app, r, company, m, staff || r.s("by").ifEmpty { r.owner } == app.store.me, revoke = false) }
             }
             item {
-                TextButton({ addDoc = "-" }) { Text("➕ " + tr(if (staff) "Add a document for company records" else "Add a certificate, biodata or report")) }
+                Row(Modifier.padding(top = 4.dp)) { ActionPill(Icons.Default.UploadFile, if (staff) "Add a document for company records" else "Add a certificate, biodata or report") { addDoc = "-" } }
                 Text(tr("Visible to the owner and HR of this company and to the person only."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("🕒 " + tr(FileKeep.short), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }

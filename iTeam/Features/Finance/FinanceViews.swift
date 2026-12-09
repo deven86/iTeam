@@ -336,6 +336,10 @@ struct FinEntryEditor: View {
                     Label(existing.isIn ? "Receipt (PDF)" : "Payment voucher (PDF)", systemImage: "doc.text.below.ecg")
                 }
             }
+            if let existing, book != "personal", let comp = engine.attRecord(book)?.company {
+                // Seen by the company's owner and admins (the people who share this book).
+                TalkSection(key: "fin:" + existing.id, title: d.title, convID: comp.adminConvID)
+            }
             if let existing, existing.status == "due" {
                 Button("Mark as paid now", systemImage: "checkmark.circle.fill") { engine.finMarkPaid(existing); Haptics.success(); dismiss() }
             }

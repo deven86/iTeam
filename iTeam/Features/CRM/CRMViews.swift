@@ -302,6 +302,7 @@ struct CRMLeadDetailView: View {
             .lookRows()
 
             if canEdit && !l.notes.isEmpty { Section("Notes") { Text(l.notes) }.lookRows() }
+            TalkSection(key: "crm:" + l.id, title: l.name, convID: l.groupConvID).lookRows()
 
             Section {
                 if activities.isEmpty { Text("Nothing logged yet.").foregroundStyle(look.textSecondary) }

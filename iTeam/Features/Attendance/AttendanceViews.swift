@@ -335,6 +335,7 @@ struct AttStaffDashboard: View {
             if isOwner { NavigationLink { AttChangesView(companyID: companyID) } label: { Label("Change requests", systemImage: "pencil.and.list.clipboard") } }
             NavigationLink { AttReportsView(companyID: companyID) } label: { Label("Reports & export (PDF · Excel · Tally)", systemImage: "chart.bar.doc.horizontal.fill") }
             NavigationLink { AttHoursView(companyID: companyID) } label: { Label("Working hours (day · week · month · quarter · year)", systemImage: "clock.badge.checkmark.fill") }
+            NavigationLink { CompanyLeaderboardView(companyID: companyID) } label: { Label("Leaderboard", systemImage: "trophy.fill") }
             if !data.visitors.isEmpty {
                 NavigationLink { AttVisitingTodayView(companyID: companyID) } label: {
                     Label("Visiting staff (\(data.visitors.count)) · \(data.visitors.filter { data.entry($0, .now)?.entry.isOpen == true }.count) in now", systemImage: "person.badge.clock.fill")

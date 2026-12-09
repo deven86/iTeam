@@ -150,9 +150,7 @@ struct AttPunchModifier: ViewModifier {
         Presenter.camera(front: true) { img in
             Task { @MainActor in
                 // Camera only (no gallery photos); the phone checks there is exactly one face in the selfie.
-                let n = await PhotoCheck.faces(img)
-                if n == 0 { flow.message = "No face seen in the selfie. Retake it facing the camera, in good light."; return }
-                if n > 1 { flow.message = "More than one face in the selfie. Only you should be in the photo — retake it."; return }
+                if c.faceCheck != "off", let why = await PhotoCheck.problem(img) { flow.message = why; return }
                 // Geo-tag strip on the selfie (map, place, address, lat/long, date and time).
                 let loc = await AttLocator.shared.current()
                 if let loc { flow.lat = loc.coordinate.latitude; flow.lon = loc.coordinate.longitude }
@@ -293,6 +291,7 @@ struct AttKioskView: View {
         if data.c.needPhoto, Presenter.hasCamera {
             Presenter.camera(front: true) { img in
                 Task { @MainActor in
+                    if data.c.faceCheck != "off", let why = await PhotoCheck.problem(img) { Haptics.warning(); Presenter.alert("Retake the selfie", why); return }
                     let loc = await AttLocator.shared.current()
                     let stamped = await GeoStamp.make(img, location: loc, label: "Kiosk punch")
                     punch(m, comp, data, photo: stamped.jpegData(compressionQuality: 0.55))
@@ -512,6 +511,10 @@ struct AttLeaveDetail: View {
             }
             if staff && l.status == "pending" && !l.deleted, let w = AttSandwich.note(d, data: data) {
                 Section { Label(w, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.orange) } footer: { Text("Only a flag for you — you decide. Many companies count such offs as leave (sandwich rule).") }
+            }
+            if staff {
+                // Owner and admins only: travels in the company's admin group.
+                TalkSection(key: "att:" + l.id, title: "Leave · " + (data.members.first { $0.id == l.memberID }?.member.name ?? ""), convID: data.c.adminConvID)
             }
             if staff && l.status == "pending" && !l.deleted {
                 Section("Decision") {
@@ -955,6 +958,7 @@ struct AttSettingsView: View {
                     }
                     Toggle("Require selfie", isOn: $d.needPhoto)
                     if d.needPhoto {
+                        Toggle("Check the selfie shows one clear face", isOn: Binding(get: { d.faceCheck != "off" }, set: { d.faceCheck = $0 ? nil : "off" }))
                         Toggle("Allow Apple Watch punch without selfie", isOn: Binding(get: { d.watchPunch == true }, set: { d.watchPunch = $0 ? true : nil }))
                         Picker("Keep punch photos", selection: Binding(get: { d.keepPhotoDays }, set: { d.photoDays = $0 })) {
                             ForEach([15, 30, 45, 60, 90, 180, 365], id: \.self) { Text("\($0) days").tag($0) }

@@ -36,6 +36,7 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
     var qrMode by remember { mutableStateOf(c.optString("qrMode", "")) }
     var needPhoto by remember { mutableStateOf(c.optBoolean("needPhoto")) }
     var watchPunch by remember { mutableStateOf(c.optBoolean("watchPunch")) }
+    var faceCheck by remember { mutableStateOf(c.optString("faceCheck") != "off") }
     var photoDays by remember { mutableIntStateOf(c.optInt("photoDays", 60).takeIf { it > 0 } ?: 60) }
     var needGeo by remember { mutableStateOf(c.optBoolean("needGeo")) }
     var lat by remember { mutableDoubleStateOf(c.optDouble("lat", 0.0)) }
@@ -51,7 +52,7 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
     fun save(deleted: Boolean = false) {
         val d = JSONObject(c.toString()).put("name", name.trim().ifEmpty { c.optString("name") })
             .put("dutyStart", start).put("dutyEnd", end).put("grace", grace).put("halfDayAfter", maxOf(half, grace))
-            .put("weeklyOff", JSONArray(off.sorted())).put("selfPunch", selfPunch).put("needQR", needQR).put("needPhoto", needPhoto).apply { if (watchPunch) put("watchPunch", true) else remove("watchPunch") }
+            .put("weeklyOff", JSONArray(off.sorted())).put("selfPunch", selfPunch).put("needQR", needQR).put("needPhoto", needPhoto).apply { if (watchPunch) put("watchPunch", true) else remove("watchPunch"); if (faceCheck) remove("faceCheck") else put("faceCheck", "off") }
             .put("photoDays", photoDays).put("needGeo", needGeo).put("lat", lat).put("lon", lon).put("radius", radius).put("kiosk", kiosk)
             .put("leaveTypes", JSONArray(types.split(",").map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("Casual") }))
         if (qrMode.isEmpty()) d.remove("qrMode") else d.put("qrMode", qrMode)
@@ -102,6 +103,7 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
                                 listOf("" to "Live + Today's", "live" to "Live 30 s only", "daily" to "Today's only").forEach { (k, n) -> FilterChip(qrMode == k, { qrMode = k }, { Text(tr(n)) }, Modifier.padding(end = 4.dp)) }
                             }
                             Sw("Require selfie (geo-tagged)", needPhoto) { needPhoto = it }
+                            if (needPhoto) Sw("Check the selfie shows one clear face", faceCheck) { faceCheck = it }
                             if (needPhoto) Sw("Allow Apple Watch punch without selfie", watchPunch) { watchPunch = it }
                             if (needPhoto) Row(Modifier.horizontalScroll(rememberScrollState())) {
                                 listOf(15, 30, 60, 90, 180, 365).forEach { n -> FilterChip(photoDays == n, { photoDays = n }, { Text("$n d") }, Modifier.padding(end = 4.dp)) }

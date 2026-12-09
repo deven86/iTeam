@@ -101,6 +101,11 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         app.run(scope) {
             val bmp = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(selfieFile)) { d, info, _ ->
                 val big = maxOf(info.size.width, info.size.height); if (big > 1600) d.setTargetSampleSize(big / 1600); d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE }
+            val comp = pending?.second
+            if (comp != null && comp.d.optString("faceCheck") != "off") {
+                val why = FaceCheck.problem(bmp)
+                if (why != null) { selfieFile.delete(); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { app.toast = tr(why); pending = null }; return@run }
+            }
             val loc = runCatching { Nearby.locate(ctxS) }.getOrNull()
             val stamped = GeoStamp.make(ctxS, bmp, loc, label)
             val out = java.io.ByteArrayOutputStream(); stamped.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, out)
@@ -348,6 +353,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     val members = all.filter { it.ak == "member" && !it.deleted && !it.isVisiting }.sortedBy { it.memberName.lowercase() }
     val visitors = all.filter { it.ak == "member" && !it.deleted && it.isVisiting }.sortedBy { it.memberName.lowercase() }
     var hoursOpen by remember { mutableStateOf(false) }
+    var boardOpen by remember { mutableStateOf(false) }
     val leaves = all.filter { it.ak == "leave" }; val hol = all.filter { it.ak == "holiday" }
     var day by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val dk = AttData.key(day)
@@ -364,12 +370,14 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
         TopAppBar(title = { Text(c.optString("name")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = {
                 IconButton({ hoursOpen = true }) { Icon(Icons.Default.Schedule, "Working hours") }
+                IconButton({ boardOpen = true }) { Icon(Icons.Default.EmojiEvents, "Leaderboard") }
                 if (owner) IconButton({ rules = true }) { Icon(Icons.Default.Tune, "Rules & settings") }
                 if (owner) IconButton({ app.run(scope) { app.sync.attArchive(comp, !comp.d.optBoolean("archived")) }; app.toast = if (comp.d.optBoolean("archived")) "Company restored" else "Company archived" }) {
                     Icon(if (comp.d.optBoolean("archived")) Icons.Default.Unarchive else Icons.Default.Archive, if (comp.d.optBoolean("archived")) "Restore company" else "Archive company")
                 }
                 if (rules) AttRulesDialog(app, comp) { rules = false }
                 if (hoursOpen) AttHoursScreen(app, comp) { hoursOpen = false }
+                if (boardOpen) LeaderboardScreen(app, comp) { boardOpen = false }
                 PdfButton("Attendance", "${c.optString("name")} — ${java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date())}") {
                     val days = (1..java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH)).map { d -> java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, d); set(java.util.Calendar.HOUR_OF_DAY, 12) }.timeInMillis }
                     val ents = all.filter { it.ak == "entry" && !it.deleted }
@@ -658,6 +666,10 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
             FlowRow { Fin.repeats.forEach { c -> FilterChip(repeat == c, { repeat = c }, label = { Text(if (c == "none") "Once" else c.replaceFirstChar { it.uppercase() }) }, modifier = Modifier.padding(end = 4.dp)) } }
             if (!isOwner) Text(tr("Company money you add goes to the owner for approval."), style = MaterialTheme.typography.labelSmall)
             if (existing != null) FilledTonalButton({ voucher = true }, Modifier.padding(top = 8.dp)) { Text(tr(if (isIn) "Receipt (PDF)" else "Payment voucher (PDF)")) }
+            // Comments: seen by the company's owner and admins (the people who share this book).
+            if (existing != null && book != "personal") app.store.attList().firstOrNull { it.id == book }?.d?.optString("adminConvID")?.takeIf { it.isNotEmpty() }?.let { g ->
+                TalkBlock(app, "fin:${existing.id}", existing.d.optString("title"), g)
+            }
         }
     }, confirmButton = { TextButton({
         val data = (d0?.let { JSONObject(it.toString()) } ?: Fin.data()).put("title", title.trim()).put("party", party.trim()).put("mode", mode).put("repeatRule", repeat)

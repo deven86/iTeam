@@ -361,6 +361,7 @@ struct KioskProView: View {
         if c.company.needPhoto, Presenter.hasCamera {
             Presenter.camera(front: true) { img in
                 Task { @MainActor in
+                    if c.company.faceCheck != "off", let why = await PhotoCheck.problem(img) { Haptics.warning(); Presenter.alert("Retake the selfie", why); return }
                     let loc = await AttLocator.shared.current()
                     let stamped = await GeoStamp.make(img, location: loc, label: "Kiosk punch")
                     finishPunch(m, c, stamped.jpegData(compressionQuality: 0.55))

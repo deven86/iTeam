@@ -517,6 +517,10 @@ struct SocComplaintDetail: View {
                               context: { "Complaint: \(r.complaint.title)\nCategory: \(r.complaint.category)\nDetails: \(r.complaint.detail)\nRaised: \(r.createdAt.formatted(date: .abbreviated, time: .omitted))\nStatus: \(r.status)\nSimilar past complaints: " + recs.filter { $0.kind == "complaint" && $0.id != r.id && $0.complaint.category == r.complaint.category }.prefix(8).map { "\($0.complaint.title) (\($0.status))" }.joined(separator: "; ") })
                 }
             }
+            if committee, let soc = engine.socRecord(r.societyID) {
+                // Committee only: travels in the committee group.
+                TalkSection(key: "soc:" + r.id, title: r.complaint.title, convID: soc.society.committeeConvID)
+            }
             Section("Status: \(r.status.capitalized)") {
                 if committee {
                     TextField("Reply to the owner", text: $reply, axis: .vertical)

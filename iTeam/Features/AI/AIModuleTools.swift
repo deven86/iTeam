@@ -250,6 +250,17 @@ enum PhotoCheck {
         guard let cg = DocReader.upright(img, maxSide: 1200).cgImage else { return 0 }
         return (try? await DetectFaceRectanglesRequest().perform(on: cg).count) ?? 0
     }
+
+    /// Why a punch selfie can't be used (nil = one clear face). Runs on the phone.
+    static func problem(_ img: UIImage) async -> String? {
+        guard let cg = DocReader.upright(img, maxSide: 1200).cgImage,
+              let found = try? await DetectFaceRectanglesRequest().perform(on: cg) else { return nil }   // can't check → don't block
+        if found.isEmpty { return "No face seen in the selfie. Retake it facing the camera, in good light." }
+        if found.count > 1 { return "More than one face in the selfie. Only you should be in the photo — retake it." }
+        let box = found[0].boundingBox
+        if box.width * box.height < 0.02 { return "Your face is too far away. Hold the phone closer and retake." }
+        return nil
+    }
 }
 
 // MARK: - Medicine timing words on Indian prescriptions → minutes after midnight

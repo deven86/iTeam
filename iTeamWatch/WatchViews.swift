@@ -54,7 +54,19 @@ struct WatchHome: View {
                         ForEach(who) { w in NavigationLink { WhoInView(w: w) } label: { WhoInRow(w: w) } }
                     }
                 }
+                if let h = store.snap.hearings, !h.isEmpty {
+                    Section("Court today") { ForEach(h) { x in HearingRow(h: x) } }
+                }
+                if let c = store.snap.calls, !c.isEmpty {
+                    Section("Calls to make") { ForEach(c) { x in CallRow(c: x) } }
+                }
+                if let d = store.snap.dues, !d.isEmpty {
+                    Section("Bills due") { ForEach(d) { x in DueRow(d: x) } }
+                }
                 Section {
+                    NavigationLink { SpeakView() } label: {
+                        HomeTile(icon: "mic.fill", color: .pink, title: "Speak", value: "Task · expense · need · note", badge: 0)
+                    }
                     NavigationLink { TodayList() } label: {
                         HomeTile(icon: "sun.max.fill", color: .orange, title: "Today",
                                  value: todayText, badge: store.snap.tasks.filter(\.overdue).count)
@@ -64,7 +76,16 @@ struct WatchHome: View {
                                  value: unreadText, badge: store.snap.chats.reduce(0) { $0 + $1.unread })
                     }
                 }
+                if store.snap.safety == true {
+                    Section {
+                        Button { Task { await store.send([WCmd.key: WCmd.safe]) } } label: {
+                            Label("I'm safe", systemImage: "checkmark.shield.fill").frame(maxWidth: .infinity)
+                        }
+                        .tint(.green).buttonStyle(.borderedProminent)
+                    }
+                }
                 Section {
+                    NavigationLink { WatchSettings() } label: { Label("Settings", systemImage: "gearshape").font(.footnote) }
                     Button { store.refresh() } label: {
                         Label(store.busy ? "Updating…" : "Updated " + store.snap.at.formatted(.relative(presentation: .named)), systemImage: "arrow.clockwise")
                             .font(.footnote)
@@ -181,7 +202,7 @@ struct ApprovalsList: View {
                         Text(a.title).font(.headline).lineLimit(2)
                         HStack(spacing: 4) {
                             Text(a.module)
-                            if !a.amount.isEmpty { Text("· " + a.amount) }
+                            if !a.amount.isEmpty && !hideAmounts { Text("· " + a.amount) }
                         }
                         .font(.caption2).foregroundStyle(.secondary)
                         if a.waitingDays > 0 {
@@ -206,7 +227,7 @@ struct ApprovalDetail: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(a.module.uppercased()).font(.caption2.bold()).foregroundStyle(.secondary)
                 Text(a.title).font(.headline)
-                if !a.amount.isEmpty { Text(a.amount).font(.title3.bold()) }
+                if !a.amount.isEmpty && !hideAmounts { Text(a.amount).font(.title3.bold()) }
                 Text(a.detail).font(.footnote)
                 if !a.company.isEmpty { Text(a.company).font(.caption2).foregroundStyle(.secondary) }
                 if a.quick {
@@ -275,6 +296,9 @@ struct TodayList: View {
                             Text(m.start.formatted(date: .omitted, time: .shortened) + " – " + m.end.formatted(date: .omitted, time: .shortened))
                                 .font(.caption2).foregroundStyle(.secondary)
                             if !m.place.isEmpty { Text(m.place).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+                            if !m.chat.isEmpty && m.end > .now {
+                                NavigationLink { LateView(m: m) } label: { Label("Running late", systemImage: "clock.badge.exclamationmark").font(.caption) }
+                            }
                         }
                     }
                 }
@@ -450,5 +474,164 @@ struct WhoInView: View {
             Section("Not in yet") { if w.missing.isEmpty { Text("Everyone is in").foregroundStyle(.secondary) }; ForEach(w.missing, id: \.self) { Text($0) } }
         }
         .navigationTitle(w.company)
+    }
+}
+
+
+// MARK: - Round 2: speak, late, court, calls, bills, settings
+
+/// Money shown on the wrist can be hidden (wrist visible to others).
+var hideAmounts: Bool { UserDefaults.standard.bool(forKey: "watch.hideAmounts") }
+
+struct SpeakView: View {
+    @EnvironmentObject var store: WatchStore
+    @State private var kind = "task"
+    @State private var text = ""
+    private let kinds: [(String, String, String, String)] = [
+        ("task", "Task", "checklist", "e.g. Ask Rahul to send site photos by 5 pm"),
+        ("expense", "Expense", "indianrupeesign.circle", "e.g. 500 fuel Sharma Builders"),
+        ("requirement", "Need", "shippingbox", "e.g. 50 bags cement urgent"),
+        ("note", "Note to self", "note.text", "Anything to remember"),
+    ]
+    var body: some View {
+        List {
+            Section {
+                Picker("Type", selection: $kind) { ForEach(kinds, id: \.0) { k in Label(k.1, systemImage: k.2).tag(k.0) } }
+            }
+            Section {
+                TextField("Tap, then speak", text: $text, axis: .vertical)
+                Text(kinds.first { $0.0 == kind }?.3 ?? "").font(.caption2).foregroundStyle(.secondary)
+            }
+            Section {
+                Button {
+                    let t = text; text = ""
+                    Task { await store.send([WCmd.key: WCmd.voice, "id": kind, "text": t]) }
+                } label: { Label("Save", systemImage: "paperplane.fill").frame(maxWidth: .infinity) }
+                .tint(.pink).buttonStyle(.borderedProminent)
+                .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .navigationTitle("Speak")
+        .overlay(alignment: .bottom) { ToastView() }
+    }
+}
+
+struct LateView: View {
+    let m: WMeeting
+    @EnvironmentObject var store: WatchStore
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        List {
+            Section(m.title) {
+                ForEach(["5", "10", "15", "30"], id: \.self) { n in
+                    Button("\(n) min late") {
+                        Task { await store.send([WCmd.key: WCmd.late, "id": m.id, "text": n]); dismiss() }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Running late")
+    }
+}
+
+struct HearingRow: View {
+    let h: WItem
+    @EnvironmentObject var store: WatchStore
+    @State private var gone = false
+    @State private var next = Calendar.current.date(byAdding: .day, value: 14, to: .now) ?? .now
+    var body: some View {
+        if !gone {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(h.title).font(.headline).lineLimit(2)
+                Text([h.when.map { $0.formatted(date: .omitted, time: .shortened) } ?? "", h.detail].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.caption2).foregroundStyle(.secondary).lineLimit(3)
+                HStack {
+                    Button("Done") { gone = true; Task { await store.send([WCmd.key: WCmd.hearing, "id": h.id]) } }
+                        .tint(.green).buttonStyle(.borderedProminent)
+                    NavigationLink("Next date") { NextDateView(h: h, gone: $gone) }
+                }
+                .font(.caption)
+            }
+        }
+    }
+}
+
+struct NextDateView: View {
+    let h: WItem
+    @Binding var gone: Bool
+    @EnvironmentObject var store: WatchStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var days = 14
+    var body: some View {
+        List {
+            Section("Adjourned to") {
+                Stepper(value: $days, in: 1...365) {
+                    Text((Calendar.current.date(byAdding: .day, value: days, to: .now) ?? .now).formatted(date: .abbreviated, time: .omitted))
+                }
+            }
+            Button("Save next date") {
+                let d = Calendar.current.date(byAdding: .day, value: days, to: Calendar.current.startOfDay(for: .now).addingTimeInterval(11 * 3600)) ?? .now
+                gone = true
+                Task { await store.send([WCmd.key: WCmd.hearing, "id": h.id, "at": d.timeIntervalSince1970]); dismiss() }
+            }
+            .tint(.orange).buttonStyle(.borderedProminent)
+        }
+        .navigationTitle(h.title)
+    }
+}
+
+struct CallRow: View {
+    let c: WItem
+    @EnvironmentObject var store: WatchStore
+    @State private var gone = false
+    var body: some View {
+        if !gone {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(c.title).font(.headline).lineLimit(2)
+                if !c.detail.isEmpty { Text(c.detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
+                if !c.phone.isEmpty, let url = URL(string: "tel:" + c.phone.filter { $0.isNumber || $0 == "+" }) {
+                    Link(destination: url) { Label("Call", systemImage: "phone.fill").frame(maxWidth: .infinity) }
+                        .tint(.green)
+                }
+                HStack {
+                    Button("Done") { gone = true; Task { await store.send([WCmd.key: WCmd.call, "id": c.id, "text": "done"]) } }
+                    Button("In 1 hr") { gone = true; Task { await store.send([WCmd.key: WCmd.call, "id": c.id, "text": "later"]) } }
+                }
+                .font(.caption)
+            }
+        }
+    }
+}
+
+struct DueRow: View {
+    let d: WItem
+    @EnvironmentObject var store: WatchStore
+    @State private var gone = false
+    var body: some View {
+        if !gone {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(d.title).font(.headline).lineLimit(2)
+                Text([hideAmounts || d.amount.isEmpty ? "" : d.amount, d.detail].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.caption2).foregroundStyle(d.detail == "Overdue" ? .red : .secondary)
+                Button { gone = true; Task { await store.send([WCmd.key: WCmd.due, "id": d.id]) } } label: {
+                    Label("Mark paid", systemImage: "checkmark").frame(maxWidth: .infinity)
+                }
+                .tint(.green).buttonStyle(.borderedProminent).font(.caption)
+            }
+        }
+    }
+}
+
+struct WatchSettings: View {
+    @AppStorage("watch.hideAmounts") private var hide = false
+    @AppStorage("watch.urgentTap") private var tap = true
+    var body: some View {
+        List {
+            Toggle("Hide amounts", isOn: $hide)
+            Toggle("Tap me for new approvals and overdue tasks", isOn: $tap)
+            Text("Voice entry uses watch dictation. Safety contacts, stores and companies are set on your iPhone.")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+        .navigationTitle("Settings")
     }
 }

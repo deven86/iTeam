@@ -61,6 +61,22 @@ final class WatchBridge: NSObject {
         s.duties = duties(e, ctx)
         s.whoIn = whoIn(e, ctx)
         s.doses = doses(ctx)
+        let day0 = Calendar.current.startOfDay(for: .now), day1 = day0.addingTimeInterval(86_400)
+        let biz = (try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { !$0.deleted && ($0.module == "legal" || $0.module == "bills") }))) ?? []
+        s.hearings = biz.filter { $0.module == "legal" && $0.kind == "hearing" && $0.status == "Upcoming" && ($0.date.map { $0 >= day0 && $0 < day1 } ?? false) }
+            .sorted { ($0.date ?? .now) < ($1.date ?? .now) }
+            .map { h in
+                let matter = biz.first { $0.id == h.parentID }
+                return WItem(id: h.id, title: matter?.title ?? h.title, detail: [h.title, matter?.subtitle ?? ""].filter { !$0.isEmpty }.joined(separator: " · "), when: h.date)
+            }
+        s.dues = biz.filter { $0.module == "bills" && $0.kind == "bill" && $0.status == "Due" && ($0.due.map { $0 < day1 } ?? false) }
+            .sorted { ($0.due ?? .now) < ($1.due ?? .now) }.prefix(10)
+            .map { WItem(id: $0.id, title: $0.title, detail: ($0.due ?? .now) < day0 ? "Overdue" : "Due today", when: $0.due, amount: $0.amount > 0 ? Money.format($0.amount) : "") }
+        let leads = (try? ctx.fetch(FetchDescriptor<CRMLead>(predicate: #Predicate { !$0.deleted && !$0.clientCopy }))) ?? []
+        s.calls = leads.filter { l in (l.nextFollowUp.map { $0 < day1 } ?? false) && l.stage != "won" && l.stage != "lost" }
+            .sorted { ($0.nextFollowUp ?? .now) < ($1.nextFollowUp ?? .now) }.prefix(10)
+            .map { WItem(id: $0.id, title: $0.name, detail: [$0.company, $0.stage.capitalized].filter { !$0.isEmpty }.joined(separator: " · "), when: $0.nextFollowUp, phone: $0.phone) }
+        s.safety = !(UserDefaults.standard.string(forKey: "safety.chats") ?? "").isEmpty
         return s
     }
 
@@ -80,7 +96,7 @@ final class WatchBridge: NSObject {
         let start = Calendar.current.startOfDay(for: .now), end = start.addingTimeInterval(86_400)
         let all = (try? ctx.fetch(FetchDescriptor<Meeting>(predicate: #Predicate { !$0.deleted && $0.start >= start && $0.start < end }))) ?? []
         return all.filter { $0.status != "cancelled" }.sorted { $0.start < $1.start }
-            .map { WMeeting(id: $0.id, title: $0.title, start: $0.start, end: $0.end, place: $0.online ? "Online" : $0.place) }
+            .map { WMeeting(id: $0.id, title: $0.title, start: $0.start, end: $0.end, place: $0.online ? "Online" : $0.place, chat: $0.convID) }
     }
 
     private func recentChats(_ ctx: ModelContext) -> [WChat] {
@@ -199,6 +215,40 @@ final class WatchBridge: NSObject {
             if (msg["text"] as? String) == "accept" { d.accept = 1; reply["msg"] = "Accepted ✓" }
             else { d.done = true; d.doneAt = .now; d.doneBy = e.myName; reply["msg"] = "Marked done ✓" }
             e.rosterSave(company: c, memberID: r.memberID, day: r.day, existing: r, d)
+        case WCmd.voice:
+            reply = voice(kind: id, text: (msg["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+        case WCmd.late:
+            guard let ctx = e.context, let m = try? ctx.fetch(FetchDescriptor<Meeting>(predicate: #Predicate { $0.id == id })).first,
+                  let conv = e.conversation(m.convID) else { reply = ["ok": false, "msg": "Meeting chat not found"]; break }
+            e.sendText("⏰ Running \(msg["text"] as? String ?? "10") min late — \(m.title)", in: conv)
+            reply["msg"] = "Sent to the meeting chat"
+        case WCmd.hearing:
+            guard let ctx = e.context, let h = try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == id })).first else { reply = ["ok": false, "msg": "Hearing not found"]; break }
+            var p = BizPayload(h); p.at = .now
+            if let next = msg["at"] as? Double {
+                p.status = "Adjourned"; p.notes = [p.notes, "Adjourned to " + Date(timeIntervalSince1970: next).formatted(date: .abbreviated, time: .omitted)].filter { !$0.isEmpty }.joined(separator: "\n")
+                e.saveBiz(p, convID: h.convID)
+                var n = BizPayload(h); n.id = "biz_" + UUID().uuidString; n.status = "Upcoming"; n.notes = ""; n.date = Date(timeIntervalSince1970: next); n.at = .now; n.files = nil
+                e.saveBiz(n, convID: h.convID)
+                reply["msg"] = "Next date saved ✓"
+            } else { p.status = "Done"; e.saveBiz(p, convID: h.convID); reply["msg"] = "Marked done ✓" }
+        case WCmd.call:
+            guard let ctx = e.context, let l = try? ctx.fetch(FetchDescriptor<CRMLead>(predicate: #Predicate { $0.id == id })).first else { reply = ["ok": false, "msg": "Lead not found"]; break }
+            var p = e.crmPayload(l); p.at = .now
+            if (msg["text"] as? String) == "later" { p.nextFollowUp = Date.now.addingTimeInterval(3600); reply["msg"] = "Reminder in 1 hour" }
+            else { p.nextFollowUp = nil; reply["msg"] = "Follow-up done ✓" }
+            _ = e.crmSaveLead(p)
+        case WCmd.due:
+            guard let ctx = e.context, let b = try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == id })).first else { reply = ["ok": false, "msg": "Bill not found"]; break }
+            var p = BizPayload(b); p.status = "Paid"; p.at = .now
+            e.saveBiz(p, convID: b.convID)
+            reply["msg"] = "Marked paid ✓"
+        case WCmd.safe:
+            let ids = Set((UserDefaults.standard.string(forKey: "safety.chats") ?? "").split(separator: ",").map(String.init))
+            let convs = ids.compactMap { e.conversation($0) }
+            guard !convs.isEmpty else { reply = ["ok": false, "msg": "Choose safety contacts in Family Safety on your iPhone"]; break }
+            for c in convs { e.sendText("✅ I'm safe. (sent from my Apple Watch)", in: c) }
+            reply["msg"] = "Sent to \(convs.count) chat\(convs.count == 1 ? "" : "s")"
         case WCmd.dose:
             guard let ctx = e.context, let medID = msg["med"] as? String, let pid = msg["profile"] as? String, let at = msg["at"] as? Double,
                   let med = try? ctx.fetch(FetchDescriptor<Medicine>(predicate: #Predicate { $0.id == medID })).first,
@@ -220,6 +270,83 @@ final class WatchBridge: NSObject {
         if let data = WCodec.encode(snapshot()) { reply["snap"] = data }
         Task { await e.sync() }
         return reply
+    }
+
+    // MARK: Voice from the watch
+
+    /// kind: note, task, expense, requirement. The text is what the person said.
+    private func voice(kind: String, text: String) -> [String: Any] {
+        let e = SyncEngine.shared
+        guard !text.isEmpty else { return ["ok": false, "msg": "Nothing heard"] }
+        switch kind {
+        case "task":
+            // "Ask Rahul to send site photos by 5 pm" → task for Rahul in your chat with him.
+            var title = text
+            var who: Contact?
+            let lower = text.lowercased()
+            let contacts = (try? e.context?.fetch(FetchDescriptor<Contact>())) ?? []
+            for c in contacts where !c.name.isEmpty {
+                let first = c.name.split(separator: " ").first.map(String.init)?.lowercased() ?? ""
+                if !first.isEmpty, lower.contains(first) { who = c; break }
+            }
+            if let who, let r = title.range(of: "^(ask|tell|remind)\\s+\\S+\\s+(to\\s+)?", options: [.regularExpression, .caseInsensitive]) {
+                title = String(title[r.upperBound...])
+            }
+            var d = SyncEngine.TaskDraft()
+            d.title = title.prefix(1).uppercased() + title.dropFirst()
+            d.dueAt = Self.dateIn(text)
+            d.assignees = [who?.userID ?? e.me]
+            let conv = who.map { e.directConversation(with: $0) } ?? DemoChats.notesToSelf(e)
+            _ = e.createTask(d, in: conv)
+            return ["ok": true, "msg": who.map { "Task for \($0.name) ✓" } ?? "Task saved ✓"]
+        case "expense":
+            // "500 fuel Sharma Builders" → paid expense (or one waiting for the owner) in that company's book.
+            let amount = Self.number(in: text)
+            guard amount > 0 else { return ["ok": false, "msg": "Say the amount, e.g. “500 fuel”"] }
+            let compFetch = try? e.context?.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))
+            let comps: [AttRecord] = compFetch ?? []
+            let lower = text.lowercased()
+            let comp = comps.first { !$0.company.name.isEmpty && lower.contains($0.company.name.lowercased()) }
+            var what = text.replacingOccurrences(of: "₹", with: "").replacingOccurrences(of: "rs", with: "", options: .caseInsensitive)
+            if let comp { what = what.replacingOccurrences(of: comp.company.name, with: "", options: .caseInsensitive) }
+            what = what.components(separatedBy: CharacterSet.decimalDigits.union(.punctuationCharacters)).joined().trimmingCharacters(in: .whitespaces)
+            var fd = FinData(); fd.title = what.isEmpty ? "Expense" : what.prefix(1).uppercased() + what.dropFirst()
+            let book = comp?.id ?? "personal"
+            let mineToApprove = comp == nil || comp?.company.ownerID == e.me
+            e.finSave(nil, book: book, date: .now, amount: amount, direction: "out", status: mineToApprove ? "paid" : "pending", category: "", data: fd)
+            return ["ok": true, "msg": "\(Money.format(amount)) \(fd.title)" + (comp.map { " · \($0.company.name)" } ?? "") + (mineToApprove ? " ✓" : " · sent for approval")]
+        case "requirement":
+            // "50 bags cement urgent" → requirement in the store I use most recently.
+            guard let ctx = e.context else { return ["ok": false] }
+            let stores = ((try? ctx.fetch(FetchDescriptor<BuildRecord>(predicate: #Predicate { $0.kind == "store" && !$0.deleted }))) ?? []).sorted { $0.updatedAt > $1.updatedAt }
+            guard let store = stores.first else { return ["ok": false, "msg": "No store yet — set one up in Stock on your iPhone"] }
+            var d = BuildData()
+            let qty = Self.number(in: text)
+            var words = text.split(separator: " ").map(String.init)
+            let urgent = words.contains { $0.lowercased() == "urgent" }
+            words.removeAll { $0.lowercased() == "urgent" || Double($0) != nil }
+            let unit = words.first.map { ["bags", "bag", "kg", "nos", "pcs", "litres", "liters", "boxes", "box", "tons", "ton", "sqft", "ft", "m"].contains($0.lowercased()) ? $0 : "" } ?? ""
+            if !unit.isEmpty { words.removeFirst() }
+            d["name"] = words.joined(separator: " ").trimmingCharacters(in: .whitespaces)
+            if qty > 0 { d["qty"] = qty == qty.rounded() ? String(Int(qty)) : String(qty) }
+            d["unit"] = unit
+            if urgent { d["priority"] = "Urgent" }
+            d["note"] = "From Apple Watch: \(text)"
+            _ = e.reqRaise(store: store, item: nil, data: d)
+            return ["ok": true, "msg": "Requirement raised ✓ · \(store.title)"]
+        default:
+            e.sendText(text, in: DemoChats.notesToSelf(e))
+            return ["ok": true, "msg": "Saved to Notes to self ✓"]
+        }
+    }
+
+    private static func number(in text: String) -> Double {
+        let r = text.range(of: "[0-9]+([.,][0-9]+)?", options: .regularExpression)
+        return r.flatMap { Double(text[$0].replacingOccurrences(of: ",", with: "")) } ?? 0
+    }
+    private static func dateIn(_ text: String) -> Date? {
+        guard let det = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue) else { return nil }
+        return det.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))?.date
     }
 
     private func messages(_ convID: String) -> [WMessage] {

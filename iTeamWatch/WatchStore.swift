@@ -25,6 +25,12 @@ final class WatchStore: NSObject, ObservableObject {
 
     func apply(_ data: Data?) {
         guard let data, let s = WCodec.decode(WSnapshot.self, data) else { return }
+        // Urgent tap: a new approval or an overdue task since the last update.
+        let newApprovals = Set(s.approvals.map(\.id)).subtracting(snap.approvals.map(\.id))
+        let newOverdue = Set(s.tasks.filter(\.overdue).map(\.id)).subtracting(snap.tasks.filter(\.overdue).map(\.id))
+        if hasData && (!newApprovals.isEmpty || !newOverdue.isEmpty) && UserDefaults.standard.object(forKey: "watch.urgentTap") as? Bool ?? true {
+            WKInterfaceDevice.current().play(.notification)
+        }
         snap = s; hasData = true
         UserDefaults.standard.set(data, forKey: cacheKey)
     }

@@ -15,6 +15,22 @@ struct WSnapshot: Codable {
     var duties: [WDuty]? = nil
     var whoIn: [WWhoIn]? = nil
     var doses: [WDose]? = nil
+    /// Court hearings today (Law Pro), CRM calls due today, bills / dues due today.
+    var hearings: [WItem]? = nil
+    var calls: [WItem]? = nil
+    var dues: [WItem]? = nil
+    /// Safety contacts are set (Family Safety): "I'm safe" can be sent.
+    var safety: Bool? = nil
+}
+
+/// A simple actionable line (hearing, call, due bill).
+struct WItem: Codable, Identifiable, Hashable {
+    var id: String
+    var title: String
+    var detail: String = ""
+    var when: Date?
+    var phone = ""
+    var amount = ""
 }
 
 /// Today's roster work for me.
@@ -77,6 +93,7 @@ struct WMeeting: Codable, Identifiable, Hashable {
     var start: Date
     var end: Date
     var place = ""
+    var chat = ""
 }
 
 struct WChat: Codable, Identifiable, Hashable {
@@ -111,6 +128,7 @@ enum WCmd {
     static let key = "cmd"
     static let refresh = "refresh", approve = "approve", reject = "reject", done = "done", punch = "punch", reply = "reply", messages = "messages"
     static let duty = "duty", dose = "dose"
+    static let voice = "voice", late = "late", hearing = "hearing", call = "call", due = "due", safe = "safe"
 }
 
 enum WCodec {

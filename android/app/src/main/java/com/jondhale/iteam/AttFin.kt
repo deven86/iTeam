@@ -1181,7 +1181,7 @@ fun Sync.webAskEveryone() {
 fun Sync.webAnswer(user: String, force: Boolean = false) {
     if (user == me || user.isEmpty() || user in store.prefList("blocked", emptyList())) return
     val k = "web.answered.$user"; val now = System.currentTimeMillis()
-    if (!force && now - (store.pref(k, "0").toLongOrNull() ?: 0L) < 6 * 3600_000L) return
+    if (!force && now - (store.pref(k, "0").toLongOrNull() ?: 0L) < 12 * 3600_000L) return
     store.setPref(k, now.toString())
     val n = attRestore(user, quiet = true) + webSendCompanyData(user)
     webSend(user, JSONObject().put("kind", "sent").put("n", n))
@@ -1331,6 +1331,10 @@ fun Sync.webGive(p: JSONObject, user: String) {
 /** Normal catch-up messages (in my own name, as an owner / admin) for the chosen records. */
 private fun Sync.webSendRecords(ids: Set<String>, c: Rec, user: String) {
     if (ids.isEmpty()) return
+    // The same records as last time means the other phone did not keep them: don't send them again every day.
+    val gaveKey = "web.gave.${c.id}.$user"
+    if (store.prefList(gaveKey, emptyList()).toSet().containsAll(ids)) return
+    store.setPref(gaveKey, ids.take(2000))
     val dm = runCatching { ensureDirect(user) }.getOrNull() ?: return
     val recs = store.attList().filter { it.s("companyID") == c.id && it.ak != "company" && it.id in ids }
     val items = recs.filter { it.ak == "member" }.map { it.attItem() } + recs.filter { it.ak != "member" }.map { it.attItem() }

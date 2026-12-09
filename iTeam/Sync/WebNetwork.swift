@@ -105,11 +105,11 @@ extension SyncEngine {
     // MARK: 2. Answering a teammate
 
     /// A teammate's phone asks for its data (or their key changed): send back everything we share.
-    /// At most once in 6 hours per person.
+    /// At most once in 12 hours per person.
     func webAnswer(to user: String, force: Bool = false) {
         guard user != me, let ct = contact(user), !ct.blocked else { return }
         let k = "web.answered." + user
-        if !force, let t = UserDefaults.standard.object(forKey: k) as? Date, Date.now.timeIntervalSince(t) < 6 * 3600 { return }
+        if !force, let t = UserDefaults.standard.object(forKey: k) as? Date, Date.now.timeIntervalSince(t) < 12 * 3600 { return }
         UserDefaults.standard.set(Date.now, forKey: k)
         let n = attRestore(for: user, quiet: true) + webSendCompanyData(to: user)
         webSend(WebPayload(kind: "sent", n: n), to: user)
@@ -284,6 +284,11 @@ extension SyncEngine {
     /// Normal catch-up messages (in my own name, as an owner / admin) for the chosen records.
     private func webSendRecords(_ ids: Set<String>, company c: AttRecord, to user: String) {
         guard !ids.isEmpty, let ct = contact(user), !ct.blocked else { return }
+        // The same records as last time means the other phone did not keep them (it may not accept them): don't send
+        // them again every day.
+        let gaveKey = "web.gave.\(c.id).\(user)"
+        if ids.isSubset(of: Set(UserDefaults.standard.stringArray(forKey: gaveKey) ?? [])) { return }
+        UserDefaults.standard.set(Array(ids.prefix(2000)), forKey: gaveKey)
         let dm = directConversation(with: ct)
         let recs = attAllFor(company: c.id).filter { ids.contains($0.id) && $0.kind != "company" }
         let items = recs.filter { $0.kind == "member" }.map { AttItem($0) } + recs.filter { $0.kind != "member" }.map { AttItem($0) }

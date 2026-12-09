@@ -15,7 +15,8 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 7. ~~Company desk on the kiosk iPad~~ — DONE (not uploaded): Settings → Company desk; auto-accept, welcome + company profile, auto-answers, away message, informant to admin group, PIN-locked desk screen. Not done: posters/broadcast to customer groups.
 8. ~~Marketing module~~ — DONE (not uploaded): Marketing module (campaigns, offers, leads & follow-ups, social media planner, spend, results). Not done: poster/flyer maker and auto-posting to Instagram (needs Meta APIs).
 
-### A6. Batch 5 — built 9 Dec (compiled, NOT uploaded yet)
+### A6. Batch 5 — built 9 Dec; UPLOADED 9 Dec 14:10 in iPhone build 154 (internal live, external in Beta Review) and Android 1.0.279 (ARM-only APK, 85 MB — GitHub limit is 100 MB)
+- OPEN, waiting for owner's yes: kiosk-only pairing (explained 9 Dec).
 - DONE: selfie face check (iPhone already had it; added company on/off setting, "too far" check, kiosk check; Android via ML Kit). Blink/liveness DONE 9 Dec 13:30 (own live camera: BlinkCamera.swift / BlinkCamera.kt; setting Off / One clear face / Face + blink; selfie stamped "Blink ✓" or "Blink skipped" after a 10 s fallback). NOT done: profile-photo match; Android kiosk uses the normal camera.
 - DONE: company leaderboard (Attendance → company → Leaderboard; tasks, roster duties, stock steps; month / all time). Found already built: group "who can reply", people tags + nicknames (both platforms), EMI calculator (both), employee kiosk PIN, gym meals by time (iPhone).
 - DONE: comments on CRM leads (iPhone; Android had it), company Finance entries (both), leave requests + society complaints (iPhone only, team/committee only). NOT done: Android leave + society comments; comments reaching the employee / flat owner.

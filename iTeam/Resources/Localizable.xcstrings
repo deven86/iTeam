@@ -2657,6 +2657,22 @@
     }
    }
   },
+  "Add to this record": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस रिकॉर्ड में जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या नोंदीत जोडा"
+     }
+    }
+   }
+  },
   "Add to vault": {
    "localizations": {
     "hi": {
@@ -5165,6 +5181,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "पेमेंट मागा"
+     }
+    }
+   }
+  },
+  "Ask my team": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी टीम से पूछें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्या टीमला विचारा"
+     }
+    }
+   }
+  },
+  "Ask one person (older app versions)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक व्यक्ति से पूछें (पुराने ऐप संस्करण)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एका व्यक्तीला विचारा (जुन्या अ‍ॅप आवृत्त्या)"
      }
     }
    }
@@ -8945,6 +8993,22 @@
     }
    }
   },
+  "Check now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी जाँचें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता तपासा"
+     }
+    }
+   }
+  },
   "Check public holidays from my calendar": {
    "localizations": {
     "hi": {
@@ -9005,6 +9069,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्ही ऑफिसमध्ये आहात का ते तपासत आहे…"
+     }
+    }
+   }
+  },
+  "Checking…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जाँच हो रही है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तपासत आहे…"
      }
     }
    }
@@ -12609,6 +12689,22 @@
     }
    }
   },
+  "Daily self-check": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोज़ की जाँच"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोजची तपासणी"
+     }
+    }
+   }
+  },
   "Daily time": {
    "localizations": {
     "hi": {
@@ -14269,6 +14365,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विकास प्राधिकरण (MMRDA, PMRDA, NMRDA…): तुमचे प्राधिकरण कोणता कॉलम मानते ते खात्री करा. बृहन्मुंबई DCPR-2034 मानते, UDCPR नाही — तुमच्या आर्किटेक्टच्या आकड्यासह “Any country” निवडा."
+     }
+    }
+   }
+  },
+  "Deven's Web Network": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देवेन का वेब नेटवर्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देवेनचे वेब नेटवर्क"
      }
     }
    }
@@ -18801,6 +18913,22 @@
     }
    }
   },
+  "For companies where you are the owner or an admin: attendance and company finance are compared with the other owner / admins, and only the missing records are sent.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिन कंपनियों में आप मालिक या एडमिन हैं: हाज़िरी और कंपनी का Finance दूसरे मालिक / एडमिन से मिलाया जाता है, और केवल छूटे हुए रिकॉर्ड भेजे जाते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज्या कंपन्यांमध्ये तुम्ही मालक किंवा अ‍ॅडमिन आहात: हजेरी आणि कंपनीचे Finance इतर मालक / अ‍ॅडमिनशी जुळवले जाते, आणि फक्त राहिलेल्या नोंदी पाठवल्या जातात."
+     }
+    }
+   }
+  },
   "For me": {
    "localizations": {
     "hi": {
@@ -19489,6 +19617,86 @@
     }
    }
   },
+  "Get my data back": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा डेटा वापस लाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा डेटा परत आणा"
+     }
+    }
+   }
+  },
+  "Get my data back from my team": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम से मेरा डेटा वापस लाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीमकडून माझा डेटा परत आणा"
+     }
+    }
+   }
+  },
+  "Get my data back from my team's phones · daily self-check": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम के फ़ोनों से मेरा डेटा वापस · रोज़ की जाँच"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीमच्या फोनमधून माझा डेटा परत · रोजची तपासणी"
+     }
+    }
+   }
+  },
+  "Get my data back from my team?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीम से मेरा डेटा वापस लाएँ?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीमकडून माझा डेटा परत आणायचा?"
+     }
+    }
+   }
+  },
+  "Get your chats, tasks and company data back from your team's phones (Deven's Web Network).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपनी चैट, काम और कंपनी का डेटा टीम के फ़ोनों से वापस पाएँ (देवेन का वेब नेटवर्क)।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या चॅट, कामे आणि कंपनीचा डेटा टीमच्या फोनमधून परत मिळवा (देवेनचे वेब नेटवर्क)."
+     }
+    }
+   }
+  },
   "Get — Free": {
    "localizations": {
     "hi": {
@@ -19501,6 +19709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मिळवा — मोफत"
+     }
+    }
+   }
+  },
+  "Getting your data back": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका डेटा वापस आ रहा है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा डेटा परत येत आहे"
      }
     }
    }
@@ -22717,6 +22941,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वस्तू / टीप"
+     }
+    }
+   }
+  },
+  "Items put back": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस आई चीज़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परत आलेल्या नोंदी"
      }
     }
    }
@@ -30689,6 +30929,22 @@
     }
    }
   },
+  "Not marked": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दर्ज नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंद नाही"
+     }
+    }
+   }
+  },
   "Not marked done": {
    "localizations": {
     "hi": {
@@ -30973,6 +31229,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रत्यक्ष पडताळलेले नाही"
+     }
+    }
+   }
+  },
+  "Not yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून नाही"
      }
     }
    }
@@ -34641,6 +34913,22 @@
     }
    }
   },
+  "People asked": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिनसे पूछा गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विचारलेले लोक"
+     }
+    }
+   }
+  },
   "People nearby": {
    "localizations": {
     "hi": {
@@ -35149,6 +35437,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फोन (पर्यायी)"
+     }
+    }
+   }
+  },
+  "Phones that answered": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जवाब देने वाले फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्तर दिलेले फोन"
      }
     }
    }
@@ -38657,6 +38961,22 @@
     }
    }
   },
+  "Records sent to fill a gap": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कमी पूरी करने के लिए भेजे गए रिकॉर्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उणीव भरण्यासाठी पाठवलेल्या नोंदी"
+     }
+    }
+   }
+  },
   "Recover from client?": {
    "localizations": {
     "hi": {
@@ -40685,6 +41005,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रिस्टोअर करा"
+     }
+    }
+   }
+  },
+  "Restore company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी वापस लाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी परत आणा"
      }
     }
    }
@@ -43233,6 +43569,22 @@
     }
    }
   },
+  "Settings for this module": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस मॉड्यूल की सेटिंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या मॉड्यूलची सेटिंग"
+     }
+    }
+   }
+  },
   "Settings → Module Store lists every module. Professional modules are free for your first year — no card needed.": {
    "localizations": {
     "hi": {
@@ -45613,6 +45965,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "थांबवा"
+     }
+    }
+   }
+  },
+  "Stop accepting copies now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी प्रतियाँ लेना बंद करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता प्रती घेणे थांबवा"
      }
     }
    }
@@ -50465,6 +50833,22 @@
     }
    }
   },
+  "Use this after a reinstall, a new phone or an old backup. Your teammates' phones answer by themselves when they are online; data keeps arriving for up to two days. For those 48 hours this phone accepts copies of your shared data from any teammate. Photos and files older than 45 days, Notes to self and personal Finance are on no other phone — they come back only from your own backup.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोबारा इंस्टॉल, नए फ़ोन या पुराने बैकअप के बाद इसका उपयोग करें। आपके साथियों के फ़ोन ऑनलाइन होते ही अपने-आप जवाब देते हैं; डेटा दो दिन तक आता रहता है। उन 48 घंटों में यह फ़ोन किसी भी साथी से आपके साझा डेटा की प्रतियाँ स्वीकार करता है। 45 दिन से पुराने फ़ोटो और फ़ाइलें, Notes to self और निजी Finance किसी और फ़ोन पर नहीं हैं — वे केवल आपके अपने बैकअप से लौटते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुन्हा इन्स्टॉल, नवीन फोन किंवा जुन्या बॅकअपनंतर हे वापरा. तुमच्या सहकाऱ्यांचे फोन ऑनलाइन येताच आपोआप उत्तर देतात; डेटा दोन दिवसांपर्यंत येत राहतो. त्या 48 तासांत हा फोन कोणत्याही सहकाऱ्याकडून तुमच्या शेअर केलेल्या डेटाच्या प्रती स्वीकारतो. 45 दिवसांपेक्षा जुने फोटो आणि फाइल्स, Notes to self आणि वैयक्तिक Finance इतर कोणत्याही फोनवर नाहीत — ते फक्त तुमच्या स्वतःच्या बॅकअपमधून परत येतात."
+     }
+    }
+   }
+  },
   "Use this for someone who arrives before the admin: turn off QR scan for them, or let them show the office QR — it appears on their phone only while they are at the office.": {
    "localizations": {
     "hi": {
@@ -55009,6 +55393,22 @@
     }
    }
   },
+  "Your team's phones protect each other": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी टीम के फ़ोन एक-दूसरे की रक्षा करते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या टीमचे फोन एकमेकांचे रक्षण करतात"
+     }
+    }
+   }
+  },
   "Your unit names": {
    "localizations": {
     "hi": {
@@ -55777,6 +56177,22 @@
     }
    }
   },
+  "iTeam has no server. Every phone keeps the part of the company's data its person may see. If a phone loses its data — even the owner's — the other phones put it back. Once a day the owner's and admins' phones also compare what they hold and fill each other's gaps.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam में कोई सर्वर नहीं है। हर फ़ोन कंपनी के डेटा का वह हिस्सा रखता है जो उसका व्यक्ति देख सकता है। अगर किसी फ़ोन का डेटा चला जाए — मालिक का भी — तो बाकी फ़ोन उसे वापस भेज देते हैं। दिन में एक बार मालिक और एडमिन के फ़ोन अपना डेटा मिलाते हैं और कमी पूरी करते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam मध्ये सर्व्हर नाही. प्रत्येक फोन कंपनीच्या डेटाचा तो भाग ठेवतो जो त्याच्या व्यक्तीला पाहता येतो. एखाद्या फोनचा डेटा गेला — मालकाचाही — तर इतर फोन तो परत पाठवतात. दिवसातून एकदा मालक आणि अ‍ॅडमिनचे फोन आपला डेटा जुळवतात आणि उणीव भरून काढतात."
+     }
+    }
+   }
+  },
   "iTeam is locked": {
    "localizations": {
     "hi": {
@@ -55789,6 +56205,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "iTeam लॉक आहे"
+     }
+    }
+   }
+  },
+  "iTeam quietly asks everyone you know on iTeam. For 48 hours this phone accepts copies of your shared data from any of them.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam चुपचाप iTeam पर आपके सभी परिचितों से पूछता है। 48 घंटों तक यह फ़ोन उनमें से किसी से भी आपके साझा डेटा की प्रतियाँ स्वीकार करता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam शांतपणे iTeam वरील तुमच्या सर्व ओळखीच्यांना विचारते. 48 तास हा फोन त्यांच्यापैकी कोणाकडूनही तुमच्या शेअर केलेल्या डेटाच्या प्रती स्वीकारतो."
      }
     }
    }

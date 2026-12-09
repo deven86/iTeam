@@ -313,11 +313,34 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
                     QrImage("iteam:req:${r.id}", 84)
                 }
                 Spacer(Modifier.height(12.dp)); ReqTracker(r, app)
-                TrailBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, null)
-                LedgerBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, r.companyID, cancelled = r.status == ReqFlow.cancelled)
+            }
+            if (ReqFlow.isOpen(r)) item {
+                Row(Modifier.padding(vertical = 12.dp)) {
+                    if (app.sync.reqCanAct(r)) Button({ act = true }, Modifier.padding(end = 8.dp)) { Text(tr(ReqFlow.actions[ReqFlow.index(r.status)])) }
+                    OutlinedButton({ app.bg { app.sync.reqFollowUp(r) }; app.toast = tr("Follow-up sent") }) { Text(tr("Follow up") + (r.f("fu").takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: "")) }
+                }
+                if (app.sync.bIsAdmin(app.store.buildRec(r.projectID)) || r.f("a_r") == app.sync.me) TextButton({ cancel = true }) { Text(tr("Cancel requirement"), color = MaterialTheme.colorScheme.error) }
+            }
+            item { Text(tr("Progress"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)) }
+            items(listOf("r" to "Raised") + ReqFlow.stages.mapIndexed { i, s -> "$i" to s }) { (k, s) ->
+                val t = BuildData.date(r.f("t_$k"))
+                Row(Modifier.padding(vertical = 4.dp)) {
+                    Text(if (t == null) "○" else "✅", Modifier.width(28.dp))
+                    Column { Text(tr(s)); if (t != null) Text("${r.f("an_$k")} · ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(t))} · +${ReqFlow.points} pt", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+            }
+            item {
+                Text(tr("Details"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+                listOf("vendor" to "Vendor", "rate" to "Rate", "amount" to "Amount", "po" to "PO no.", "mode" to "Payment", "challan" to "Challan / invoice", "recvQty" to "Received", "notes" to "Notes")
+                    .filter { r.f(it.first).isNotEmpty() }.forEach { (k, l) -> Row { Text(tr(l), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(r.f(k)) } }
+            }
+            // 9 Dec redesign: what to do now and the progress come first; talk, papers, money and links follow.
+            item {
                 TalkBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv)
                 // Quotes, bills, challans and photos for this requirement (same as the iPhone).
                 DocumentsSection(app, "stock", r, canAdd = true)
+                LedgerBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, r.companyID, cancelled = r.status == ReqFlow.cancelled)
+                TrailBlock(app, "req:${r.id}", "${r.f("code")} ${r.btitle}", r.conv, null)
                 val ctxA = LocalContext.current
                 TextButton({
                     val t = buildString {
@@ -334,26 +357,6 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
                     }
                     ctxA.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), tr("Audit trail")))
                 }) { Text("📄 " + tr("Share audit trail")) }
-            }
-            if (ReqFlow.isOpen(r)) item {
-                Row(Modifier.padding(vertical = 12.dp)) {
-                    if (app.sync.reqCanAct(r)) Button({ act = true }, Modifier.padding(end = 8.dp)) { Text(tr(ReqFlow.actions[ReqFlow.index(r.status)])) }
-                    OutlinedButton({ app.bg { app.sync.reqFollowUp(r) }; app.toast = tr("Follow-up sent") }) { Text(tr("Follow up") + (r.f("fu").takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: "")) }
-                }
-                if (app.sync.bIsAdmin(app.store.buildRec(r.projectID)) || r.f("a_r") == app.sync.me) TextButton({ cancel = true }) { Text(tr("Cancel requirement"), color = MaterialTheme.colorScheme.error) }
-            }
-            item { Text(tr("Trail"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)) }
-            items(listOf("r" to "Raised") + ReqFlow.stages.mapIndexed { i, s -> "$i" to s }) { (k, s) ->
-                val t = BuildData.date(r.f("t_$k"))
-                Row(Modifier.padding(vertical = 4.dp)) {
-                    Text(if (t == null) "○" else "✅", Modifier.width(28.dp))
-                    Column { Text(tr(s)); if (t != null) Text("${r.f("an_$k")} · ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(t))} · +${ReqFlow.points} pt", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
-            }
-            item {
-                Text(tr("Details"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-                listOf("vendor" to "Vendor", "rate" to "Rate", "amount" to "Amount", "po" to "PO no.", "mode" to "Payment", "challan" to "Challan / invoice", "recvQty" to "Received", "notes" to "Notes")
-                    .filter { r.f(it.first).isNotEmpty() }.forEach { (k, l) -> Row { Text(tr(l), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(r.f(k)) } }
             }
         }
     }

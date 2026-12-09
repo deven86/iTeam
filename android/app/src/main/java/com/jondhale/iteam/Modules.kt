@@ -201,7 +201,8 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                                 .forEach { (v, l) ->
                                 Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.18f)).padding(10.dp)) {
                                     Text(v, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                                    Text(l, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    // Two lines: "Due from client" and "Expenses to recover" were cut to "Due from" and "Expenses to".
+                                    Text(tr(l), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall, maxLines = 2, lineHeight = 13.sp)
                                 }
                             }
                         }

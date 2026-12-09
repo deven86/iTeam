@@ -21,6 +21,8 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"" + (System.getenv("GOOGLE_WEB_CLIENT_ID")?.takeIf { it.isNotEmpty() } ?: "603856666333-7inq30o6ldtb0ajp0mvuul53ifel8f3i.apps.googleusercontent.com") + "\"")
         minSdk = 28
         targetSdk = 36
+        // Phones only (ARM). Leaving out the x86 emulator libraries keeps the website APK under GitHub's 100 MB file limit.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         // One rising number for every build (sideload APK and Play bundle): minutes since 1 Jan 2025.
         versionCode = (System.getenv("VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = System.getenv("VERSION_NAME") ?: ("1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0"))

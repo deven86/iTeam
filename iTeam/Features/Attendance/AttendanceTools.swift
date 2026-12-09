@@ -328,6 +328,36 @@ struct AttQRView: View {
     @State private var daily = false
     @State private var gate = "Checking that you are at the office…"
 
+    /// The QR itself (split out so the compiler can type-check the screen).
+    @ViewBuilder private var codeView: some View {
+        if company.company.qrMode == nil && !onSite {
+            Picker("Kind", selection: $daily) { Text("Live (30 s)").tag(false); Text("Today's QR").tag(true) }
+                .pickerStyle(.segmented).padding(.horizontal)
+        }
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let token = daily ? Att.qrDayToken(companyID: company.id, secret: company.company.qrSecret, at: ctx.date)
+                              : Att.qrToken(companyID: company.id, secret: company.company.qrSecret, at: ctx.date)
+            VStack(spacing: 12) {
+                if let img = QRCode.image(token) {
+                    Image(uiImage: img).interpolation(.none).resizable().scaledToFit()
+                        .frame(maxWidth: 320).padding().background(.white, in: RoundedRectangle(cornerRadius: 18))
+                }
+                if daily {
+                    if !onSite, let img = QRCode.image(token) {
+                        ShareLink(item: Image(uiImage: img), preview: SharePreview("Today's attendance QR", image: Image(uiImage: img))) {
+                            Label("Share / print today's QR", systemImage: "printer")
+                        }.buttonStyle(.borderedProminent)
+                    }
+                    Text("Valid all day today. A new code is made every day.").foregroundStyle(.secondary)
+                } else {
+                    Text("New code in \(Int(Att.qrSlot) - Int(ctx.date.timeIntervalSince1970) % Int(Att.qrSlot)) s").monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
+        }
+        Text("Employees scan this in iTeam → Attendance → Punch in. The code changes every 30 seconds, so a photo of it can't be reused later.")
+            .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal)
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 18) {
@@ -336,32 +366,7 @@ struct AttQRView: View {
                 } else if company.company.qrSecret.isEmpty {
                     ContentUnavailableView("QR not ready", systemImage: "qrcode", description: Text("This phone hasn't received the company's QR key yet. Pull to refresh on the dashboard, or ask the owner."))
                 } else {
-                    if company.company.qrMode == nil && !onSite {
-                        Picker("Kind", selection: $daily) { Text("Live (30 s)").tag(false); Text("Today's QR").tag(true) }
-                            .pickerStyle(.segmented).padding(.horizontal)
-                    }
-                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                        let token = daily ? Att.qrDayToken(companyID: company.id, secret: company.company.qrSecret, at: ctx.date)
-                                          : Att.qrToken(companyID: company.id, secret: company.company.qrSecret, at: ctx.date)
-                        VStack(spacing: 12) {
-                            if let img = QRCode.image(token) {
-                                Image(uiImage: img).interpolation(.none).resizable().scaledToFit()
-                                    .frame(maxWidth: 320).padding().background(.white, in: RoundedRectangle(cornerRadius: 18))
-                            }
-                            if daily {
-                                if !onSite, let img = QRCode.image(token) {
-                                    ShareLink(item: Image(uiImage: img), preview: SharePreview("Today's attendance QR", image: Image(uiImage: img))) {
-                                        Label("Share / print today's QR", systemImage: "printer")
-                                    }.buttonStyle(.borderedProminent)
-                                }
-                                Text("Valid all day today. A new code is made every day.").foregroundStyle(.secondary)
-                            } else {
-                                Text("New code in \(Int(Att.qrSlot) - Int(ctx.date.timeIntervalSince1970) % Int(Att.qrSlot)) s").monospacedDigit().foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    Text("Employees scan this in iTeam → Attendance → Punch in. The code changes every 30 seconds, so a photo of it can't be reused later.")
-                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal)
+                    codeView
                 }
             }
             .padding()

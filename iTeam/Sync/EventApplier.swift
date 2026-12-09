@@ -11,7 +11,12 @@ struct EventApplier {
     var ctx: ModelContext { engine.context }
     var me: String { engine.me }
 
+    /// True while earlier events are being put back ("send all data again"): no unread counts, change lines,
+    /// Activity rows, auto-replies or restore requests are produced for them.
+    private var replaying = false
+
     func apply(_ e: Event, local: Bool) -> Result {
+        if case .replay(let p) = e.body { return applyReplay(e, p, local: local) }
         let before = Set(ctx.insertedModelsArray.compactMap { ($0 as? ActivityItem)?.id })
         let r = applyEvent(e, local: local)
         // Activity rows created by this event remember the exact item to open.
@@ -19,6 +24,28 @@ struct EventApplier {
             for case let a as ActivityItem in ctx.insertedModelsArray where !before.contains(a.id) && a.link.isEmpty { a.link = link }
         }
         return r
+    }
+
+    private func applyReplay(_ e: Event, _ p: ReplayPayload, local: Bool) -> Result {
+        if local { return .applied }                       // my own send: I already have all of it
+        guard let conv = engine.conversation(e.conv) else { return .needsConversation }
+        // Who may put history back: the other person of a direct chat, or the group's owner / an admin.
+        let role = conv.role(of: e.from)
+        let trusted = e.from == me || !conv.isGroup || role == .owner || role == .admin
+        let unread = conv.unread
+        let before = Set(ctx.insertedModelsArray.compactMap { ($0 as? ActivityItem)?.id })
+        replaying = true
+        defer { replaying = false }
+        for var item in p.items {
+            if case .replay = item.body { continue }
+            // Someone else may only re-send what they wrote themselves.
+            guard trusted || item.from == e.from else { continue }
+            item.conv = e.conv
+            _ = applyEvent(item, local: false)
+        }
+        conv.unread = unread
+        for case let a as ActivityItem in ctx.insertedModelsArray where !before.contains(a.id) { ctx.delete(a) }
+        return .applied
     }
 
     private func applyEvent(_ e: Event, local: Bool) -> Result {
@@ -78,7 +105,7 @@ struct EventApplier {
             }
             if let at = p.at, e.from == me { m.showAt = at }
             touch(conv, at: e.at, preview: m.preview, from: e.from)
-            if !local && e.from != me {
+            if !local && e.from != me && !replaying {
                 if engine.openConversation != conv.id { conv.unread += 1 }
                 conv.archived = false
                 // Someone who reinstalled asks for their company data again (sent by "Restore my company data").
@@ -119,6 +146,9 @@ struct EventApplier {
             if emoji == nil { r.removeValue(forKey: e.from) }
             m.reactions = r
 
+        case .replay:
+            return .ignored   // handled in apply(); never nested
+
         case .leave:
             guard let conv, conv.isGroup else { return .ignored }
             conv.members = conv.members.filter { $0.id != e.from }
@@ -136,7 +166,7 @@ struct EventApplier {
             t.deletedBy = e.from
             t.deletedAt = e.at
             t.updatedAt = .now
-            if !local && e.from != me {
+            if !local && e.from != me && !replaying {
                 ctx.insert(ActivityItem(kind: .taskUpdated, text: "🗑 \(engine.name(of: e.from)) deleted the task “\(t.title)”",
                                         convID: conv?.id, actorID: e.from, date: e.at))
             }
@@ -244,7 +274,7 @@ struct EventApplier {
                 ctx.insert(m)
                 touch(conv, at: e.at, preview: m.preview, from: e.from)
             }
-            if !local && e.from != me {
+            if !local && e.from != me && !replaying {
                 if engine.openConversation != conv.id { conv.unread += 1 }
                 if a.approvers.contains(me) {
                     ctx.insert(ActivityItem(kind: .approval, text: "\(engine.name(of: e.from)) asked for your approval: “\(a.title)”",
@@ -308,7 +338,7 @@ struct EventApplier {
                 m.pollID = p.id
                 ctx.insert(m)
                 touch(conv, at: e.at, preview: m.preview, from: e.from)
-                if !local && e.from != me && engine.openConversation != conv.id { conv.unread += 1 }
+                if !local && e.from != me && !replaying && engine.openConversation != conv.id { conv.unread += 1 }
             }
 
         case .vote(let v):
@@ -334,7 +364,7 @@ struct EventApplier {
                 prof.createdAt = e.at
                 fillProfile(prof, c)
                 ctx.insert(prof)
-                if !local && e.from != me {
+                if !local && e.from != me && !replaying {
                     careAlert("\(engine.name(of: e.from)) started a care profile for \(c.name) in “\(conv.title)”", conv: conv, from: e.from, at: e.at)
                 }
             }
@@ -350,7 +380,7 @@ struct EventApplier {
                 let med = Medicine(id: m.id, profileID: m.profileID, name: m.name, addedBy: e.from)
                 fillMedicine(med, m)
                 ctx.insert(med)
-                if !local && e.from != me, let prof {
+                if !local && e.from != me && !replaying, let prof {
                     careAlert("💊 \(engine.name(of: e.from)) added \(m.name) \(m.dose) for \(prof.name)", conv: conv, from: e.from, at: e.at)
                 }
             }
@@ -369,7 +399,7 @@ struct EventApplier {
                 log.at = e.at
                 ctx.insert(log)
             }
-            if !local && e.from != me && d.status == "skipped", let prof = careProfile(d.profileID) {
+            if !local && e.from != me && !replaying && d.status == "skipped", let prof = careProfile(d.profileID) {
                 let med = medicine(d.medicineID)?.name ?? "medicine"
                 careAlert("⚠️ \(prof.name)'s \(d.scheduled.formatted(date: .omitted, time: .shortened)) \(med) was skipped (\(engine.name(of: e.from)))\(d.note.isEmpty ? "" : ": " + d.note)",
                           conv: conv, from: e.from, at: e.at)
@@ -382,7 +412,7 @@ struct EventApplier {
                 guard h.at > ev.updatedAt else { return .ignored }
                 if h.deleted && !ev.deleted && e.from != ev.createdBy { return .ignored }
                 fillEvent(ev, h, from: e.from)
-                if !local && e.from != me, let prof {
+                if !local && e.from != me && !replaying, let prof {
                     let what = h.deleted ? "removed" : (h.status == "recovered" ? "marked recovered" : "updated (\(h.recovery)% recovered)")
                     careAlert("\(engine.name(of: e.from)) \(what): \(prof.name) — \(h.title)\(h.update.map { ": " + $0 } ?? "")", conv: conv, from: e.from, at: e.at)
                 }
@@ -390,7 +420,7 @@ struct EventApplier {
                 let ev = HealthEvent(id: h.id, profileID: h.profileID, kind: h.kind, title: h.title, createdBy: e.from)
                 fillEvent(ev, h, from: e.from)
                 ctx.insert(ev)
-                if !local && e.from != me, let prof {
+                if !local && e.from != me && !replaying, let prof {
                     let kind = HealthEventKind(rawValue: h.kind)?.title ?? "Health event"
                     careAlert("🚑 \(kind) for \(prof.name): \(h.title) (logged by \(engine.name(of: e.from)))", conv: conv, from: e.from, at: e.at)
                 }
@@ -408,7 +438,7 @@ struct EventApplier {
                 item.attachment = v.attachment
                 item.deleted = v.deleted
                 ctx.insert(item)
-                if !local && e.from != me, let prof = careProfile(v.profileID) {
+                if !local && e.from != me && !replaying, let prof = careProfile(v.profileID) {
                     careAlert("📁 \(engine.name(of: e.from)) added “\(v.title)” to \(prof.name)'s medical vault", conv: conv, from: e.from, at: e.at)
                 }
             }
@@ -423,7 +453,7 @@ struct EventApplier {
             if existing == nil {
                 m.createdAt = e.at
                 ctx.insert(m)
-                if !local && e.from != me {
+                if !local && e.from != me && !replaying {
                     gymAlert("🏋️ \(engine.name(of: e.from)) added \(g.name) to Gym & Training in “\(conv.title)”", conv: conv, from: e.from, at: e.at)
                 }
             }
@@ -452,7 +482,7 @@ struct EventApplier {
             let line = accept ? "✅ \(engine.name(of: e.from)) accepted to train \(m.name)" :
                 "✋ \(engine.name(of: e.from)) declined to train \(m.name)\(note.isEmpty ? "" : " — “\(note)”")"
             system(conv, line, at: e.at)
-            if !local && e.from != me { gymAlert(line, conv: conv, from: e.from, at: e.at) }
+            if !local && e.from != me && !replaying { gymAlert(line, conv: conv, from: e.from, at: e.at) }
 
         case .gymPhoto(let g):
             let gid = g.id
@@ -463,7 +493,7 @@ struct EventApplier {
             if existing == nil {
                 p.by = e.from
                 ctx.insert(p)
-                if !local && e.from != me, let who = gymMember(g.memberID) {
+                if !local && e.from != me && !replaying, let who = gymMember(g.memberID) {
                     gymAlert("📸 \(engine.name(of: e.from)) added a \(g.pose.lowercased()) progress photo for \(who.name)", conv: conv, from: e.from, at: e.at)
                 }
             }
@@ -478,7 +508,7 @@ struct EventApplier {
             let p = existing ?? GymPlan(id: g.id, memberID: g.memberID)
             if existing == nil {
                 ctx.insert(p)
-                if !local && e.from != me, let who = gymMember(g.memberID) {
+                if !local && e.from != me && !replaying, let who = gymMember(g.memberID) {
                     gymAlert("🏢 \(engine.name(of: e.from)) added a \(g.planName.isEmpty ? "membership" : g.planName) at \(g.gymName) for \(who.name)", conv: conv, from: e.from, at: e.at)
                 }
             }
@@ -494,7 +524,7 @@ struct EventApplier {
             if existing == nil {
                 s.by = e.from
                 ctx.insert(s)
-                if !local && e.from != me, let who = gymMember(g.memberID) {
+                if !local && e.from != me && !replaying, let who = gymMember(g.memberID) {
                     gymAlert("💪 \(engine.name(of: e.from)) logged a training session for \(who.name)\(g.workout.isEmpty ? "" : ": " + g.workout)", conv: conv, from: e.from, at: e.at)
                 }
             }
@@ -509,7 +539,7 @@ struct EventApplier {
             if existing == nil {
                 p.by = e.from
                 ctx.insert(p)
-                if !local && e.from != me, let who = gymMember(g.memberID) {
+                if !local && e.from != me && !replaying, let who = gymMember(g.memberID) {
                     gymAlert("🧾 \(engine.name(of: e.from)) recorded \(Money.format(g.amount)) for \(who.name) — \(GymPaymentKind(rawValue: g.kind)?.title ?? "payment")", conv: conv, from: e.from, at: e.at)
                 }
             }
@@ -531,7 +561,7 @@ struct EventApplier {
                 post.isStatus = p.status; post.expiresAt = p.expires; post.createdAt = e.at
                 post.deleted = p.deleted; post.convIDs = [conv.id]
                 ctx.insert(post)
-                if !local && e.from != me && !p.status && !p.deleted {
+                if !local && e.from != me && !replaying && !p.status && !p.deleted {
                     ctx.insert(ActivityItem(kind: .views, text: "\(engine.name(of: e.from)) shared a \((PostKind(rawValue: p.kind) ?? .moment).title.lowercased()) in Views",
                                             convID: nil, actorID: e.from, date: e.at))
                 }
@@ -545,7 +575,7 @@ struct EventApplier {
                 if let existing { existing.emoji = emoji; existing.at = e.at }
                 else {
                     ctx.insert(PostReaction(postID: postID, user: e.from, emoji: emoji, at: e.at))
-                    if !local && e.from != me, let post = try? ctx.fetch(FetchDescriptor<Post>(predicate: #Predicate { $0.id == postID })).first, post.author == me {
+                    if !local && e.from != me && !replaying, let post = try? ctx.fetch(FetchDescriptor<Post>(predicate: #Predicate { $0.id == postID })).first, post.author == me {
                         ctx.insert(ActivityItem(kind: .views, text: "\(engine.name(of: e.from)) liked your post \(emoji)", convID: nil, actorID: e.from, date: e.at))
                     }
                 }
@@ -563,7 +593,7 @@ struct EventApplier {
             } else {
                 ctx.insert(PostComment(id: c.id, postID: c.postID, author: e.from, text: c.text, createdAt: e.at, convID: conv.id))
                 let pid = c.postID
-                if !local && e.from != me, let post = try? ctx.fetch(FetchDescriptor<Post>(predicate: #Predicate { $0.id == pid })).first, post.author == me {
+                if !local && e.from != me && !replaying, let post = try? ctx.fetch(FetchDescriptor<Post>(predicate: #Predicate { $0.id == pid })).first, post.author == me {
                     ctx.insert(ActivityItem(kind: .views, text: "\(engine.name(of: e.from)) commented: \(c.text.prefix(80))", convID: nil, actorID: e.from, date: e.at))
                 }
             }
@@ -580,7 +610,7 @@ struct EventApplier {
             a[e.from] = (accept ? "accepted" : "declined") + (note.isEmpty ? "" : "|" + note)
             t.acceptance = a
             t.updatedAt = .now
-            if !local && e.from != me && t.createdBy == me {
+            if !local && e.from != me && !replaying && t.createdBy == me {
                 ctx.insert(ActivityItem(kind: .taskUpdated, text: "\(engine.name(of: e.from)) \(accept ? "accepted" : "declined") “\(t.title)”\(note.isEmpty ? "" : ": " + note)",
                                         convID: conv?.id, taskID: t.id, actorID: e.from, date: e.at))
             }
@@ -893,7 +923,7 @@ struct EventApplier {
         case .group, .receipt:
             break
         }
-        if !personal { changeLog(e, conv: conv) }
+        if !personal && !replaying { changeLog(e, conv: conv) }
         return .applied
     }
 

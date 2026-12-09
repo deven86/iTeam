@@ -95,6 +95,9 @@ struct Event: Codable {
         /// Surveys and responses.
         case survey(SurveyPayload)
         case doc(DocPayload)
+        /// "Send all data again" to one person: earlier events of this chat (messages, tasks, records) with their
+        /// original author and time. Honoured only from the other person of a direct chat or a group's owner / admin.
+        case replay(ReplayPayload)
         /// My People list (names not on iTeam) — only to my own devices.
         case person(PersonPayload)
         /// "X added you as <name>" — accept to receive everything under that name.
@@ -519,4 +522,10 @@ extension KeyedDecodingContainer {
     func decode(_ type: LenientJSONString.Type, forKey key: Key) throws -> LenientJSONString {
         try decodeIfPresent(type, forKey: key) ?? LenientJSONString()
     }
+}
+
+
+/// Earlier events of one chat, sent again to a person who lost them (reinstall, new phone).
+struct ReplayPayload: Codable {
+    var items: [Event]
 }

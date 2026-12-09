@@ -166,7 +166,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     fun relaxing(convID: String): Pair<Long, String>? = store.prefs.optJSONObject("relax.$convID")?.let { o ->
         o.optLong("u").takeIf { it > System.currentTimeMillis() }?.let { it to o.optString("by") } }
 
-    fun send(convID: String, body: JSONObject, loud: Boolean = false, hintText: String? = null, files: Map<String, ByteArray> = emptyMap()) {
+    fun send(convID: String, body: JSONObject, loud: Boolean = false, hintText: String? = null, files: Map<String, ByteArray> = emptyMap(), only: Set<String>? = null) {
         val event = JSONObject().put("id", newID()).put("conv", convID).put("from", me).put("at", SwiftDate.now()).put("body", body)
         val (sealed, hint, to) = synchronized(store) {
             val conv = store.convs[convID] ?: throw CloudError(tr("Unknown chat"))
@@ -178,7 +178,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 if (conv.isGroup) j.put("t", conv.title)
                 E2E.b64(E2E.sealVersioned(j.toString().toByteArray(), k, version))
             } else null
-            Triple(sealedBody, h, conv.members.filter { it != me })
+            Triple(sealedBody, h, conv.members.filter { it != me && (only == null || it in only) })
         }
         // Offline: the change is saved on this phone and sent automatically when the network is back.
         var offline = false
@@ -521,11 +521,34 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         Conv(id, if (p != null) contact(p).name else "Group", if (p != null) listOf(me, p) else listOf(me, from))
     }
 
+    /** True while earlier events are being put back ("send all data again"): no unread counts, alerts, change lines or auto-replies. */
+    private var replaying = false
+
     private fun apply(e: JSONObject, from: String, convID: String, notices: MutableList<Notice>) {
         val body = e.optJSONObject("body") ?: return
         val case = body.keys().asSequence().firstOrNull() ?: return
         val v = body.optJSONObject(case) ?: JSONObject()
         val p = v.optJSONObject("_0")
+        // "Send all data again" (same rules as the iPhone): earlier events of this chat with their original author and time.
+        // Honoured from the other person of a direct chat or the group's owner / admin; anyone else may only re-send their own.
+        if (case == "replay") {
+            if (from == me || replaying) return
+            val c = store.convs[convID] ?: return
+            val trusted = !c.isGroup || c.canManage(from)
+            val unread = c.unread
+            replaying = true
+            try {
+                p?.optJSONArray("items")?.forEachObj { item ->
+                    val author = item.optString("from")
+                    val inner = item.optJSONObject("body")?.keys()?.asSequence()?.firstOrNull()
+                    if (inner == null || inner == "replay" || author.isEmpty()) return@forEachObj
+                    if (!trusted && author != from) return@forEachObj
+                    runCatching { apply(item, author, convID, mutableListOf()) }
+                }
+            } finally { replaying = false }
+            c.unread = unread
+            return
+        }
         val atSwift = e.optDouble("at", SwiftDate.now())
         val at = SwiftDate.toMillis(atSwift)
         val conv = ensureConv(convID, from)
@@ -552,9 +575,10 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         }.getOrDefault(false)
         fun line(text: String, system: Boolean, id: String = newID(), atts: List<Att> = emptyList(), replyTo: String? = null, card: String? = null, notify: Boolean = true) {
             if (store.msgs.any { it.id == id }) return
+            if (replaying && system) return   // no change lines for history that is being put back
             store.msgs += Msg(id, convID, from, text, at, system, atts = atts, replyTo = replyTo, card = card)
             conv.updated = maxOf(conv.updated, at)
-            if (from != me && notify) {
+            if (from != me && notify && !replaying) {
                 conv.unread += 1
                 notices += Notice(convID, if (conv.isGroup) "${store.name(from)} · ${conv.title}" else store.name(from), text, quick, decision)
             }
@@ -570,11 +594,11 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 val i = store.msgs.indexOfLast { it.id == p.getString("id") }
                 if (i >= 0) store.msgs[i] = store.msgs[i].copy(once = p.optBoolean("once"), expires = if (ttl > 0) at + ttl * 1000L else null, showAt = showAt)
                 // Someone who reinstalled asks for their company data again ("Restore my company data").
-                if (from != me && !conv.isGroup && p.optString("text").startsWith(RESTORE_ASK) && at > System.currentTimeMillis() - 7 * 86_400_000L) {
+                if (from != me && !replaying && !conv.isGroup && p.optString("text").startsWith(RESTORE_ASK) && at > System.currentTimeMillis() - 7 * 86_400_000L) {
                     Thread { runCatching { attRestore(from) } }.start()
                 }
                 // 🛎️ Company desk: welcome, auto-answers, informant (only when the desk is on, on this device).
-                if (from != me && !conv.isGroup && CompanyDesk.on(store)) {
+                if (from != me && !replaying && !conv.isGroup && CompanyDesk.on(store)) {
                     val (cid, txt, t) = Triple(convID, p.optString("text"), at)
                     Thread { runCatching { CompanyDesk.incoming(this, cid, from, txt, t) } }.start()
                 }

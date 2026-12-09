@@ -406,6 +406,42 @@ fun Sync.attSaveLeave(company: Rec, member: Rec, existing: Rec?, d: JSONObject, 
 
 private fun Sync.mName(m: Rec) = m.memberName.ifEmpty { m.d.optString("name") }.ifEmpty { store.name(m.d.optString("userID")) }
 
+/** Sends one person everything we share again (same as the iPhone): the messages, tasks and record-style module records of our
+ *  direct chat and of every group we are both in, with the original author and time, in bundles of about 300 KB. */
+fun Sync.resendShared(user: String): Pair<Int, Int> {
+    if (user == me) return 0 to 0
+    val convs = synchronized(store) { store.convs.values.filter { (it.isGroup && user in it.members && me in it.members) || it.id == directID(me, user) }.map { it.id } }
+    var nMsg = 0; var nRec = 0
+    for (cid in convs) {
+        val events = mutableListOf<JSONObject>()
+        fun add(id: String, from: String, at: Double, body: JSONObject) { if (from.isNotEmpty()) events += JSONObject().put("id", id).put("conv", cid).put("from", from).put("at", at).put("body", body) }
+        val msgs = synchronized(store) { store.msgs.filter { it.conv == cid && !it.system && !it.deleted && !it.once && it.expires == null && it.showAt == null }.sortedBy { it.at } }
+        msgs.forEach { m ->
+            val p = JSONObject().put("id", m.id).put("text", m.text).put("attachments", JSONArray(m.atts.map { it.json() }))
+            m.replyTo?.let { p.put("replyTo", it) }
+            add(m.id, m.from, SwiftDate.from(m.at), ev("message", p))
+        }
+        nMsg += msgs.size
+        val tasks = store.taskList().filter { it.conv == cid }
+        tasks.forEach { t -> add(newID(), t.createdBy, SwiftDate.from(if (t.updated > 0) t.updated else System.currentTimeMillis()), ev("task", t.p)) }
+        val recs = store.bizList().filter { it.conv == cid && !it.deleted && !it.id.startsWith("tlog_") }
+        (recs.filter { it.s("parentID").isEmpty() } + recs.filter { it.s("parentID").isNotEmpty() }).forEach { r ->
+            add(newID(), r.owner, if (r.updated > 0) r.updated else SwiftDate.now(), ev("biz", r.p))
+        }
+        nRec += tasks.size + recs.size
+        var batch = mutableListOf<JSONObject>(); var size = 0
+        fun flush() { if (batch.isNotEmpty()) { runCatching { send(cid, ev("replay", JSONObject().put("items", JSONArray(batch))), only = setOf(user)) }; batch = mutableListOf(); size = 0 } }
+        for (e in events) {
+            val n = e.toString().length + 50
+            if (n > 600_000) continue
+            if (batch.isNotEmpty() && (size + n > 300_000 || batch.size >= 200)) flush()
+            batch += e; size += n
+        }
+        flush()
+    }
+    return nMsg to nRec
+}
+
 const val RESTORE_ASK = "🔄 iTeam restore: please send my company data again"
 
 /** Owner/admin side (same as the iPhone): re-sends, for every company I run where they are a member, the company, their member record,
@@ -433,7 +469,9 @@ fun Sync.attRestore(user: String): Int {
     synchronized(store) { store.convs.values.filter { it.id.startsWith("g_") && !it.left && user in it.members }.toList() }.forEach { g ->
         if (shareCurrentKey(g.id, user)) groups++
     }
-    runCatching { sendText(dm, "✅ Sent your company data again: $total record${if (total == 1) "" else "s"} and the keys of $groups shared group${if (groups == 1) "" else "s"}.") }
+    // Everything else we share: chat messages, tasks and module records of our direct chat and shared groups.
+    val more = runCatching { resendShared(user) }.getOrDefault(0 to 0)
+    runCatching { sendText(dm, "✅ Sent your data again: $total attendance records, ${more.first} messages, ${more.second} tasks and records, and the keys of $groups shared group${if (groups == 1) "" else "s"}. Photos and files older than 45 days can't be sent again.") }
     return total
 }
 

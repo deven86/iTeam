@@ -673,10 +673,62 @@ extension SyncEngine {
         for g in groups {
             if let k = E2E.conversationKey(conv: g.id, version: g.keyVersion) { shareKey(k, conv: g.id, version: g.keyVersion, with: [user]) }
         }
-        sendText("✅ Sent your company data again: \(total) record\(total == 1 ? "" : "s") and the keys of \(groups.count) shared group\(groups.count == 1 ? "" : "s").", in: dm)
+        // Everything else we share: chat messages, tasks and module records of our direct chat and shared groups.
+        let more = resendShared(to: user)
+        sendText("✅ Sent your data again: \(total) attendance records, \(more.messages) messages, \(more.records) tasks and records, and the keys of \(groups.count) shared group\(groups.count == 1 ? "" : "s"). Photos and files older than 45 days can't be sent again.", in: dm)
         save()
         Task { await sync() }
         return total
+    }
+
+    /// Sends one person everything we share again, with the original author and time: the messages, tasks and
+    /// module records (legal, khata, procurement, library … every record-style module) of our direct chat and of
+    /// every group we are both in. In groups this is honoured only when I am the owner or an admin.
+    /// Goes in bundles of about 300 KB so nothing is too big to send.
+    @discardableResult
+    func resendShared(to user: String) -> (messages: Int, records: Int) {
+        guard user != me, let ct = contact(user), !ct.blocked else { return (0, 0) }
+        var convs = ((try? context.fetch(FetchDescriptor<Conversation>())) ?? []).filter { $0.isGroup && !$0.left && $0.isMember(user) }
+        convs.append(directConversation(with: ct))
+        var nMsg = 0, nRec = 0
+        for conv in convs {
+            let cid = conv.id
+            var events: [Event] = []
+            let fetched = (try? context.fetch(FetchDescriptor<Message>(predicate: #Predicate { $0.convID == cid && !$0.deleted && !$0.isSystem },
+                                                                       sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+            let msgs = fetched.filter { !$0.viewOnce && !$0.magicPending && $0.expiresAt == nil && !$0.senderID.isEmpty }
+            for m in msgs {
+                let p = MessagePayload(id: m.id, text: m.text, replyTo: m.replyToID, attachments: m.attachments, fwd: m.forwarded ? true : nil)
+                events.append(Event(id: m.id, conv: cid, from: m.senderID, at: m.createdAt, body: .message(p)))
+            }
+            nMsg += msgs.count
+            let convKey: String? = cid
+            let tasks = (try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.convID == convKey && !$0.deleted }))) ?? []
+            for t in tasks { events.append(Event(id: UUID().uuidString, conv: cid, from: t.createdBy, at: t.updatedAt, body: .task(t.payload))) }
+            let allRecs = (try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.convID == cid && !$0.deleted }))) ?? []
+            let recs = allRecs.filter { !$0.id.hasPrefix("tlog_") && !$0.ownerID.isEmpty }
+            // Parents first, so entries find their matter / customer / book.
+            for r in recs.filter({ $0.parentID.isEmpty }) + recs.filter({ !$0.parentID.isEmpty }) {
+                events.append(Event(id: UUID().uuidString, conv: cid, from: r.ownerID, at: r.updatedAt, body: .biz(BizPayload(r))))
+            }
+            nRec += tasks.count + recs.count
+            // Bundles by size.
+            var batch: [Event] = []
+            var size = 0
+            for ev in events {
+                let n = Packed.encode(ev).count + 50
+                if n > 600_000 { continue }                 // one item too big to ever send
+                if !batch.isEmpty && (size + n > 300_000 || batch.count >= 200) {
+                    _ = send(.replay(ReplayPayload(items: batch)), convID: cid, recipients: [user], keyVersion: conv.keyVersion, loud: false)
+                    batch = []; size = 0
+                }
+                batch.append(ev); size += n
+            }
+            if !batch.isEmpty {
+                _ = send(.replay(ReplayPayload(items: batch)), convID: cid, recipients: [user], keyVersion: conv.keyVersion, loud: false)
+            }
+        }
+        return (nMsg, nRec)
     }
 
     /// A removed record for the same person in this company (the oldest one keeps the most history).

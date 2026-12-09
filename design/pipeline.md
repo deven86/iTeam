@@ -15,6 +15,16 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 7. ~~Company desk on the kiosk iPad~~ — DONE (not uploaded): Settings → Company desk; auto-accept, welcome + company profile, auto-answers, away message, informant to admin group, PIN-locked desk screen. Not done: posters/broadcast to customer groups.
 8. ~~Marketing module~~ — DONE (not uploaded): Marketing module (campaigns, offers, leads & follow-ups, social media planner, spend, results). Not done: poster/flyer maker and auto-posting to Instagram (needs Meta APIs).
 
+### A5. Asked 9 Dec 2026 (11:06) — Attendance: selfie face check (iPhone + Android)
+16. FACE CHECK ON EVERY PUNCH SELFIE — on the phone, free, no server (iPhone: Apple Vision face detection; Android: Google ML Kit face detection, bundled model so the sideload works without Play services).
+   - Before saving a punch: no face → "No face seen — retake"; 2+ faces, face too small or blurry → retake.
+   - Optional liveness: blink or turn head before the photo is taken (makes a printed photo harder, not impossible).
+   - Selfies that pass show "Face ✓" to the admin; doubtful ones (retakes over limit, liveness skipped) go to the Approvals inbox, never silently accepted or silently dropped.
+   - Company setting (owner/admin): Off / Check face / Check face + blink. Default: Check face. Apple Watch punches exempt (no camera) — still follow "Allow Apple Watch punch without selfie".
+   - Later, flag-only: compare with the person's profile photo ("looks different — admin please check"); never block a punch on a mismatch (lighting, masks, glasses give false results).
+   - Limits to tell owners: detects A face, not WHO; a photo shown on another phone can still pass.
+   - Guide PDF + change-log line for blocked attempts count in the punch record.
+
 ### A2. Also done 7 Dec (not uploaded)
 - **Procurement → Stock → Finance** (iPhone + Android): item lines on requisitions, Receive delivery → GRN + stock-in per line (Received OK / Short only), ordered vs received with automatic Partly delivered / Delivered, supplier bills and vendor payments → Finance (to pay / paid), 3-way check, deleting a GRN reverses its stock, low stock → "Create requisition in Procurement". Not done: item lines on POs separately (PO uses the requisition lines), PO/GRN PDFs with links, Build site-material bridge.
 - **Legal case expenses + comments** (iPhone + Android): Case expenses kind (types, paid by, mode, To recover / Recovered / Not recoverable), money card (fees due + expenses to recover = total due), dashboard tile, Finance entries (spent and recovered), client never sees not-recoverable expenses or team-only comments, team-only comments never sent into a chat with the client, @mention rings the phone, client statement PDF (iPhone) with separate totals and expense pies. Not done: one-level replies, unread comment counts, Android statement PDF filter and expense pies.

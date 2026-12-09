@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -100,38 +101,56 @@ fun ModuleHero(title: String, tagline: String, colors: List<Color>, icon: ImageV
     }
 }
 
-/** First-time guide: three plain steps. Closed with "Got it"; opened again from the ? chip. */
+/** First-time guide: three plain steps in a compact card. "Got it" closes it; the small ? chip opens it again. */
 @Composable
 fun GuideCard(app: AppState, key: String, steps: List<String>) {
     if (steps.isEmpty()) return
     var open by remember(key) { mutableStateOf(app.store.pref("guide.done.$key", "") != "1") }
     AnimatedVisibility(!open, enter = fadeIn(), exit = fadeOut()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-            AssistChip({ open = true; app.store.setPref("guide.done.$key", "") }, label = { Text("? " + tr("How it works")) })
+            Text("? " + tr("How it works"), Modifier.clip(RoundedCornerShape(50)).clickable { open = true; app.store.setPref("guide.done.$key", "") }
+                .padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = Brand)
         }
     }
     AnimatedVisibility(open, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-        Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-            Column(Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("👋 " + tr("How it works"), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    IconButton({ open = false; app.store.setPref("guide.done.$key", "1") }, Modifier.size(28.dp)) { Icon(Icons.Default.Close, "Close", Modifier.size(18.dp)) }
-                }
-                steps.forEachIndexed { i, s ->
-                    val p = appearProgress(120 * (i + 1))
-                    Row(Modifier.padding(top = 10.dp).appear(p), verticalAlignment = Alignment.Top) {
-                        Box(Modifier.size(26.dp).background(Brand, CircleShape), contentAlignment = Alignment.Center) {
-                            Text("${i + 1}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Text(tr(s), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer).padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("👋 " + tr("How it works"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                TextButton({ open = false; app.store.setPref("guide.done.$key", "1") }) { Text(tr("Got it"), fontWeight = FontWeight.Bold) }
+            }
+            steps.forEachIndexed { i, s ->
+                val p = appearProgress(100 * (i + 1))
+                Row(Modifier.padding(top = if (i == 0) 0.dp else 7.dp, end = 8.dp).appear(p), verticalAlignment = Alignment.Top) {
+                    Box(Modifier.size(20.dp).background(Brand, CircleShape), contentAlignment = Alignment.Center) {
+                        Text("${i + 1}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
+                    Spacer(Modifier.width(9.dp))
+                    Text(tr(s), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f), lineHeight = 17.sp)
                 }
-                Button({ open = false; app.store.setPref("guide.done.$key", "1") }, Modifier.padding(top = 12.dp).align(Alignment.End), shape = RoundedCornerShape(50)) { Text(tr("Got it")) }
             }
         }
     }
+}
+
+/** An action with its name written on it (instead of a row of bare icons in the top bar). */
+@Composable
+fun ActionPill(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Row(Modifier.padding(end = 8.dp).pressScale(source).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        .clickable(interactionSource = source, indication = ripple(), onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(18.dp), tint = Brand)
+        Spacer(Modifier.width(7.dp))
+        Text(tr(label), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+}
+
+/** A status with its word, in its colour ("Present", "Late") — not a one-letter square. */
+@Composable
+fun StatusChip(text: String, color: Color) {
+    Text(tr(text), Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp),
+        color = color, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }
 
 /** A friendly empty state instead of one grey line. */
@@ -165,9 +184,9 @@ object ModuleGuides {
         "vendors" to listOf("Add a supplier with phone and what they supply.", "Open the supplier to add bills, payments and documents.", "The top shows what you still owe; share a statement as PDF."),
         "finance" to listOf("Choose Personal or a company at the top.", "Tap Income or Expense and enter the amount.", "See totals, dues and approvals; export a report as PDF."),
     )
+    /** The first-time guide of a priority module (the top bar or the module's summary card already names the module). */
     @Composable
     fun Top(app: AppState, key: String, title: String, colors: List<Color>, icon: ImageVector) {
-        ModuleHero(title, tagline[key].orEmpty(), colors, icon)
         GuideCard(app, key, steps[key].orEmpty())
     }
 }

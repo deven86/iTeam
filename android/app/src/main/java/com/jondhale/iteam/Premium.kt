@@ -50,11 +50,12 @@ object ModuleLook {
 /** Gradient header with a curved bottom edge — replaces the plain top bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PremiumTopBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
-    val c = ModuleLook.colors(title)
+fun PremiumTopBar(title: String, onBack: (() -> Unit)?, colors: List<Color>? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    val c = colors ?: ModuleLook.colors(title)
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).background(Brush.linearGradient(c))) {
         CompositionLocalProvider(LocalContentColor provides Color.White) {
-            TopAppBar(title = { Text(title, fontWeight = FontWeight.Bold) },
+            // One line always: with many buttons a long name used to break into "Sunris / e / Trader".
+            TopAppBar(title = { Text(title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
                 actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, titleContentColor = Color.White,
@@ -82,4 +83,20 @@ fun ListItem(
             supportingContent = supportingContent, leadingContent = leadingContent, trailingContent = trailingContent,
             colors = colors ?: ListItemDefaults.colors(containerColor = Color.Transparent), tonalElevation = tonalElevation, shadowElevation = shadowElevation)
     }
+}
+
+/** The main action button of a screen: solid, so it stays readable over the list behind it
+ *  (the see-through one let "120 bags" show through "New item"). Shadows Material's inside this app's package. */
+@Composable
+fun ExtendedFloatingActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    containerColor: Color = Brand,
+    contentColor: Color = Color.White,
+) {
+    androidx.compose.material3.ExtendedFloatingActionButton(text = text, icon = icon, onClick = onClick, modifier = modifier,
+        shape = RoundedCornerShape(50), containerColor = containerColor, contentColor = contentColor,
+        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp, pressedElevation = 2.dp))
 }

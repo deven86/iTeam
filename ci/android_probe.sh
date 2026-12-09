@@ -116,7 +116,7 @@ press "@edit"; typed "Pressed%smatter"
 press "Save"; check "saving a new matter"
 seen "Pressed matter"; shot a2_matter_saved
 press "Pressed matter"; shot a3_matter_open
-press "Add"; shot a4_add_hearing
+press "Hearing"; shot a4_add_hearing
 press "@edit"; typed "Arguments"
 press "Save"; check "saving a hearing"
 seen "Arguments"; shot a5_hearing_saved

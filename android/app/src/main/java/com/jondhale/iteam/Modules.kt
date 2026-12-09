@@ -176,57 +176,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") }, modifier = Modifier.semantics { contentDescription = "New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}" })
         }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
-            item { ModuleGuides.Top(app, module, spec.title, specColors(spec), moduleIcon(module)) }
-            if (module == "khata" && role != "client") item {
-                var bill by remember { mutableStateOf(false) }
-                FilledTonalButton({ bill = true }, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(50)) { Text("🛒 " + tr("Counter sale (new bill)")) }
-                if (bill) QuickBillScreen(app, parents.filter { !it.deleted }) { bill = false }
-            }
-            if (module == "legal" && role != "client") item {
-                // Law Pro switch: the simple module stays as it is until this is on.
-                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
-                    Column(Modifier.padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("⚖️ " + tr("Law Pro"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            Switch(lawPro, { LawPro.set(app.store, it); lawPro = it; app.tick++ })
-                        }
-                        Text(tr(if (lawPro) "On: full matter sheet, deadlines & limitation, orders, cause list, companies and analysis."
-                                else "Turn on for the full matter sheet (case no., CNR, bench, parties, sections), deadlines & limitation, orders and the daily cause list."),
-                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (lawPro) TextButton({ open(Page.LawDiary) }) { Text("📅 " + tr("Cause list & diary")) }
-                    }
-                }
-            }
-            if (byCompany || (module == "legal" && lawPro)) item {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp).horizontalScroll(rememberScrollState())) {
-                    if (module == "legal") FilterChip(lawAll, { lawAll = true; app.store.setPref("biz.allCompanies.legal", "1") }, { Text(tr("All companies")) }, Modifier.padding(end = 6.dp))
-                    (listOf("" to tr("Personal")) + companies).forEach { (id, name) ->
-                        FilterChip((module != "legal" || !lawAll) && companyID == id, {
-                            companyID = id; app.store.setPref("activeCompanyID", id)
-                            if (module == "legal") { lawAll = false; app.store.setPref("biz.allCompanies.legal", "0") }
-                        }, { Text(name) }, Modifier.padding(end = 6.dp))
-                    }
-                }
-            }
-            if (module == "procurement") item { ReqInbox(app, listOf(0), "Stock requirements to approve", open, companyID) }
-            if (module == "vendors") item { ReqInbox(app, listOf(1, 3), "Stock requirements: vendor & delivery", open, companyID) }
-            if (words != null) item {
-                // "Who are you here?" — both-sides modules (advocate / client, landlord / tenant…). Change any time.
-                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text(if (role.isEmpty()) tr("Who are you here?") else tr("I'm here as"), fontWeight = FontWeight.SemiBold)
-                        // Wraps to a second line: with long words ("Teacher / classes", "School / college") the last
-                        // choice was squeezed into a sliver with one letter per line.
-                        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("pro" to words.first, "client" to words.second, "self" to "Just me").forEach { (tag, label) ->
-                                FilterChip(role == tag, { setRole(tag) }, { Text(tr(label)) })
-                            }
-                        }
-                        if (role == "client") Text(tr("Records managed for you are at the top. You can still add your own hearings, documents and notes."),
-                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
-                    }
-                }
-            }
+            // Order (9 Dec redesign): what needs attention first, then the list; set-up choices sit at the end once made.
             item {
                 // Hero card in the module's colours (same feel as Tasks): big curves, white stats.
                 Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).clip(RoundedCornerShape(28.dp))
@@ -237,9 +187,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                                 Icon(moduleIcon(spec.module), null, tint = Color.White, modifier = Modifier.size(24.dp))
                             }
                             Column(Modifier.padding(start = 12.dp)) {
-                                Text(spec.title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text(tr(ModuleGuides.tagline[module] ?: spec.title), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall, lineHeight = 16.sp)
                                 Text(if (upcoming.isEmpty()) tr("All clear for the next 7 days") else "${upcoming.size} " + tr(if (upcoming.size == 1) "needs attention this week" else "need attention this week"),
-                                    color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
+                                    color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             }
                         }
                         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -258,7 +208,61 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                     }
                 }
             }
-            items(ModuleCharts.biz(app, spec, if (byCompany) mine else null), key = { "ch" + it.title }) { ChartCard(it) }
+            if (byCompany || (module == "legal" && lawPro)) item {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp).horizontalScroll(rememberScrollState())) {
+                    if (module == "legal") FilterChip(lawAll, { lawAll = true; app.store.setPref("biz.allCompanies.legal", "1") }, { Text(tr("All companies")) }, Modifier.padding(end = 6.dp))
+                    (listOf("" to tr("Personal")) + companies).forEach { (id, name) ->
+                        FilterChip((module != "legal" || !lawAll) && companyID == id, {
+                            companyID = id; app.store.setPref("activeCompanyID", id)
+                            if (module == "legal") { lawAll = false; app.store.setPref("biz.allCompanies.legal", "0") }
+                        }, { Text(name) }, Modifier.padding(end = 6.dp))
+                    }
+                }
+            }
+            if (words != null && role.isEmpty()) item {
+                // "Who are you here?" — both-sides modules (advocate / client, landlord / tenant…). Change any time.
+                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(if (role.isEmpty()) tr("Who are you here?") else tr("I'm here as"), fontWeight = FontWeight.SemiBold)
+                        // Wraps to a second line: with long words ("Teacher / classes", "School / college") the last
+                        // choice was squeezed into a sliver with one letter per line.
+                        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("pro" to words.first, "client" to words.second, "self" to "Just me").forEach { (tag, label) ->
+                                FilterChip(role == tag, { setRole(tag) }, { Text(tr(label)) })
+                            }
+                        }
+                        if (role == "client") Text(tr("Records managed for you are at the top. You can still add your own hearings, documents and notes."),
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+            if (module == "legal" && role != "client" && !lawPro) item {
+                // Law Pro switch: the simple module stays as it is until this is on.
+                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("⚖️ " + tr("Law Pro"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                            Switch(lawPro, { LawPro.set(app.store, it); lawPro = it; app.tick++ })
+                        }
+                        Text(tr(if (lawPro) "On: full matter sheet, deadlines & limitation, orders, cause list, companies and analysis."
+                                else "Turn on for the full matter sheet (case no., CNR, bench, parties, sections), deadlines & limitation, orders and the daily cause list."),
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (lawPro) TextButton({ open(Page.LawDiary) }) { Text("📅 " + tr("Cause list & diary")) }
+                    }
+                }
+            }
+            item { GuideCard(app, module, ModuleGuides.steps[module].orEmpty()) }
+            if (module == "khata" && role != "client") item {
+                var bill by remember { mutableStateOf(false) }
+                FilledTonalButton({ bill = true }, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(50)) { Text("🛒 " + tr("Counter sale (new bill)")) }
+                if (bill) QuickBillScreen(app, parents.filter { !it.deleted }) { bill = false }
+            }
+            // Law Pro: today's cause list is one tap away (it used to sit inside the settings card).
+            if (module == "legal" && lawPro && role != "client") item {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 2.dp)) { ActionPill(Icons.Default.CalendarMonth, "Cause list & diary") { open(Page.LawDiary) } }
+            }
+            if (module == "procurement") item { ReqInbox(app, listOf(0), "Stock requirements to approve", open, companyID) }
+            if (module == "vendors") item { ReqInbox(app, listOf(1, 3), "Stock requirements: vendor & delivery", open, companyID) }
             if (upcoming.isNotEmpty()) {
                 item { SectionHeader(tr("Needs attention")) }
                 items(upcoming.take(8), key = { "u" + it.id }) { r ->
@@ -297,6 +301,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 if (mine.isEmpty()) item { Empty(tr("Nothing here yet. Tap New to add one.")) }
                 items(mine.sortedWith(compareBy({ isDone(spec, it) }, { it.whenMs() ?: Long.MAX_VALUE })), key = { it.id }) { r -> BizRow(spec, r, null) { editing = r } }
             }
+            items(ModuleCharts.biz(app, spec, if (byCompany) mine else null), key = { "ch" + it.title }) { ChartCard(it) }
             if (shared.isNotEmpty()) {
                 item { SectionHeader(tr("Shared with me")) }
                 val tops = shared.filter { it.parentID.isEmpty() || shared.none { s -> s.id == it.parentID } }
@@ -304,6 +309,39 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                     ListItem(modifier = Modifier.clickable { open(Page.BizParent(module, if (r.kind == spec.parent?.id) r.id else r.parentID.ifEmpty { r.id })) },
                         headlineContent = { Text(r.title.ifEmpty { spec.kind(r.kind)?.label ?: "" }) },
                         supportingContent = { Text("Managed by ${app.store.name(r.owner)}") })
+                }
+            }
+            if ((words != null && role.isNotEmpty()) || (module == "legal" && lawPro && role != "client")) item { SectionHeader(tr("Settings for this module")) }
+            if (words != null && role.isNotEmpty()) item {
+                // "Who are you here?" — both-sides modules (advocate / client, landlord / tenant…). Change any time.
+                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(if (role.isEmpty()) tr("Who are you here?") else tr("I'm here as"), fontWeight = FontWeight.SemiBold)
+                        // Wraps to a second line: with long words ("Teacher / classes", "School / college") the last
+                        // choice was squeezed into a sliver with one letter per line.
+                        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("pro" to words.first, "client" to words.second, "self" to "Just me").forEach { (tag, label) ->
+                                FilterChip(role == tag, { setRole(tag) }, { Text(tr(label)) })
+                            }
+                        }
+                        if (role == "client") Text(tr("Records managed for you are at the top. You can still add your own hearings, documents and notes."),
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+            if (module == "legal" && role != "client" && lawPro) item {
+                // Law Pro switch: the simple module stays as it is until this is on.
+                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("⚖️ " + tr("Law Pro"), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                            Switch(lawPro, { LawPro.set(app.store, it); lawPro = it; app.tick++ })
+                        }
+                        Text(tr(if (lawPro) "On: full matter sheet, deadlines & limitation, orders, cause list, companies and analysis."
+                                else "Turn on for the full matter sheet (case no., CNR, bench, parties, sections), deadlines & limitation, orders and the daily cause list."),
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (lawPro) TextButton({ open(Page.LawDiary) }) { Text("📅 " + tr("Cause list & diary")) }
+                    }
                 }
             }
             item { Spacer(Modifier.height(90.dp)) }
@@ -389,7 +427,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
     var confirmDelete by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Scaffold(topBar = {
-        TopAppBar(title = { Text(parent?.title ?: spec.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        TopAppBar(title = { Text(tr(spec.parent?.label ?: spec.title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
             actions = {
                 if (owner && parent != null) {
@@ -425,28 +463,37 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                     }
                 }
             }
-            // Law: share what happened today and the next date (iTeam chat, outside, copy, PDF).
-            if (parent != null && module == "procurement") item { QuoteCompareCard(app, kids.filter { it.kind == "quote" && !it.deleted }, parent.owner == app.store.me) }
-            if (parent != null && module == "legal") item { LawShareCard(app, parent, kids) }
-            if (parent != null && module == "legal" && !parent.deleted) item { LawTeamCard(app, parent, open) }
-            if (parent != null && module == "legal" && !parent.deleted) item(key = "legalmoney") {
-                LegalMoneyCard(if (parent.subjectID == me && parent.owner != me) kids.filter { LegalMoney.clientCanSee(it) } else kids)
-            }
+            // Order (9 Dec redesign): the entries of the record first; money, sharing, team, papers and links after them.
             if (parent != null && module == "procurement" && !parent.deleted && (owner || parent.subjectID != me)) item(key = "procitems") { ProcItemsCard(app, parent, kids, owner) }
-            if (parent != null) item(key = "trail") {
-                TrailBlock(app, "biz:$id", parent.title, parent.conv, null)
-                LedgerBlock(app, "biz:$id", parent.title, parent.conv, app.store.pref("activeCompanyID"), cancelled = parent.status.contains("cancel", true))
+            if (parent != null && module == "procurement") item { QuoteCompareCard(app, kids.filter { it.kind == "quote" && !it.deleted }, parent.owner == app.store.me) }
+            // One row to add anything (hearing, fee, bill, quotation): kinds with nothing in them are no longer listed as empty sections.
+            if (parent != null && !parent.deleted) item(key = "addrow") {
+                val can = spec.children.filter { owner || it.clientCanAdd }
+                if (can.isNotEmpty()) Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                    Text(tr("Add to this record"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState())) { can.forEach { k -> ActionPill(Icons.Default.Add, k.label) { adding = k } } }
+                }
             }
             spec.children.forEach { k ->
                 val isClient = parent != null && parent.subjectID == me && parent.owner != me
                 val list = kids.filter { it.kind == k.id && (!isClient || module != "legal" || LegalMoney.clientCanSee(it)) }.sortedByDescending { it.whenMs() ?: it.created }
                 val canAdd = owner || k.clientCanAdd
-                item(key = "h" + k.id) { SectionHeader(k.plural, if (canAdd) "Add" else null) { adding = k } }
-                if (list.isEmpty()) item(key = "e" + k.id) { Text(tr("None"), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                items(list, key = { it.id }) { r -> BizRow(spec, r, null) { editing = r } }
+                if (list.isNotEmpty()) {
+                    item(key = "h" + k.id) { SectionHeader(tr(k.plural) + " (${list.size})", if (canAdd) "Add" else null) { adding = k } }
+                    items(list, key = { it.id }) { r -> BizRow(spec, r, null) { editing = r } }
+                }
             }
+            if (parent != null && module == "legal" && !parent.deleted) item(key = "legalmoney") {
+                LegalMoneyCard(if (parent.subjectID == me && parent.owner != me) kids.filter { LegalMoney.clientCanSee(it) } else kids)
+            }
+            if (parent != null && module == "legal") item { LawShareCard(app, parent, kids) }
+            if (parent != null && module == "legal" && !parent.deleted) item { LawTeamCard(app, parent, open) }
             // Case file: documents in folders, visible to the owner, team and the linked client.
             if (parent != null) item(key = "docs") { DocumentsSection(app, module, parent, canAdd = true) }
+            if (parent != null) item(key = "trail") {
+                TrailBlock(app, "biz:$id", parent.title, parent.conv, null)
+                LedgerBlock(app, "biz:$id", parent.title, parent.conv, app.store.pref("activeCompanyID"), cancelled = parent.status.contains("cancel", true))
+            }
             item { Spacer(Modifier.height(40.dp)) }
         }
     }

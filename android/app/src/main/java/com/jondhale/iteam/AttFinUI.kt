@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -261,8 +262,11 @@ private fun MonthStrip(app: AppState, m: Rec, c: JSONObject, all: List<Rec>) {
             val k = AttData.key(d)
             val st = if (k > today) "none" else attStatus(m, c, d, entries[k], leaves, hol)
             counts[st] = (counts[st] ?: 0) + 1
-            Box(Modifier.padding(1.dp).size(26.dp).background(Color(AttData.color(st)).copy(alpha = if (st == "none" || st == "open") 0.2f else 0.85f), RoundedCornerShape(5.dp)),
-                contentAlignment = Alignment.Center) { Text(k.takeLast(2), style = MaterialTheme.typography.labelSmall, color = Color.White) }
+            val blank = st == "none" || st == "open"
+            Box(Modifier.padding(1.5.dp).size(28.dp).background(if (blank) MaterialTheme.colorScheme.surfaceContainerHighest else Color(AttData.color(st)).copy(alpha = 0.9f), RoundedCornerShape(8.dp))
+                .then(if (k == today) Modifier.border(2.dp, Brand, RoundedCornerShape(8.dp)) else Modifier),
+                contentAlignment = Alignment.Center) { Text(k.takeLast(2), style = MaterialTheme.typography.labelSmall, fontWeight = if (k == today) FontWeight.Bold else FontWeight.Normal,
+                    color = if (blank) MaterialTheme.colorScheme.onSurfaceVariant else Color.White) }
         }
     }
     val present = (counts["present"] ?: 0) + (counts["grace"] ?: 0) + (counts["late"] ?: 0)
@@ -382,17 +386,9 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     var leaveFor by remember { mutableStateOf<Rec?>(null) }
     val scope = rememberCoroutineScope()
     Scaffold(topBar = {
-        TopAppBar(title = { Text(c.optString("name")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            actions = {
-                IconButton({ hoursOpen = true }) { Icon(Icons.Default.Schedule, "Working hours") }
-                IconButton({ boardOpen = true }) { Icon(Icons.Default.EmojiEvents, "Leaderboard") }
-                if (owner) IconButton({ rules = true }) { Icon(Icons.Default.Tune, "Rules & settings") }
-                if (owner) IconButton({ app.run(scope) { app.sync.attArchive(comp, !comp.d.optBoolean("archived")) }; app.toast = if (comp.d.optBoolean("archived")) "Company restored" else "Company archived" }) {
-                    Icon(if (comp.d.optBoolean("archived")) Icons.Default.Unarchive else Icons.Default.Archive, if (comp.d.optBoolean("archived")) "Restore company" else "Archive company")
-                }
-                if (rules) AttRulesDialog(app, comp) { rules = false }
-                if (hoursOpen) AttHoursScreen(app, comp) { hoursOpen = false }
-                if (boardOpen) LeaderboardScreen(app, comp) { boardOpen = false }
+        // 9 Dec redesign: the bar keeps the name on one line and one button (PDF). The six bare icons that squeezed the
+        // name into "Sunris / e / Trader" are now named buttons under the numbers.
+        PremiumTopBar(c.optString("name"), onBack, colors = ModuleLook.colors("attendance")) {
                 PdfButton("Attendance", "${c.optString("name")} — ${java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date())}") {
                     val days = (1..java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH)).map { d -> java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, d); set(java.util.Calendar.HOUR_OF_DAY, 12) }.timeInMillis }
                     val ents = all.filter { it.ak == "entry" && !it.deleted }
@@ -401,22 +397,12 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                         "${m.memberName}: " + codes.joinToString(" ") + "  — present ${codes.count { it in listOf("P", "G", "L") }}, absent ${codes.count { it == "A" }}"
                     }
                 }
-                IconButton({ holiday = true }) { Icon(Icons.Default.Celebration, "Holiday") }
-            })
+        }
+        if (rules) AttRulesDialog(app, comp) { rules = false }
+        if (hoursOpen) AttHoursScreen(app, comp) { hoursOpen = false }
+        if (boardOpen) LeaderboardScreen(app, comp) { boardOpen = false }
     }, floatingActionButton = { ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.PersonAdd, null) }, text = { Text(tr("Add person")) }, modifier = Modifier.semantics { contentDescription = tr("Add person") }) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
-            if (owner) item {
-                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clickable { rules = true }, shape = RoundedCornerShape(20.dp)) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Tune, null); Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(tr("Rules & settings"), fontWeight = FontWeight.SemiBold)
-                            Text(tr("Duty hours, grace, half day, weekly off, QR / selfie / location, office radius, leave types"), style = MaterialTheme.typography.bodySmall)
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
-                    }
-                }
-            }
             item {
                 val v = statusOf.values
                 StatTiles("${v.count { it in listOf("present", "grace", "late", "halfday") }}" to "Present", "${v.count { it == "absent" }}" to "Absent", "${v.count { it == "leave" || it == "unpaid" }}" to "On leave")
@@ -425,6 +411,15 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                     TextButton({ pickDay = true }) { Text(dateText(day), fontWeight = FontWeight.Bold) }
                     IconButton({ day += 86_400_000L }, enabled = dk < AttData.key(System.currentTimeMillis())) { Icon(Icons.Default.ChevronRight, "Next day") }
                     Text("Duty ${AttData.clock(c.optInt("dutyStart", 570))}–${AttData.clock(c.optInt("dutyEnd", 1110))}", style = MaterialTheme.typography.labelSmall)
+                }
+                Row(Modifier.padding(start = 14.dp, top = 2.dp, bottom = 6.dp).horizontalScroll(rememberScrollState())) {
+                    if (owner) ActionPill(Icons.Default.Tune, "Rules & settings") { rules = true }
+                    ActionPill(Icons.Default.Schedule, "Working hours") { hoursOpen = true }
+                    ActionPill(Icons.Default.EmojiEvents, "Leaderboard") { boardOpen = true }
+                    ActionPill(Icons.Default.Celebration, "Holiday") { holiday = true }
+                    if (owner) ActionPill(if (comp.d.optBoolean("archived")) Icons.Default.Unarchive else Icons.Default.Archive, if (comp.d.optBoolean("archived")) "Restore company" else "Archive company") {
+                        app.run(scope) { app.sync.attArchive(comp, !comp.d.optBoolean("archived")) }; app.toast = if (comp.d.optBoolean("archived")) "Company restored" else "Company archived"
+                    }
                 }
             }
             if (pending.isNotEmpty()) {
@@ -475,7 +470,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                     headlineContent = { Text(m.memberName + if (m.status == "admin") " ⭐" else "") },
                     supportingContent = { Text(when { waiting -> "Invitation sent"; m.d.has("accepted") && !m.d.optBoolean("accepted") && m.d.optString("userID").isNotEmpty() -> "Declined"
                         else -> listOfNotNull(e?.optDoubleOrNull("inAt")?.let { "In ${time(SwiftDate.toMillis(it))}" }, e?.optDoubleOrNull("outAt")?.let { "Out ${time(SwiftDate.toMillis(it))}" }).joinToString(" · ") }) },
-                    trailingContent = { Box(Modifier.background(Color(AttData.color(st)), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) { Text(AttData.code(st), color = Color.White, fontWeight = FontWeight.Bold) } }) }
+                    trailingContent = { StatusChip(if (st == "none" || st == "open") "Not marked" else AttData.label(st), Color(AttData.color(if (st == "none") "off" else st))) }) }
             }
             item { Spacer(Modifier.height(90.dp)) }
         }

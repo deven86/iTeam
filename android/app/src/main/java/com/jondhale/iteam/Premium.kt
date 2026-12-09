@@ -1,19 +1,43 @@
 package com.jondhale.iteam
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -99,4 +123,135 @@ fun ExtendedFloatingActionButton(
     androidx.compose.material3.ExtendedFloatingActionButton(text = text, icon = icon, onClick = onClick, modifier = modifier,
         shape = RoundedCornerShape(50), containerColor = containerColor, contentColor = contentColor,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp, pressedElevation = 2.dp))
+}
+
+// MARK: - Forms: every add / edit box in the app
+
+/** Where a button sits inside a form sheet: the main action is drawn solid, the rest stay quiet. */
+internal enum class SheetSlot { None, Confirm, Dismiss }
+internal val LocalSheetSlot = compositionLocalOf { SheetSlot.None }
+
+/** Every form and question in the app: a sheet that slides up from the bottom edge, with a bold title, the fields,
+ *  and the main action as a solid button (shadows Material's AlertDialog inside this app's package, so all the old
+ *  small centre boxes became sheets without touching them one by one). The window is still an ordinary dialog
+ *  window: the keyboard, the back button and a tap outside behave as before. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: @Composable (() -> Unit)? = null,
+    icon: @Composable (() -> Unit)? = null,
+    title: @Composable (() -> Unit)? = null,
+    text: @Composable (() -> Unit)? = null,
+    properties: DialogProperties = DialogProperties(),
+) {
+    Dialog(onDismissRequest, DialogProperties(dismissOnBackPress = properties.dismissOnBackPress,
+        dismissOnClickOutside = properties.dismissOnClickOutside, securePolicy = properties.securePolicy, usePlatformDefaultWidth = false)) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.run { setGravity(android.view.Gravity.BOTTOM); setWindowAnimations(R.style.SheetAnimation); setDimAmount(0.42f) } }
+        // The way in: rises from the bottom edge and fades in (its size is fixed from the first frame, so the window never jumps).
+        val rise = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { rise.animateTo(1f, tween(260, easing = FastOutSlowInEasing)) }
+        CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None) {
+            Surface(modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 28.dp, bottom = 10.dp)
+                .graphicsLayer { translationY = (1f - rise.value) * size.height * 0.45f; alpha = rise.value },
+                shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp, shadowElevation = 10.dp) {
+                Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp)) {
+                    Box(Modifier.align(Alignment.CenterHorizontally).size(width = 38.dp, height = 4.dp).background(MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                    if (icon != null) Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)) {
+                        CompositionLocalProvider(LocalContentColor provides Brand) { icon() }
+                    }
+                    if (title != null) Box(Modifier.padding(top = 14.dp, bottom = if (text != null) 10.dp else 16.dp)) {
+                        ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) { title() }
+                    }
+                    if (text != null) Box(Modifier.weight(1f, fill = false).padding(top = if (title == null) 14.dp else 0.dp, bottom = 14.dp)) {
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                            ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
+                        }
+                    }
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalArrangement = Arrangement.Center) {
+                        if (dismissButton != null) CompositionLocalProvider(LocalSheetSlot provides SheetSlot.Dismiss) { dismissButton() }
+                        CompositionLocalProvider(LocalSheetSlot provides SheetSlot.Confirm) { confirmButton() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A text button; as the main action of a form sheet it is drawn solid so the eye finds "Save" at once. */
+@Composable
+fun TextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = ButtonDefaults.textShape,
+    colors: ButtonColors = ButtonDefaults.textButtonColors(),
+    elevation: ButtonElevation? = null,
+    border: BorderStroke? = null,
+    contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
+    interactionSource: MutableInteractionSource? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
+    if (LocalSheetSlot.current == SheetSlot.Confirm) {
+        CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None) {
+            Button(onClick, modifier.heightIn(min = 46.dp), enabled, RoundedCornerShape(50),
+                ButtonDefaults.buttonColors(containerColor = Brand, contentColor = Color.White), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+                interactionSource = interactionSource, content = content)
+        }
+    } else androidx.compose.material3.TextButton(onClick, if (LocalSheetSlot.current == SheetSlot.Dismiss) modifier.heightIn(min = 46.dp) else modifier,
+        enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)
+}
+
+/** The main action of a form sheet when it removes something: solid red. */
+@Composable
+fun DangerButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None) {
+        Button(onClick, modifier.heightIn(min = 46.dp), enabled, RoundedCornerShape(50),
+            ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = Color.White),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp), content = content)
+    }
+}
+
+/** Every text box in the app: a soft rounded box with its label inside and a brand-coloured ring while typing
+ *  (shadows Material's outlined box inside this app's package). */
+@Composable
+fun OutlinedTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    textStyle: TextStyle = LocalTextStyle.current,
+    label: @Composable (() -> Unit)? = null,
+    placeholder: @Composable (() -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    prefix: @Composable (() -> Unit)? = null,
+    suffix: @Composable (() -> Unit)? = null,
+    supportingText: @Composable (() -> Unit)? = null,
+    isError: Boolean = false,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    singleLine: Boolean = false,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    minLines: Int = 1,
+    interactionSource: MutableInteractionSource? = null,
+    shape: Shape? = null,
+    colors: TextFieldColors? = null,
+) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val box = shape ?: RoundedCornerShape(16.dp)
+    val ring by animateColorAsState(when { isError -> MaterialTheme.colorScheme.error; focused -> Brand; else -> Color.Transparent }, tween(180), label = "ring")
+    val soft = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.055f)
+    TextField(value, onValueChange, modifier.border(1.5.dp, ring, box), enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon,
+        prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, source, box,
+        colors ?: TextFieldDefaults.colors(focusedContainerColor = Brand.copy(alpha = 0.06f), unfocusedContainerColor = soft, disabledContainerColor = soft.copy(alpha = 0.03f),
+            errorContainerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.06f),
+            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent, errorIndicatorColor = Color.Transparent,
+            focusedLabelColor = Brand, cursorColor = Brand))
 }

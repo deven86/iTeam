@@ -9,6 +9,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
@@ -249,7 +257,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
 
     val status = StatusInfo(null, error, store.lastSync, { url -> app.signIn(url) }, waiting = remember(app.tick, error) { store.outbox.size + (java.io.File(store.dir, "outbox").list()?.size ?: 0) })
     Column(Modifier.fillMaxSize()) {
-        app.reconnect?.let { r ->
+        app.reconnect?.takeIf { !Probe.on }?.let { r ->      // (not in the emulator walk-through: it has no account)
             Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (BuildConfig.RELAY) "Signed out — messages are paused." else "Apple ID sign-in expired — messages are paused.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
@@ -380,7 +388,13 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         else if (app.store.conv(it) != null) { stack.clear(); stack.add(Page.Chat(it)) }
         openConv.value = null } }
 
-    val top = stack.lastOrNull()
+    // Pages slide in from the right and slide back out; the tabs fade in underneath. `nav` remembers how deep we were,
+    // to tell "opened a page" from "went back".
+    val depth = stack.size
+    val nav = remember { IntArray(1) }
+    val forward = depth >= nav[0]
+    SideEffect { nav[0] = depth }
+    AnimatedContent(targetState = stack.lastOrNull(), transitionSpec = { pageMove(forward, depth) }, label = "page", modifier = Modifier.fillMaxSize()) { top ->
     if (top != null) {
         BackHandler { pop() }
         val modId = ModuleLinks.idOf(top)
@@ -459,7 +473,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         }
         if (modId != null) ConnectedStrip(app, modId) { p -> push(p) }
         }
-        return
+        return@AnimatedContent
     }
     LaunchedEffect(Unit) {
         // Rooms now sits next to Chats; free its bottom-bar slot once.
@@ -524,6 +538,15 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             }
         }
     }
+    }   // AnimatedContent
+}
+
+/** How one page replaces another: a short slide with a fade (forward from the right, back to the right). */
+private fun pageMove(forward: Boolean, depth: Int): ContentTransform {
+    val move = tween<androidx.compose.ui.unit.IntOffset>(250, easing = FastOutSlowInEasing)
+    val enter = slideInHorizontally(move) { if (forward) it / 5 else -it / 12 } + fadeIn(tween(210))
+    val exit = slideOutHorizontally(move) { if (forward) -it / 12 else it / 5 } + fadeOut(tween(150))
+    return ContentTransform(enter, exit, targetContentZIndex = depth.toFloat(), sizeTransform = null)
 }
 
 class StatusInfo(val reconnect: String?, val error: String?, val lastSync: Long, val signIn: (String) -> Unit, val waiting: Int = 0)

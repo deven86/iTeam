@@ -227,13 +227,13 @@ fun ArchiveScreen(app: AppState, onBack: () -> Unit) {
     if (confirm) AlertDialog(onDismissRequest = { confirm = false },
         title = { Text(tr("Remove these files from this phone?")) },
         text = { Text(tr("They stay in the archive file. The records stay in iTeam. Other people keep their own copies. This can't be undone on this phone.")) },
-        confirmButton = { TextButton({
+        confirmButton = { DangerButton({
             confirm = false
             val gone = included.filter { it.id !in keep }
             val freed = ArchiveWork.free(ctx, included, keep)
             ArchiveWork.addLog(ctx, savedName ?: name, items.size, gone.map { it.id }, freed)
             note = tr("Freed") + " " + ArchiveWork.bytes(freed) + ". " + tr("The records are still here; their files are in the archive.")
             savedName = null; included = emptyList(); round++
-        }) { Text(tr("Remove"), color = MaterialTheme.colorScheme.error) } },
+        }) { Text(tr("Remove")) } },
         dismissButton = { TextButton({ confirm = false }) { Text(tr("Cancel")) } })
 }

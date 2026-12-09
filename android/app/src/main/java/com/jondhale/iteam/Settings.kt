@@ -139,7 +139,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
     val scope = rememberCoroutineScope()
     if (deleteAcc) AlertDialog(onDismissRequest = { deleteAcc = false }, title = { Text(tr("Delete your iTeam account?")) },
         text = { Text(tr("Your profile, Nearby listing and room memberships are removed from iCloud, and all iTeam data on this phone is erased (chats, records, wallet, keys). Messages you already sent stay on the other person's phone. This can't be undone.")) },
-        confirmButton = { TextButton({
+        confirmButton = { DangerButton({
             deleteAcc = false
             scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching { app.sync.cloudKit.modify(listOf(app.sync.cloudKit.delete("P" + app.store.me))) }
@@ -151,7 +151,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                     (ctx as? android.app.Activity)?.finishAffinity(); android.os.Process.killProcess(android.os.Process.myPid())
                 }
             }
-        }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
+        }) { Text(tr("Delete")) } },
         dismissButton = { TextButton({ deleteAcc = false }) { Text(tr("Cancel")) } })
     val store = app.store
     Scaffold(topBar = { PremiumTopBar(tr("Settings"), null) }) { pad ->

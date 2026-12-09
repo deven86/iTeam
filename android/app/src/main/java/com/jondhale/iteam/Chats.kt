@@ -408,7 +408,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
         val isB = other in bl
         AlertDialog(onDismissRequest = { blocking = null }, title = { Text(tr(if (isB) "Unblock %s?" else "Block %s?").replace("%s", c.title)) },
             text = { Text(tr(if (isB) "They can message you again." else "You won't get their messages, calls or notifications. They aren't told.")) },
-            confirmButton = { TextButton({ app.store.setPref("blocked", if (isB) bl - other else bl + other); blocking = null; app.changed() }) { Text(tr(if (isB) "Unblock" else "Block"), color = MaterialTheme.colorScheme.error) } },
+            confirmButton = { DangerButton({ app.store.setPref("blocked", if (isB) bl - other else bl + other); blocking = null; app.changed() }) { Text(tr(if (isB) "Unblock" else "Block")) } },
             dismissButton = { TextButton({ blocking = null }) { Text(tr("Cancel")) } })
     }
     if (pinLimit) AlertDialog(onDismissRequest = { pinLimit = false }, title = { Text(tr("You can pin up to 3 chats")) },
@@ -419,8 +419,8 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
             title = { Text(if (c.isGroup) "Delete “${c.title}”?" else "Delete ${c.title}?") },
             text = { Text(tr(if (c.isGroup) "Removes the chat, its messages, photos, files and tasks from this phone and leaves the group. This can't be undone."
                 else "Removes the contact, the chat, every message, photo, file and task with them from this phone. They are not told. This can't be undone.")) },
-            confirmButton = { TextButton({ val id = c.id; deleting = null; app.run(scope) { app.sync.deleteChatAndData(id) }; app.changed() }) {
-                Text(tr(if (c.isGroup) "Delete chat" else "Delete contact and data"), color = MaterialTheme.colorScheme.error) } },
+            confirmButton = { DangerButton({ val id = c.id; deleting = null; app.run(scope) { app.sync.deleteChatAndData(id) }; app.changed() }) {
+                Text(tr(if (c.isGroup) "Delete chat" else "Delete contact and data")) } },
             dismissButton = { TextButton({ deleting = null }) { Text(tr("Cancel")) } })
     }
     if (adding) AddContactDialog(app, pastedInvite.value ?: "") { id -> adding = false; pastedInvite.value = null; app.changed(); if (id != null) open(Page.Chat(id)) }

@@ -43,6 +43,7 @@ object Probe {
 
     /** Sample records, made with the app's own saving code (so that code is exercised too). Once per install. */
     fun seed(app: AppState) {
+        this.app = app
         val s = app.store; val sync = app.sync
         if (s.pref("probe.seeded") == "1") return
         fun part(name: String, f: () -> Unit) { runCatching(f).onFailure { note("SEED FAIL $name: $it") }.onSuccess { note("seed ok $name") } }
@@ -105,13 +106,76 @@ object Probe {
             people.getOrNull(0)?.let { sync.attSaveEntry(c, it, null, System.currentTimeMillis(), "present") }
             people.getOrNull(1)?.let { sync.attSaveEntry(c, it, null, System.currentTimeMillis(), "late") }
         }
+        // Samples for the remaining modules, so their screens are seen with content (and photographed for the guide).
+        val self = "s_" + s.me
+        val now = System.currentTimeMillis(); val dms = 86_400_000L
+        part("people and chats") {
+            fun person(id: String, name: String) { synchronized(s) { s.contacts[id] = Contact(id, name, E2E.publicKey(E2E.newIdentity())) } }
+            person("probe_rahul", "Rahul Patil"); person("probe_meera", "Meera Joshi")
+            val d = sync.directID(s.me, "probe_rahul")
+            synchronized(s) {
+                s.convs[d] = Conv(d, "Rahul Patil", listOf(s.me, "probe_rahul"), updated = now)
+                listOf("probe_rahul" to "Good morning. Cement for the 3rd floor reached the site.", s.me to "Good. Send me the delivery challan photo.",
+                    "probe_rahul" to "Sent. 120 bags, checked and stacked.", s.me to "Thanks 👍 I have updated the stock.").forEachIndexed { i, (from, text) ->
+                    s.msgs.add(Msg("probe_m$i", d, from, text, now - (40 - i * 9) * 60_000L)) }
+            }
+            val g = sync.createGroup("Sunrise team", listOf("probe_rahul", "probe_meera"))
+            synchronized(s) { s.msgs.add(Msg("probe_g1", g, "probe_meera", "Attendance sheet for November is ready.", now - 15 * 60_000L)); s.convs[g]?.updated = now - 15 * 60_000L }
+        }
+        part("crm") {
+            fun lead(name: String, company: String, value: Double, stage: String, source: String) =
+                newLead("", "").put("name", name).put("company", company).put("phone", "9800000011").put("dealValue", value).put("stage", stage).put("source", source)
+                    .put("nextFollowUp", SwiftDate.from(now + 2 * dms)).also { sync.crmSaveLead(it) }.getString("id")
+            val first = lead("Sharma Builders", "Sharma Builders Pvt Ltd", 250000.0, "proposal", "Referral")
+            lead("Green Valley School", "Green Valley Trust", 80000.0, "new", "Website"); lead("Dr. Kulkarni Clinic", "Kulkarni Clinic", 45000.0, "contacted", "Walk-in")
+            sync.misc("crml", first)?.let { l -> sync.crmSaveActivity(l, "call", "Intro call", "Wants a quote for 40 chairs and 10 tables", 0.0); sync.crmSaveActivity(l, "quote", "Quote 1", "40 chairs, 10 tables", 250000.0) }
+        }
+        part("society") {
+            val id = sync.socCreate("Sunrise Heights", "Dombivli East", emptyList(), 2500.0, personal = true)
+            sync.misc("soc", id)?.let { soc ->
+                sync.socSaveUnit(soc, null, unitData("A", "101", "", "Mr. Joshi", "9800000021", 2500.0))
+                sync.socSaveUnit(soc, null, unitData("A", "102", "", "Mrs. Naik", "9800000022", 2500.0))
+                sync.socSaveUnit(soc, null, unitData("B", "201", "", "Mr. Shaikh", "9800000023", 3000.0))
+                sync.socNotice(soc, "Water tank cleaning on Sunday", "No water from 10 am to 1 pm.")
+                s.miscList("soc").firstOrNull { it.s("kind") == "unit" && !it.deleted }?.let { u -> sync.socComplaint(soc, u.id, "Lift not working", "Lift", "Stuck on the 2nd floor since morning") }
+                sync.socGenerateBills(soc)
+            }
+        }
+        part("gym") {
+            synchronized(s) { s.convs.getOrPut(self) { Conv(self, "Notes to self", listOf(s.me)) } }
+            sync.gymSaveMember(self, null, "Asha Probe", "Me", "", "Run 5 km without stopping", "Coach Raj", 1500.0, null)
+            s.miscList("gymm").firstOrNull { !it.deleted }?.let { m ->
+                sync.gymSession(m, now - dms, "Legs + 20 min run", "Felt strong"); sync.gymSession(m, now - 3 * dms, "Upper body", "")
+                sync.gymPayment(m, "Monthly fee", 1500.0, "UPI", 0, ""); sync.gymPlan(m, "Fit Zone", "3 months", now - 10 * dms, now + 80 * dms, 4500.0)
+            }
+        }
+        part("builder") {
+            val pid = sync.bCreateProject("", mapOf("name" to "Skyline Residency", "city" to "Kalyan West", "address" to "Near the station, Kalyan West"), emptyList(), emptyList())
+            runCatching { sync.bSave("building", null, "", pid, "", "", BuildData.new(mapOf("name" to "Wing A", "floors" to "7"))) }
+            runCatching { sync.bSave("party", null, "", pid, "", "", BuildData.new(mapOf("name" to "Shree Steel Traders", "phone" to "9800000031"))) }
+        }
+        part("care") {
+            sync.saveCareProfile(self, null, "Aai", "Mother", "", "", "", "Asha · 9800000001", "")
+            s.miscList("care").firstOrNull { !it.deleted }?.let { sync.saveMedicine(it, null, "Vitamin D", "1 tablet", "Tablet", listOf(9 * 60), "After breakfast") }
+        }
+        part("meeting and event") {
+            sync.saveMeeting(self, newMeeting("Weekly review", now + dms, now + dms + 3_600_000L, false, "", "Office, 2nd floor", listOf("Sales this week", "Stock position", "Pending approvals"), listOf(s.me)))
+            sync.saveEvent(self, null, "Team lunch", "Hotel Sai, Dombivli", now + 3 * dms, now + 3 * dms + 7_200_000L, "Everyone is invited")
+        }
         s.setPref("probe.seeded", "1")
     }
 
     fun pageToOpen(): Page? = when (page) {
         "legal" -> Page.BizModule("legal"); "lawdiary" -> Page.LawDiary; "finance" -> Page.Finance; "tasks" -> Page.TasksPage
-        "khata" -> Page.BizModule("khata"); "archive" -> Page.Archive; else -> null
+        "khata" -> Page.BizModule("khata"); "archive" -> Page.Archive
+        "attendance" -> Page.Attendance; "stock" -> Page.Stock; "crm" -> Page.CRM; "societies" -> Page.Societies; "builder" -> Page.Builder
+        "gym" -> Page.Gym; "meetings" -> Page.Meetings; "events" -> Page.Events; "care" -> Page.Care; "hr" -> Page.HR; "roster" -> Page.Roster
+        "procurement" -> Page.BizModule("procurement"); "vendors" -> Page.BizModule("vendors"); "profile" -> Page.Profile; "chats" -> null
+        "company" -> app?.store?.attList()?.firstOrNull { it.ak == "company" && !it.deleted }?.let { Page.AttCompany(it.id) }
+        "chat" -> app?.store?.let { st -> st.convs[app!!.sync.directID(st.me, "probe_rahul")]?.let { Page.Chat(it.id) } }
+        else -> null
     }
+    private var app: AppState? = null
 
     /** Every screen that can be opened without a second person: name → screen (null = the tabs). */
     fun steps(app: AppState): List<Pair<String, Page?>> {
@@ -140,7 +204,13 @@ object Probe {
         }
         s.buildList().firstOrNull { it.s("kind") == "req" && !it.deleted }?.let { out += "requirement" to Page.Req(it.id) }
         s.taskList().firstOrNull()?.let { out += "task" to Page.Task(it.id) }
-        s.convList().firstOrNull()?.let { out += "chat" to Page.Chat(it.id) }
+        (s.convs[app.sync.directID(s.me, "probe_rahul")] ?: s.convList().firstOrNull())?.let { out += "chat" to Page.Chat(it.id) }
+        s.convList().firstOrNull { it.isGroup }?.let { out += "group info" to Page.GroupInfo(it.id) }
+        s.miscList("crml").filter { !it.deleted }.maxByOrNull { it.p.optDouble("dealValue", 0.0) }?.let { out += "crm lead" to Page.Lead(it.id) }
+        s.miscList("soc").firstOrNull { it.s("kind") == "society" && !it.deleted }?.let { out += "society" to Page.Society(it.id) }
+        s.miscList("gymm").firstOrNull { !it.deleted }?.let { out += "gym person" to Page.GymMember(it.id) }
+        s.buildList().firstOrNull { it.s("kind") == "project" && !it.deleted }?.let { out += "building project" to Page.BuildProject(it.id) }
+        s.miscList("meet").firstOrNull { !it.deleted }?.let { out += "meeting" to Page.MeetingPage(it.id) }
         if (only.isNotEmpty()) return out.filter { it.first.replace(' ', '_') in only }
         return out
     }

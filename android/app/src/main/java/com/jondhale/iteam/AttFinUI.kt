@@ -209,7 +209,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                                 TextButton({ confirmResign = true }) { Text(tr("Resign"), color = MaterialTheme.colorScheme.error) }
                                 if (confirmResign) AlertDialog({ confirmResign = false }, title = { Text("Resign from ${c.optString("name")}?") },
                                     text = { Text(tr("You stop punching here and leave the company's chats. Your past records stay.")) },
-                                    confirmButton = { TextButton({ confirmResign = false; app.run(scope) { app.sync.attResign(m, comp) } }) { Text(tr("Resign"), color = MaterialTheme.colorScheme.error) } },
+                                    confirmButton = { DangerButton({ confirmResign = false; app.run(scope) { app.sync.attResign(m, comp) } }) { Text(tr("Resign")) } },
                                     dismissButton = { TextButton({ confirmResign = false }) { Text(tr("Cancel")) } })
                             }
                             MonthStrip(app, m, c, all)

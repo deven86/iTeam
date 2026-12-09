@@ -187,8 +187,8 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                 title = { Text(tr(if (conv.isGroup) "Delete this chat?" else "Delete ${conv.title}?")) },
                 text = { Text(tr(if (conv.isGroup) "Removes the chat, its messages, photos, files and tasks from this phone and leaves the group. This can't be undone."
                     else "Removes the contact, the chat, every message, photo, file and task with them from this phone. They are not told. This can't be undone.")) },
-                confirmButton = { TextButton({ confirmDelete = false; app.run(scope) { app.sync.deleteChatAndData(convID) }; app.changed(); onBack() }) {
-                    Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
+                confirmButton = { DangerButton({ confirmDelete = false; app.run(scope) { app.sync.deleteChatAndData(convID) }; app.changed(); onBack() }) {
+                    Text(tr("Delete")) } },
                 dismissButton = { TextButton({ confirmDelete = false }) { Text(tr("Cancel")) } })
         })
     }, bottomBar = {

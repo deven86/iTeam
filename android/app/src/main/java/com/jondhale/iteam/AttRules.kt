@@ -152,6 +152,6 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
             dismissButton = { TextButton({ timeFor = null }) { Text(tr("Cancel")) } })
     }
     if (confirmClose) AlertDialog({ confirmClose = false }, title = { Text(tr("Close “%s”?").replace("%s", name)) },
-        confirmButton = { TextButton({ confirmClose = false; save(deleted = true) }) { Text(tr("Close company"), color = MaterialTheme.colorScheme.error) } },
+        confirmButton = { DangerButton({ confirmClose = false; save(deleted = true) }) { Text(tr("Close company")) } },
         dismissButton = { TextButton({ confirmClose = false }) { Text(tr("Cancel")) } })
 }

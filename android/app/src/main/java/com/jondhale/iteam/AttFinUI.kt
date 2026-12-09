@@ -94,10 +94,12 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     // Selfie at full quality (a file), then a geo-tag strip: map, place, address, lat/long, date and time.
     val ctxS = androidx.compose.ui.platform.LocalContext.current
     val selfieFile = remember { java.io.File(ctxS.cacheDir, "open").apply { mkdirs() }.let { java.io.File(it, "punch-selfie.jpg") } }
-    val selfie = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
-        if (!ok || !selfieFile.exists()) { app.toast = "A selfie is needed to punch"; pending = null; return@rememberLauncherForActivityResult }
-        val (m, _) = pending ?: return@rememberLauncherForActivityResult
-        val label = if (app.sync.attTodayEntry(m)?.d?.let { attOpen(it) } == true) "Punch out" else "Punch in"
+    // live: null = normal camera, true = blink seen on the live camera, false = blink skipped (stamped on the selfie).
+    fun gotSelfie(ok: Boolean, live: Boolean?) {
+        if (!ok || !selfieFile.exists()) { app.toast = "A selfie is needed to punch"; pending = null; return }
+        val (m, _) = pending ?: return
+        val label = (if (app.sync.attTodayEntry(m)?.d?.let { attOpen(it) } == true) "Punch out" else "Punch in") +
+            (if (live == null) "" else if (live) " · Blink ✓" else " · Blink skipped")
         app.run(scope) {
             val bmp = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(selfieFile)) { d, info, _ ->
                 val big = maxOf(info.size.width, info.size.height); if (big > 1600) d.setTargetSampleSize(big / 1600); d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE }
@@ -113,6 +115,13 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { finish(E2E.b64(out.toByteArray()), loc) }
         }
     }
+    val selfie = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok -> gotSelfie(ok, null) }
+    var blinkOpen by remember { mutableStateOf(false) }
+    if (blinkOpen) BlinkCameraScreen(onShot = { bmp, live ->
+        blinkOpen = false
+        runCatching { selfieFile.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) } }
+        gotSelfie(true, live)
+    }, onCancel = { blinkOpen = false; pending = null })
     // Selfie: the app declares CAMERA, so Android refuses the camera unless that permission is granted (crashed on Samsung).
     var afterCam by remember { mutableStateOf<(() -> Unit)?>(null) }
     val camPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
@@ -122,6 +131,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     fun takeSelfie() {
         val granted = androidx.core.content.ContextCompat.checkSelfPermission(ctxS, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!granted) { afterCam = { takeSelfie() }; camPerm.launch(android.Manifest.permission.CAMERA); return }
+        if (pending?.second?.d?.optString("faceCheck") == "blink") { blinkOpen = true; return }
         runCatching { selfie.launch(androidx.core.content.FileProvider.getUriForFile(ctxS, ctxS.packageName + ".files", selfieFile)) }
             .onFailure { app.toast = tr("Couldn't open the camera."); pending = null }
     }

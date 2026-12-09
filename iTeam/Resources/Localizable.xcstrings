@@ -17089,6 +17089,22 @@
     }
    }
   },
+  "Face + blink (live camera)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेहरा + पलक झपकाना (लाइव कैमरा)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेहरा + डोळे मिचकावणे (लाइव्ह कॅमेरा)"
+     }
+    }
+   }
+  },
   "FaceTime audio": {
    "localizations": {
     "hi": {
@@ -19629,6 +19645,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "जाणून घ्या"
+     }
+    }
+   }
+  },
+  "Good — hold still": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठीक है — स्थिर रहें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छान — स्थिर रहा"
      }
     }
    }
@@ -24429,6 +24461,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "दिसणे आणि अनुभव"
+     }
+    }
+   }
+  },
+  "Look at the camera and blink": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैमरे की ओर देखें और पलक झपकाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॅमेऱ्याकडे पहा आणि डोळे मिचकावा"
+     }
+    }
+   }
+  },
+  "Look at the camera and blink\n(or turn your head left and right)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैमरे की ओर देखें और पलक झपकाएँ\n(या सिर बाएँ-दाएँ घुमाएँ)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॅमेऱ्याकडे पहा आणि डोळे मिचकावा\n(किंवा डोके डावी-उजवीकडे फिरवा)"
      }
     }
    }
@@ -29377,6 +29441,22 @@
     }
    }
   },
+  "No face seen — face the camera in good light": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेहरा नहीं दिखा — अच्छी रोशनी में कैमरे की ओर देखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेहरा दिसला नाही — चांगल्या प्रकाशात कॅमेऱ्याकडे पहा"
+     }
+    }
+   }
+  },
   "No group key yet": {
    "localizations": {
     "hi": {
@@ -30205,6 +30285,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पोहोचले नाही: "
+     }
+    }
+   }
+  },
+  "Not detecting? Take photo without blink": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहचान नहीं हो रही? बिना पलक झपकाए फ़ोटो लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ओळखत नाही? डोळे न मिचकावता फोटो घ्या"
      }
     }
    }
@@ -31889,6 +31985,22 @@
     }
    }
   },
+  "One clear face": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक साफ़ चेहरा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक स्पष्ट चेहरा"
+     }
+    }
+   }
+  },
   "One day": {
    "localizations": {
     "hi": {
@@ -32333,6 +32445,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वस्तू फक्त ती तयार करणाराच हटवू शकतो. हटवलेल्या वस्तू इथे ठेवल्या जातात, आणि ती ज्या चॅटची होती तिथेही हटवल्याची नोंद होते."
+     }
+    }
+   }
+  },
+  "Only you should be in the photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो में केवल आप हों"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटोत फक्त तुम्ही असा"
      }
     }
    }
@@ -42065,6 +42193,22 @@
     }
    }
   },
+  "Selfie check": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फी जाँच"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फी तपासणी"
+     }
+    }
+   }
+  },
   "Send": {
    "localizations": {
     "hi": {
@@ -46893,6 +47037,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फाइल कॉम्प्रेस आणि एन्क्रिप्ट केली जाते. ती फक्त तुमच्या Apple ID ने साइन इन आणि iCloud Keychain चालू असलेल्या डिव्हाइसवर उघडते."
+     }
+    }
+   }
+  },
+  "The front camera is not available.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सामने का कैमरा उपलब्ध नहीं है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समोरचा कॅमेरा उपलब्ध नाही."
      }
     }
    }

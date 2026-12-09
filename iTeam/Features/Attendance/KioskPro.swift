@@ -359,11 +359,11 @@ struct KioskProView: View {
 
     private func punch(_ m: AttRecord, _ c: AttRecord) {
         if c.company.needPhoto, Presenter.hasCamera {
-            Presenter.camera(front: true) { img in
+            Presenter.selfie(blink: c.company.faceCheck == "blink") { img, live in
                 Task { @MainActor in
                     if c.company.faceCheck != "off", let why = await PhotoCheck.problem(img) { Haptics.warning(); Presenter.alert("Retake the selfie", why); return }
                     let loc = await AttLocator.shared.current()
-                    let stamped = await GeoStamp.make(img, location: loc, label: "Kiosk punch")
+                    let stamped = await GeoStamp.make(img, location: loc, label: "Kiosk punch" + Presenter.blinkNote(live))
                     finishPunch(m, c, stamped.jpegData(compressionQuality: 0.55))
                 }
             }

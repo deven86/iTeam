@@ -147,14 +147,14 @@ struct AttPunchModifier: ViewModifier {
         // Visiting staff always punch with a selfie.
         guard c.needPhoto || member.member.isVisiting else { stepGeo(); return }
         guard Presenter.hasCamera else { flow.message = "A selfie is required, but no camera is available."; return }
-        Presenter.camera(front: true) { img in
+        Presenter.selfie(blink: c.faceCheck == "blink") { img, live in
             Task { @MainActor in
                 // Camera only (no gallery photos); the phone checks there is exactly one face in the selfie.
                 if c.faceCheck != "off", let why = await PhotoCheck.problem(img) { flow.message = why; return }
                 // Geo-tag strip on the selfie (map, place, address, lat/long, date and time).
                 let loc = await AttLocator.shared.current()
                 if let loc { flow.lat = loc.coordinate.latitude; flow.lon = loc.coordinate.longitude }
-                let stamped = await GeoStamp.make(img, location: loc, label: punchLabel)
+                let stamped = await GeoStamp.make(img, location: loc, label: punchLabel + Presenter.blinkNote(live))
                 flow.photo = stamped.jpegData(compressionQuality: 0.55)
                 stepGeo()
             }
@@ -289,11 +289,11 @@ struct AttKioskView: View {
     private func capture(_ m: AttRecord, _ data: AttData) {
         guard let comp = data.company else { return }
         if data.c.needPhoto, Presenter.hasCamera {
-            Presenter.camera(front: true) { img in
+            Presenter.selfie(blink: data.c.faceCheck == "blink") { img, live in
                 Task { @MainActor in
                     if data.c.faceCheck != "off", let why = await PhotoCheck.problem(img) { Haptics.warning(); Presenter.alert("Retake the selfie", why); return }
                     let loc = await AttLocator.shared.current()
-                    let stamped = await GeoStamp.make(img, location: loc, label: "Kiosk punch")
+                    let stamped = await GeoStamp.make(img, location: loc, label: "Kiosk punch" + Presenter.blinkNote(live))
                     punch(m, comp, data, photo: stamped.jpegData(compressionQuality: 0.55))
                 }
             }
@@ -958,7 +958,11 @@ struct AttSettingsView: View {
                     }
                     Toggle("Require selfie", isOn: $d.needPhoto)
                     if d.needPhoto {
-                        Toggle("Check the selfie shows one clear face", isOn: Binding(get: { d.faceCheck != "off" }, set: { d.faceCheck = $0 ? nil : "off" }))
+                        Picker("Selfie check", selection: Binding(get: { d.faceCheck ?? "face" }, set: { d.faceCheck = $0 == "face" ? nil : $0 })) {
+                            Text("Off").tag("off")
+                            Text("One clear face").tag("face")
+                            Text("Face + blink (live camera)").tag("blink")
+                        }
                         Toggle("Allow Apple Watch punch without selfie", isOn: Binding(get: { d.watchPunch == true }, set: { d.watchPunch = $0 ? true : nil }))
                         Picker("Keep punch photos", selection: Binding(get: { d.keepPhotoDays }, set: { d.photoDays = $0 })) {
                             ForEach([15, 30, 45, 60, 90, 180, 365], id: \.self) { Text("\($0) days").tag($0) }

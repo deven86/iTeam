@@ -3510,5 +3510,15 @@
 "Fines due": "बकाया जुर्माना",
 "Reservation": "आरक्षण",
 "Reservations": "आरक्षण",
-"Return by": "वापसी की तारीख"
+"Return by": "वापसी की तारीख",
+"Selfie check": "सेल्फी जाँच",
+"One clear face": "एक साफ़ चेहरा",
+"Face + blink (live camera)": "चेहरा + पलक झपकाना (लाइव कैमरा)",
+"Look at the camera and blink": "कैमरे की ओर देखें और पलक झपकाएँ",
+"Look at the camera and blink\n(or turn your head left and right)": "कैमरे की ओर देखें और पलक झपकाएँ\n(या सिर बाएँ-दाएँ घुमाएँ)",
+"Good — hold still": "ठीक है — स्थिर रहें",
+"No face seen — face the camera in good light": "चेहरा नहीं दिखा — अच्छी रोशनी में कैमरे की ओर देखें",
+"Only you should be in the photo": "फ़ोटो में केवल आप हों",
+"Not detecting? Take photo without blink": "पहचान नहीं हो रही? बिना पलक झपकाए फ़ोटो लें",
+"The front camera is not available.": "सामने का कैमरा उपलब्ध नहीं है।"
 }

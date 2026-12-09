@@ -178,41 +178,50 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 val c = comp.d
                 val today = app.sync.attTodayEntry(m)
                 val st = attStatus(m, c, System.currentTimeMillis(), today, all.filter { it.ak == "leave" }, all.filter { it.ak == "holiday" })
-                Card(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text(c.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Duty ${AttData.clock(m.dutyStart(c))}–${AttData.clock(m.dutyEnd(c))} · Today: ${AttData.label(st)}", style = MaterialTheme.typography.bodySmall)
+                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), shape = RoundedCornerShape(24.dp)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(c.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(tr("Duty") + " ${AttData.clock(m.dutyStart(c))}–${AttData.clock(m.dutyEnd(c))}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            StatusChip(if (st == "none") "Not in yet" else AttData.label(st), Color(AttData.color(if (st == "none") "off" else st)))
+                        }
                         if (!m.d.has("accepted")) Text(tr("By joining you accept the company's terms: attendance and work in this company are visible to it, the owner and HR can issue warnings noted in your portfolio and ask for documents. Read all of them in Settings → My portfolio."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                         if (!m.d.has("accepted")) Row(Modifier.padding(top = 8.dp)) {
                             Button({ app.run(scope) { app.sync.attAnswerInvite(m, true) } }) { Text(tr("Accept terms & join")) }; Spacer(Modifier.width(8.dp))
                             OutlinedButton({ app.run(scope) { app.sync.attAnswerInvite(m, false) } }) { Text(tr("Decline")) }
                         } else if (m.d.optBoolean("accepted")) {
                             val inAt = today?.d?.optDoubleOrNull("inAt"); val outAt = today?.d?.optDoubleOrNull("outAt")
-                            if (inAt != null) Text("In ${time(SwiftDate.toMillis(inAt))}${outAt?.let { " · Out ${time(SwiftDate.toMillis(it))}" } ?: ""}")
+                            Row(Modifier.padding(top = 12.dp)) {
+                                MiniFact("In", inAt?.let { time(SwiftDate.toMillis(it)) } ?: "—", Modifier.weight(1f)); Spacer(Modifier.width(8.dp))
+                                MiniFact("Out", outAt?.let { time(SwiftDate.toMillis(it)) } ?: "—", Modifier.weight(1f))
+                            }
                             if (m.isVisiting && today != null) Text("🕘 " + tr("Visiting") + " · " + attPairs(today.d).joinToString(", ") { (a, b) -> time(a) + "–" + (b?.let { time(it) } ?: tr("in now")) } + " · " + AttHoursK.hm(attWorked(today.d)),
                                 style = MaterialTheme.typography.bodySmall)
                             val special = listOf("needPhoto", "needQR", "needGeo").filter { c.optBoolean(it) }
-                            Row(Modifier.padding(top = 8.dp)) {
-                                val open = today?.d?.let { attOpen(it) } == true
-                                if (!c.optBoolean("selfPunch", true) && !m.isVisiting) Text(tr("Your admin marks attendance for you."), style = MaterialTheme.typography.bodySmall)
-                                else if (outAt == null || m.isVisiting) Button({ startPunch(m, comp) }) {
-                                    Icon(if (c.optBoolean("needQR")) Icons.Default.QrCodeScanner else if (c.optBoolean("needPhoto")) Icons.Default.PhotoCamera else Icons.Default.Fingerprint, null)
-                                    Spacer(Modifier.width(6.dp)); Text(if (m.isVisiting) (if (open) "Punch out" else "Punch in") else if (inAt == null) "Punch in" else "Punch out")
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                OutlinedButton({ leaveFor = m }) { Text(tr("Apply leave")) }
+                            // The one thing to do here, big; everything else as named pills under it.
+                            val open = today?.d?.let { attOpen(it) } == true
+                            if (!c.optBoolean("selfPunch", true) && !m.isVisiting) NoteCard(tr("Your admin marks attendance for you."), modifier = Modifier.padding(top = 6.dp), inset = false)
+                            else if (outAt == null || m.isVisiting) {
+                                val out = if (m.isVisiting) open else inAt != null
+                                BigAction(if (out) "Punch out" else "Punch in",
+                                    if (c.optBoolean("needQR")) Icons.Default.QrCodeScanner else if (c.optBoolean("needPhoto")) Icons.Default.PhotoCamera else Icons.Default.Fingerprint,
+                                    if (out) Color(0xFF0E9F6E) else Brand, Modifier.padding(top = 12.dp).semantics { contentDescription = tr(if (out) "Punch out" else "Punch in") }) { startPunch(m, comp) }
                             }
-                            Row {
-                                TextButton({ visitFor = comp }) { Text(tr("🚗 Request a visit")) }
-                                if (canShowQR(comp.d, me) && !isStaff(comp.d, me)) TextButton({ showMyQR = comp }) { Text(tr("Show the office QR")) }
-                                var confirmResign by remember { mutableStateOf(false) }
-                                TextButton({ confirmResign = true }) { Text(tr("Resign"), color = MaterialTheme.colorScheme.error) }
-                                if (confirmResign) AlertDialog({ confirmResign = false }, title = { Text("Resign from ${c.optString("name")}?") },
-                                    text = { Text(tr("You stop punching here and leave the company's chats. Your past records stay.")) },
-                                    confirmButton = { DangerButton({ confirmResign = false; app.run(scope) { app.sync.attResign(m, comp) } }) { Text(tr("Resign")) } },
-                                    dismissButton = { TextButton({ confirmResign = false }) { Text(tr("Cancel")) } })
+                            Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState())) {
+                                ActionPill(Icons.Default.EventBusy, "Apply leave") { leaveFor = m }
+                                ActionPill(Icons.Default.DirectionsCar, "Request a visit") { visitFor = comp }
+                                if (canShowQR(comp.d, me) && !isStaff(comp.d, me)) ActionPill(Icons.Default.QrCode, "Show the office QR") { showMyQR = comp }
                             }
                             MonthStrip(app, m, c, all)
+                            var confirmResign by remember { mutableStateOf(false) }
+                            Text(tr("Resign from this company"), Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).clickable { confirmResign = true }.padding(horizontal = 6.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
+                            if (confirmResign) AlertDialog({ confirmResign = false }, title = { Text("Resign from ${c.optString("name")}?") },
+                                text = { Text(tr("You stop punching here and leave the company's chats. Your past records stay.")) },
+                                confirmButton = { DangerButton({ confirmResign = false; app.run(scope) { app.sync.attResign(m, comp) } }) { Text(tr("Resign")) } },
+                                dismissButton = { TextButton({ confirmResign = false }) { Text(tr("Cancel")) } })
                         }
                     }
                 }
@@ -323,22 +332,23 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
     val late = !staff && notice > 0 && ((from / 86_400_000L) - (System.currentTimeMillis() / 86_400_000L)) < notice
     AlertDialog(onDismissRequest = onDone, title = { Text(if (staff) "Record leave — ${m.memberName}" else "Apply for leave") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            if (notice > 0) Text(tr("Company rule: apply for leave at least %d days before it starts. Leave applied later is unpaid, even if it is approved.").replace("%d", notice.toString()),
-                style = MaterialTheme.typography.bodySmall)
-            if (late) Text("⚠️ " + tr("Applied late — this leave will be unpaid, even if it is approved."), color = Color(0xFFF57C00), fontWeight = FontWeight.Bold)
+            if (late) NoteCard(tr("Applied late — this leave will be unpaid, even if it is approved."), warn = true, inset = false)
+            else if (notice > 0) NoteCard(tr("Company rule: apply for leave at least %d days before it starts. Leave applied later is unpaid, even if it is approved.").replace("%d", notice.toString()))
+            FormLabel("Type of leave")
             FlowRow { types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }, modifier = Modifier.padding(end = 4.dp)) } }
-            TextButton({ pick = 1 }) { Text("From: ${dateText(from)}") }
-            if (!half) TextButton({ pick = 2 }) { Text("To: ${dateText(to)}") }
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(half, { half = it }); Spacer(Modifier.width(8.dp)); Text(tr("Half day")) }
-            OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }, modifier = Modifier.fillMaxWidth())
+            FormLabel("When")
+            PickRow(if (half) "Date" else "From", dateText(from)) { pick = 1 }
+            if (!half) PickRow("To", dateText(to)) { pick = 2 }
+            SwitchRow("Half day", half) { half = it }
+            OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }, modifier = Modifier.fillMaxWidth().padding(top = 3.dp))
             if (!staff) {
-                Text(tr("Ask a colleague to take my duty"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) { Switch(swapOn, { swapOn = it }); Spacer(Modifier.width(8.dp)); Text(tr("Assign my duty (mutual agreement)")) }
+                FormLabel("Ask a colleague to take my duty")
+                SwitchRow("Assign my duty (mutual agreement)", swapOn) { swapOn = it }
                 if (swapOn) {
-                    Text(tr("Colleague who takes my work"), fontWeight = FontWeight.SemiBold)
+                    FormLabel("Colleague who takes my work")
                     FlowRow { swapChoices.forEach { c -> FilterChip(swapTo == c.first, { swapTo = c.first }, label = { Text(c.third) }, modifier = Modifier.padding(end = 4.dp)) } }
                     Text(tr("Your colleague is asked first. When they agree, the request goes to the admin (or the owner). When it is approved, your roster work on these days moves to them."),
-                        style = MaterialTheme.typography.bodySmall)
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }
@@ -660,22 +670,25 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
     val scope = rememberCoroutineScope()
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + if (isIn) "income" else "expense") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(amount, { amount = it }, label = { Text(tr("Amount (₹)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(title, { title = it }, label = { Text(tr("What for")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(party, { party = it }, label = { Text(if (isIn) "From" else "Paid to") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Text(tr("Category"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+            OutlinedTextField(amount, { amount = it }, label = { Text(tr("Amount (₹)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, color = if (isIn) Color(0xFF0E9F6E) else Color(0xFFD64545)),
+                prefix = { Text("₹ ", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) })
+            OutlinedTextField(title, { title = it }, label = { Text(tr("What for")) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            OutlinedTextField(party, { party = it }, label = { Text(if (isIn) "From" else "Paid to") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            FormLabel("Category")
             FlowRow { (if (isIn) Fin.incomeCategories else Fin.expenseCategories).forEach { c -> FilterChip(category == c, { category = c }, label = { Text(c) }, modifier = Modifier.padding(end = 4.dp)) } }
-            Text(tr("Mode"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+            FormLabel("Mode")
             FlowRow { Fin.modes.forEach { c -> FilterChip(mode == c, { mode = c }, label = { Text(c) }, modifier = Modifier.padding(end = 4.dp)) } }
             if (mode == "Cheque") {
-                OutlinedTextField(chequeNo, { chequeNo = it }, label = { Text(tr("Cheque no.")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(chequeBank, { chequeBank = it }, label = { Text(tr("Bank")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(chequeNo, { chequeNo = it }, label = { Text(tr("Cheque no.")) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                OutlinedTextField(chequeBank, { chequeBank = it }, label = { Text(tr("Bank")) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
             }
-            TextButton({ pick = true }) { Icon(Icons.Default.Event, null); Spacer(Modifier.width(6.dp)); Text(dateText(date)) }
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(due, { due = it }); Spacer(Modifier.width(8.dp)); Text(tr("Not paid yet (due)")) }
-            Text(tr("Repeats"), style = MaterialTheme.typography.labelMedium)
+            FormLabel("When")
+            PickRow("Date", dateText(date)) { pick = true }
+            SwitchRow("Not paid yet (due)", due) { due = it }
+            FormLabel("Repeats")
             FlowRow { Fin.repeats.forEach { c -> FilterChip(repeat == c, { repeat = c }, label = { Text(if (c == "none") "Once" else c.replaceFirstChar { it.uppercase() }) }, modifier = Modifier.padding(end = 4.dp)) } }
-            if (!isOwner) Text(tr("Company money you add goes to the owner for approval."), style = MaterialTheme.typography.labelSmall)
+            if (!isOwner) NoteCard(tr("Company money you add goes to the owner for approval."), inset = false)
             if (existing != null) FilledTonalButton({ voucher = true }, Modifier.padding(top = 8.dp)) { Text(tr(if (isIn) "Receipt (PDF)" else "Payment voucher (PDF)")) }
             // Comments: seen by the company's owner and admins (the people who share this book).
             if (existing != null && book != "personal") app.store.attList().firstOrNull { it.id == book }?.d?.optString("adminConvID")?.takeIf { it.isNotEmpty() }?.let { g ->

@@ -548,11 +548,12 @@ fun WalletScreen(app: AppState, onBack: (() -> Unit)?) {
     fun key(): ByteArray = store.secret("wallet.key")?.let { E2E.unb64(it) } ?: E2E.newKey().also { store.setSecret("wallet.key", E2E.b64(it)) }
     fun saveDocs(list: List<JSONObject>) { store.setPref("wallet", JSONArray(list)); app.changed() }
     Scr(tr("Wallet"), onBack, { AddFab(tr("Add document")) { add = true } }) {
-        item { Text(tr("Aadhaar, PAN, passport, licence… kept only on this phone, encrypted. Turn on Settings → Privacy & lock to protect the app with your fingerprint."), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
+        item { NoteCard(tr("Aadhaar, PAN, passport, licence… kept only on this phone, encrypted. Turn on Settings → Privacy & lock to protect the app with your fingerprint."), modifier = Modifier.padding(top = 8.dp)) }
         val soon = docs.filter { it.optLong("expires") in 1..(System.currentTimeMillis() + 60 * 86_400_000L) }
         if (soon.isNotEmpty()) item { SectionHeader(tr("Expiring soon")) }
         items(soon, key = { "s" + it.optString("id") }) { d -> ListItem(headlineContent = { Text(d.optString("title")) }, supportingContent = { Text("Expires ${dateText(d.optLong("expires"))}") }) }
-        item { SectionHeader(tr("Documents")) }
+        item { SectionHeader(tr("Documents") + if (docs.isEmpty()) "" else " (${docs.size})") }
+        if (docs.isEmpty()) item { EmptyCard(tr("No documents yet. Tap Add document: the photo and the number stay encrypted on this phone.")) }
         items(docs, key = { it.optString("id") }) { d -> ListItem(modifier = Modifier.clickable { showing = d }, leadingContent = { Icon(Icons.Default.Badge, null) },
             headlineContent = { Text(d.optString("title")) }, supportingContent = { Text(listOf(d.optString("kind"), d.optString("number").takeLast(4).let { if (it.isEmpty()) "" else "••$it" }).filter { it.isNotEmpty() }.joinToString(" · ")) }) }
     }

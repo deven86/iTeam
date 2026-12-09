@@ -216,18 +216,27 @@ fun BuildProjectScreen(app: AppState, id: String, onBack: () -> Unit, open: (Pag
                 }
                 StatTiles("${units.count { it.status == "Available" }} / ${units.size}" to "Units available", "${sales.size}" to "Sales", money(received) to "Received")
             }
-            items(ModuleCharts.build(app, p.id), key = { "ch" + it.title }) { ChartCard(it) }
             if (sales.isNotEmpty()) {
                 item { SectionHeader(tr("Sales")) }
                 items(sales.sortedByDescending { it.updated }, key = { it.id }) { s -> RecRow(app, s) { open(Page.BuildRec(s.id)) } }
             }
+            // One row to add anything; kinds with nothing in them are no longer listed as empty headings.
+            val addable = projectSections.filter { k -> if (BuildKinds.adminOnly(k)) admin else team }
+            if (addable.isNotEmpty()) item(key = "addrow") {
+                ActionRow("Add to this project") { addable.forEach { k -> ActionPill(Icons.Default.Add, BuildKinds.of(k).label) { adding = k } } }
+            }
+            var anything = sales.isNotEmpty()
             projectSections.forEach { k ->
                 val kind = BuildKinds.of(k)
                 val list = all.filter { it.bkind == k && it.s("parentID").isEmpty() }
-                val canAdd = if (BuildKinds.adminOnly(k)) admin else team
-                item(key = "h$k") { SectionHeader("${kind.plural}${if (list.isNotEmpty()) " (${list.size})" else ""}", if (canAdd) "Add" else null) { adding = k } }
-                items(list.sortedByDescending { it.updated }.take(30), key = { it.id }) { r -> RecRow(app, r) { open(Page.BuildRec(r.id)) } }
+                if (list.isNotEmpty()) {
+                    anything = true
+                    item(key = "h$k") { SectionHeader("${kind.plural} (${list.size})", if (k in addable) "Add" else null) { adding = k } }
+                    items(list.sortedByDescending { it.updated }.take(30), key = { it.id }) { r -> RecRow(app, r) { open(Page.BuildRec(r.id)) } }
+                }
             }
+            if (!anything) item { Empty(tr("Nothing in this project yet. Use the buttons above to add a building, people, materials or a site report.")) }
+            items(ModuleCharts.build(app, p.id), key = { "ch" + it.title }) { ChartCard(it) }
             item { Spacer(Modifier.height(40.dp)) }
         }
     }
@@ -295,25 +304,23 @@ fun BuildRecScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -
     }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item {
-                Card(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text(kind.label + (project?.let { " · ${it.btitle}" } ?: ""), style = MaterialTheme.typography.labelMedium)
-                        Text(r.btitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        if (r.bkind == "material") Text("In stock: ${fmtQty(app.sync.bStock(r))} ${r.f("unit")}", fontWeight = FontWeight.SemiBold)
-                        if (r.bkind == "sale") {
-                            val paid = children.filter { it.bkind == "payment" && it.status != "Bounced" }.sumOf { it.fnum("amount") }
-                            Text("Received ${money(paid)} of ${money(r.fnum("value"))}", fontWeight = FontWeight.SemiBold)
-                        }
-                        kind.fields.forEach { f ->
-                            val v = r.f(f.key)
-                            if (v.isNotEmpty()) Text("${f.label}: ${showValue(f, v)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
-                        }
-                        if (r.ownerID != app.store.me && r.d.optString("subjectID") == app.store.me) Text("Managed by ${app.store.name(r.ownerID)}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+                // Head of the page: what it is, the number that matters now, then its facts.
+                val pills = buildList {
+                    if (r.bkind == "material") {
+                        add(tr("In stock") + ": ${fmtQty(app.sync.bStock(r))} ${r.f("unit")}")
+                        app.sync.stockRiskText(r).takeIf { it.isNotEmpty() }?.let { add(it) }
                     }
+                    if (r.bkind == "sale") add(tr("Received") + " ${money(children.filter { it.bkind == "payment" && it.status != "Bounced" }.sumOf { it.fnum("amount") })} / ${money(r.fnum("value"))}")
+                    if (r.status.isNotEmpty() && kind.statuses.isEmpty()) add(r.status)
                 }
+                val skip = setOf("name", "photo")
+                RecordHero(if (r.bkind in listOf("material", "move", "store", "req")) listOf(Color(0xFFF7971E), Color(0xFFFF5E62)) else listOf(Color(0xFF8A5A2B), Color(0xFFD08C3C)),
+                    kind.label + (project?.let { " · ${it.btitle}" } ?: ""), r.btitle.ifEmpty { kind.label }, pills = pills,
+                    facts = kind.fields.filter { it.key !in skip && r.f(it.key).isNotEmpty() }.map { it.label to showValue(it, r.f(it.key)) },
+                    footer = if (r.ownerID != app.store.me && r.d.optString("subjectID") == app.store.me) tr("Managed by") + " " + app.store.name(r.ownerID) else null)
             }
             if (kind.statuses.isNotEmpty()) item {
-                Text(tr("Status"), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelMedium)
+                Text(tr("Status"), Modifier.padding(start = 16.dp, top = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(Modifier.padding(horizontal = 12.dp)) {
                     kind.statuses.forEach { s -> FilterChip(r.status == s, { if (canEdit && r.status != s) app.run(scope) { app.sync.bSetStatus(r, s) } }, label = { Text(s) }, enabled = canEdit || r.status == s, modifier = Modifier.padding(end = 4.dp)) }
                 }
@@ -323,11 +330,15 @@ fun BuildRecScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -
                 SectionHeader("Units (${units.size})", if (admin) "Generate" else null) { generate = true }
                 UnitsGrid(units) { open(Page.BuildRec(it.id)) }
             }
-            childKinds(r.bkind).filter { r.bkind != "building" }.forEach { ck ->
+            val kinds = childKinds(r.bkind).filter { r.bkind != "building" }
+            fun canAddKind(ck: String) = (if (BuildKinds.adminOnly(ck)) admin else canEdit || app.store.me in (project?.team ?: emptyList())) && !(ck == "sale" && children.any { it.bkind == "sale" })
+            if (kinds.any { canAddKind(it) }) item(key = "addrow") {
+                ActionRow("Add to this record") { kinds.filter { canAddKind(it) }.forEach { ck -> ActionPill(Icons.Default.Add, BuildKinds.of(ck).label) { adding = ck } } }
+            }
+            kinds.forEach { ck ->
                 val list = children.filter { it.bkind == ck }
-                val canAdd = if (BuildKinds.adminOnly(ck)) admin else canEdit || app.store.me in (project?.team ?: emptyList())
                 item(key = "h$ck") {
-                    SectionHeader(BuildKinds.of(ck).plural, if (canAdd && !(ck == "sale" && list.isNotEmpty())) "Add" else null) { adding = ck }
+                    if (list.isNotEmpty()) SectionHeader("${BuildKinds.of(ck).plural} (${list.size})", if (canAddKind(ck)) "Add" else null) { adding = ck }
                     if (ck == "demand" && list.isEmpty() && admin && r.fnum("value") > 0)
                         OutlinedButton({ app.run(scope) { app.sync.bAddPlan(r, BuildCatalog.clpStages) } }, Modifier.padding(horizontal = 16.dp)) { Text(tr("Add construction-linked payment plan")) }
                 }
@@ -446,13 +457,11 @@ fun BuildEditor(app: AppState, kindID: String, existing: Rec?, company: String, 
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 FieldInputs(kind, values)
                 if (kind.statuses.isNotEmpty()) {
-                    Text(tr("Status"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+                    FormLabel("Status")
                     FlowRow { kind.statuses.forEach { s -> FilterChip(status == s, { status = s }, label = { Text(s) }, modifier = Modifier.padding(end = 4.dp)) } }
                 }
-                if (kindID in listOf("sale", "party")) TextButton({ pickPerson = true }) {
-                    Icon(Icons.Default.Link, null); Spacer(Modifier.width(6.dp))
-                    Text(if (subject.isEmpty()) "Link to their iTeam (they get their own copy)" else "Linked: ${app.store.name(subject)}")
-                }
+                if (kindID in listOf("sale", "party"))
+                    PickRow("Link to their iTeam", if (subject.isEmpty()) tr("Not linked — they would get their own copy") else app.store.name(subject), icon = Icons.Default.Link) { pickPerson = true }
             }
         },
         confirmButton = { TextButton({
@@ -480,16 +489,13 @@ private fun FieldInputs(kind: BKind, values: MutableMap<String, String>) {
     kind.fields.filter { it.roles == null || selector in it.roles }.forEach { f ->
         if (f.section.isNotEmpty() && f.section != lastSection) {
             lastSection = f.section
-            Text(f.section, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+            Text(f.section, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Brand, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
         }
         when (f.type) {
-            BT.date -> TextButton({ pickDate = f.key }) {
-                Icon(Icons.Default.Event, null); Spacer(Modifier.width(6.dp))
-                Text("${f.label}: ${values[f.key]?.let { BuildData.date(it) }?.let { dateText(it) } ?: "—"}")
-            }
+            BT.date -> PickRow(f.label, values[f.key]?.let { BuildData.date(it) }?.let { dateText(it) } ?: tr("No date")) { pickDate = f.key }
             BT.choice -> ChoiceField(f, values[f.key] ?: "") { values[f.key] = it }
             else -> OutlinedTextField(values[f.key] ?: "", { values[f.key] = it }, label = { Text(f.label + if (f.type == BT.percent) " (%)" else "") },
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = f.type != BT.long, maxLines = if (f.type == BT.long) 5 else 1,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), singleLine = f.type != BT.long, maxLines = if (f.type == BT.long) 5 else 1,
                 keyboardOptions = when (f.type) {
                     BT.number, BT.money, BT.area, BT.percent -> KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     BT.phone -> KeyboardOptions(keyboardType = KeyboardType.Phone)
@@ -510,11 +516,8 @@ private fun FieldInputs(kind: BKind, values: MutableMap<String, String>) {
 private fun ChoiceField(f: F, value: String, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     var typing by remember { mutableStateOf(false) }
-    Box(Modifier.padding(top = 4.dp)) {
-        OutlinedButton({ open = true }, Modifier.fillMaxWidth()) {
-            Text(if (value.isEmpty()) f.label else "${f.label}: $value", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(Icons.Default.ArrowDropDown, null)
-        }
+    Box {
+        PickRow(f.label, value.ifEmpty { tr("Choose") }, icon = Icons.Default.ArrowDropDown) { open = true }
         DropdownMenu(open, { open = false }, Modifier.heightIn(max = 360.dp)) {
             DropdownMenuItem({ Text("—") }, { onChange(""); typing = false; open = false })
             f.options.forEach { o -> DropdownMenuItem({ Text(o) }, { onChange(o); typing = false; open = false }) }
@@ -522,7 +525,7 @@ private fun ChoiceField(f: F, value: String, onChange: (String) -> Unit) {
         }
     }
     if (typing || (value.isNotEmpty() && value !in f.options))
-        OutlinedTextField(value, onChange, label = { Text(tr("Your own") + " " + f.label.lowercase()) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value, onChange, label = { Text(tr("Your own") + " " + f.label.lowercase()) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp))
 }
 
 // MARK: - FSI calculator (Maharashtra UDCPR-2020 or any country's ratio)

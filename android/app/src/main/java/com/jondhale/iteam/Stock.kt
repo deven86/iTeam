@@ -13,6 +13,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -67,7 +70,10 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 items(low, key = { "low" + it.id }) { r ->
                     val finished = app.sync.stockRisk(r) == 2
                     val req = remember(app.tick, r.id) { app.sync.stockOpenReq(r) }
-                    Column(Modifier.fillMaxWidth().clickable { open(Page.BuildRec(r.id)) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    // Each warning in its own tinted card (red = finished, amber = finishing), with its actions inside.
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp).clip(RoundedCornerShape(20.dp))
+                        .background((if (finished) MaterialTheme.colorScheme.error else Color(0xFFF57C00)).copy(alpha = 0.09f))
+                        .clickable { open(Page.BuildRec(r.id)) }.padding(14.dp)) {
                         Text((if (finished) "⛔ " else "⚠️ ") + r.btitle + (if (r.f("always") == "Yes") "  · ALWAYS" else ""), fontWeight = FontWeight.SemiBold,
                             color = if (finished) MaterialTheme.colorScheme.error else Color(0xFFF57C00))
                         Text(app.sync.stockRiskText(r), style = MaterialTheme.typography.bodySmall)
@@ -97,7 +103,7 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                         }
                     }
                 }
-                item { Text(tr("Mark an item “Always in stock” and set its delivery time in the item. The warning comes early enough to re-order."), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall) }
+                item { NoteCard(tr("Mark an item “Always in stock” and set its delivery time in the item. The warning comes early enough to re-order.")) }
             }
             if (items.isNotEmpty()) {
                 item { SectionTitle(tr("Items"), items.size) }

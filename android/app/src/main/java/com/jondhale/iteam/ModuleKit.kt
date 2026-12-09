@@ -18,11 +18,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -189,5 +195,123 @@ object ModuleGuides {
     @Composable
     fun Top(app: AppState, key: String, title: String, colors: List<Color>, icon: ImageVector, hasData: Boolean = false) {
         GuideCard(app, key, steps[key].orEmpty(), hasData)
+    }
+}
+
+// MARK: - Detail pages and forms (10 Dec 2026)
+
+/** The head of a detail page (a lead, a stock item, a flat, a site record): the module's colours, the name,
+ *  short pills for what matters now, then the facts as "label  value". */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun RecordHero(colors: List<Color>, overline: String, title: String, lines: List<String> = emptyList(), pills: List<String> = emptyList(),
+               facts: List<Pair<String, String>> = emptyList(), footer: String? = null) {
+    val p = appearProgress(40)
+    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).appear(p).clip(RoundedCornerShape(24.dp))
+        .background(Brush.linearGradient(if (colors.size >= 2) colors else listOf(Brand, Brand.copy(alpha = 0.7f)))).padding(18.dp)) {
+        Column {
+            if (overline.isNotEmpty()) Text(overline, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+            Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            lines.filter { it.isNotEmpty() }.forEach { Text(it, color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall) }
+            if (pills.isNotEmpty()) FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                pills.forEach { HeroPill(it) }
+            }
+            if (facts.isNotEmpty()) Column(Modifier.padding(top = 10.dp)) {
+                facts.forEach { (k, v) ->
+                    Row(Modifier.padding(top = 3.dp)) {
+                        Text(k, Modifier.weight(0.42f), color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.bodySmall)
+                        Text(v, Modifier.weight(0.58f), color = Color.White, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+            if (footer != null) Text(footer, color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+/** "Add to this record" / "What do you want to do?": named actions in one sideways row (use ActionPill inside). */
+@Composable
+fun ActionRow(title: String, content: @Composable RowScope.() -> Unit) {
+    Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+        if (title.isNotEmpty()) Text(tr(title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), content = content)
+    }
+}
+
+/** A block of facts or settings set in a soft card, instead of loose lines on the page. */
+@Composable
+fun SoftCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp).clip(RoundedCornerShape(20.dp))
+        .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(14.dp), content = content)
+}
+
+/** A short explanation or a warning with a small icon: not a grey paragraph floating on the page. */
+@Composable
+fun NoteCard(text: String, warn: Boolean = false, modifier: Modifier = Modifier, inset: Boolean = true) {
+    val tone = if (warn) Color(0xFFF57C00) else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(modifier.fillMaxWidth().padding(horizontal = if (inset) 14.dp else 0.dp, vertical = 5.dp).clip(RoundedCornerShape(16.dp))
+        .background(if (warn) tone.copy(alpha = 0.12f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.045f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Icon(if (warn) Icons.Default.WarningAmber else Icons.Default.Info, null, Modifier.size(18.dp).padding(top = 1.dp), tint = tone)
+        Spacer(Modifier.width(9.dp))
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, lineHeight = 17.sp,
+            color = if (warn) Color(0xFF8A4B00) else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (warn) FontWeight.SemiBold else FontWeight.Normal)
+    }
+}
+
+/** Inside a form: the small heading over a group of choices. */
+@Composable
+fun FormLabel(text: String) {
+    Text(tr(text), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
+}
+
+/** Inside a form: a date (or a person) to pick, drawn like the text boxes around it: small label, the value, an arrow. */
+@Composable
+fun PickRow(label: String, value: String, modifier: Modifier = Modifier, icon: ImageVector = Icons.Default.Event, onClick: () -> Unit) {
+    Row(modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.055f))
+        .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(20.dp), tint = Brand)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tr(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+        }
+        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Inside a form: a yes / no choice as one row, the words on the left and the switch on the right. */
+@Composable
+fun SwitchRow(text: String, checked: Boolean, modifier: Modifier = Modifier, note: String = "", onChange: (Boolean) -> Unit) {
+    Row(modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.055f))
+        .clickable { onChange(!checked) }.padding(start = 16.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(tr(text), style = MaterialTheme.typography.bodyLarge)
+            if (note.isNotEmpty()) Text(tr(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked, onChange)
+    }
+}
+
+/** The big action of a card ("Punch in"): full width, with a soft glow that breathes so the eye lands on it. */
+@Composable
+fun BigAction(text: String, icon: ImageVector, color: Color = Brand, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val t = rememberInfiniteTransition(label = "big")
+    val glow by t.animateFloat(4f, 12f, infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "glow")
+    val source = remember { MutableInteractionSource() }
+    Row(modifier.fillMaxWidth().pressScale(source).shadow(glow.dp, RoundedCornerShape(50), spotColor = color, ambientColor = color).clip(RoundedCornerShape(50)).background(color)
+        .clickable(interactionSource = source, indication = ripple(), onClick = onClick).padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(22.dp), tint = Color.White)
+        Spacer(Modifier.width(8.dp))
+        Text(tr(text), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** A small box for one number or time inside a card ("In 9:41"). */
+@Composable
+fun MiniFact(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Text(tr(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
     }
 }

@@ -7,6 +7,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,16 +55,17 @@ fun HRHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                     }
                 }
                 item {
-                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        HRTile("${members.size}", tr("People"), MaterialTheme.colorScheme.primary)
-                        HRTile("${members.sumOf { HR.warnings(by[it.id] ?: emptyList()) }}", tr("Warnings in force"), Warn)
-                        HRTile("${members.sumOf { m -> (by[m.id] ?: emptyList()).let { l -> l.count { it.d.optString("type") == "request" && HR.overdue(it, l) } } }}", tr("Overdue documents"), Bad)
+                    StatTiles("${members.size}" to "People", "${members.sumOf { HR.warnings(by[it.id] ?: emptyList()) }}" to "Warnings in force",
+                        "${members.sumOf { m -> (by[m.id] ?: emptyList()).let { l -> l.count { it.d.optString("type") == "request" && HR.overdue(it, l) } } }}" to "Overdue documents")
+                    ActionRow("") {
+                        ActionPill(Icons.Default.Description, tr("Company terms") + " (v${company.d.optInt("termsVer", 1)})") { terms = true }
+                        ActionPill(Icons.Default.Badge, "My portfolio") { open(Page.Portfolio) }
                     }
                 }
                 val pendingTerms = members.count { !HR.termsOK(it, company.d) }
-                if (pendingTerms > 0) item { Text("📄 $pendingTerms " + tr("not accepted the current terms yet"), color = Warn, modifier = Modifier.padding(horizontal = 16.dp)) }
+                if (pendingTerms > 0) item { NoteCard("$pendingTerms " + tr("not accepted the current terms yet"), warn = true) }
                 item { SectionHeader(tr("People in") + " " + company.d.optString("name")) }
-                if (members.isEmpty()) item { Text(tr("No iTeam users in this company yet. Add people in Attendance → People."), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (members.isEmpty()) item { Empty(tr("No iTeam users in this company yet. Add people in Attendance → People.")) }
                 items(members, key = { it.id }) { m ->
                     val l = by[m.id] ?: emptyList()
                     val w = HR.warnings(l); val od = l.count { it.d.optString("type") == "request" && HR.overdue(it, l) }
@@ -69,10 +75,7 @@ fun HRHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                         modifier = Modifier.clickable { open(Page.HRFile(company.id, m.id, true)) })
                 }
                 item {
-                    TextButton({ terms = true }, Modifier.padding(horizontal = 8.dp)) { Text("📄 " + tr("Company terms") + " (v${company.d.optInt("termsVer", 1)})") }
-                    TextButton({ open(Page.Portfolio) }, Modifier.padding(horizontal = 8.dp)) { Text("🪪 " + tr("My portfolio")) }
-                    Text(tr("Only the owner and admins of this company see this. To make someone HR, make them an admin in Attendance → People and give them the role “HR officer”."),
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                    NoteCard(tr("Only the owner and admins of this company see this. To make someone HR, make them an admin in Attendance → People and give them the role “HR officer”."), modifier = Modifier.padding(top = 8.dp))
                 }
             }
             if (terms) HRTermsEdit(app, company) { terms = false }
@@ -281,12 +284,12 @@ fun PortfolioScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
     LaunchedEffect(Unit) { app.bg { app.sync.hrShareHistory() } }
     Scaffold(topBar = { PremiumTopBar(tr("My portfolio"), onBack) }) { pad ->
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp)) {
-            if (mine.isEmpty()) item { Text(tr("When a company adds you, its terms and your file appear here."), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (mine.isEmpty()) item { Box(Modifier.padding(top = 10.dp)) { EmptyCard(tr("When a company adds you, its terms and your file appear here.")) } }
             items(mine, key = { it.id }) { m ->
                 val c = app.store.attRec(m.s("companyID")) ?: return@items
                 val l = app.sync.hrItems(c.id, m.id)
                 val ok = HR.termsOK(m, c.d); val od = l.count { it.d.optString("type") == "request" && HR.overdue(it, l) }
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(14.dp)) {
                     Text(c.d.optString("name"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     TextButton({ reading = m }) { Text(if (ok) "✅ " + tr("Terms accepted — read again") else "📄 " + tr("Read and accept the terms") + " (v${c.d.optInt("termsVer", 1)})", color = if (ok) Color(0xFF2E7D32) else Warn) }
                     Column(Modifier.fillMaxWidth().clickable { open(Page.HRFile(c.id, m.id, false)) }.padding(vertical = 4.dp)) {
@@ -294,7 +297,6 @@ fun PortfolioScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
                         Text("${HR.warnings(l)} " + tr("warnings in force") + " · ${l.count { it.d.optString("type") == "request" && !HR.done(it, l) }} " + tr("documents to upload") + if (od > 0) " · $od OVERDUE" else "",
                             fontSize = 12.sp, color = if (od > 0) Bad else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    HorizontalDivider()
                 }
             }
             item { Text(tr("Your portfolio is yours. Each company sees only the part for that company. Warnings that are not revoked are summarised for HR of a company you join later — that is part of the terms you accept."),

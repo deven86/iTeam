@@ -10,6 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -407,11 +409,7 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 val scope = b.slots.filter { sel.isEmpty() || it.memberID == sel }
                 val waiting = scope.count { it.status == "waiting" && it.day >= today }
                 val openN = scope.count { it.status == "accepted" && it.day <= today && it.day !in b.closed }
-                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    RTile(Roster.hours(who.sumOf { b.minutes(it, dayKey) }), rFmt(date, "d MMM"), primary)
-                    RTile("$waiting", tr("Waiting to accept"), if (waiting > 0) RWarn else Color.Gray)
-                    RTile("$openN", tr("Not marked done"), if (openN > 0) RBad else Color.Gray)
-                }
+                StatTiles(Roster.hours(who.sumOf { b.minutes(it, dayKey) }) to (tr("Planned") + " · " + rFmt(date, "d MMM")), "$waiting" to "Waiting to accept", "$openN" to "Not marked done")
             }
             item {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
@@ -429,13 +427,13 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                     FilterChip(person.isEmpty(), { person = "" }, { Text(tr("Everyone")) }, Modifier.padding(end = 6.dp))
                     b.people.forEach { p -> FilterChip(person == p.id, { person = p.id }, { Text(p.name) }, Modifier.padding(end = 6.dp)) }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp)) {
-                    TextButton({ dialog = RDialog.Edit("", sel.ifEmpty { b.myMember }, date, b.slots(sel.ifEmpty { b.myMember }, dayKey).maxOfOrNull { it.end } ?: b.dutyStart) }) { Text("＋ " + tr("Add work")) }
-                    TextButton({ dialog = RDialog.Template }) { Text(tr("Ready-made day")) }
-                    TextButton({ dialog = RDialog.Copy }) { Text(tr("Copy last week")) }
-                    TextButton({ dialog = RDialog.NewCover(sel.ifEmpty { b.myMember }, dayKey, dayKey) }) { Text(tr("Hand over charge")) }
-                    if (b.isStaff) TextButton({ dialog = RDialog.Close(dayKey) }) { Text(tr("Close day")) }
-                    if (b.isStaff) TextButton({ dialog = RDialog.Suggest }) { Text(tr("Suggestions") + " (${b.suggestions.size})") }
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 14.dp, end = 6.dp, top = 6.dp)) {
+                    ActionPill(Icons.Default.Add, "Add work") { dialog = RDialog.Edit("", sel.ifEmpty { b.myMember }, date, b.slots(sel.ifEmpty { b.myMember }, dayKey).maxOfOrNull { it.end } ?: b.dutyStart) }
+                    ActionPill(Icons.Default.AutoAwesome, "Ready-made day") { dialog = RDialog.Template }
+                    ActionPill(Icons.Default.ContentCopy, "Copy last week") { dialog = RDialog.Copy }
+                    ActionPill(Icons.Default.SwapHoriz, "Hand over charge") { dialog = RDialog.NewCover(sel.ifEmpty { b.myMember }, dayKey, dayKey) }
+                    if (b.isStaff) ActionPill(Icons.Default.Lock, "Close day") { dialog = RDialog.Close(dayKey) }
+                    if (b.isStaff) ActionPill(Icons.Default.Lightbulb, tr("Suggestions") + " (${b.suggestions.size})") { dialog = RDialog.Suggest }
                 }
             }
             val notes = b.attention.take(8) + b.suggestions.take(if (b.attention.size >= 6) 1 else 3)

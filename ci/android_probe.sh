@@ -146,6 +146,49 @@ seen "Pressed customer"; shot c1_customer_saved
 # Written to disk? Close, reopen, look again.
 sleep 2; open_page legal
 seen "Pressed matter"; shot d1_after_reopen
+# ---- Part 3: open the forms and inner pages (pictures for the design check and the guide book) ------------------
+back()  { adb shell input keyevent KEYCODE_BACK; sleep 0.9; }
+form()  { press "$1"; sleep 0.6; shot "$2"; check "opening $2"; back; }     # press a button, picture the form, close it
+echo "--- forms ---" >> "$OUT/result.txt"
+open_page attendance; shot f01_attendance_home
+form "Apply leave" f02_leave_form
+form "Request a visit" f03_visit_form
+press "Punch in"; sleep 3; shot f04_punch_in; check "punching in"; back
+open_page attendance; shot f05_after_punch
+open_page company
+form "Meera Joshi" f06_person
+form "Add person" f07_add_person
+form "Rules & settings" f08_rules
+form "Working hours" f09_working_hours
+form "Leaderboard" f10_leaderboard
+open_page finance
+form "Income" f11_income_form
+form "Expense" f12_expense_form
+open_page stock
+press "Cement (OPC 53)"; sleep 1; shot f13_stock_item; check "opening a stock item"; form "Stock entry" f14_stock_entry; back
+open_page stock
+form "New item" f15_new_item
+form "Raise" f16_raise_requirement
+open_page crm; form "New lead" f17_new_lead
+open_page builder; form "New project" f18_new_project
+open_page societies; form "New society" f19_new_society
+open_page gym; form "Add person" f20_gym_person
+open_page meetings; form "Schedule" f21_schedule_meeting
+open_page events; form "New event" f22_new_event
+open_page procurement; form "New purchase requisition" f23_new_requisition
+open_page khata; form "Counter sale" f24_counter_sale
+open_page tasks; shot f25_tasks
+open_page chat; shot f26_chat; press "Attach"; sleep 0.6; shot f27_chat_attach; back
+open_page profile; shot f28_my_details
+# The keyboard: is the box being typed in, and the Save button, still in view above it?
+adb shell settings put secure show_ime_with_hard_keyboard 1 >/dev/null 2>&1 || true
+open_page legal
+press "New matter"; press "@edit" 2; sleep 2.5; shot f29_keyboard_over_form; check "typing with the keyboard open"
+adb shell input text "Thane"; sleep 1; shot f30_keyboard_typed
+back; back
+adb shell settings put secure show_ime_with_hard_keyboard 0 >/dev/null 2>&1 || true
+echo "--- forms done ---" >> "$OUT/result.txt"
+
 adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
 grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
 echo "--- pressing done ---" | tee -a "$OUT/result.txt"

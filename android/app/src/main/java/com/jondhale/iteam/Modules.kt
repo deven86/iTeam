@@ -564,7 +564,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (hearingDone) {
-                    Text(tr("Next hearing"), fontWeight = FontWeight.SemiBold)
+                    FormLabel("Next hearing")
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         listOf(0 to "None", 7 to "+7 days", 14 to "+14 days", 21 to "+21 days", 30 to "+30 days", 60 to "+60 days").forEach { (d, l) ->
                             FilterChip(nextDays == d, { nextDays = d }, { Text(tr(l)) }, Modifier.padding(end = 6.dp)) }
@@ -573,31 +573,24 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 }
                 kind.fields.forEach { f ->
                     when (f.key) {
-                        BK.date, BK.due -> TextButton({ pickDate = f.key }) {
-                            Icon(Icons.Default.Event, null); Spacer(Modifier.width(6.dp))
-                            Text("${f.label}: ${dates[f.key]?.let { dateText(it) } ?: "—"}")
-                        }
+                        BK.date, BK.due -> PickRow(f.label, dates[f.key]?.let { dateText(it) } ?: tr("No date")) { pickDate = f.key }
                         BK.status -> if (kind.statuses.isNotEmpty()) {
-                            Text(f.label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+                            FormLabel(f.label)
                             FlowRow { kind.statuses.forEach { s -> FilterChip(values[BK.status] == s, { values[BK.status] = s }, label = { Text(tr(s)) }, modifier = Modifier.padding(end = 4.dp)) } }
                         } else OutlinedTextField(values[f.key] ?: "", { values[f.key] = it }, label = { Text(f.label) }, modifier = Modifier.fillMaxWidth())
                         else -> if (f.options.isNotEmpty()) {
-                            Text(f.label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+                            FormLabel(f.label)
                             FlowRow { f.options.forEach { o -> FilterChip(values[f.key] == o, { values[f.key] = o }, label = { Text(tr(o)) }, modifier = Modifier.padding(end = 4.dp)) } }
                         } else OutlinedTextField(values[f.key] ?: "", { values[f.key] = it }, label = { Text(f.label) },
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = f.key != BK.notes, maxLines = if (f.key == BK.notes) 5 else 1,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), singleLine = f.key != BK.notes, maxLines = if (f.key == BK.notes) 5 else 1,
                             keyboardOptions = if (f.key == BK.amount) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                                 else if (f.key == BK.phone) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone)
                                 else androidx.compose.foundation.text.KeyboardOptions.Default)
                     }
                 }
-                kind.extras.forEach { x -> OutlinedTextField(extras[x] ?: "", { extras[x] = it }, label = { Text(x) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = true) }
-                if (kind.linkable && parent == null) {
-                    TextButton({ pickPerson = true }) {
-                        Icon(Icons.Default.Link, null); Spacer(Modifier.width(6.dp))
-                        Text(if (subject.isEmpty()) "Link to an iTeam contact (they see their own records)" else "Linked: ${app.store.name(subject)} — change")
-                    }
-                }
+                kind.extras.forEach { x -> OutlinedTextField(extras[x] ?: "", { extras[x] = it }, label = { Text(x) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), singleLine = true) }
+                if (kind.linkable && parent == null)
+                    PickRow("Link to an iTeam contact", if (subject.isEmpty()) tr("Not linked — they would see their own records") else app.store.name(subject), icon = Icons.Default.Link) { pickPerson = true }
             }
         },
         confirmButton = {

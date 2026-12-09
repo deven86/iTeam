@@ -15,6 +15,10 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 7. ~~Company desk on the kiosk iPad~~ — DONE (not uploaded): Settings → Company desk; auto-accept, welcome + company profile, auto-answers, away message, informant to admin group, PIN-locked desk screen. Not done: posters/broadcast to customer groups.
 8. ~~Marketing module~~ — DONE (not uploaded): Marketing module (campaigns, offers, leads & follow-ups, social media planner, spend, results). Not done: poster/flyer maker and auto-posting to Instagram (needs Meta APIs).
 
+### A7. Asked 9 Dec 2026 (15:54) — Attendance: early staff can't scan the QR (no admin present)
+17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
+   Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
+
 ### A6. Batch 5 — built 9 Dec; UPLOADED 9 Dec 14:10 in iPhone build 154 (internal live, external in Beta Review) and Android 1.0.279 (ARM-only APK, 85 MB — GitHub limit is 100 MB)
 - OPEN, waiting for owner's yes: kiosk-only pairing (explained 9 Dec).
 - DONE: selfie face check (iPhone already had it; added company on/off setting, "too far" check, kiosk check; Android via ML Kit). Blink/liveness DONE 9 Dec 13:30 (own live camera: BlinkCamera.swift / BlinkCamera.kt; setting Off / One clear face / Face + blink; selfie stamped "Blink ✓" or "Blink skipped" after a 10 s fallback). NOT done: profile-photo match; Android kiosk uses the normal camera.

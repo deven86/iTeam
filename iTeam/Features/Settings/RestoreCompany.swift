@@ -64,7 +64,7 @@ struct WebNetworkView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            Section("Get my data back") {
+            Section {
                 if Web.recovering {
                     let hours = max(1, Int(Web.recoverUntil.timeIntervalSinceNow / 3600))
                     Label("Getting your data back — \(hours) h left", systemImage: "arrow.triangle.2.circlepath").foregroundStyle(look.accent)
@@ -78,14 +78,14 @@ struct WebNetworkView: View {
                 } else {
                     Button("Get my data back from my team", systemImage: "arrow.down.circle.fill") { confirm = true }
                 }
-            } footer: {
+            } header: { Text("Get my data back") } footer: {
                 Text("Use this after a reinstall, a new phone or an old backup. Your teammates' phones answer by themselves when they are online; data keeps arriving for up to two days. For those 48 hours this phone accepts copies of your shared data from any teammate. Photos and files older than 45 days, Notes to self and personal Finance are on no other phone — they come back only from your own backup.")
             }
-            Section("Daily self-check") {
+            Section {
                 LabeledContent("Last check", value: Web.lastCheck.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "Not yet")
                 if Web.lastHealed > 0 { LabeledContent("Records sent to fill a gap", value: "\(Web.lastHealed)") }
                 Button("Check now") { UserDefaults.standard.removeObject(forKey: "web.lastCheck"); engine.webDailyCheck(); tick += 1; Haptics.success() }
-            } footer: {
+            } header: { Text("Daily self-check") } footer: {
                 Text("For companies where you are the owner or an admin: attendance and company finance are compared with the other owner / admins, and only the missing records are sent.")
             }
             Section {

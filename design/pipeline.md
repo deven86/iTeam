@@ -1,6 +1,8 @@
 # iTeam pipeline (next updates)
 
 ## ▶ OPEN ITEMS — one list (updated 7 Dec 2026, 09:10). Everything below this list is the history.
+
+**Uploaded 9 Dec 2026:** batches 1–4 (A4 items 1–3, 5–7, 9–15 parts done) in iPhone build 153 (internal live; external in Beta Review) and Android 1.0.273.
 Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked; upload only when the owner says.
 
 ### A. Asked 7 Dec 2026 (00:01) — in this order

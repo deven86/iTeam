@@ -367,7 +367,7 @@ final class WatchBridge: NSObject {
               let m = e.attAll("member", company: companyID).first(where: { !$0.deleted && $0.member.userID == e.me }) else {
             return ["ok": false, "msg": "You're not in this company"]
         }
-        let cd = c.company
+        let cd = c.company.rules(for: m.member)
         let block = watchBlock(cd, m)
         guard block.isEmpty else { return ["ok": false, "msg": block] }
         var la = lat, lo = lon, dist: Double? = nil

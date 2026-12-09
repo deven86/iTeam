@@ -3520,5 +3520,21 @@
 "No face seen — face the camera in good light": "चेहरा नहीं दिखा — अच्छी रोशनी में कैमरे की ओर देखें",
 "Only you should be in the photo": "फ़ोटो में केवल आप हों",
 "Not detecting? Take photo without blink": "पहचान नहीं हो रही? बिना पलक झपकाए फ़ोटो लें",
-"The front camera is not available.": "सामने का कैमरा उपलब्ध नहीं है।"
+"The front camera is not available.": "सामने का कैमरा उपलब्ध नहीं है।",
+"Punch rules for this person": "इस व्यक्ति के पंच नियम",
+"Company rule": "कंपनी का नियम",
+"required": "ज़रूरी",
+"not required": "ज़रूरी नहीं",
+"Not required": "ज़रूरी नहीं",
+"QR scan": "QR स्कैन",
+"Selfie": "सेल्फी",
+"Can show the office QR to others": "दूसरों को ऑफ़िस QR दिखा सकते हैं",
+"Show the office QR": "ऑफ़िस QR दिखाएँ",
+"Use this for someone who arrives before the admin: turn off QR scan for them, or let them show the office QR — it appears on their phone only while they are at the office.": "जो एडमिन से पहले आते हैं उनके लिए: उनका QR स्कैन बंद करें, या उन्हें ऑफ़िस QR दिखाने दें — यह उनके फ़ोन पर तभी दिखता है जब वे ऑफ़िस में हों।",
+"Checking that you are at the office…": "जाँच हो रही है कि आप ऑफ़िस में हैं…",
+"The office location is not set yet. Ask the owner to set it in Attendance → Rules & settings.": "ऑफ़िस की जगह अभी सेट नहीं है। मालिक से Attendance → Rules & settings में सेट करने को कहें।",
+"Choose the office on a map": "नक्शे पर ऑफ़िस चुनें",
+"Office on the map": "नक्शे पर ऑफ़िस",
+"Set the office here": "ऑफ़िस यहाँ सेट करें",
+"My location": "मेरी जगह"
 }

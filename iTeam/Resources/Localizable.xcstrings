@@ -7777,6 +7777,22 @@
     }
    }
   },
+  "Can show the office QR to others": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूसरों को ऑफ़िस QR दिखा सकते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इतरांना ऑफिस QR दाखवू शकतात"
+     }
+    }
+   }
+  },
   "Cancel": {
    "localizations": {
     "hi": {
@@ -8929,6 +8945,22 @@
     }
    }
   },
+  "Checking that you are at the office…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जाँच हो रही है कि आप ऑफ़िस में हैं…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही ऑफिसमध्ये आहात का ते तपासत आहे…"
+     }
+    }
+   }
+  },
   "Checklist": {
    "localizations": {
     "hi": {
@@ -9453,6 +9485,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्टेटमेंट फाइल निवडा (CSV)"
+     }
+    }
+   }
+  },
+  "Choose the office on a map": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नक्शे पर ऑफ़िस चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नकाशावर ऑफिस निवडा"
      }
     }
    }
@@ -10717,6 +10765,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कंपनी प्रोफाइल"
+     }
+    }
+   }
+  },
+  "Company rule": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी का नियम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनीचा नियम"
      }
     }
    }
@@ -27409,6 +27473,22 @@
     }
    }
   },
+  "My location": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी जगह"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे ठिकाण"
+     }
+    }
+   }
+  },
   "My messages": {
    "localizations": {
     "hi": {
@@ -30625,6 +30705,22 @@
     }
    }
   },
+  "Not required": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज़रूरी नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवश्यक नाही"
+     }
+    }
+   }
+  },
   "Not sent": {
    "localizations": {
     "hi": {
@@ -31757,6 +31853,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ऑफिसचे ठिकाण"
+     }
+    }
+   }
+  },
+  "Office on the map": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नक्शे पर ऑफ़िस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नकाशावर ऑफिस"
      }
     }
    }
@@ -36945,6 +37057,22 @@
     }
    }
   },
+  "Punch rules for this person": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस व्यक्ति के पंच नियम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या व्यक्तीचे पंच नियम"
+     }
+    }
+   }
+  },
   "Punched in": {
    "localizations": {
     "hi": {
@@ -37133,6 +37261,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "QR तयार नाही"
+     }
+    }
+   }
+  },
+  "QR scan": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR स्कैन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR स्कॅन"
      }
     }
    }
@@ -42193,6 +42337,22 @@
     }
    }
   },
+  "Selfie": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फी"
+     }
+    }
+   }
+  },
   "Selfie check": {
    "localizations": {
     "hi": {
@@ -42653,6 +42813,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "4 अंकी PIN सेट करा"
+     }
+    }
+   }
+  },
+  "Set the office here": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़िस यहाँ सेट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफिस इथे सेट करा"
      }
     }
    }
@@ -43741,6 +43917,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "जुने दाखवा"
+     }
+    }
+   }
+  },
+  "Show the office QR": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़िस QR दिखाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफिस QR दाखवा"
      }
     }
    }
@@ -47073,6 +47265,22 @@
     }
    }
   },
+  "The office location is not set yet. Ask the owner to set it in Attendance → Rules & settings.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़िस की जगह अभी सेट नहीं है। मालिक से Attendance → Rules & settings में सेट करने को कहें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफिसचे ठिकाण अजून सेट नाही. मालकाला Attendance → Rules & settings मध्ये सेट करायला सांगा."
+     }
+    }
+   }
+  },
   "The other quotations will be marked Rejected.": {
    "localizations": {
     "hi": {
@@ -49885,6 +50093,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हे वापरा"
+     }
+    }
+   }
+  },
+  "Use this for someone who arrives before the admin: turn off QR scan for them, or let them show the office QR — it appears on their phone only while they are at the office.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जो एडमिन से पहले आते हैं उनके लिए: उनका QR स्कैन बंद करें, या उन्हें ऑफ़िस QR दिखाने दें — यह उनके फ़ोन पर तभी दिखता है जब वे ऑफ़िस में हों।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जे अ‍ॅडमिनच्या आधी येतात त्यांच्यासाठी: त्यांचा QR स्कॅन बंद करा, किंवा त्यांना ऑफिस QR दाखवू द्या — तो त्यांच्या फोनवर ते ऑफिसमध्ये असतानाच दिसतो."
      }
     }
    }
@@ -55457,6 +55681,22 @@
     }
    }
   },
+  "not required": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज़रूरी नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवश्यक नाही"
+     }
+    }
+   }
+  },
   "of goal": {
    "localizations": {
     "hi": {
@@ -55549,6 +55789,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मिळाले"
+     }
+    }
+   }
+  },
+  "required": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज़रूरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवश्यक"
      }
     }
    }

@@ -148,6 +148,17 @@ struct AttCompanyData: Codable, Equatable {
     var keepPhotoDays: Int { photoDays ?? 60 }
     var hasOffice: Bool { lat != 0 || lon != 0 }
     func isStaff(_ user: String) -> Bool { user == ownerID || admins.contains(user) }
+    /// Employees (not admins) allowed to show the office QR — only while they are at the office.
+    var qrShowers: [String]? = nil
+    func canShowQR(_ user: String) -> Bool { !user.isEmpty && (qrShowers ?? []).contains(user) }
+    /// The punch rules for one person: the company's rules, changed by that person's own settings.
+    func rules(for m: AttMemberData) -> AttCompanyData {
+        var c = self
+        if let v = m.needQR { c.needQR = v }
+        if let v = m.needPhoto { c.needPhoto = v }
+        if let v = m.needGeo { c.needGeo = v }
+        return c
+    }
 }
 
 struct CompanyRole: Codable, Hashable, Identifiable {
@@ -228,6 +239,10 @@ struct AttMemberData: Codable, Equatable {
     /// Visiting staff: paid by the hour, kept apart from regular employees (own list, totals and payout).
     var visiting: Bool? = nil
     var hourlyRate: Double? = nil
+    /// Own punch rules — nil uses the company's rule.
+    var needQR: Bool? = nil
+    var needPhoto: Bool? = nil
+    var needGeo: Bool? = nil
     var isVisiting: Bool { visiting == true }
 
     var name: String { [first, last].filter { !$0.isEmpty }.joined(separator: " ") }

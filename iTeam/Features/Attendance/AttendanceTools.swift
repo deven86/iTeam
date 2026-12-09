@@ -89,7 +89,7 @@ struct AttPunchModifier: ViewModifier {
     let member: AttRecord
     @EnvironmentObject var engine: SyncEngine
 
-    private var c: AttCompanyData { company.company }
+    private var c: AttCompanyData { company.company.rules(for: member.member) }
 
     func body(content: Content) -> some View {
         content
@@ -322,16 +322,21 @@ struct AttKioskView: View {
 
 struct AttQRView: View {
     let company: AttRecord
+    /// An employee with "Can show the office QR": the code appears only while this phone is at the office.
+    var onSite = false
     @Environment(\.dismiss) private var dismiss
     @State private var daily = false
+    @State private var gate = "Checking that you are at the office…"
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 18) {
-                if company.company.qrSecret.isEmpty {
+                if onSite && !gate.isEmpty {
+                    ContentUnavailableView("Office QR", systemImage: "location.fill", description: Text(gate))
+                } else if company.company.qrSecret.isEmpty {
                     ContentUnavailableView("QR not ready", systemImage: "qrcode", description: Text("This phone hasn't received the company's QR key yet. Pull to refresh on the dashboard, or ask the owner."))
                 } else {
-                    if company.company.qrMode == nil {
+                    if company.company.qrMode == nil && !onSite {
                         Picker("Kind", selection: $daily) { Text("Live (30 s)").tag(false); Text("Today's QR").tag(true) }
                             .pickerStyle(.segmented).padding(.horizontal)
                     }
@@ -344,7 +349,7 @@ struct AttQRView: View {
                                     .frame(maxWidth: 320).padding().background(.white, in: RoundedRectangle(cornerRadius: 18))
                             }
                             if daily {
-                                if let img = QRCode.image(token) {
+                                if !onSite, let img = QRCode.image(token) {
                                     ShareLink(item: Image(uiImage: img), preview: SharePreview("Today's attendance QR", image: Image(uiImage: img))) {
                                         Label("Share / print today's QR", systemImage: "printer")
                                     }.buttonStyle(.borderedProminent)
@@ -363,6 +368,19 @@ struct AttQRView: View {
             .navigationTitle(company.company.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .task(id: onSite) {
+            // Re-checked every 30 seconds: the code disappears when the phone leaves the office.
+            guard onSite else { return }
+            while !Task.isCancelled {
+                let c = company.company
+                if !c.hasOffice { gate = "The office location is not set yet. Ask the owner to set it in Attendance → Rules & settings." }
+                else if let l = await AttLocator.shared.current() {
+                    let dist = AttPunchFlow.distance(l, c) ?? 0
+                    gate = dist <= c.radius ? "" : "You are about \(Int(dist)) m from the office (allowed \(Int(c.radius)) m). The QR appears when you are at the office."
+                } else { gate = "Couldn't get your location. Turn on Location for iTeam, then open this again." }
+                try? await Task.sleep(for: .seconds(30))
+            }
         }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true; daily = company.company.qrMode == "daily" }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
@@ -986,6 +1004,7 @@ struct AttSettingsView: View {
                     }
                 }
                 .disabled(locating)
+                NavigationLink { OfficePinPicker(lat: $d.lat, lon: $d.lon, radius: d.radius) } label: { Label("Choose the office on a map", systemImage: "mappin.and.ellipse") }
                 Stepper("Allowed distance: \(Int(d.radius)) m", value: $d.radius, in: 50...2000, step: 50)
             } header: { Text("Office location") } footer: { Text("Punches farther than this are allowed but flagged ⚠️.") }
             Section("Leave types (comma separated)") { TextField("Casual, Sick, Earned", text: $types) }

@@ -19,6 +19,12 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
+### A7. Asked 9 Dec 15:58 — early staff and QR (built 9 Dec, compiled?, NOT uploaded)
+- Per-person punch rules (needQR / needPhoto / needGeo on the member record; nil = company rule) — iPhone member editor, Android member page; used by phone punch, watch punch.
+- "Can show the office QR" (company.qrShowers, owner only): that employee receives the QR key; QR shown only inside the office radius, re-checked every 30 s, no share/print.
+- Office pin on a map: iPhone MapKit with search; Android OpenStreetMap (Leaflet in a web view).
+- Not done: option 4 (early-punch time window) — not asked. Android asks for location permission in the punch flow only; the QR screen shows a message if location is off.
+
 ### A6. Batch 5 — built 9 Dec; UPLOADED 9 Dec 14:10 in iPhone build 154 (internal live, external in Beta Review) and Android 1.0.279 (ARM-only APK, 85 MB — GitHub limit is 100 MB)
 - OPEN, waiting for owner's yes: kiosk-only pairing (explained 9 Dec).
 - DONE: selfie face check (iPhone already had it; added company on/off setting, "too far" check, kiosk check; Android via ML Kit). Blink/liveness DONE 9 Dec 13:30 (own live camera: BlinkCamera.swift / BlinkCamera.kt; setting Off / One clear face / Face + blink; selfie stamped "Blink ✓" or "Blink skipped" after a 10 s fallback). NOT done: profile-photo match; Android kiosk uses the normal camera.

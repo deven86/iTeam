@@ -781,6 +781,7 @@ struct AttMyView: View {
     @State private var askVisit = false
     @State private var confirmResign = false
     @State private var punch = AttPunchFlow()
+    @State private var showQR: AttRecord?
 
     init(companyID: String, memberID: String) {
         self.companyID = companyID; self.memberID = memberID
@@ -804,6 +805,7 @@ struct AttMyView: View {
                     }
                 } message: { Text("You stop punching here and leave the company's chats in every module. Your past records stay with you and the owner.") }
                 .modifier(AttPunchModifier(flow: $punch, company: comp, member: m))
+                .sheet(item: $showQR) { AttQRView(company: $0, onSite: true) }
         } else {
             ContentUnavailableView("Not found", systemImage: "person.fill.questionmark")
         }
@@ -910,7 +912,10 @@ struct AttMyView: View {
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(done || ["holiday", "leave", "unpaid"].contains(st) && e == nil)
-                    Text(AttPunchFlow.needs(data.c)).font(.caption2).foregroundStyle(.secondary)
+                    Text(AttPunchFlow.needs(data.c.rules(for: md))).font(.caption2).foregroundStyle(.secondary)
+                    if data.c.canShowQR(engine.me), !data.c.isStaff(engine.me), let comp = data.company {
+                        Button("Show the office QR", systemImage: "qrcode") { showQR = comp }.font(.subheadline)
+                    }
                 } else {
                     Text("Your attendance is marked by the kiosk or your manager.").font(.caption).foregroundStyle(.secondary)
                 }
@@ -966,6 +971,16 @@ struct AttMemberEditor: View {
     @State private var end = Date.now
     @State private var photoPick: PhotosPickerItem?
     @State private var loaded = false
+    @State private var showsQR = false
+
+    /// Company rule / Required / Not required for one punch step.
+    private func rulePicker(_ title: String, _ companyRule: Bool, _ value: Binding<Bool?>) -> some View {
+        Picker(title, selection: Binding(get: { value.wrappedValue.map { $0 ? 1 : 2 } ?? 0 }, set: { value.wrappedValue = $0 == 0 ? nil : $0 == 1 })) {
+            Text("Company rule (\(companyRule ? "required" : "not required"))").tag(0)
+            Text("Required").tag(1)
+            Text("Not required").tag(2)
+        }
+    }
 
     var body: some View {
         Form {
@@ -1023,6 +1038,16 @@ struct AttMemberEditor: View {
                 Text("Company duty: \(Att.clock(company.company.dutyStart)) – \(Att.clock(company.company.dutyEnd)). Inactive members are kept but not counted.")
             }
             Section {
+                rulePicker("QR scan", company.company.needQR, $d.needQR)
+                rulePicker("Selfie", company.company.needPhoto, $d.needPhoto)
+                rulePicker("Location", company.company.needGeo, $d.needGeo)
+                if d.isUser && !company.company.isStaff(d.userID) && company.company.ownerID == engine.me {
+                    Toggle("Can show the office QR to others", isOn: $showsQR)
+                }
+            } header: { Text("Punch rules for this person") } footer: {
+                Text("“Company rule” follows Attendance → Rules & settings. Use this for someone who arrives before the admin: turn off QR scan for them, or let them show the office QR — it appears on their phone only while they are at the office.")
+            }
+            Section {
                 Toggle("Visiting staff (paid by the hour)", isOn: Binding(get: { d.visiting == true }, set: { d.visiting = $0 ? true : nil }))
                 if d.visiting == true {
                     TextField("Rate per hour (₹)", value: Binding(get: { d.hourlyRate ?? 0 }, set: { d.hourlyRate = $0 > 0 ? $0 : nil }), format: .number).keyboardType(.decimalPad)
@@ -1061,6 +1086,7 @@ struct AttMemberEditor: View {
             onITeam = d.isUser
             ageText = d.age.map(String.init) ?? ""
             ownTimes = d.dutyStart != nil
+            showsQR = company.company.canShowQR(d.userID)
         }
         start = Att.at(d.dutyStart ?? c.dutyStart, on: .now)
         end = Att.at(d.dutyEnd ?? c.dutyEnd, on: .now)
@@ -1074,6 +1100,14 @@ struct AttMemberEditor: View {
         if !pin.isEmpty { d.pinHash = AttMemberData.hashPIN(pin) }
         d.fields = d.fields.filter { !$0.label.isEmpty || !$0.value.isEmpty }
         engine.attSaveMember(company: company, existing: existing, d)
+        // "Can show the office QR" lives on the company record (owner only), so the QR key reaches just those people.
+        var cd = company.company
+        if cd.ownerID == engine.me, d.isUser, showsQR != cd.canShowQR(d.userID) {
+            var list = (cd.qrShowers ?? []).filter { $0 != d.userID }
+            if showsQR { list.append(d.userID) }
+            cd.qrShowers = list.isEmpty ? nil : list
+            engine.attSaveCompany(company, cd)
+        }
         Haptics.success()
         dismiss()
     }

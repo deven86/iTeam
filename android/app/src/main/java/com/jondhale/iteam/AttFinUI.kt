@@ -65,6 +65,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     var newCompany by remember { mutableStateOf(false) }
     var leaveFor by remember { mutableStateOf<Rec?>(null) }
     var showQR by remember { mutableStateOf<Rec?>(null) }
+    var showMyQR by remember { mutableStateOf<Rec?>(null) }
     val scope = rememberCoroutineScope()
     // Punch flow: scan office QR (if required) → selfie (if required) → punch.
     var pending by remember { mutableStateOf<Pair<Rec, Rec>?>(null) }
@@ -79,7 +80,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         val qr = scanned
         app.run(scope) {
             // Location: always for a selfie geo-tag; required (and checked against the office radius) when the company asks.
-            val c = comp.d
+            val c = attRules(comp.d, m.d)
             val loc = known ?: if (c.optBoolean("needGeo")) runCatching { Nearby.locate(ctxP, precise = true) }.getOrNull() else null
             if (c.optBoolean("needGeo") && loc == null) { app.toast = "Couldn't get your location. Turn on Location for iTeam and try again."; return@run }
             val oLat = c.optDouble("lat", 0.0); val oLon = c.optDouble("lon", 0.0)
@@ -145,12 +146,13 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             "daily" -> if (!isDaily) { app.toast = "Scan today's printed QR"; pending = null; return@rememberLauncherForActivityResult }
         }
         scanned = code
-        if (comp.d.optBoolean("needPhoto") || pending?.first?.isVisiting == true) takeSelfie() else finish("")
+        if (attRules(comp.d, pending?.first?.d ?: JSONObject()).optBoolean("needPhoto") || pending?.first?.isVisiting == true) takeSelfie() else finish("")
     }
     fun startPunch(m: Rec, comp: Rec) {
         pending = m to comp; scanned = ""
         // Geo-fence needs precise location (approximate is ~2 km off, so the office check always failed): ask first, then continue.
-        val needLoc = comp.d.optBoolean("needGeo") || comp.d.optBoolean("needPhoto") || m.isVisiting
+        val rules = attRules(comp.d, m.d)
+        val needLoc = rules.optBoolean("needGeo") || rules.optBoolean("needPhoto") || m.isVisiting
         val hasFine = androidx.core.content.ContextCompat.checkSelfPermission(ctxP, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (needLoc && !hasFine && afterPerm == null) {
             afterPerm = { startPunch(m, comp) }
@@ -158,8 +160,8 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             return
         }
         when {
-            comp.d.optBoolean("needQR") -> scanQR.launch(com.journeyapps.barcodescanner.ScanOptions().setPrompt("Scan the office attendance QR").setBeepEnabled(false).setOrientationLocked(false))
-            comp.d.optBoolean("needPhoto") || m.isVisiting -> takeSelfie()   // visiting staff always punch with a selfie
+            rules.optBoolean("needQR") -> scanQR.launch(com.journeyapps.barcodescanner.ScanOptions().setPrompt("Scan the office attendance QR").setBeepEnabled(false).setOrientationLocked(false))
+            rules.optBoolean("needPhoto") || m.isVisiting -> takeSelfie()   // visiting staff always punch with a selfie
             else -> finish("")
         }
     }
@@ -200,6 +202,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                             }
                             Row {
                                 TextButton({ visitFor = comp }) { Text(tr("🚗 Request a visit")) }
+                                if (canShowQR(comp.d, me) && !isStaff(comp.d, me)) TextButton({ showMyQR = comp }) { Text(tr("Show the office QR")) }
                                 var confirmResign by remember { mutableStateOf(false) }
                                 TextButton({ confirmResign = true }) { Text(tr("Resign"), color = MaterialTheme.colorScheme.error) }
                                 if (confirmResign) AlertDialog({ confirmResign = false }, title = { Text("Resign from ${c.optString("name")}?") },
@@ -242,6 +245,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     }
     if (newCompany) NewCompanyDialog(app) { newCompany = false }
     showQR?.let { comp -> AttQRDialog(comp) { showQR = null } }
+    showMyQR?.let { comp -> AttQRDialog(comp, onSite = true) { showMyQR = null } }
     leaveFor?.let { m -> LeaveDialog(app, m) { leaveFor = null } }
 }
 
@@ -700,8 +704,23 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
 
 /** Office QR for managers: live code (changes every 30 s) or today's code to print/share for the door. */
 @Composable
-fun AttQRDialog(comp: Rec, onDone: () -> Unit) {
+fun AttQRDialog(comp: Rec, onSite: Boolean = false, onDone: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    // onSite: an employee with "Can show the office QR" — the code appears only while this phone is at the office (re-checked every 30 s).
+    var gate by remember { mutableStateOf(if (onSite) "Checking that you are at the office…" else "") }
+    if (onSite) LaunchedEffect(comp.id) {
+        while (true) {
+            val c = comp.d; val oLat = c.optDouble("lat", 0.0); val oLon = c.optDouble("lon", 0.0); val radius = c.optDouble("radius", 200.0).takeIf { it > 0 } ?: 200.0
+            gate = if (oLat == 0.0 && oLon == 0.0) "The office location is not set yet. Ask the owner to set it in Attendance → Rules & settings."
+            else {
+                val l = runCatching { Nearby.locate(ctx, precise = true) }.getOrNull()
+                if (l == null) "Couldn't get your location. Turn on Location for iTeam and try again."
+                else { val dist = FloatArray(1).also { android.location.Location.distanceBetween(l.latitude, l.longitude, oLat, oLon, it) }[0]
+                    if (dist <= radius) "" else "You are about ${dist.toInt()} m from the office (allowed ${radius.toInt()} m). The QR appears when you are at the office." }
+            }
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
     val secret = comp.d.optString("qrSecret")
     val qrMode = comp.d.optString("qrMode", "")
     var daily by remember { mutableStateOf(qrMode == "daily") }
@@ -710,7 +729,7 @@ fun AttQRDialog(comp: Rec, onDone: () -> Unit) {
     val token = if (secret.isEmpty()) "" else if (daily) AttQR.daily(comp.id, secret, now) else AttQR.live(comp.id, secret, now)
     val bmp = remember(token) { if (token.isEmpty()) null else runCatching { com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap(token, com.google.zxing.BarcodeFormat.QR_CODE, 700, 700) }.getOrNull() }
     AlertDialog(onDone, confirmButton = { TextButton(onDone) { Text(tr("Done")) } },
-        dismissButton = if (daily && bmp != null) { {
+        dismissButton = if (daily && bmp != null && !onSite) { {
             TextButton({
                 val f = java.io.File(ctx.cacheDir, "attendance-qr.png"); f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                 val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
@@ -721,7 +740,8 @@ fun AttQRDialog(comp: Rec, onDone: () -> Unit) {
         title = { Text(comp.d.optString("name")) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (qrMode.isEmpty()) Row { FilterChip(!daily, { daily = false }, { Text(tr("Live (30 s)")) }); Spacer(Modifier.width(8.dp)); FilterChip(daily, { daily = true }, { Text(tr("Today's QR")) }) }
+                if (gate.isNotEmpty()) { Text(tr(gate)); return@Column }
+                if (qrMode.isEmpty() && !onSite) Row { FilterChip(!daily, { daily = false }, { Text(tr("Live (30 s)")) }); Spacer(Modifier.width(8.dp)); FilterChip(daily, { daily = true }, { Text(tr("Today's QR")) }) }
                 Spacer(Modifier.height(10.dp))
                 if (bmp == null) Text(tr("This phone hasn't received the company's QR key yet. Pull to refresh, or ask the owner."))
                 else androidx.compose.foundation.Image(bmp.asImageBitmap(), "Attendance QR", Modifier.size(260.dp).background(Color.White, RoundedCornerShape(16.dp)).padding(10.dp))
@@ -760,6 +780,31 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                     } }
                 }
                 if (isStaff(c, app.store.me)) item {
+                    // Punch rules for this person: company rule, or required / not required just for them.
+                    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { Column(Modifier.padding(12.dp)) {
+                        Text(tr("Punch rules for this person"), fontWeight = FontWeight.SemiBold)
+                        listOf("needQR" to "QR scan", "needPhoto" to "Selfie", "needGeo" to "Location").forEach { (k, n) ->
+                            var v by remember(m.id, k) { mutableStateOf(if (m.d.has(k) && !m.d.isNull(k)) (if (m.d.optBoolean(k)) 1 else 2) else 0) }
+                            Text(tr(n), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                                listOf(0 to tr("Company rule") + " (" + tr(if (c.optBoolean(k)) "required" else "not required") + ")", 1 to tr("Required"), 2 to tr("Not required")).forEach { (i, label) ->
+                                    FilterChip(v == i, { v = i; app.bg { app.sync.attSaveMember(comp, m, JSONObject(m.d.toString()).apply { if (i == 0) remove(k) else put(k, i == 1) }) } }, { Text(label) }, Modifier.padding(end = 6.dp))
+                                }
+                            }
+                        }
+                        val u = m.d.optString("userID")
+                        if (u.isNotEmpty() && !isStaff(c, u) && c.optString("ownerID") == app.store.me) {
+                            var shows by remember(m.id) { mutableStateOf(canShowQR(c, u)) }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(tr("Can show the office QR to others"), Modifier.weight(1f))
+                                Switch(shows, { on -> shows = on; app.bg {
+                                    val list = (c.optJSONArray("qrShowers")?.strings() ?: emptyList()).filter { it != u } + (if (on) listOf(u) else emptyList())
+                                    app.sync.attSaveCompany(comp, JSONObject(c.toString()).apply { if (list.isEmpty()) remove("qrShowers") else put("qrShowers", org.json.JSONArray(list)) })
+                                } })
+                            }
+                        }
+                        Text(tr("Use this for someone who arrives before the admin: turn off QR scan for them, or let them show the office QR — it appears on their phone only while they are at the office."), style = MaterialTheme.typography.bodySmall)
+                    } }
                     // Visiting staff: paid by the hour, kept apart from regular employees.
                     var vis by remember(m.id) { mutableStateOf(m.isVisiting) }
                     var rate by remember(m.id) { mutableStateOf(m.d.optDouble("hourlyRate", 0.0).let { if (it.isNaN() || it == 0.0) "" else it.toString() }) }

@@ -70,6 +70,14 @@ fun attOpen(d: JSONObject): Boolean = attPairs(d).lastOrNull()?.second == null &
 fun Rec.dutyStart(c: JSONObject) = if (d.has("dutyStart") && !d.isNull("dutyStart")) d.optInt("dutyStart") else c.optInt("dutyStart", 570)
 fun Rec.dutyEnd(c: JSONObject) = if (d.has("dutyEnd") && !d.isNull("dutyEnd")) d.optInt("dutyEnd") else c.optInt("dutyEnd", 1110)
 val Rec.memberName: String get() = listOf(d.optString("first"), d.optString("last")).filter { it.isNotEmpty() }.joinToString(" ")
+/** Employees (not admins) allowed to show the office QR — only while they are at the office. */
+fun canShowQR(c: JSONObject, user: String) = user.isNotEmpty() && (c.optJSONArray("qrShowers")?.strings()?.contains(user) ?: false)
+/** The punch rules for one person: the company's rules, changed by that person's own settings. */
+fun attRules(c: JSONObject, m: JSONObject): JSONObject {
+    val keys = listOf("needQR", "needPhoto", "needGeo").filter { m.has(it) && !m.isNull(it) }
+    if (keys.isEmpty()) return c
+    return JSONObject(c.toString()).also { r -> keys.forEach { r.put(it, m.optBoolean(it)) } }
+}
 fun isStaff(c: JSONObject, user: String) = user == c.optString("ownerID") || (c.optJSONArray("admins")?.strings()?.contains(user) ?: false)
 fun JSONObject.dateMs(k: String): Long? = optDoubleOrNull(k)?.let { SwiftDate.toMillis(it) }
 
@@ -163,7 +171,8 @@ fun Sync.attSaveCompany(rec: Rec, d: JSONObject, deleted: Boolean = false) {
     for (m in attAll("member", rec.id)) {
         val u = m.d.optString("userID")
         if (m.deleted || u.isEmpty() || isStaff(d, u) || store.contacts[u] == null) continue
-        runCatching { send(ensureDirect(u), ev("attendance", JSONObject().put("items", JSONArray(forEmployee(listOf(item)))))) }
+        // An employee allowed to show the office QR gets the QR key; everyone else gets the record without it.
+        runCatching { send(ensureDirect(u), ev("attendance", JSONObject().put("items", JSONArray(if (canShowQR(d, u)) listOf(item) else forEmployee(listOf(item)))))) }
     }
 }
 
@@ -535,7 +544,7 @@ private fun Sync.attWrite(it: JSONObject, existing: Rec?, from: String, eventAt:
             if (existing != null) { if (existing.d.optString("ownerID") != from || data.optString("ownerID") != from) return null }
             else if (data.optString("ownerID") != from) return null
             if (data.optString("qrSecret").isEmpty() && existing != null) data.put("qrSecret", existing.d.optString("qrSecret"))
-            if (!isStaff(data, me)) data.put("qrSecret", "")
+            if (!isStaff(data, me) && !canShowQR(data, me)) data.put("qrSecret", "")
         }
         "member" -> {
             c ?: return null

@@ -100,7 +100,7 @@ extension EventApplier {
             if let existing { guard existing.company.ownerID == from, inc.ownerID == from else { return nil } }
             else { guard inc.ownerID == from else { return nil } }
             if inc.qrSecret.isEmpty, let existing { inc.qrSecret = existing.company.qrSecret }
-            if !inc.isStaff(me) { inc.qrSecret = "" }
+            if !inc.isStaff(me) && !inc.canShowQR(me) { inc.qrSecret = "" }
             data = AttItem.enc(inc)
 
         case "member":
@@ -463,7 +463,8 @@ extension SyncEngine {
         attSend([item], company: d)
         for m in attAll("member", company: rec.id) where !m.deleted && m.member.isUser && !d.isStaff(m.member.userID) {
             guard let ct = contact(m.member.userID), !ct.blocked else { continue }
-            send(.attendance(AttPayload(items: Self.attForEmployee([item]))), in: directConversation(with: ct), loud: false)
+            // An employee allowed to show the office QR gets the QR key; everyone else gets the record without it.
+            send(.attendance(AttPayload(items: d.canShowQR(m.member.userID) ? [item] : Self.attForEmployee([item]))), in: directConversation(with: ct), loud: false)
         }
     }
 

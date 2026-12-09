@@ -494,8 +494,32 @@ object BizSpecs {
         ),
         balanceLabel = "Spent", clientWord = "team member", paid = false)
 
+    // Library — catalogue, issue / return, fines, reservations (same as the iPhone).
+    val library = BizSpec(
+        module = "library", tab = "library", title = "Library", icon = "books.vertical.fill", colors = longListOf(0xFF8E2DE2, 0xFF4A00E0),
+        parent = BizKind(id = "book", label = "Book", plural = "Books", icon = "book.closed.fill",
+                        fields = listOf(BF(key = BK.title, label = "Title"), BF(key = BK.subtitle, label = "Author"),
+                                 BF(key = BK.amount, label = "Price"), BF(key = BK.date, label = "Added on"),
+                                 BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Publisher, edition, notes")),
+                        statuses = listOf("Available", "Issued", "Reference only", "Lost", "Damaged"), doneStatuses = listOf("Lost", "Damaged"),
+                        extras = listOf("ISBN", "Category / subject", "Shelf / rack", "Copies", "Accession no.")),
+        children = listOf(
+            BizKind(id = "loan", label = "Issue (loan)", plural = "Issued to", icon = "arrow.up.right.square",
+                    fields = listOf(BF(key = BK.title, label = "Issued to (name)"), BF(key = BK.phone, label = "Phone"), BF(key = BK.subtitle, label = "Class / department / ID"),
+                             BF(key = BK.date, label = "Issued on"), BF(key = BK.due, label = "Return by"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Condition, remarks")),
+                    statuses = listOf("Issued", "Returned", "Lost"), doneStatuses = listOf("Returned", "Lost")),
+            BizKind(id = "fine", label = "Fine", plural = "Fines", icon = "indianrupeesign.circle",
+                    fields = listOf(BF(key = BK.title, label = "Who"), BF(key = BK.amount, label = "Amount"), BF(key = BK.date, label = "Date"),
+                             BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Reason (late, lost, damaged)")),
+                    statuses = listOf("Due", "Paid", "Waived"), doneStatuses = listOf("Paid", "Waived"), sign = 1, countWhen = "Due"),
+            BizKind(id = "reserve", label = "Reservation", plural = "Reservations", icon = "bookmark.fill",
+                    fields = listOf(BF(key = BK.title, label = "Reserved for"), BF(key = BK.phone, label = "Phone"), BF(key = BK.date, label = "Asked on"), BF(key = BK.status, label = "Status")),
+                    statuses = listOf("Waiting", "Given", "Cancelled"), doneStatuses = listOf("Given", "Cancelled"), clientCanAdd = true),
+        ),
+        balanceLabel = "Fines due", clientWord = "member", paid = false)
+
     private val allBase by lazy { listOf(khata, tuition, rent, legalBase, clinic, bills, kids, travel, petcare,
-        admissions, vendors, procurement, home, research, farm, lostfound, grievance, marketing) }
+        admissions, vendors, procurement, home, research, farm, lostfound, grievance, marketing, library) }
     private val allPro by lazy { allBase.map { if (it.module == "legal") legalPro else it } }
     val all: List<BizSpec> get() = if (LawPro.on) allPro else allBase
     fun spec(module: String) = all.firstOrNull { it.module == module }

@@ -50,6 +50,7 @@ fun moduleIcon(module: String) = when (module) {
     "research" -> Icons.Default.Science
     "farm" -> Icons.Default.Agriculture
     "marketing" -> Icons.Default.Campaign
+    "library" -> Icons.Default.MenuBook
     "lostfound" -> Icons.Default.TravelExplore
     "grievance" -> Icons.Default.ReportProblem
     else -> Icons.Default.Apps
@@ -175,6 +176,11 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") }, modifier = Modifier.semantics { contentDescription = "New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}" })
         }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
+            if (module == "khata" && role != "client") item {
+                var bill by remember { mutableStateOf(false) }
+                FilledTonalButton({ bill = true }, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(50)) { Text("🛒 " + tr("Counter sale (new bill)")) }
+                if (bill) QuickBillScreen(app, parents.filter { !it.deleted }) { bill = false }
+            }
             if (module == "legal" && role != "client") item {
                 // Law Pro switch: the simple module stays as it is until this is on.
                 Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
@@ -415,6 +421,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                 }
             }
             // Law: share what happened today and the next date (iTeam chat, outside, copy, PDF).
+            if (parent != null && module == "procurement") item { QuoteCompareCard(app, kids.filter { it.kind == "quote" && !it.deleted }, parent.owner == app.store.me) }
             if (parent != null && module == "legal") item { LawShareCard(app, parent, kids) }
             if (parent != null && module == "legal" && !parent.deleted) item { LawTeamCard(app, parent, open) }
             if (parent != null && module == "legal" && !parent.deleted) item(key = "legalmoney") {
@@ -634,5 +641,44 @@ object BizDemo {
                 .put("status", k.statuses.firstOrNull() ?: "").put("date", SwiftDate.now() + (i + 1) * 2 * day)
             sync.saveBiz(c, "")
         }
+    }
+}
+
+
+/** Procurement: supplier quotations side by side, lowest first (same as iPhone). */
+@Composable
+fun QuoteCompareCard(app: AppState, quotes: List<Rec>, canPick: Boolean) {
+    val list = quotes.filter { it.amount > 0 }.sortedBy { it.amount }
+    if (list.size < 2) return
+    val low = list.first()
+    var confirm by remember { mutableStateOf<Rec?>(null) }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.padding(14.dp)) {
+            Text(tr("Compare quotations") + " (${list.size})", fontWeight = FontWeight.Bold)
+            list.forEach { q ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(q.title + (if (q.id == low.id) "  · " + tr("Lowest") else "") + (if (q.status == "Selected") "  ✓ " + tr("Selected") else if (q.status == "Rejected") "  · " + tr("Rejected") else ""),
+                            fontWeight = FontWeight.SemiBold, color = if (q.id == low.id) Color(0xFF2E9E5B) else Color.Unspecified)
+                        if (q.s("notes").isNotEmpty()) Text(q.s("notes"), style = MaterialTheme.typography.bodySmall, maxLines = 3)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(money(q.amount), fontWeight = FontWeight.Bold)
+                        if (q.id != low.id) Text("+" + money(q.amount - low.amount), style = MaterialTheme.typography.labelSmall, color = Color(0xFFFF9500))
+                        if (canPick && q.status != "Selected") TextButton({ confirm = q }) { Text(tr("Select")) }
+                    }
+                }
+            }
+            Text(tr("Lowest first. Selecting one marks the others Rejected.") + " " + tr("Savings against the highest:") + " " + money(list.last().amount - low.amount),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    confirm?.let { pick ->
+        AlertDialog(onDismissRequest = { confirm = null }, title = { Text(tr("Select") + " " + pick.title + "?") }, text = { Text(tr("The other quotations will be marked Rejected.")) },
+            confirmButton = { TextButton({
+                confirm = null
+                app.bg { list.forEach { q -> val st = if (q.id == pick.id) "Selected" else "Rejected"; if (q.status != st) app.sync.saveBiz(JSONObject(q.p.toString()).put("status", st), q.conv) } }
+            }) { Text(tr("Select this quotation")) } },
+            dismissButton = { TextButton({ confirm = null }) { Text(tr("Cancel")) } })
     }
 }

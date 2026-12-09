@@ -577,6 +577,22 @@
     }
    }
   },
+  "A credit sale needs a customer: it is added to what they owe you.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उधार बिक्री के लिए ग्राहक चुनें: रकम उनके बकाया में जुड़ती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उधार विक्रीसाठी ग्राहक निवडा: रक्कम त्यांच्या येण्यात जोडली जाते."
+     }
+    }
+   }
+  },
   "A cute, real-time fight between two phones over Game Center. Knock-outs are stars and sparkles — never blood.": {
    "localizations": {
     "hi": {
@@ -2013,6 +2029,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सुट्टी जोडा"
+     }
+    }
+   }
+  },
+  "Add item": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आइटम जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू जोडा"
      }
     }
    }
@@ -3549,6 +3581,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "Android वर सर्व मॉड्यूल मोफत आहेत. ते तुमच्या चॅटमधून iPhone आणि iPad सोबत सिंक होतात."
+     }
+    }
+   }
+  },
+  "All time": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अब तक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आतापर्यंत"
      }
     }
    }
@@ -6737,6 +6785,22 @@
     }
    }
   },
+  "Books": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किताबें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुस्तके"
+     }
+    }
+   }
+  },
   "Both of us": {
    "localizations": {
     "hi": {
@@ -8833,6 +8897,22 @@
     }
    }
   },
+  "Check the selfie shows one clear face": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जाँचें कि सेल्फी में एक साफ़ चेहरा हो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फीमध्ये एक स्पष्ट चेहरा आहे का तपासा"
+     }
+    }
+   }
+  },
   "Check this place in Maps": {
    "localizations": {
     "hi": {
@@ -10673,6 +10753,22 @@
     }
    }
   },
+  "Compare quotations": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोटेशन की तुलना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोटेशनची तुलना"
+     }
+    }
+   }
+  },
   "Compare “their code” with the code on their phone (Settings → My QR code). If they match, nobody is in between.": {
    "localizations": {
     "hi": {
@@ -11489,6 +11585,38 @@
     }
    }
   },
+  "Counter sale": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काउंटर बिक्री"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काउंटर विक्री"
+     }
+    }
+   }
+  },
+  "Counter sale (new bill)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काउंटर बिक्री (नया बिल)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काउंटर विक्री (नवीन बिल)"
+     }
+    }
+   }
+  },
   "Country": {
    "localizations": {
     "hi": {
@@ -11981,6 +12109,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "उधारी"
+     }
+    }
+   }
+  },
+  "Credit (pay later)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उधार (बाद में भुगतान)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उधार (नंतर पैसे)"
      }
     }
    }
@@ -17665,6 +17809,54 @@
     }
    }
   },
+  "Fine": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुर्माना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दंड"
+     }
+    }
+   }
+  },
+  "Fines": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुर्माने"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दंड"
+     }
+    }
+   }
+  },
+  "Fines due": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बकाया जुर्माना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थकीत दंड"
+     }
+    }
+   }
+  },
   "Finish one → the next appears automatically": {
    "localizations": {
     "hi": {
@@ -22049,6 +22241,22 @@
     }
    }
   },
+  "Issue (loan)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जारी करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देणे (इश्यू)"
+     }
+    }
+   }
+  },
   "Issue date": {
    "localizations": {
     "hi": {
@@ -22093,6 +22301,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "इथे “Transferred” म्हणून जारी होते आणि तिथे मिळते; तिथे वस्तू नसल्यास ती तयार होते."
+     }
+    }
+   }
+  },
+  "Issued to": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसे दी गई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणाला दिले"
      }
     }
    }
@@ -23233,6 +23457,22 @@
     }
    }
   },
+  "Leaderboard": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लीडरबोर्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लीडरबोर्ड"
+     }
+    }
+   }
+  },
   "Leaderboard 🏆": {
    "localizations": {
     "hi": {
@@ -24317,6 +24557,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "iTeam काढल्याने किंवा पुन्हा इंस्टॉल केल्याने डेटा गेला? कंपनीच्या मालक आणि ॲडमिनकडे तो अजून आहे. त्यांच्यापैकी एकाला निवडा — त्यांचा फोन पुढच्या वेळी उघडल्यावर तुमचा कंपनी डेटा आपोआप पाठवेल."
+     }
+    }
+   }
+  },
+  "Lowest": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सबसे कम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वात कमी"
+     }
+    }
+   }
+  },
+  "Lowest first. Selecting one marks the others Rejected.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सबसे कम पहले। एक चुनने पर बाकी अस्वीकृत होंगे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वात कमी आधी. एक निवडल्यावर इतर नाकारले जातील."
      }
     }
    }
@@ -26545,6 +26817,22 @@
     }
    }
   },
+  "More than one face in the selfie. Only you should be in the photo — retake it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फी में एक से ज़्यादा चेहरे हैं। फ़ोटो में केवल आप हों — दोबारा लें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फीत एकापेक्षा जास्त चेहरे आहेत. फोटोत फक्त तुम्ही असा — पुन्हा घ्या."
+     }
+    }
+   }
+  },
   "Morning brief": {
    "localizations": {
     "hi": {
@@ -27841,6 +28129,22 @@
     }
    }
   },
+  "New bill": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नया बिल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन बिल"
+     }
+    }
+   }
+  },
   "New broadcast": {
    "localizations": {
     "hi": {
@@ -29057,6 +29361,22 @@
     }
    }
   },
+  "No face seen in the selfie. Retake it facing the camera, in good light.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फी में चेहरा नहीं दिखा। कैमरे की ओर देखकर, अच्छी रोशनी में दोबारा लें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेल्फीत चेहरा दिसला नाही. कॅमेऱ्याकडे पाहून, चांगल्या प्रकाशात पुन्हा घ्या."
+     }
+    }
+   }
+  },
   "No group key yet": {
    "localizations": {
     "hi": {
@@ -29389,6 +29709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्लेलिस्ट नाहीत"
+     }
+    }
+   }
+  },
+  "No points yet — finish a task or a duty to appear here.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई अंक नहीं — यहाँ दिखने के लिए कोई काम या ड्यूटी पूरी करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून गुण नाहीत — इथे दिसण्यासाठी एखादे काम किंवा ड्युटी पूर्ण करा."
      }
     }
    }
@@ -39601,6 +39937,38 @@
     }
    }
   },
+  "Reservation": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आरक्षण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आरक्षण"
+     }
+    }
+   }
+  },
+  "Reservations": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आरक्षण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आरक्षणे"
+     }
+    }
+   }
+  },
   "Reserved": {
    "localizations": {
     "hi": {
@@ -39997,6 +40365,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुन्हा पाठवा"
+     }
+    }
+   }
+  },
+  "Return by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापसी की तारीख"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परत करण्याची तारीख"
      }
     }
    }
@@ -40625,6 +41009,22 @@
     }
    }
   },
+  "Save bill": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल सेव करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल सेव्ह करा"
+     }
+    }
+   }
+  },
   "Save draft": {
    "localizations": {
     "hi": {
@@ -40861,6 +41261,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमच्या फोनमध्ये सेव्ह झाले"
+     }
+    }
+   }
+  },
+  "Savings against the highest:": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सबसे महँगे से बचत:"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वात महागापेक्षा बचत:"
      }
     }
    }
@@ -41597,6 +42013,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "शून्य दिसत आहेत? Health मध्ये iTeam ला परवानगी द्या: Health ॲप → तुमचा फोटो → Apps → iTeam Chat → Turn On All."
+     }
+    }
+   }
+  },
+  "Select this quotation": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह कोटेशन चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे कोटेशन निवडा"
      }
     }
    }
@@ -42621,6 +43053,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रगती Views वर शेअर करा"
+     }
+    }
+   }
+  },
+  "Share receipt": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रसीद शेयर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पावती शेअर करा"
      }
     }
    }
@@ -45713,6 +46161,22 @@
     }
    }
   },
+  "Task done = 1 point, on time = 3. Roster duty done = 1. Stock requirement step = 1. Only people on iTeam are listed.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम पूरा = 1 अंक, समय पर = 3। रोस्टर ड्यूटी = 1। स्टॉक माँग का चरण = 1। केवल iTeam वाले लोग दिखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम पूर्ण = 1 गुण, वेळेत = 3. रोस्टर ड्युटी = 1. स्टॉक मागणीचा टप्पा = 1. फक्त iTeam वरील लोक दिसतात."
+     }
+    }
+   }
+  },
   "Task ranks in this group": {
    "localizations": {
     "hi": {
@@ -46445,6 +46909,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "चित्रांसह वापरकर्ता मार्गदर्शक (PDF)"
+     }
+    }
+   }
+  },
+  "The other quotations will be marked Rejected.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बाकी कोटेशन अस्वीकृत हो जाएँगे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इतर कोटेशन नाकारले जातील."
      }
     }
    }
@@ -52241,6 +52721,22 @@
     }
    }
   },
+  "With a customer picked, the sale and the payment both go into their khata.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्राहक चुनने पर बिक्री और भुगतान दोनों उनके खाते में जाते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्राहक निवडल्यास विक्री आणि पैसे दोन्ही त्यांच्या खात्यात जातात."
+     }
+    }
+   }
+  },
   "With location set to \"Always\", iTeam can tell them you arrived even when it's closed. Their phone still alerts them if you're late.": {
    "localizations": {
     "hi": {
@@ -53405,6 +53901,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्ही ऑनलाइन असताना आणि शेवटचे कधी दिसलात हे तुमच्या संपर्कांना दिसते — आणि तुम्हाला त्यांचे. हे कधीही सेटिंग्ज → गोपनीयता मध्ये बदला."
+     }
+    }
+   }
+  },
+  "Your face is too far away. Hold the phone closer and retake.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेहरा बहुत दूर है। फ़ोन पास लाकर दोबारा लें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चेहरा खूप दूर आहे. फोन जवळ धरून पुन्हा घ्या."
      }
     }
    }

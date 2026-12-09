@@ -71,6 +71,7 @@ enum DocFolders {
         case "vendors": ["Contracts & AMCs", "Quotations & rate cards", "Work orders", "Delivery challans", "Bills & invoices", "KYC & GST", "Other"]
         case "stock": ["Quotations", "Approvals", "Purchase orders", "Delivery challans", "Bills & invoices", "Photos", "Other"]
         case "procurement": ["Requisition", "Quotations", "Approvals", "Purchase orders", "Delivery / GRN", "Bills", "Other"]
+        case "library": ["E-books (PDF)", "Covers", "Purchase bills", "Other"]
         case "marketing": ["Creatives & designs", "Ad invoices", "Offer terms", "Reports", "Agreements", "Other"]
         case "farm": ["Animal records & vaccinations", "Crop & soil reports", "Bills & receipts", "Contracts", "Photos", "Government schemes & subsidy", "Other"]
         case "research": ["Sources", "Papers & PDFs", "Data", "Drafts", "Final report", "Other"]

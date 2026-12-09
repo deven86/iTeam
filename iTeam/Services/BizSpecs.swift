@@ -538,7 +538,31 @@ enum BizSpecs {
         ],
         balanceLabel: bizL("Spent"), clientWord: bizL("team member"), paid: false)
 
-    private static let allBase: [BizSpec] = [khata, tuition, rent, legalBase, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm, marketing]
+    /// Library: catalogue, issue / return with due dates, fines, e-books in Documents.
+    static let library = BizSpec(
+        module: "library", tab: .library, title: bizL("Library"), icon: "books.vertical.fill", colors: [0x8E2DE2, 0x4A00E0],
+        parent: BizKind(id: "book", label: bizL("Book"), plural: bizL("Books"), icon: "book.closed.fill",
+                        fields: [.init(key: .title, label: bizL("Title")), .init(key: .subtitle, label: bizL("Author")),
+                                 .init(key: .amount, label: bizL("Price")), .init(key: .date, label: bizL("Added on")),
+                                 .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Publisher, edition, notes"))],
+                        statuses: ["Available", "Issued", "Reference only", "Lost", "Damaged"], doneStatuses: ["Lost", "Damaged"],
+                        extras: ["ISBN", "Category / subject", "Shelf / rack", "Copies", "Accession no."]),
+        children: [
+            BizKind(id: "loan", label: bizL("Issue (loan)"), plural: bizL("Issued to"), icon: "arrow.up.right.square",
+                    fields: [.init(key: .title, label: bizL("Issued to (name)")), .init(key: .phone, label: bizL("Phone")), .init(key: .subtitle, label: bizL("Class / department / ID")),
+                             .init(key: .date, label: bizL("Issued on")), .init(key: .due, label: bizL("Return by")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Condition, remarks"))],
+                    statuses: ["Issued", "Returned", "Lost"], doneStatuses: ["Returned", "Lost"]),
+            BizKind(id: "fine", label: bizL("Fine"), plural: bizL("Fines"), icon: "indianrupeesign.circle",
+                    fields: [.init(key: .title, label: bizL("Who")), .init(key: .amount, label: bizL("Amount")), .init(key: .date, label: bizL("Date")),
+                             .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Reason (late, lost, damaged)"))],
+                    statuses: ["Due", "Paid", "Waived"], doneStatuses: ["Paid", "Waived"], sign: 1, countWhen: "Due"),
+            BizKind(id: "reserve", label: bizL("Reservation"), plural: bizL("Reservations"), icon: "bookmark.fill",
+                    fields: [.init(key: .title, label: bizL("Reserved for")), .init(key: .phone, label: bizL("Phone")), .init(key: .date, label: bizL("Asked on")), .init(key: .status, label: bizL("Status"))],
+                    statuses: ["Waiting", "Given", "Cancelled"], doneStatuses: ["Given", "Cancelled"], clientCanAdd: true),
+        ],
+        balanceLabel: bizL("Fines due"), clientWord: bizL("member"), paid: false)
+
+    private static let allBase: [BizSpec] = [khata, tuition, rent, legalBase, clinic, bills, kids, travel, petcare, admissions, vendors, home, lostfound, procurement, grievance, research, farm, marketing, library]
     private static let allPro: [BizSpec] = allBase.map { $0.module == "legal" ? legalPro : $0 }
     static var all: [BizSpec] { LawPro.on ? allPro : allBase }
     static func spec(_ module: String) -> BizSpec? { all.first { $0.module == module } }

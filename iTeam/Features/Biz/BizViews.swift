@@ -329,6 +329,9 @@ struct BizHomeView: View {
                 if role == "client" && !shared.isEmpty { sharedSection }
                 if spec.module == "legal" && role != "client" { LawProSwitch().lookRows() }
                 stats.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                if spec.module == "khata" && role != "client" {
+                    Section { NavigationLink { QuickBillView() } label: { Label("Counter sale (new bill)", systemImage: "cart.fill.badge.plus") } }.lookRows()
+                }
                 if spec.module == "procurement" { ReqInboxSection(stages: [0], title: "Stock requirements to approve", company: companyID) }
                 if spec.module == "vendors" { ReqInboxSection(stages: [1, 3], title: "Stock requirements: vendor & delivery", company: companyID) }
                 if !upcoming.isEmpty {
@@ -628,6 +631,7 @@ struct BizParentView: View {
                 .lookRows()
             }
             header(r, mine: mine, balance: bal)
+            if spec.module == "procurement" { QuoteCompareSection(quotes: children.filter { $0.kind == "quote" }, canPick: mine).lookRows() }
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LawShareSection(matter: r, children: children).lookRows() }
             if spec.module == "legal" && LawPro.on && !isClient { LawSheetSection(matter: r).lookRows() }
             // A team works on any matter, also with Law Pro off (personal matters).
@@ -1473,5 +1477,55 @@ extension SyncEngine {
         b.deleted = p.deleted
         b.at = .now
         saveBiz(b, convID: "")
+    }
+}
+
+
+// MARK: - Procurement: compare supplier quotations side by side
+
+struct QuoteCompareSection: View {
+    let quotes: [BizRecord]
+    let canPick: Bool
+    @EnvironmentObject var engine: SyncEngine
+    @State private var confirm: BizRecord?
+
+    var body: some View {
+        let list = quotes.filter { $0.amount > 0 }.sorted { $0.amount < $1.amount }
+        if list.count >= 2, let low = list.first {
+            Section {
+                ForEach(list) { q in
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text(q.title).font(.headline)
+                                if q.id == low.id { Text("Lowest").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2).background(.green.opacity(0.2), in: Capsule()).foregroundStyle(.green) }
+                                if q.status == "Selected" { Text("Selected ✓").font(.caption2.bold()).foregroundStyle(.blue) }
+                                if q.status == "Rejected" { Text("Rejected").font(.caption2).foregroundStyle(.secondary) }
+                            }
+                            if !q.notes.isEmpty { Text(q.notes).font(.caption).foregroundStyle(.secondary).lineLimit(3) }
+                            if let v = q.due { Text("Valid till " + v.formatted(date: .abbreviated, time: .omitted)).font(.caption2).foregroundStyle(v < .now ? .red : .secondary) }
+                        }
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(Money.format(q.amount)).bold()
+                            if q.id != low.id { Text("+" + Money.format(q.amount - low.amount)).font(.caption2).foregroundStyle(.orange) }
+                            if canPick && q.status != "Selected" { Button("Select") { confirm = q }.font(.caption.bold()).buttonStyle(.borderless) }
+                        }
+                    }
+                }
+            } header: { Text("Compare quotations (\(list.count))") } footer: {
+                Text("Lowest first. Selecting one marks the others Rejected. Savings against the highest: " + Money.format((list.last?.amount ?? 0) - low.amount) + ".")
+            }
+            .confirmationDialog("Select \(confirm?.title ?? "")?", isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }), titleVisibility: .visible) {
+                Button("Select this quotation") {
+                    guard let pick = confirm else { return }
+                    for q in list where q.status != (q.id == pick.id ? "Selected" : "Rejected") {
+                        var p = BizPayload(q); p.status = q.id == pick.id ? "Selected" : "Rejected"; p.at = .now
+                        engine.saveBiz(p, convID: q.convID)
+                    }
+                    Haptics.big()
+                }
+            } message: { Text("The other quotations will be marked Rejected.") }
+        }
     }
 }

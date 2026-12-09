@@ -170,6 +170,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             if (archivedMine.isNotEmpty()) SmallFloatingActionButton({ showArchived = true }) { Icon(Icons.Default.Archive, "Archived companies") }
             ExtendedFloatingActionButton(onClick = { newCompany = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New company")) }, modifier = Modifier.semantics { contentDescription = tr("New company") }) } }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
+            item { ModuleGuides.Top(app, "attendance", "Attendance", listOf(Color(0xFF4A00E0), Color(0xFF00B4DB)), Icons.Default.Fingerprint) }
             if (memberships.isNotEmpty()) item { SectionHeader(tr("My attendance")) }
             items(memberships, key = { it.id }) { m ->
                 val comp = companies.first { it.id == m.s("companyID") }
@@ -576,6 +577,7 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
                 containerColor = Color(0xFFFFDDD9), contentColor = Color(0xFF8A1F14), modifier = Modifier.semantics { contentDescription = tr("Expense") })
         } }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
+            item { ModuleGuides.Top(app, "finance", "Finance", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.AccountBalanceWallet) }
             item { ReqInbox(app, listOf(2), "Stock requirements to pay") }
             item {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {

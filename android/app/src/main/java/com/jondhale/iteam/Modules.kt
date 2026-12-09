@@ -176,6 +176,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") }, modifier = Modifier.semantics { contentDescription = "New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}" })
         }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
+            item { ModuleGuides.Top(app, module, spec.title, specColors(spec), moduleIcon(module)) }
             if (module == "khata" && role != "client") item {
                 var bill by remember { mutableStateOf(false) }
                 FilledTonalButton({ bill = true }, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(50)) { Text("🛒 " + tr("Counter sale (new bill)")) }
@@ -323,7 +324,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
 }
 
 @Composable
-fun Empty(text: String) = Text(text, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+fun Empty(text: String) = EmptyCard(text)
 
 @Composable
 private fun BizRow(spec: BizSpec, r: Rec, parentTitle: String?, onClick: () -> Unit) {
@@ -354,9 +355,13 @@ private fun BizRow(spec: BizSpec, r: Rec, parentTitle: String?, onClick: () -> U
 /** A rounded, lightly raised row used across the record modules. */
 @Composable
 fun RowCard(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)) {
+    // Rows rise in once and press down under the finger.
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val appearP = appearProgress()
+    Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp).appear(appearP).pressScale(source).clip(RoundedCornerShape(20.dp))
+        .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), onClick = onClick),
+        shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, content = content)
     }
 }

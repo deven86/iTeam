@@ -1585,6 +1585,22 @@
     }
    }
   },
+  "Add a supplier with phone and what they supply.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सप्लायर को फ़ोन और सामान के साथ जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुरवठादार फोन आणि मालासह जोडा."
+     }
+    }
+   }
+  },
   "Add a team (iTeam users)": {
    "localizations": {
     "hi": {
@@ -2541,6 +2557,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "सुरुवातीचे प्लॅन जोडा"
+     }
+    }
+   }
+  },
+  "Add the purchase order and mark the delivery when it arrives.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परचेज़ ऑर्डर जोड़ें और माल आने पर डिलीवरी दर्ज करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी ऑर्डर जोडा आणि माल आल्यावर डिलिव्हरी नोंदवा."
+     }
+    }
+   }
+  },
+  "Add the quotations you receive; compare them and select one.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिले कोटेशन जोड़ें; तुलना करें और एक चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिळालेली कोटेशन जोडा; तुलना करा आणि एक निवडा."
      }
     }
    }
@@ -9169,6 +9217,22 @@
     }
    }
   },
+  "Choose Personal or a company at the top.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऊपर Personal या कंपनी चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर Personal किंवा कंपनी निवडा."
+     }
+    }
+   }
+  },
   "Choose a Fluffy": {
    "localizations": {
     "hi": {
@@ -11933,6 +11997,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "चॅट्स → ✏️ → नवीन ग्रुप मधून ग्रुप बनवा"
+     }
+    }
+   }
+  },
+  "Create a requisition for what you need to buy.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जो ख़रीदना है उसकी माँग बनाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जे खरेदी करायचे आहे त्याची मागणी तयार करा."
+     }
+    }
+   }
+  },
+  "Create a store or site, then add your items.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोर या साइट बनाएँ, फिर अपने आइटम जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टोअर किंवा साइट तयार करा, मग तुमच्या वस्तू जोडा."
      }
     }
    }
@@ -16353,6 +16449,22 @@
     }
    }
   },
+  "Every matter, hearing, fee and paper in one place.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर मामला, सुनवाई, फ़ीस और काग़ज़ एक जगह।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक प्रकरण, सुनावणी, फी आणि कागदपत्र एका ठिकाणी."
+     }
+    }
+   }
+  },
   "Every theme is yours": {
    "localizations": {
     "hi": {
@@ -19009,6 +19121,22 @@
     }
    }
   },
+  "From a request to quotations, order and delivery.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माँग से कोटेशन, ऑर्डर और डिलीवरी तक।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागणीपासून कोटेशन, ऑर्डर आणि डिलिव्हरीपर्यंत."
+     }
+    }
+   }
+  },
   "From floor": {
    "localizations": {
     "hi": {
@@ -21309,6 +21437,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "iTeam परवानग्या कशा वापरते"
+     }
+    }
+   }
+  },
+  "How it works": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह कैसे काम करता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे कसे काम करते"
      }
     }
    }
@@ -26737,6 +26881,22 @@
     }
    }
   },
+  "Money in, money out, and what is still due.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आया पैसा, गया पैसा, और जो बाकी है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आलेले पैसे, गेलेले पैसे, आणि जे बाकी आहे."
+     }
+    }
+   }
+  },
   "Money on this matter": {
    "localizations": {
     "hi": {
@@ -28877,6 +29037,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुढील तारखा आणि आजच्या सुनावण्या"
+     }
+    }
+   }
+  },
+  "Next dates appear on top, and iTeam reminds you before each hearing.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली तारीखें ऊपर दिखती हैं, और iTeam हर सुनवाई से पहले याद दिलाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढच्या तारखा वर दिसतात, आणि iTeam प्रत्येक सुनावणीपूर्वी आठवण करून देते."
      }
     }
    }
@@ -32945,6 +33121,38 @@
     }
    }
   },
+  "Open the matter to add hearings, fees, papers and notes.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मामला खोलकर सुनवाई, फ़ीस, काग़ज़ और नोट जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रकरण उघडून सुनावण्या, फी, कागदपत्रे आणि नोंदी जोडा."
+     }
+    }
+   }
+  },
+  "Open the supplier to add bills, payments and documents.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सप्लायर खोलकर बिल, भुगतान और दस्तावेज़ जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुरवठादार उघडून बिले, पेमेंट आणि कागदपत्रे जोडा."
+     }
+    }
+   }
+  },
   "Open to decide": {
    "localizations": {
     "hi": {
@@ -34493,6 +34701,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दररोज उपस्थित लोक"
+     }
+    }
+   }
+  },
+  "People punch from their phone; you see who is in, late or on leave, and approve requests.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लोग अपने फ़ोन से पंच करते हैं; आप देखते हैं कौन आया, देर से आया या छुट्टी पर है, और अनुरोध मंज़ूर करते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लोक त्यांच्या फोनवरून पंच करतात; कोण आले, उशिरा आले किंवा रजेवर आहे ते तुम्ही पाहता आणि विनंत्या मंजूर करता."
      }
     }
    }
@@ -37041,6 +37265,22 @@
     }
    }
   },
+  "Punch in, leave, roster and salary days for your team.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी टीम की हाज़िरी, छुट्टी, रोस्टर और वेतन के दिन।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या टीमची हजेरी, रजा, रोस्टर आणि पगाराचे दिवस."
+     }
+    }
+   }
+  },
   "Punch reminders on my phone": {
    "localizations": {
     "hi": {
@@ -38365,6 +38605,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पेमेंट नोंदवा"
+     }
+    }
+   }
+  },
+  "Record stock coming in and going out; low items are marked.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आने और जाने वाला स्टॉक दर्ज करें; कम आइटम चिह्नित होते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "येणारा आणि जाणारा स्टॉक नोंदवा; कमी वस्तू चिन्हांकित होतात."
      }
     }
    }
@@ -42273,6 +42529,22 @@
     }
    }
   },
+  "See totals, dues and approvals; export a report as PDF.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुल, बकाया और मंज़ूरियाँ देखें; रिपोर्ट PDF में निकालें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एकूण, थकबाकी आणि मंजुऱ्या पहा; अहवाल PDF मध्ये काढा."
+     }
+    }
+   }
+  },
   "Seeing zeros? Allow iTeam in Health: Health app → your photo → Apps → iTeam Chat → Turn On All.": {
    "localizations": {
     "hi": {
@@ -42829,6 +43101,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ऑफिस इथे सेट करा"
+     }
+    }
+   }
+  },
+  "Set the punch rules: QR, selfie and office location.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच के नियम तय करें: QR, सेल्फी और ऑफ़िस की जगह।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंचचे नियम ठरवा: QR, सेल्फी आणि ऑफिसचे ठिकाण."
      }
     }
    }
@@ -44141,6 +44429,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "साइट कव्हरेज % (पर्यायी)"
+     }
+    }
+   }
+  },
+  "Site staff raise a requirement; it moves from approval to purchase to delivery.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "साइट स्टाफ़ माँग डालता है; वह मंज़ूरी से ख़रीद और डिलीवरी तक जाती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "साइट कर्मचारी मागणी टाकतात; ती मंजुरीपासून खरेदी आणि डिलिव्हरीपर्यंत जाते."
      }
     }
    }
@@ -46225,6 +46529,22 @@
     }
    }
   },
+  "Tap Income or Expense and enter the amount.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Income या Expense दबाएँ और रकम भरें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Income किंवा Expense दाबा आणि रक्कम भरा."
+     }
+    }
+   }
+  },
   "Tap Relax in a chat for a calm 15-minute pause together — no pings, just breathe.": {
    "localizations": {
     "hi": {
@@ -46429,6 +46749,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "“Create Link” वर टॅप करा, मग “Copy”"
+     }
+    }
+   }
+  },
+  "Tap “New company”, then add your people.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“New company” दबाएँ, फिर अपने लोग जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“New company” दाबा, मग तुमचे लोक जोडा."
+     }
+    }
+   }
+  },
+  "Tap “New matter” and enter the case name, court and client.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“New matter” दबाएँ और केस का नाम, अदालत और क्लाइंट भरें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“New matter” दाबा आणि केसचे नाव, न्यायालय आणि क्लायंट भरा."
      }
     }
    }
@@ -47389,6 +47741,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नेहमीचा iOS लुक: घन पार्श्वभूमी, वॉलपेपर नाही, हलके पेस्टल बबल."
+     }
+    }
+   }
+  },
+  "The top shows what you still owe; share a statement as PDF.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऊपर आपकी बाकी देनदारी दिखती है; स्टेटमेंट PDF में शेयर करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर तुमचे बाकी देणे दिसते; स्टेटमेंट PDF म्हणून शेअर करा."
      }
     }
    }
@@ -52433,6 +52801,22 @@
     }
    }
   },
+  "What you have, where it is, and what the site is asking for.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके पास क्या है, कहाँ है, और साइट क्या माँग रही है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्याकडे काय आहे, कुठे आहे, आणि साइट काय मागत आहे."
+     }
+    }
+   }
+  },
   "What's happening?": {
    "localizations": {
     "hi": {
@@ -54605,6 +54989,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचा सुरक्षा कोड"
+     }
+    }
+   }
+  },
+  "Your suppliers, their bills and what you owe them.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके सप्लायर, उनके बिल और आपकी देनदारी।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे पुरवठादार, त्यांची बिले आणि तुमचे देणे."
      }
     }
    }

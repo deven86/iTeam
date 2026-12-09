@@ -13,7 +13,8 @@ struct EventApplier {
 
     /// True while earlier events are being put back ("send all data again"): no unread counts, change lines,
     /// Activity rows, auto-replies or restore requests are produced for them.
-    private var replaying = false
+    let replayFlag = ReplayFlag()
+    private var replaying: Bool { replayFlag.on }
 
     func apply(_ e: Event, local: Bool) -> Result {
         if case .replay(let p) = e.body { return applyReplay(e, p, local: local) }
@@ -34,8 +35,8 @@ struct EventApplier {
         let trusted = e.from == me || !conv.isGroup || role == .owner || role == .admin
         let unread = conv.unread
         let before = Set(ctx.insertedModelsArray.compactMap { ($0 as? ActivityItem)?.id })
-        replaying = true
-        defer { replaying = false }
+        replayFlag.on = true
+        defer { replayFlag.on = false }
         for var item in p.items {
             if case .replay = item.body { continue }
             // Someone else may only re-send what they wrote themselves.
@@ -1226,3 +1227,7 @@ struct EventApplier {
         return text.range(of: "@\(name)", options: .caseInsensitive) != nil
     }
 }
+
+
+/// Shared "putting history back" switch for one applier (a class, so the applier itself can stay a value type).
+final class ReplayFlag { var on = false }

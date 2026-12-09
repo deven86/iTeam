@@ -46,12 +46,14 @@ fun DashHeader(hello: String, headline: String, action: (@Composable () -> Unit)
 
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false, onClick: (() -> Unit)? = null) {
-    Column(modifier.shadow(if (highlight) 10.dp else 2.dp, RoundedCornerShape(22.dp), spotColor = Violet)
+    val shown = countUp(value)                       // numbers count up when the tile appears
+    val appearP = appearProgress(if (highlight) 0 else 90)
+    Column(modifier.appear(appearP).shadow(if (highlight) 10.dp else 2.dp, RoundedCornerShape(22.dp), spotColor = Violet)
         .clip(RoundedCornerShape(22.dp))
         .background(if (highlight) violetBrush else Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.surfaceContainer)))
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
         .padding(14.dp)) {
-        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (highlight) Color.White else MaterialTheme.colorScheme.onSurface)
+        Text(shown, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (highlight) Color.White else MaterialTheme.colorScheme.onSurface)
         // Two lines and in the person's language: a long label was cut mid-word ("Meetings &", "Finishing /") and
         // every dashboard's labels stayed in English.
         Text(tr(label), style = MaterialTheme.typography.labelMedium, color = if (highlight) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,

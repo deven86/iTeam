@@ -53,7 +53,9 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, highli
         .background(if (highlight) violetBrush else Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.surfaceContainer)))
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
         .padding(14.dp)) {
-        Text(shown, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (highlight) Color.White else MaterialTheme.colorScheme.onSurface)
+        // One line always: a long amount ("₹3,75,000") is drawn smaller instead of breaking into "₹3,75,00 / 0".
+        Text(shown, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (highlight) Color.White else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1, softWrap = false, fontSize = when { shown.length > 10 -> 14.sp; shown.length > 8 -> 16.sp; shown.length > 6 -> 19.sp; else -> MaterialTheme.typography.headlineSmall.fontSize })
         // Two lines and in the person's language: a long label was cut mid-word ("Meetings &", "Finishing /") and
         // every dashboard's labels stayed in English.
         Text(tr(label), style = MaterialTheme.typography.labelMedium, color = if (highlight) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,

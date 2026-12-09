@@ -339,7 +339,6 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             StatTiles("${members.size}" to "People", "${sessions.count { SwiftDate.toMillis(it.p.optDouble("date")) >= month }}" to "Sessions this month",
                 money(miscList(app, "gympay").filter { !it.deleted && SwiftDate.toMillis(it.p.optDouble("date")) >= month }.sumOf { it.amount }) to "Paid this month")
         }
-        items(ModuleCharts.gymAll(app), key = { "ch" + it.title }) { ChartCard(it) }
         if (waiting.isNotEmpty()) { item { SectionHeader(tr("Asked to be trainer")) }
             items(waiting, key = { "w" + it.id }) { m -> ListItem(headlineContent = { Text(m.s("name")) }, supportingContent = { Text("from ${app.store.name(m.owner)}") },
                 trailingContent = { Row { TextButton({ app.run(scope) { app.sync.gymAnswerTrainer(m, true, "") } }) { Text(tr("Accept")) }; TextButton({ app.run(scope) { app.sync.gymAnswerTrainer(m, false, "") } }) { Text(tr("Decline")) } } }) } }
@@ -347,6 +346,7 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         if (members.isEmpty()) item { Empty(tr("Track your own training, a family member's, or your clients' — sessions, plans and payments, shared in your chat with them.")) }
         items(members, key = { it.id }) { m -> ListItem(modifier = Modifier.clickable { open(Page.GymMember(m.id)) }, leadingContent = { Avatar(m.s("name").ifEmpty { "?" }, 40) },
             headlineContent = { Text(m.s("name")) }, supportingContent = { Text(listOf(m.s("relation"), m.s("goal"), m.s("trainer").let { if (it.isEmpty()) "" else "Trainer $it" }).filter { it.isNotEmpty() }.joinToString(" · ")) }) }
+        items(ModuleCharts.gymAll(app), key = { "ch" + it.title }) { ChartCard(it) }      // charts after the people
         item { Spacer(Modifier.height(90.dp)) }
     }
     if (adding) {

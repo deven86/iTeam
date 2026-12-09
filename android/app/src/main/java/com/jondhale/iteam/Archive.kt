@@ -178,10 +178,9 @@ fun ArchiveScreen(app: AppState, onBack: () -> Unit) {
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 val free = ArchiveWork.freeBytes(ctx)
-                Text(tr("Free on this phone") + ": " + ArchiveWork.bytes(free), fontWeight = FontWeight.Bold,
-                    color = if (free < 2_000_000_000L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                Text(tr("Photos and PDFs take the space — the records themselves are tiny. Finished work is copied into one archive file that you save outside iTeam. Only then are its files removed from this phone. Every record stays; pending work is never touched."),
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.padding(top = 10.dp)) { MiniFact("Free on this phone", ArchiveWork.bytes(free), Modifier.weight(1f)) }
+                if (free < 2_000_000_000L) NoteCard(tr("This phone is nearly full."), warn = true, inset = false)
+                NoteCard(tr("Photos and PDFs take the space — the records themselves are tiny. Finished work is copied into one archive file that you save outside iTeam. Only then are its files removed from this phone. Every record stays; pending work is never touched."), inset = false)
             }
             item {
                 Text(tr("Finished"), fontWeight = FontWeight.Bold)
@@ -194,7 +193,7 @@ fun ArchiveScreen(app: AppState, onBack: () -> Unit) {
             }
             item {
                 Text(tr("Finished work found"), fontWeight = FontWeight.Bold)
-                if (all.isEmpty()) Text(tr("Nothing finished in this period. Disposed matters and closed records appear here."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (all.isEmpty()) Box(Modifier.padding(horizontal = 0.dp)) { NoteCard(tr("Nothing finished in this period. Disposed matters and closed records appear here."), inset = false) }
                 all.groupBy { it.module }.toSortedMap().forEach { (m, l) -> Text("$m — ${l.size} " + tr("items") + " · ${l.sumOf { it.atts.size }} " + tr("files")) }
                 if (items.isNotEmpty()) Text(tr("Their files on this phone") + ": " + ArchiveWork.bytes(here), fontWeight = FontWeight.SemiBold)
                 if (all.isNotEmpty() && items.isEmpty()) Text(tr("This phone is too full to make even a small archive file. First free some space (clear downloaded files in Manage storage, or delete a few videos), then come back."),

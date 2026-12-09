@@ -414,11 +414,12 @@ fun TaskEditorDialog(app: AppState, conv: Conv, onDone: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(title, { title = it }, label = { Text(tr("Task")) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(notes, { notes = it }, label = { Text(tr("Details (optional)")) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), maxLines = 4)
-                Text(tr("Priority"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 10.dp))
+                FormLabel("Priority")
                 Row { priorities.forEachIndexed { i, p -> FilterChip(priority == i, { priority = i }, label = { Text(p) }, modifier = Modifier.padding(end = 4.dp)) } }
+                FormLabel("When")
                 PickRow("Due date", due?.let { dateText(it) } ?: tr("No due date")) { pickDate = true }
-                TextButton({ editFollow = true }) { Icon(Icons.Default.NotificationsActive, null); Spacer(Modifier.width(6.dp)); Text(followUp?.let { followUpText(it) } ?: "Add follow-up reminders") }
-                Text(tr("Assign to"), style = MaterialTheme.typography.labelMedium)
+                PickRow("Follow-up reminders", followUp?.let { followUpText(it) } ?: tr("None"), icon = Icons.Default.NotificationsActive) { editFollow = true }
+                FormLabel("Assign to")
                 if (conv.isGroup) {
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         listOf("Everyone", "One person", "Each a checklist").forEachIndexed { i, l ->

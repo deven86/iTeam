@@ -2657,6 +2657,38 @@
     }
    }
   },
+  "Add to this lead": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस लीड में जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या लीडमध्ये जोडा"
+     }
+    }
+   }
+  },
+  "Add to this project": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस प्रोजेक्ट में जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या प्रकल्पात जोडा"
+     }
+    }
+   }
+  },
   "Add to this record": {
    "localizations": {
     "hi": {
@@ -5709,6 +5741,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आजची हजेरी"
+     }
+    }
+   }
+  },
+  "Attended": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपस्थित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपस्थित"
      }
     }
    }
@@ -9409,6 +9457,22 @@
     }
    }
   },
+  "Choose a person": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यक्ति चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यक्ती निवडा"
+     }
+    }
+   }
+  },
   "Choose a photo": {
    "localizations": {
     "hi": {
@@ -13057,6 +13121,22 @@
     }
    }
   },
+  "Days this month": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस महीने के दिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या महिन्यातील दिवस"
+     }
+    }
+   }
+  },
   "Days — tap to edit": {
    "localizations": {
     "hi": {
@@ -15597,6 +15677,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वस्तू बदला"
+     }
+    }
+   }
+  },
+  "Edit lead": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लीड संपादित करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लीड संपादित करा"
      }
     }
    }
@@ -18653,6 +18749,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फॉलो-अप करा"
+     }
+    }
+   }
+  },
+  "Follow up (each tap adds a day)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ॉलो-अप (हर टैप पर एक दिन आगे)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाठपुरावा (प्रत्येक टॅपने एक दिवस पुढे)"
      }
     }
    }
@@ -22033,6 +22145,22 @@
     }
    }
   },
+  "I've joined": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मैं जुड़ गया हूँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मी सहभागी झालो आहे"
+     }
+    }
+   }
+  },
   "Idea": {
    "localizations": {
     "hi": {
@@ -22301,6 +22429,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रूममध्ये तुम्ही फक्त तुमचे रूम नाव, लिंग आणि चित्र यानेच दिसता. तुमचे iTeam नाव, नंबर आणि प्रोफाइल तुम्ही दोघांनी खाजगी चॅटमध्ये Reveal दाबेपर्यंत लपलेले राहतात."
+     }
+    }
+   }
+  },
+  "In stock": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "साठ्यात"
      }
     }
    }
@@ -24605,6 +24749,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपर्काशी लिंक करा"
+     }
+    }
+   }
+  },
+  "Link to an iTeam contact": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam संपर्क से जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam संपर्काशी जोडा"
+     }
+    }
+   }
+  },
+  "Link to their iTeam": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उनके iTeam से जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांच्या iTeam शी जोडा"
      }
     }
    }
@@ -29489,6 +29665,22 @@
     }
    }
   },
+  "No agenda added.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई एजेंडा नहीं जोड़ा गया।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजेंडा जोडलेला नाही."
+     }
+    }
+   }
+  },
   "No answer": {
    "localizations": {
     "hi": {
@@ -29773,6 +29965,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून कागदपत्रे नाहीत."
+     }
+    }
+   }
+  },
+  "No documents yet. Tap Add document: the photo and the number stay encrypted on this phone.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई दस्तावेज़ नहीं। ‘दस्तावेज़ जोड़ें’ दबाएँ: फ़ोटो और नंबर इसी फ़ोन पर एन्क्रिप्टेड रहते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून दस्तऐवज नाही. ‘दस्तऐवज जोडा’ दाबा: फोटो आणि क्रमांक याच फोनवर एन्क्रिप्टेड राहतात."
      }
     }
    }
@@ -30401,6 +30609,22 @@
     }
    }
   },
+  "No sessions yet. Tap Session after each workout — the balance and the charts fill in by themselves.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई सत्र नहीं। हर कसरत के बाद ‘सत्र’ दबाएँ — बाकी राशि और चार्ट अपने आप भरते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून सत्र नाही. प्रत्येक व्यायामानंतर ‘सत्र’ दाबा — शिल्लक आणि आलेख आपोआप भरतात."
+     }
+    }
+   }
+  },
   "No store yet. Create one in Stock so deliveries can be added to it.": {
    "localizations": {
     "hi": {
@@ -30461,6 +30685,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "या काळात टास्क नाहीत."
+     }
+    }
+   }
+  },
+  "No trainer": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई ट्रेनर नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ट्रेनर नाही"
      }
     }
    }
@@ -30753,6 +30993,22 @@
     }
    }
   },
+  "Not added yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी नहीं जोड़ा गया।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून जोडलेले नाही."
+     }
+    }
+   }
+  },
   "Not backed up yet": {
    "localizations": {
     "hi": {
@@ -30925,6 +31181,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "लिंक नाही"
+     }
+    }
+   }
+  },
+  "Not linked — a linked client sees the quotes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुड़ा नहीं — जुड़ा ग्राहक कोटेशन देखता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जोडलेले नाही — जोडलेला ग्राहक कोटेशन पाहतो"
+     }
+    }
+   }
+  },
+  "Not linked — a linked owner sees their bills": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुड़ा नहीं — जुड़ा मालिक अपने बिल देखता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जोडलेले नाही — जोडलेला मालक स्वतःची बिले पाहतो"
+     }
+    }
+   }
+  },
+  "Not linked — they would get their own copy": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुड़ा नहीं — जोड़ने पर उन्हें अपनी प्रति मिलेगी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जोडलेले नाही — जोडल्यावर त्यांना स्वतःची प्रत मिळेल"
+     }
+    }
+   }
+  },
+  "Not linked — they would see their own records": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुड़ा नहीं — जोड़ने पर वे अपने रिकॉर्ड देखेंगे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जोडलेले नाही — जोडल्यावर ते स्वतःच्या नोंदी पाहतील"
      }
     }
    }
@@ -31665,6 +31985,22 @@
     }
    }
   },
+  "Nothing here yet. Add the flats first, then generate this month's bills.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कुछ नहीं। पहले फ़्लैट जोड़ें, फिर इस महीने के बिल बनाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून काही नाही. आधी फ्लॅट जोडा, मग या महिन्याची बिले तयार करा."
+     }
+    }
+   }
+  },
   "Nothing here yet. Tap New to add one.": {
    "localizations": {
     "hi": {
@@ -31709,6 +32045,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "या फोल्डरमध्ये काही नाही."
+     }
+    }
+   }
+  },
+  "Nothing in this project yet. Use the buttons above to add a building, people, materials or a site report.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस प्रोजेक्ट में अभी कुछ नहीं। ऊपर के बटनों से इमारत, लोग, सामग्री या साइट रिपोर्ट जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या प्रकल्पात अजून काही नाही. वरील बटणांनी इमारत, लोक, साहित्य किंवा साइट अहवाल जोडा."
      }
     }
    }
@@ -31837,6 +32189,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून काही नाही."
+     }
+    }
+   }
+  },
+  "Nothing yet. Add the first note, call or quote.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कुछ नहीं। पहला नोट, कॉल या कोटेशन जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून काही नाही. पहिली टीप, कॉल किंवा कोटेशन जोडा."
      }
     }
    }
@@ -37553,6 +37921,22 @@
     }
    }
   },
+  "Punch in": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच इन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच इन"
+     }
+    }
+   }
+  },
   "Punch in / out": {
    "localizations": {
     "hi": {
@@ -37581,6 +37965,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमच्या टीमची हजेरी, रजा, रोस्टर आणि पगाराचे दिवस."
+     }
+    }
+   }
+  },
+  "Punch out": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच आउट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच आउट"
      }
     }
    }
@@ -38002,6 +38402,22 @@
    }
   },
   "Quotations": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोटेशन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोटेशन"
+     }
+    }
+   }
+  },
+  "Quote": {
    "localizations": {
     "hi": {
      "stringUnit": {
@@ -40689,6 +41105,22 @@
     }
    }
   },
+  "Requirements": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवश्यकताएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागण्या"
+     }
+    }
+   }
+  },
   "Requirements by stage": {
    "localizations": {
     "hi": {
@@ -40893,6 +41325,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कंपनीचा राजीनामा द्या"
+     }
+    }
+   }
+  },
+  "Resign from this company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस कंपनी से इस्तीफ़ा दें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या कंपनीतून राजीनामा द्या"
      }
     }
    }
@@ -43905,6 +44353,22 @@
     }
    }
   },
+  "Share in the chat with (required)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसके साथ की चैट में साझा करें (ज़रूरी)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणासोबतच्या चॅटमध्ये शेअर करायचे (आवश्यक)"
+     }
+    }
+   }
+  },
   "Share link": {
    "localizations": {
     "hi": {
@@ -44029,6 +44493,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पावती शेअर करा"
+     }
+    }
+   }
+  },
+  "Share report (PDF)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिपोर्ट साझा करें (PDF)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अहवाल शेअर करा (PDF)"
      }
     }
    }
@@ -48529,6 +49009,22 @@
     }
    }
   },
+  "This phone is nearly full.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह फ़ोन लगभग भर गया है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा फोन जवळजवळ भरला आहे."
+     }
+    }
+   }
+  },
   "This phone is too full to make even a small archive file. First free some space (clear downloaded files in Manage storage, or delete a few videos), then come back.": {
    "localizations": {
     "hi": {
@@ -49425,6 +49921,22 @@
     }
    }
   },
+  "Trainer (optional)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ट्रेनर (वैकल्पिक)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ट्रेनर (ऐच्छिक)"
+     }
+    }
+   }
+  },
   "Trainer on iTeam": {
    "localizations": {
     "hi": {
@@ -50045,6 +50557,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुन्हा लिहा"
+     }
+    }
+   }
+  },
+  "Type of leave": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी का प्रकार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजेचा प्रकार"
      }
     }
    }
@@ -52801,6 +53329,22 @@
     }
    }
   },
+  "What do you want to do?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप क्या करना चाहते हैं?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्हाला काय करायचे आहे?"
+     }
+    }
+   }
+  },
   "What for": {
    "localizations": {
     "hi": {
@@ -53133,6 +53677,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "काय दाखवायचे"
+     }
+    }
+   }
+  },
+  "What was decided, who does what, by when": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या तय हुआ, कौन क्या करेगा, कब तक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काय ठरले, कोण काय करणार, कधीपर्यंत"
      }
     }
    }

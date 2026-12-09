@@ -76,6 +76,7 @@ struct iTeamApp: App {
                 engine.setForeground(true)
                 Autopilot.shared.applyStation()
                 NowPlaying.shared.start()
+                Backup.shared.restoreMediaIfNeeded()   // after restoring a changes-only backup: photos and files come down now
                 Reminders.shared.updateBadge(totalUnread(engine))
                 Task {
                     await lock.unlock()

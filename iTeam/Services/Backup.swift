@@ -33,7 +33,8 @@ final class Backup: ObservableObject {
     private static let keyAccount = "backup.key.v1"
     nonisolated private static let chunk = 4 * 1024 * 1024
     nonisolated private static let skip: Set<String> = ["tts", "RestoreStaging", "BackupWork"]
-    /// What goes into the backup: "all", or "data" (chats, tasks and module data — without kept documents and media files).
+    /// What goes into the backup: "all" (one full archive every time), "data" (no documents or media at all), or
+    /// "smart" (changes only: the data archive every time, each photo / file / voice note uploaded once).
     static var include: String {
         get { UserDefaults.standard.string(forKey: "backup.include") ?? "all" }
         set { UserDefaults.standard.set(newValue, forKey: "backup.include") }
@@ -103,6 +104,15 @@ final class Backup: ObservableObject {
             let sealed = work.appendingPathComponent("iteam.backup")
             let defaults = Self.exportDefaults()
             let include = Self.include
+            // Changes-only backup: new photos, files and voice notes go up first (each one only once); the archive below
+            // then holds the data and a list of those files.
+            var mediaList: [MediaEntry] = []
+            var manifest: Data? = nil
+            if include == "smart" {
+                mediaList = try await uploadNewMedia(key: key, work: work)
+                manifest = try JSONEncoder().encode(mediaList)
+                progress = "Preparing…"; fraction = nil
+            }
             try await Task.detached(priority: .utility) {
                 // A consistent copy of each database (includes changes still in the -wal file).
                 var snaps: [String: URL] = [:]
@@ -111,7 +121,7 @@ final class Backup: ObservableObject {
                     let snap = work.appendingPathComponent("snap-" + f)
                     if Self.snapshot(root.appendingPathComponent(f), to: snap) { snaps[f] = snap }
                 }
-                try Self.pack(root: root, defaults: defaults, to: plain, snapshots: snaps, skipMedia: include == "data")
+                try Self.pack(root: root, defaults: defaults, to: plain, snapshots: snaps, skipMedia: include != "all", manifest: manifest)
                 try Self.encrypt(plain, to: sealed, key: key)
                 try? FileManager.default.removeItem(at: plain)
             }.value
@@ -155,6 +165,8 @@ final class Backup: ObservableObject {
                 let old = (1..<oldIndex.parts).map { Self.partID(kind, oldIndex.set, $0) }
                 _ = try? await db.modifyRecords(saving: [], deleting: old)
             }
+            // Changes-only backup: files deleted on this phone since the last backup leave the cloud copy too.
+            if include == "smart" { await forgetRemovedMedia(keeping: mediaList) }
             fraction = nil
             lastDate = .now; lastSize = size
             iCloudFull = false
@@ -372,8 +384,175 @@ final class Backup: ObservableObject {
             try? fm.moveItem(at: item, to: root.appendingPathComponent(item.lastPathComponent))
         }
         try? fm.removeItem(at: staging)
+        // A changes-only backup: the photos and files come down after the app opens (see restoreMediaIfNeeded).
+        if fm.fileExists(atPath: root.appendingPathComponent(mediaManifestName).path) { UserDefaults.standard.set(true, forKey: "backup.mediaRestore") }
         UserDefaults.standard.set(false, forKey: "backup.restorePending")
         UserDefaults.standard.set(true, forKey: "backup.restoreOffered")
+    }
+
+    // MARK: - Changes-only backup ("smart")
+    // Each media file is its own encrypted record, named from its path and size, so it is uploaded once and never again.
+    // The data archive carries the list (__media.json). Old full backups still restore exactly as before.
+
+    struct MediaEntry: Codable, Hashable {
+        var p: String      // path inside Application Support
+        var s: Int64       // size
+        var r: String      // record name
+        var n: Int         // parts (1 = one record; more for files over 20 MB)
+    }
+    nonisolated static let mediaManifestName = "__media.json"
+    @Published var mediaProgress: String?
+    private var mediaBusy = false
+
+    nonisolated private static var mediaStateURL: URL { URL.libraryDirectory.appendingPathComponent("backup-media-state.json") }
+    /// Record name → parts, for every file this phone knows is already in iCloud.
+    nonisolated private static func loadUploaded() -> [String: Int] {
+        (try? JSONDecoder().decode([String: Int].self, from: Data(contentsOf: mediaStateURL))) ?? [:]
+    }
+    nonisolated private static func saveUploaded(_ s: [String: Int]) {
+        if let d = try? JSONEncoder().encode(s) { try? d.write(to: mediaStateURL, options: .atomic) }
+    }
+    nonisolated private static func mediaIDs(_ r: String, _ n: Int) -> [CKRecord.ID] {
+        n <= 1 ? [CKRecord.ID(recordName: r)] : (0..<n).map { CKRecord.ID(recordName: "\(r)-\($0)") }
+    }
+
+    nonisolated private static func listMedia(kind: String) -> [MediaEntry] {
+        let fm = FileManager.default
+        let root = URL.applicationSupportDirectory
+        var out: [MediaEntry] = []
+        for folder in mediaFolders.sorted() {
+            let dir = root.appendingPathComponent(folder, isDirectory: true)
+            guard let walker = fm.enumerator(at: dir, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey]) else { continue }
+            let base = dir.resolvingSymlinksInPath().path
+            for case let url as URL in walker {
+                guard let v = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]), v.isRegularFile == true else { continue }
+                let full = url.resolvingSymlinksInPath().path
+                guard full.hasPrefix(base + "/") else { continue }
+                let rel = folder + "/" + String(full.dropFirst(base.count + 1))
+                let size = Int64(v.fileSize ?? 0)
+                let digest = SHA256.hash(data: Data("\(rel)|\(size)".utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
+                out.append(MediaEntry(p: rel, s: size, r: "bf-\(kind)-\(digest)", n: 1))
+            }
+        }
+        return out
+    }
+
+    /// Uploads the files iCloud doesn't have yet and returns the full list for the archive.
+    private func uploadNewMedia(key: SymmetricKey, work: URL) async throws -> [MediaEntry] {
+        let kind = Self.deviceKind
+        var list = await Task.detached(priority: .utility) { Self.listMedia(kind: kind) }.value
+        var uploaded = Self.loadUploaded()
+        let root = URL.applicationSupportDirectory
+        let todo = list.filter { uploaded[$0.r] == nil }.count
+        var done = 0
+        var gone: Set<String> = []
+        for i in list.indices {
+            let e = list[i]
+            if let n = uploaded[e.r] { list[i].n = n; continue }
+            done += 1
+            progress = "Uploading new files \(done) of \(todo)"
+            fraction = Double(done) / Double(max(todo, 1))
+            let src = root.appendingPathComponent(e.p)
+            let sealed = work.appendingPathComponent("media.sealed")
+            let dir = work.appendingPathComponent("media-parts", isDirectory: true)
+            let made: [URL]? = await Task.detached(priority: .utility) {
+                let fm = FileManager.default
+                try? fm.removeItem(at: sealed); try? fm.removeItem(at: dir)
+                do {
+                    try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                    try Self.encrypt(src, to: sealed, key: key)
+                    return try Self.split(sealed, into: dir)
+                } catch { return nil }
+            }.value
+            // The file disappeared or can't be read (deleted while backing up): leave it out of this backup.
+            guard let parts = made, !parts.isEmpty else { gone.insert(e.r); continue }
+            let ids = Self.mediaIDs(e.r, parts.count)
+            for (j, part) in parts.enumerated() {
+                let rec = CKRecord(recordType: "Backup", recordID: ids[j])
+                rec["archive"] = CKAsset(fileURL: part)
+                rec["device"] = "file"
+                rec["size"] = Int64((try? FileManager.default.attributesOfItem(atPath: part.path)[.size] as? Int64) ?? 0)
+                rec["version"] = String(e.p.suffix(200))
+                let (r, _) = try await db.modifyRecords(saving: [rec], deleting: [], savePolicy: .allKeys)
+                if case .failure(let err)? = r[ids[j]] { Self.saveUploaded(uploaded); throw err }
+            }
+            list[i].n = parts.count
+            uploaded[e.r] = parts.count
+            if done % 10 == 0 { Self.saveUploaded(uploaded) }
+        }
+        Self.saveUploaded(uploaded)
+        return list.filter { !gone.contains($0.r) }
+    }
+
+    /// After a good backup: files that are no longer on this phone are removed from iCloud.
+    private func forgetRemovedMedia(keeping list: [MediaEntry]) async {
+        let keep = Set(list.map(\.r))
+        var uploaded = Self.loadUploaded()
+        let old = uploaded.filter { !keep.contains($0.key) }
+        guard !old.isEmpty else { return }
+        let ids = old.flatMap { Self.mediaIDs($0.key, $0.value) }
+        for i in stride(from: 0, to: ids.count, by: 200) {
+            _ = try? await db.modifyRecords(saving: [], deleting: Array(ids[i..<min(i + 200, ids.count)]))
+        }
+        for k in old.keys { uploaded[k] = nil }
+        Self.saveUploaded(uploaded)
+    }
+
+    /// After restoring a changes-only backup: brings the photos, files and voice notes back, a file at a time.
+    /// Safe to stop at any moment — files already on the phone are skipped the next time the app opens.
+    func restoreMediaIfNeeded() {
+        guard UserDefaults.standard.bool(forKey: "backup.mediaRestore"), !mediaBusy else { return }
+        let root = URL.applicationSupportDirectory
+        guard let data = try? Data(contentsOf: root.appendingPathComponent(Self.mediaManifestName)),
+              let list = try? JSONDecoder().decode([MediaEntry].self, from: data),
+              let key = Self.key(create: false) else { return }
+        mediaBusy = true
+        Task {
+            defer { mediaBusy = false; mediaProgress = nil }
+            let missing = list.filter { !FileManager.default.fileExists(atPath: root.appendingPathComponent($0.p).path) }
+            var failed = 0
+            for (i, e) in missing.enumerated() {
+                mediaProgress = "Getting photos and files back: \(i + 1) of \(missing.count)"
+                do { try await fetchMedia(e, key: key, root: root) }
+                catch {
+                    if let ck = error as? CKError, ck.code == .unknownItem { continue }   // not in iCloud any more: nothing to wait for
+                    failed += 1
+                    if let ck = error as? CKError, [.networkUnavailable, .networkFailure, .notAuthenticated].contains(ck.code) { break }
+                }
+            }
+            if failed == 0 {
+                UserDefaults.standard.set(false, forKey: "backup.mediaRestore")
+                // These files are already in iCloud: the next backup must not upload them again.
+                var up = Self.loadUploaded()
+                for e in list { up[e.r] = e.n }
+                Self.saveUploaded(up)
+            }
+        }
+    }
+
+    private func fetchMedia(_ e: MediaEntry, key: SymmetricKey, root: URL) async throws {
+        let fm = FileManager.default
+        let sealed = fm.temporaryDirectory.appendingPathComponent("media-in.sealed")
+        try? fm.removeItem(at: sealed)
+        fm.createFile(atPath: sealed.path, contents: nil)
+        for id in Self.mediaIDs(e.r, e.n) {
+            let rec = try await fetch(id, keys: ["archive"])
+            guard let url = (rec["archive"] as? CKAsset)?.fileURL else { throw BackupError.empty }
+            let w = try FileHandle(forWritingTo: sealed)
+            defer { try? w.close() }
+            try w.seekToEnd()
+            try w.write(contentsOf: try Data(contentsOf: url, options: .mappedIfSafe))
+        }
+        let dst = root.appendingPathComponent(e.p)
+        try await Task.detached(priority: .utility) {
+            let fm = FileManager.default
+            let tmp = fm.temporaryDirectory.appendingPathComponent("media-in.plain")
+            try? fm.removeItem(at: tmp)
+            try Self.decrypt(sealed, to: tmp, key: key)
+            try fm.createDirectory(at: dst.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? fm.removeItem(at: dst)
+            try fm.moveItem(at: tmp, to: dst)
+        }.value
     }
 
     // MARK: - File format
@@ -398,7 +577,7 @@ final class Backup: ObservableObject {
         return sqlite3_exec(h, sql, nil, nil, nil) == SQLITE_OK && FileManager.default.fileExists(atPath: dst.path)
     }
 
-    nonisolated private static func pack(root: URL, defaults: Data?, to out: URL, snapshots: [String: URL] = [:], skipMedia: Bool = false) throws {
+    nonisolated private static func pack(root: URL, defaults: Data?, to out: URL, snapshots: [String: URL] = [:], skipMedia: Bool = false, manifest: Data? = nil) throws {
         let fm = FileManager.default
         fm.createFile(atPath: out.path, contents: nil)
         let h = try FileHandle(forWritingTo: out)
@@ -413,12 +592,14 @@ final class Backup: ObservableObject {
             try body(h)
         }
         if let defaults { try write("__defaults.plist", size: UInt64(defaults.count)) { try $0.write(contentsOf: defaults) } }
+        if let manifest { try write(mediaManifestName, size: UInt64(manifest.count)) { try $0.write(contentsOf: manifest) } }
         let base = root.resolvingSymlinksInPath().path
         guard let walker = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey]) else { return }
         for case let url as URL in walker {
             let full = url.resolvingSymlinksInPath().path
             guard full.hasPrefix(base + "/") else { continue }
             let rel = String(full.dropFirst(base.count + 1))
+            if rel == mediaManifestName { continue }   // an old list left by a restore; a fresh one is written above
             if let top = rel.split(separator: "/").first, skip.contains(String(top)) || (skipMedia && mediaFolders.contains(String(top))) { walker.skipDescendants(); continue }
             // Databases: pack the clean snapshot and leave out their -wal / -shm side files.
             if let base = snapshots.keys.first(where: { rel == $0 + "-wal" || rel == $0 + "-shm" }), !base.isEmpty { continue }

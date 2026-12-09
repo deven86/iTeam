@@ -106,6 +106,19 @@ private fun attItem(id: String, kind: String, company: String, member: String = 
 
 private fun Rec.attItem(): JSONObject = attItem(id, ak, s("companyID"), s("memberID"), s("day"), status, deleted, d, s("by").ifEmpty { owner })
 
+/** Splits records into messages by SIZE, not count (same as iPhone): a message must stay well under the 1 MB cloud limit,
+ *  and punch selfies travel inside the records. */
+fun attBatches(items: List<JSONObject>, limit: Int = 300_000): List<List<JSONObject>> {
+    val out = mutableListOf<List<JSONObject>>(); var cur = mutableListOf<JSONObject>(); var size = 0
+    for (it in items) {
+        val n = it.optString("data").length + 300
+        if (cur.isNotEmpty() && (size + n > limit || cur.size >= 100)) { out += cur; cur = mutableListOf(); size = 0 }
+        cur += it; size += n
+    }
+    if (cur.isNotEmpty()) out += cur
+    return out
+}
+
 private fun forEmployee(items: List<JSONObject>) = items.map { it ->
     if (it.optString("kind") != "company") it else {
         val d = JSONObject(String(E2E.unb64(it.getString("data")))).put("qrSecret", "")
@@ -219,7 +232,7 @@ fun Sync.attMergeMember(company: Rec, old: Rec, into: Rec): Int {
     val moved = store.attList().filter { it.s("companyID") == company.id && it.s("memberID") == into.id && it.ak != "member" && !it.deleted }
         .map { it.attItem().put("memberID", old.id) }
     val gone = attItem(into.id, "member", company.id, status = into.status, deleted = true, data = JSONObject(into.d.toString()), by = me)
-    (listOf(revive) + moved + listOf(gone)).chunked(100).forEach { attSend(it, company.d, about = user) }
+    attBatches(listOf(revive) + moved + listOf(gone)).forEach { attSend(it, company.d, about = user) }
     runCatching { attRestore(user) }
     return moved.size
 }
@@ -283,7 +296,7 @@ fun Sync.attSetAdmin(company: Rec, m: Rec, on: Boolean) {
     if (on) {
         val all = store.attList().filter { it.s("companyID") == company.id && it.ak != "company" }
         val ordered = listOf(attItem(company.id, "company", company.id, data = c, by = me)) + all.filter { it.ak == "member" }.map { it.attItem() } + all.filter { it.ak != "member" }.map { it.attItem() }
-        ordered.chunked(150).forEach { send(ensureDirect(user), ev("attendance", JSONObject().put("items", JSONArray(it)).put("bulk", true))) }
+        attBatches(ordered).forEach { send(ensureDirect(user), ev("attendance", JSONObject().put("items", JSONArray(it)).put("bulk", true))) }
     }
 }
 
@@ -414,7 +427,7 @@ fun Sync.attRestore(user: String): Int {
             if (isAdmin || theirs || (r.ak == "holiday" && r.status == "approved")) items += r.attItem()
         }
         total += items.size
-        items.chunked(100).forEach { ch -> send(dm, ev("attendance", JSONObject().put("items", JSONArray(ch)))) }
+        attBatches(items).forEach { ch -> send(dm, ev("attendance", JSONObject().put("items", JSONArray(ch)))) }
     }
     var groups = 0
     synchronized(store) { store.convs.values.filter { it.id.startsWith("g_") && !it.left && user in it.members }.toList() }.forEach { g ->

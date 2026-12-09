@@ -367,6 +367,12 @@ final class SyncEngine: ObservableObject {
             if item.lastError == SyncError.noKey.errorDescription, item.createdAt < .now.addingTimeInterval(-86400), conversation(item.convID) == nil {
                 context.delete(item); save(); continue
             }
+            // Bigger than iCloud's 1 MB record limit: it can never be sent, and it used to sit in the queue forever
+            // ("waiting / unsent" that never cleared). Mark its message failed and remove it.
+            if item.payload.count > 980_000 {
+                CrashReporter.shared.crumb("outbox: dropped oversized \(item.kind) \(item.payload.count / 1024) KB")
+                markFailed(item); context.delete(item); save(); continue
+            }
             inFlight.insert(item.id)
             defer { inFlight.remove(item.id) }
             do {

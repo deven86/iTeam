@@ -45,9 +45,15 @@ struct BackupView: View {
                 if let f = backup.fraction { ProgressView(value: f).tint(look.accent) }
                 if let p = backup.progress { Text(p).font(.caption).foregroundStyle(look.textSecondary) }
                 if let e = backup.lastError { Text(e).font(.caption).foregroundStyle(look.warning) }
+                if let m = backup.mediaProgress { Label(m, systemImage: "arrow.down.circle").font(.caption) }
+                if include == "smart" {
+                    Text("Changes only: chats and records go up every time; each photo, file and voice note goes up once. The first backup is full size, later ones are small. After a restore the chats come back first, then photos and files download while you use the app. “Export backup file” then holds chats and data only.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Toggle("Back up automatically (daily)", isOn: $backup.auto)
                 Picker("What to back up", selection: $include) {
-                    Text("Everything").tag("all")
+                    Text("Everything, every time").tag("all")
+                    Text("Changes only (new)").tag("smart")
                     Text("Chats & data (no documents/media files)").tag("data")
                 }
                 .onChange(of: include) { _, v in Backup.include = v }

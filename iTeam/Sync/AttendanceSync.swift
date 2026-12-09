@@ -439,6 +439,20 @@ extension SyncEngine {
         }
     }
 
+    /// Splits records into messages by SIZE, not count. One message must stay well under iCloud's 1 MB record limit:
+    /// punch selfies travel inside the records, so "100 records" could be many MB and such a message could never be sent
+    /// (9 Dec: a new admin's phone showed 3 of 13 people; the catch-up messages were stuck on the owner's phone).
+    static func attBatches(_ items: [AttItem], limit: Int = 300_000) -> [[AttItem]] {
+        var out: [[AttItem]] = [], cur: [AttItem] = [], size = 0
+        for it in items {
+            let n = it.data.count * 4 / 3 + 300
+            if !cur.isEmpty && (size + n > limit || cur.count >= 100) { out.append(cur); cur = []; size = 0 }
+            cur.append(it); size += n
+        }
+        if !cur.isEmpty { out.append(cur) }
+        return out
+    }
+
     /// Strips the QR secret from company records going to an employee.
     static func attForEmployee(_ items: [AttItem]) -> [AttItem] {
         items.map { it in
@@ -652,9 +666,7 @@ extension SyncEngine {
                 if isAdmin || theirs || (r.kind == "holiday" && r.status == "approved") { items.append(AttItem(r)) }
             }
             total += items.count
-            for i in stride(from: 0, to: items.count, by: 100) {
-                send(.attendance(AttPayload(items: Array(items[i..<min(i + 100, items.count)]))), in: dm, loud: false)
-            }
+            for batch in Self.attBatches(items) { send(.attendance(AttPayload(items: batch)), in: dm, loud: false) }
         }
         // Group keys: chats and records in shared groups can be read again.
         let groups = ((try? context.fetch(FetchDescriptor<Conversation>())) ?? []).filter { $0.isGroup && !$0.left && $0.isMember(user) }
@@ -687,9 +699,7 @@ extension SyncEngine {
         }
         let gone = AttItem(id: new.id, kind: "member", companyID: company.id, status: new.status, deleted: true, data: new.data, by: me)
         let all = [revive] + moved + [gone]
-        for i in stride(from: 0, to: all.count, by: 100) {
-            attSend(Array(all[i..<min(i + 100, all.count)]), company: company.company, about: new.member.userID)
-        }
+        for batch in Self.attBatches(all) { attSend(batch, company: company.company, about: new.member.userID) }
         Task { @MainActor in _ = self.attRestore(for: new.member.userID) }
         return moved.count
     }
@@ -746,9 +756,7 @@ extension SyncEngine {
             let all = ((try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.companyID == cid }))) ?? [])
                 .filter { $0.kind != "company" }.map(AttItem.init)
             let ordered = [compItem] + all.filter { $0.kind == "member" } + all.filter { $0.kind != "member" }
-            for i in stride(from: 0, to: ordered.count, by: 150) {
-                send(.attendance(AttPayload(items: Array(ordered[i..<min(i + 150, ordered.count)]), bulk: true)), in: dc, loud: false)
-            }
+            for batch in Self.attBatches(ordered) { send(.attendance(AttPayload(items: batch, bulk: true)), in: dc, loud: false) }
         } else {
             send(.attendance(AttPayload(items: Self.attForEmployee([compItem, memItem]))), in: dc, loud: false)
         }

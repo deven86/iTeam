@@ -15,6 +15,14 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 7. ~~Company desk on the kiosk iPad~~ — DONE (not uploaded): Settings → Company desk; auto-accept, welcome + company profile, auto-answers, away message, informant to admin group, PIN-locked desk screen. Not done: posters/broadcast to customer groups.
 8. ~~Marketing module~~ — DONE (not uploaded): Marketing module (campaigns, offers, leads & follow-ups, social media planner, spend, results). Not done: poster/flyer maker and auto-posting to Instagram (needs Meta APIs).
 
+### A6. Batch 5 — built 9 Dec (compiled, NOT uploaded yet)
+- DONE: selfie face check (iPhone already had it; added company on/off setting, "too far" check, kiosk check; Android via ML Kit). NOT done: blink/liveness (needs a custom live camera instead of the system camera), "Face ✓" label, profile-photo match.
+- DONE: company leaderboard (Attendance → company → Leaderboard; tasks, roster duties, stock steps; month / all time). Found already built: group "who can reply", people tags + nicknames (both platforms), EMI calculator (both), employee kiosk PIN, gym meals by time (iPhone).
+- DONE: comments on CRM leads (iPhone; Android had it), company Finance entries (both), leave requests + society complaints (iPhone only, team/committee only). NOT done: Android leave + society comments; comments reaching the employee / flat owner.
+- DONE: Procurement quotation comparison (both). DONE: Library module on the BizRecord engine (both). NOT done: ISBN scan, QR labels.
+- DONE: Shop & Khata counter sale (both): lines, discount, tax, mode, Finance + khata, receipt. NOT done: barcode scan, stock deduction, returns, day-end report.
+- NOT done: kiosk-only pairing (QR, no owner chats), Android Task-style redesign of every module, Android gym nutrition.
+
 ### A5. Asked 9 Dec 2026 (11:06) — Attendance: selfie face check (iPhone + Android)
 16. FACE CHECK ON EVERY PUNCH SELFIE — on the phone, free, no server (iPhone: Apple Vision face detection; Android: Google ML Kit face detection, bundled model so the sideload works without Play services).
    - Before saving a punch: no face → "No face seen — retake"; 2+ faces, face too small or blurry → retake.

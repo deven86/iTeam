@@ -381,7 +381,7 @@ struct AttQRView: View {
                 let c = company.company
                 if !c.hasOffice { gate = "The office location is not set yet. Ask the owner to set it in Attendance → Rules & settings." }
                 else if let l = await AttLocator.shared.current() {
-                    let dist = AttPunchFlow.distance(l, c) ?? 0
+                    let dist = AttLocator.distance(l, c) ?? 0
                     gate = dist <= c.radius ? "" : "You are about \(Int(dist)) m from the office (allowed \(Int(c.radius)) m). The QR appears when you are at the office."
                 } else { gate = "Couldn't get your location. Turn on Location for iTeam, then open this again." }
                 try? await Task.sleep(for: .seconds(30))

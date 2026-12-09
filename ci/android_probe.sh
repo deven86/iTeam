@@ -97,7 +97,9 @@ press() {   # press "words" [which]
     w=$(python3 ci/ui_find.py "$OUT/ui.xml" "Wait"); [ -n "$w" ] && adb shell input tap $w; sleep 1; ui
     grep -q "iTeam" "$OUT/ui.xml" && grep -q "isn't responding" "$OUT/ui.xml" && echo "ANR: iTeam not responding" | tee -a "$OUT/result.txt"
   fi
-  xy=$(python3 ci/ui_find.py "$OUT/ui.xml" "$1" "${2:-0}")
+  xy=$(python3 ci/ui_find.py "$OUT/ui.xml" "$1" "${2:-0}"); n=0
+  while [ -z "$xy" ] && [ $n -lt 4 ]; do   # not on the screen: look further down the page
+    adb shell input swipe 540 1500 540 700 250; sleep 0.8; ui; xy=$(python3 ci/ui_find.py "$OUT/ui.xml" "$1" "${2:-0}"); n=$((n+1)); done
   if [ -n "$xy" ]; then adb shell input tap $xy; echo "pressed  $1" >> "$OUT/result.txt"
   else echo "NOT FOUND to press: $1" | tee -a "$OUT/result.txt"; shot "missing_$(echo "$1" | tr -c 'A-Za-z0-9' '_')"
        echo "   on screen: $(grep -o 'text="[^"]*"\|content-desc="[^"]*"' "$OUT/ui.xml" | grep -v '=""' | cut -d'"' -f2 | head -40 | tr '\n' '|')" >> "$OUT/result.txt"; fi

@@ -18,7 +18,9 @@ adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 adb shell settings put global anr_show_background 0 >/dev/null 2>&1 || true
 adb logcat -c
 
-start() { adb shell am start -n "$PKG/$ACT" --ez probe true --ei from "$1" >/dev/null 2>&1; }
+# ONLY="module_legal,finance": a design check of just those screens (no button pressing, no restart check).
+ONLY="${ONLY:-}"
+start() { if [ -n "$ONLY" ]; then adb shell am start -n "$PKG/$ACT" --ez probe true --ei from "$1" --es only "$ONLY" >/dev/null 2>&1; else adb shell am start -n "$PKG/$ACT" --ez probe true --ei from "$1" >/dev/null 2>&1; fi; }
 ack()   { adb shell "run-as $PKG sh -c 'echo $1 > files/probe_ack.txt'" >/dev/null 2>&1; }
 step()  { adb shell "run-as $PKG cat files/probe_step.txt" 2>/dev/null | tr -d '\r'; }
 
@@ -66,6 +68,12 @@ while [ $SECONDS -lt 1500 ]; do
   fi
 done
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null
+if [ -n "$ONLY" ]; then
+  grep -E "PROBE|FATAL EXCEPTION|AndroidRuntime" "$OUT/logcat.txt" | tail -n 200 > "$OUT/probe_lines.txt" || true
+  rm -f "$OUT/logcat.txt"
+  echo "design check · pictures: $shots · crashes: $crashes · frozen: $frozen · seconds: $SECONDS" | tee -a "$OUT/result.txt"
+  exit 0
+fi
 
 # Is everything still there after the app is closed and opened again? (The store is written in the background.)
 sleep 2

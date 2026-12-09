@@ -17,12 +17,15 @@ object Probe {
     var from = 0; private set
     /** "Open this screen and stay there" (the script outside then presses its buttons): `--es page legal`. */
     var page = ""; private set
+    /** Design check: only these steps (names with _ for spaces, comma-separated): `--es only module_legal,finance`. */
+    private var only: Set<String> = emptySet()
     private var dir: File? = null
 
     fun start(a: Activity, store: Store) {
         val debuggable = (a.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (!debuggable || a.intent?.getBooleanExtra("probe", false) != true) return
         on = true; from = a.intent.getIntExtra("from", 0); page = a.intent.getStringExtra("page") ?: ""; dir = a.filesDir
+        only = (a.intent.getStringExtra("only") ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
         if (store.me.isEmpty()) { store.me = "probe_me"; store.myName = "Asha Probe" }
         if (store.identity == null) store.identity = E2E.newIdentity()
         store.setPref("onboard.done", "1")
@@ -77,6 +80,31 @@ object Probe {
             sync.createTask(self, "Call the supplier", "Ask for the revised quote", emptyList(), System.currentTimeMillis() + 86_400_000L, 1, false)
             sync.createTask(self, "File GST return", "", emptyList(), System.currentTimeMillis() - 86_400_000L, 2, false)
         }
+        // Samples for the design check: a store with items and a requirement, money entries, today's attendance.
+        part("stock") {
+            val sid = sync.bSave("store", null, "", "", "", "Active", BuildData.new(mapOf("name" to "Main godown")))
+            fun item(name: String, unit: String, rate: String, qty: String, min: String) {
+                val id = sync.bSave("material", null, "", sid, "", "", BuildData.new(mapOf("name" to name, "unit" to unit, "rate" to rate, "min" to min)))
+                sync.bSave("move", null, "", sid, id, "", BuildData.new(mapOf("type" to "Received", "qty" to qty, "rate" to rate)))
+            }
+            item("Cement (OPC 53)", "bags", "380", "120", "50"); item("TMT steel 12 mm", "kg", "62", "40", "200"); item("River sand", "brass", "5200", "6", "2")
+            s.buildList().firstOrNull { it.id == sid }?.let { st ->
+                sync.reqRaise(st, null, BuildData.new(mapOf("name" to "Wall putty", "qty" to "25", "unit" to "bags", "priority" to "Urgent", "note" to "For the 3rd floor")))
+            }
+        }
+        part("finance") {
+            val now = System.currentTimeMillis(); val d = 86_400_000L
+            sync.finSave(null, "personal", now - 2 * d, 45000.0, "in", "paid", "Salary", Fin.data(title = "Salary", party = "Sunrise Traders", note = "", mode = "Bank"))
+            sync.finSave(null, "personal", now - d, 1800.0, "out", "paid", "Fuel", Fin.data(title = "Petrol", party = "HP pump", note = "", mode = "UPI"))
+            sync.finSave(null, "personal", now, 12500.0, "out", "due", "Rent", Fin.data(title = "Office rent", party = "Mr. Desai", note = "", mode = "Bank"))
+            sync.finSave(null, "personal", now, 3200.0, "in", "paid", "Sales", Fin.data(title = "Sale · bill 12", party = "Walk-in", note = "", mode = "Cash"))
+        }
+        part("attendance day") {
+            val c = s.attList().firstOrNull { it.ak == "company" && !it.deleted } ?: error("no company")
+            val people = s.attList().filter { it.ak == "member" && it.s("companyID") == c.id && !it.deleted }
+            people.getOrNull(0)?.let { sync.attSaveEntry(c, it, null, System.currentTimeMillis(), "present") }
+            people.getOrNull(1)?.let { sync.attSaveEntry(c, it, null, System.currentTimeMillis(), "late") }
+        }
         s.setPref("probe.seeded", "1")
     }
 
@@ -110,8 +138,10 @@ object Probe {
             s.attList().firstOrNull { it.ak == "member" && it.s("companyID") == c.id && !it.deleted }?.let { m -> out += "hr file" to Page.HRFile(c.id, m.id, true) }
             out += "kiosk" to Page.Kiosk(c.id)
         }
+        s.buildList().firstOrNull { it.s("kind") == "req" && !it.deleted }?.let { out += "requirement" to Page.Req(it.id) }
         s.taskList().firstOrNull()?.let { out += "task" to Page.Task(it.id) }
         s.convList().firstOrNull()?.let { out += "chat" to Page.Chat(it.id) }
+        if (only.isNotEmpty()) return out.filter { it.first.replace(' ', '_') in only }
         return out
     }
 }

@@ -10,6 +10,9 @@ on:
       lint:
         description: "Also run the code checker? yes/no"
         default: "yes"
+      only:
+        description: "Design check: only these screens (step names, _ for spaces, comma-separated). Empty = every screen."
+        default: ""
 
 permissions:
   contents: write
@@ -42,7 +45,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
-          script: bash ci/android_probe.sh
+          script: ONLY="${{ github.event.inputs.only }}" bash ci/android_probe.sh
       - name: Results
         if: always()
         env:

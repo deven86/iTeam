@@ -239,7 +239,7 @@ fun SocietyHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             if (personal) app.sync.misc("soc", id)?.let { app.sync.socSaveUnit(it, null, unitData("", "My flat", me, app.store.myName, "", num(maint))) }
         } }) {
             Field(name, "Society name") { name = it }; Field(address, "Address") { address = it }; Field(maint, "Monthly maintenance (₹)", true) { maint = it }
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(personal, { personal = it }); Spacer(Modifier.width(8.dp)); Text(tr("Just my own flat (personal)")) }
+            SwitchRow("Just my own flat (personal)", personal) { personal = it }
             if (!personal) { Text(tr("Committee members (get the committee chat)"), style = MaterialTheme.typography.labelMedium)
                 app.store.contactList().filter { it.userID != me }.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(c.userID in picked, { if (it) picked.add(c.userID) else picked.remove(c.userID) }); Text(c.name) } } }
         }
@@ -308,7 +308,7 @@ fun SocietyScreen(app: AppState, id: String, onBack: () -> Unit) {
         "unit" -> { var wing by remember { mutableStateOf("") }; var flatNo by remember { mutableStateOf("") }; var owner by remember { mutableStateOf("") }; var ownerName by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("") }; var maint by remember { mutableStateOf("") }; var pick by remember { mutableStateOf(false) }
             Form(tr("Add flat"), enabled = flatNo.isNotBlank(), onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.socSaveUnit(soc, null, unitData(wing.trim(), flatNo.trim(), owner, ownerName.trim().ifEmpty { app.store.name(owner) }, phone.trim(), num(maint))) } }) {
                 Field(wing, "Wing") { wing = it }; Field(flatNo, "Flat no.") { flatNo = it }; Field(ownerName, "Owner name") { ownerName = it }; Field(phone, "Phone") { phone = it }; Field(maint, "Maintenance (blank = society default)", true) { maint = it }
-                TextButton({ pick = true }) { Text(if (owner.isEmpty()) "Link owner on iTeam (they see their bills)" else "Owner on iTeam: ${app.store.name(owner)}") }
+                PickRow("Owner on iTeam", if (owner.isEmpty()) tr("Not linked — a linked owner sees their bills") else app.store.name(owner), icon = Icons.Default.Link) { pick = true }
             }
             if (pick) PersonPicker(app) { owner = it ?: ""; pick = false } }
         "notice" -> { var t by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }
@@ -356,8 +356,8 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             Field(name, "Name") { name = it }
             Chips(listOf("Self", "Client", "Family", "Friend"), relation) { relation = it }
             Field(goal, "Goal (e.g. lose 5 kg)") { goal = it }; Field(fee, "Fee per session (₹)", true) { fee = it }
-            TextButton({ pickChat = true }) { Text(if (chat.isEmpty()) "Share in chat with… (required)" else "Shared with ${app.store.name(app.sync.peerOf(chat) ?: "")}") }
-            TextButton({ pickTrainer = true }) { Text(if (trainer.isEmpty()) "Ask a trainer (optional)" else "Trainer: ${app.store.name(trainer)}") }
+            PickRow("Share in the chat with (required)", if (chat.isEmpty()) tr("Choose a person") else app.store.name(app.sync.peerOf(chat) ?: ""), icon = Icons.Default.Forum) { pickChat = true }
+            PickRow("Trainer (optional)", if (trainer.isEmpty()) tr("No trainer") else app.store.name(trainer), icon = Icons.Default.FitnessCenter) { pickTrainer = true }
         }
         if (pickChat) PersonPicker(app) { u -> if (u != null) chat = app.sync.directID(me, u); pickChat = false }
         if (pickTrainer) PersonPicker(app) { trainer = it ?: ""; pickTrainer = false }

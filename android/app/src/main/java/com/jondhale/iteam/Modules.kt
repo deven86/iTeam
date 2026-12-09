@@ -358,7 +358,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                     moving = null; app.bg { app.sync.saveBiz(np, r.conv) }
                 }) { Text((if (r.extra("company") == id) "✓ " else "") + name) }
             } }
-        }, confirmButton = { TextButton({ moving = null }) { Text(tr("Cancel")) } })
+        }, confirmButton = { PlainButton({ moving = null }) { Text(tr("Cancel")) } })
     }
     editing?.let { r -> BizEditor(app, spec, spec.kind(r.kind) ?: return@let, r, null) { editing = null } }
 }
@@ -537,7 +537,7 @@ private fun ClientAnswer(app: AppState, k: BizKind, r: Rec, onDone: () -> Unit) 
                 }
             }
         },
-        confirmButton = { TextButton(onDone) { Text(tr("Close")) } })
+        confirmButton = { PlainButton(onDone) { Text(tr("Close")) } })
 }
 
 // MARK: - Editor

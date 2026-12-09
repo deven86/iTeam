@@ -503,7 +503,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 if (owner) TextButton({ app.run(scope) { app.sync.attDelete(m) }; marking = null }) { Text(tr("Remove from attendance"), color = MaterialTheme.colorScheme.error) }
                 if (owner) TextButton({ app.run(scope) { app.sync.attRemoveEverywhere(comp, m) }; marking = null }) { Text(tr("Remove from all modules"), color = MaterialTheme.colorScheme.error) }
             }
-        }, confirmButton = { TextButton({ marking = null }) { Text(tr("Close")) } })
+        }, confirmButton = { PlainButton({ marking = null }) { Text(tr("Close")) } })
     }
     if (adding) AddMemberDialog(app, comp) { adding = false }
     leaveFor?.let { m -> LeaveDialog(app, m) { leaveFor = null } }

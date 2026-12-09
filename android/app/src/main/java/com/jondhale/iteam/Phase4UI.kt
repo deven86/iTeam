@@ -182,7 +182,7 @@ fun EventsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit = {}
         AlertDialog(onDismissRequest = { creating = false }, title = { Text(tr("New event")) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             OutlinedTextField(title, { title = it }, label = { Text(tr("What")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(place, { place = it }, label = { Text(tr("Where")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            TextButton({ pickDate = true }) { Text("Date: ${dateText(start)}") }
+            PickRow("Date", dateText(start)) { pickDate = true }
             Text("Time: ${AttData.clock(hour * 60)} · ${hours} h"); Slider(hour.toFloat(), { hour = it.toInt() }, valueRange = 6f..23f)
             Row { listOf(1, 2, 3, 6).forEach { h -> FilterChip(hours == h, { hours = h }, { Text("$h h") }, Modifier.padding(end = 4.dp)) } }
             OutlinedTextField(notes, { notes = it }, label = { Text(tr("Notes")) }, modifier = Modifier.fillMaxWidth())

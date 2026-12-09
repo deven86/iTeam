@@ -121,7 +121,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
     if (recommend) {
         val ctxRec = LocalContext.current
         val people = remember(app.tick) { app.store.contacts.values.filter { it.userID != me && it.userID !in conv.members }.sortedBy { it.name.lowercase() } }
-        AlertDialog({ recommend = false }, confirmButton = { TextButton({ recommend = false }) { Text(tr("Cancel")) } },
+        AlertDialog({ recommend = false }, confirmButton = { PlainButton({ recommend = false }) { Text(tr("Cancel")) } },
             title = { Text(tr("Recommend a contact")) },
             text = {
                 if (people.isEmpty()) Text(tr("No other contacts to recommend yet."))
@@ -500,7 +500,7 @@ fun GameDialog(app: AppState, id: String, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val other = if (g.x == me) g.o else g.x
     val win = Sync.winner(g.board)
-    AlertDialog(onDismissRequest = onClose, title = { Text("X and O vs ${app.store.name(other)}") }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } },
+    AlertDialog(onDismissRequest = onClose, title = { Text("X and O vs ${app.store.name(other)}") }, confirmButton = { PlainButton(onClose) { Text(tr("Close")) } },
         dismissButton = { if (g.status == "playing") TextButton({ app.run(scope) { app.sync.gameAct(id, "resign") } }) { Text(tr("Resign")) } },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -648,7 +648,7 @@ fun WallpaperDialog(app: AppState, conv: String, onDone: () -> Unit) {
             set("photo:$name")
         }.onFailure { app.toast = "Couldn't use that photo" }
     }
-    AlertDialog(onDone, confirmButton = { TextButton(onDone) { Text(tr("Close")) } }, title = { Text(tr("Chat wallpaper")) }, text = {
+    AlertDialog(onDone, confirmButton = { PlainButton(onDone) { Text(tr("Close")) } }, title = { Text(tr("Chat wallpaper")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) { Switch(all, { all = it }); Spacer(Modifier.width(8.dp)); Text(tr("Use for all chats")) }
             Text(tr("Colours"), style = MaterialTheme.typography.labelMedium)

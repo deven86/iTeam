@@ -517,7 +517,7 @@ private fun ChoiceField(f: F, value: String, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     var typing by remember { mutableStateOf(false) }
     Box {
-        PickRow(f.label, value.ifEmpty { tr("Choose") }, icon = Icons.Default.ArrowDropDown) { open = true }
+        PickRow(f.label, value.ifEmpty { tr("Choose") }, icon = Icons.Default.Checklist) { open = true }
         DropdownMenu(open, { open = false }, Modifier.heightIn(max = 360.dp)) {
             DropdownMenuItem({ Text("—") }, { onChange(""); typing = false; open = false })
             f.options.forEach { o -> DropdownMenuItem({ Text(o) }, { onChange(o); typing = false; open = false }) }

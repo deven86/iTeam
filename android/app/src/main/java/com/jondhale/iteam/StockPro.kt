@@ -790,7 +790,7 @@ fun KioskScreen(app: AppState, companyID: String, onExit: () -> Unit) {
             TextButton({ visitor = false; vType = "feedback" }, enabled = vName.isNotBlank()) { Text("⭐ " + tr("Give feedback")) }
             TextButton({ visitor = false; vType = "grievance" }, enabled = vName.isNotBlank()) { Text("❗ " + tr("Grievance / complaint")) }
         }
-    }, confirmButton = { TextButton({ visitor = false }) { Text(tr("Cancel")) } })
+    }, confirmButton = { PlainButton({ visitor = false }) { Text(tr("Cancel")) } })
     vType?.let { t -> VoiceDialog(app, rec, t, vName.trim() + " (visitor" + (if (vPhone.isEmpty()) "" else " · $vPhone") + ")", "", "kiosk", { vType = null }) { msg -> vType = null; banner = msg } }
     voiceType?.let { t -> member?.let { mm -> VoiceDialog(app, rec, t, mName(app, mm), mm.d.optString("userID"), "kiosk", { voiceType = null }) { msg -> done(msg) } } }
     raiseIn?.let { s -> ReqRaiseDialog(app, s, member?.let { mActor(it) }, member?.let { mName(app, it) + " (via kiosk)" }) { raiseIn = null; done(tr("Requirement raised")) } }

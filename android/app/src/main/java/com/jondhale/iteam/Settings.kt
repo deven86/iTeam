@@ -204,7 +204,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 var langOpen by remember { mutableStateOf(false) }
                 val actL = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
                 Row1(Icons.Default.Language, tr("Language"), L10n.languages.first { it.first == L10n.lang }.second + " · Hindi/Marathi partial — full in next update") { langOpen = true }
-                if (langOpen) AlertDialog({ langOpen = false }, confirmButton = { TextButton({ langOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Language")) }, text = {
+                if (langOpen) AlertDialog({ langOpen = false }, confirmButton = { PlainButton({ langOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Language")) }, text = {
                     Column { Text(tr("Hindi and Marathi are fully translated."), style = MaterialTheme.typography.bodySmall)
                         L10n.languages.forEach { (code, name) ->
                         Row(Modifier.fillMaxWidth().clickable {
@@ -223,7 +223,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.Archive, "Archive finished work", "Free space: finished records keep a line, their files go into an archive file") { open(Page.Archive) }
                 var faqOpen by remember { mutableStateOf(false) }
                 Row1(Icons.Default.Help, "Questions & answers", "Common questions about iTeam") { faqOpen = true }
-                if (faqOpen) AlertDialog({ faqOpen = false }, confirmButton = { TextButton({ faqOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Questions & answers")) }, text = {
+                if (faqOpen) AlertDialog({ faqOpen = false }, confirmButton = { PlainButton({ faqOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Questions & answers")) }, text = {
                     LazyColumn(Modifier.heightIn(max = 480.dp)) {
                         items(FAQ_ITEMS) { (q, a) ->
                             var open by remember { mutableStateOf(false) }

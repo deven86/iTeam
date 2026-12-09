@@ -386,7 +386,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     }
                 }
             },
-            confirmButton = { TextButton({ actions = null }) { Text(tr("Cancel")) } })
+            confirmButton = { PlainButton({ actions = null }) { Text(tr("Cancel")) } })
     }
     naming?.let { c ->
         val other = c.members.firstOrNull { it != app.store.me } ?: ""

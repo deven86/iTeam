@@ -66,7 +66,7 @@ fun InvitePopupHost(app: AppState) {
             InvitePrompt.due(app.store, app.sync.cloudKit)
         }
     }
-    if (show) InvitePopup(app) { InvitePrompt.markShown(app.store); show = false }
+    if (show && !Probe.on) InvitePopup(app) { InvitePrompt.markShown(app.store); show = false }
 }
 
 @Composable

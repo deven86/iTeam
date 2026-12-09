@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
@@ -131,10 +132,14 @@ fun ExtendedFloatingActionButton(
 internal enum class SheetSlot { None, Confirm, Dismiss }
 internal val LocalSheetSlot = compositionLocalOf { SheetSlot.None }
 
+/** True inside a form sheet: text boxes there fill the width and sit on a soft tint. */
+internal val LocalInSheet = compositionLocalOf { false }
+
 /** Every form and question in the app: a sheet that slides up from the bottom edge, with a bold title, the fields,
  *  and the main action as a solid button (shadows Material's AlertDialog inside this app's package, so all the old
- *  small centre boxes became sheets without touching them one by one). The window is still an ordinary dialog
- *  window: the keyboard, the back button and a tap outside behave as before. */
+ *  small centre boxes became sheets without touching them one by one).
+ *  The window covers the screen and the sheet keeps itself above the keyboard and the system bars: with a wide
+ *  dialog Android does not do that by itself (seen in the emulator: "Save" sat behind the keyboard). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AlertDialog(
@@ -147,33 +152,39 @@ fun AlertDialog(
     text: @Composable (() -> Unit)? = null,
     properties: DialogProperties = DialogProperties(),
 ) {
-    Dialog(onDismissRequest, DialogProperties(dismissOnBackPress = properties.dismissOnBackPress,
-        dismissOnClickOutside = properties.dismissOnClickOutside, securePolicy = properties.securePolicy, usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest, DialogProperties(dismissOnBackPress = properties.dismissOnBackPress, dismissOnClickOutside = false,
+        securePolicy = properties.securePolicy, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.run { setGravity(android.view.Gravity.BOTTOM); setWindowAnimations(R.style.SheetAnimation); setDimAmount(0.42f) } }
-        // The way in: rises from the bottom edge and fades in (its size is fixed from the first frame, so the window never jumps).
+        SideEffect { window?.run { setWindowAnimations(R.style.SheetAnimation); setDimAmount(0.42f) } }
+        // The way in: rises from the bottom edge and fades in (its size is fixed from the first frame, so nothing jumps).
         val rise = remember { Animatable(0f) }
         LaunchedEffect(Unit) { rise.animateTo(1f, tween(260, easing = FastOutSlowInEasing)) }
-        CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None) {
-            Surface(modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 28.dp, bottom = 10.dp)
-                .graphicsLayer { translationY = (1f - rise.value) * size.height * 0.45f; alpha = rise.value },
-                shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp, shadowElevation = 10.dp) {
-                Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp)) {
-                    Box(Modifier.align(Alignment.CenterHorizontally).size(width = 38.dp, height = 4.dp).background(MaterialTheme.colorScheme.outlineVariant, CircleShape))
-                    if (icon != null) Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)) {
-                        CompositionLocalProvider(LocalContentColor provides Brand) { icon() }
-                    }
-                    if (title != null) Box(Modifier.padding(top = 14.dp, bottom = if (text != null) 10.dp else 16.dp)) {
-                        ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) { title() }
-                    }
-                    if (text != null) Box(Modifier.weight(1f, fill = false).padding(top = if (title == null) 14.dp else 0.dp, bottom = 14.dp)) {
-                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                            ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
+        val outside = remember { MutableInteractionSource() }
+        CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None, LocalInSheet provides true) {
+            // A tap on the dimmed part closes the sheet, as a tap outside a dialog did.
+            Box(Modifier.fillMaxSize().clickable(interactionSource = outside, indication = null, enabled = properties.dismissOnClickOutside, onClick = onDismissRequest)
+                .systemBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
+                Surface(modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 8.dp).widthIn(max = 640.dp)
+                    .graphicsLayer { translationY = (1f - rise.value) * size.height * 0.45f; alpha = rise.value }
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},      // taps on the sheet stay on the sheet
+                    shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 0.dp, shadowElevation = 10.dp) {
+                    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp)) {
+                        Box(Modifier.align(Alignment.CenterHorizontally).size(width = 38.dp, height = 4.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), CircleShape))
+                        if (icon != null) Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)) {
+                            CompositionLocalProvider(LocalContentColor provides Brand) { icon() }
                         }
-                    }
-                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalArrangement = Arrangement.Center) {
-                        if (dismissButton != null) CompositionLocalProvider(LocalSheetSlot provides SheetSlot.Dismiss) { dismissButton() }
-                        CompositionLocalProvider(LocalSheetSlot provides SheetSlot.Confirm) { confirmButton() }
+                        if (title != null) Box(Modifier.padding(top = 14.dp, bottom = if (text != null) 10.dp else 16.dp)) {
+                            ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) { title() }
+                        }
+                        if (text != null) Box(Modifier.weight(1f, fill = false).padding(top = if (title == null) 14.dp else 0.dp, bottom = 14.dp)) {
+                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                                ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
+                            }
+                        }
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalArrangement = Arrangement.Center) {
+                            if (dismissButton != null) CompositionLocalProvider(LocalSheetSlot provides SheetSlot.Dismiss) { dismissButton() }
+                            CompositionLocalProvider(LocalSheetSlot provides SheetSlot.Confirm) { confirmButton() }
+                        }
                     }
                 }
             }
@@ -203,6 +214,12 @@ fun TextButton(
         }
     } else androidx.compose.material3.TextButton(onClick, if (LocalSheetSlot.current == SheetSlot.Dismiss) modifier.heightIn(min = 46.dp) else modifier,
         enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)
+}
+
+/** "Cancel" or "Close" as the only button of a sheet: quiet, never the solid main button. */
+@Composable
+fun PlainButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    androidx.compose.material3.TextButton(onClick, modifier.heightIn(min = 46.dp), enabled, content = content)
 }
 
 /** The main action of a form sheet when it removes something: solid red. */
@@ -246,11 +263,16 @@ fun OutlinedTextField(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val box = shape ?: RoundedCornerShape(16.dp)
-    val ring by animateColorAsState(when { isError -> MaterialTheme.colorScheme.error; focused -> Brand; else -> Color.Transparent }, tween(180), label = "ring")
-    val soft = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.055f)
-    TextField(value, onValueChange, modifier.border(1.5.dp, ring, box), enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon,
+    val inSheet = LocalInSheet.current
+    // On a page the box is white with a hairline (it must show on the grey page and inside a white card alike);
+    // in a sheet it is a soft tint. While typing: a brand-coloured ring.
+    val ring by animateColorAsState(when { isError -> MaterialTheme.colorScheme.error; focused -> Brand; inSheet -> Color.Transparent; else -> MaterialTheme.colorScheme.outlineVariant },
+        tween(180), label = "ring")
+    val soft = if (inSheet) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.055f) else MaterialTheme.colorScheme.surfaceContainerHigh
+    // In a sheet a box with no width of its own fills the sheet (the old small dialogs were exactly as wide as a box).
+    TextField(value, onValueChange, (if (inSheet) modifier.fillMaxWidth() else modifier).border(if (focused || isError) 1.5.dp else 1.dp, ring, box), enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon,
         prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, source, box,
-        colors ?: TextFieldDefaults.colors(focusedContainerColor = Brand.copy(alpha = 0.06f), unfocusedContainerColor = soft, disabledContainerColor = soft.copy(alpha = 0.03f),
+        colors ?: TextFieldDefaults.colors(focusedContainerColor = if (inSheet) Brand.copy(alpha = 0.06f) else soft, unfocusedContainerColor = soft, disabledContainerColor = soft.copy(alpha = 0.5f),
             errorContainerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.06f),
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent, errorIndicatorColor = Color.Transparent,
             focusedLabelColor = Brand, cursorColor = Brand))

@@ -630,7 +630,7 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                     Text(tr("Suggestions come from simple rules on your phone: clashes, days over 10 hours, weeks over 48 hours, days not set, empty half-hours, uneven load and hours with nobody on work."),
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 }
-            }, confirmButton = { TextButton({ dialog = null }) { Text(tr("Close")) } })
+            }, confirmButton = { PlainButton({ dialog = null }) { Text(tr("Close")) } })
             RDialog.Copy -> AlertDialog(onDismissRequest = { dialog = null }, title = { Text(tr("Copy last week's roster into this week?")) },
                 text = { Text(tr("Work already entered this week is kept. People are asked to accept the copied work.")) },
                 confirmButton = { TextButton({ val who = if (sel.isEmpty()) b.people else b.people.filter { it.id == sel }; app.bg { rosterCopyWeek(app, b, company, date, who) }; dialog = null }) { Text(tr("Copy last week")) } },
@@ -816,7 +816,7 @@ private fun RosterEditDialog(app: AppState, b: RBoard, company: Rec, e: RDialog.
 @Composable
 private fun RosterSlotDialog(app: AppState, b: RBoard, company: Rec, id: String, edit: (RSlot) -> Unit, openTask: (String) -> Unit, onClose: () -> Unit) {
     val s = b.slots.firstOrNull { it.id == id }
-    if (s == null) { AlertDialog(onDismissRequest = onClose, text = { Text(tr("This work was removed.")) }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } }); return }
+    if (s == null) { AlertDialog(onDismissRequest = onClose, text = { Text(tr("This work was removed.")) }, confirmButton = { PlainButton(onClose) { Text(tr("Close")) } }); return }
     var reason by remember { mutableStateOf("") }
     var declining by remember { mutableStateOf(false) }
     var giving by remember { mutableStateOf(false) }
@@ -875,14 +875,14 @@ private fun RosterSlotDialog(app: AppState, b: RBoard, company: Rec, id: String,
                 }
             }
         }
-    }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } })
+    }, confirmButton = { PlainButton(onClose) { Text(tr("Close")) } })
 }
 
 @Composable
 private fun RosterCoverDialog(app: AppState, b: RBoard, company: Rec, id: String, member: String, day: String, toDay: String, onClose: () -> Unit) {
     if (id.isNotEmpty()) {
         val cv = b.covers.firstOrNull { it.id == id }
-        if (cv == null) { AlertDialog(onDismissRequest = onClose, text = { Text(tr("This handover was cancelled.")) }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } }); return }
+        if (cv == null) { AlertDialog(onDismissRequest = onClose, text = { Text(tr("This handover was cancelled.")) }, confirmButton = { PlainButton(onClose) { Text(tr("Close")) } }); return }
         var reason by remember { mutableStateOf("") }
         var declining by remember { mutableStateOf(false) }
         fun update(loud: Boolean = false, deleted: Boolean = false, change: (JSONObject) -> Unit) {
@@ -916,7 +916,7 @@ private fun RosterCoverDialog(app: AppState, b: RBoard, company: Rec, id: String
                 }
                 if (b.isStaff || cv.userID == b.me) TextButton({ update(deleted = true) { } }) { Text(tr("Cancel this handover"), color = RBad) }
             }
-        }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } })
+        }, confirmButton = { PlainButton(onClose) { Text(tr("Close")) } })
         return
     }
     var from by remember { mutableStateOf(member.ifEmpty { b.myMember }) }
@@ -994,7 +994,7 @@ private fun RosterCloseDialog(app: AppState, b: RBoard, company: Rec, day: Strin
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
         }
-    }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } })
+    }, confirmButton = { PlainButton(onClose) { Text(tr("Close")) } })
 }
 
 @Composable

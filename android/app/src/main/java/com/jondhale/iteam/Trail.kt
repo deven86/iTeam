@@ -227,7 +227,7 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
                     if (options.isEmpty()) Text(tr("None"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        }, confirmButton = { TextButton({ picking = false }) { Text(tr("Cancel")) } })
+        }, confirmButton = { PlainButton({ picking = false }) { Text(tr("Cancel")) } })
     }
 }
 
@@ -396,7 +396,7 @@ fun TaskHistoryDialog(app: AppState, taskID: String, title: String, onClose: () 
                 }
             }
         }
-    }, confirmButton = { TextButton(onClose) { Text(tr("Close")) } })
+    }, confirmButton = { PlainButton(onClose) { Text(tr("Close")) } })
 }
 
 /** Whole workflow (PDF): every connected step with its details, entries, money and documents, then the attached files as pages. Same as the iPhone's WorkflowPDF. */

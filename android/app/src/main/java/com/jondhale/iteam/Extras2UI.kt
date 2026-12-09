@@ -275,7 +275,7 @@ fun MeetingDialog(app: AppState, conv: String, taskID: String = "", onDone: () -
         app.run(scope) { app.sync.saveMeeting(conv, newMeeting(title.trim(), s, s + mins * 60_000L, online, link.trim(), place.trim(), agenda.lines().map { it.trim() }.filter { it.isNotEmpty() }, expected, taskID)) }
     }) {
         Fld(title, "Title") { title = it }
-        TextButton({ pick = true }) { Text("Date: ${dateText(day)}") }
+        PickRow("Date", dateText(day)) { pick = true }
         Text("Time ${AttData.clock(hour * 60)} · $mins min"); Slider(hour.toFloat(), { hour = it.toInt() }, valueRange = 6f..22f)
         Row { listOf(30, 60, 90, 120).forEach { m -> FilterChip(mins == m, { mins = m }, { Text("$m") }, Modifier.padding(end = 4.dp)) } }
         Row(verticalAlignment = Alignment.CenterVertically) { Switch(online, { online = it }); Spacer(Modifier.width(8.dp)); Text(tr("Online")) }
@@ -297,18 +297,28 @@ fun MeetingScreen(app: AppState, id: String, onBack: () -> Unit) {
     var poll by remember { mutableStateOf(false) }
     val start = SwiftDate.toMillis(m.p.optDouble("start"))
     Scr(m.s("title"), onBack) {
-        item { TrailBlock(app, "meeting:$id", m.s("title"), m.conv, null) }
-        item { Column(Modifier.padding(16.dp)) {
-            Text("${dateText(start)} · ${time(start)}–${time(SwiftDate.toMillis(m.p.optDouble("end")))}", fontWeight = FontWeight.SemiBold)
-            Text(if (m.p.optBoolean("online")) "Online" else m.s("place").ifEmpty { "In person" })
-            if (m.s("link").isNotEmpty()) TextButton({ runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.s("link")))) } }) { Text("Join: ${m.s("link")}") }
-            Text("Status: ${m.s("status")}")
+        item {
+            // Head: when and where, then the one thing to do now. The agenda, polls and minutes follow; links come last.
             val attended = m.p.optJSONArray("attended")?.strings() ?: emptyList()
-            if (me !in attended && m.s("status") == "scheduled") Button({ app.run(scope) { app.sync.attendMeeting(m) } }) { Text(tr("✋ I've joined")) }
-            Text("Attended: ${attended.joinToString { app.store.name(it) }.ifEmpty { "—" }}", style = MaterialTheme.typography.bodySmall)
-            Text(tr("Agenda"), Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold)
-            (m.p.optJSONArray("agenda")?.strings() ?: emptyList()).forEachIndexed { i, a -> Text("${i + 1}. $a") }
-            Text(tr("Polls"), Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold)
+            RecordHero(ModuleLook.colors("meeting"), tr("Meeting"), m.s("title"),
+                lines = listOf("${dateText(start)} · ${time(start)}–${time(SwiftDate.toMillis(m.p.optDouble("end")))}", if (m.p.optBoolean("online")) tr("Online") else m.s("place").ifEmpty { tr("In person") }),
+                pills = listOf(m.s("status").replaceFirstChar { it.uppercase() }, tr("Attended") + ": " + (if (attended.isEmpty()) "—" else "${attended.size}")),
+                footer = if (attended.isEmpty()) null else attended.joinToString { app.store.name(it) })
+            Column(Modifier.padding(horizontal = 14.dp)) {
+                if (me !in attended && m.s("status") == "scheduled") BigAction("I've joined", Icons.Default.PanTool, modifier = Modifier.padding(vertical = 6.dp)) { app.run(scope) { app.sync.attendMeeting(m) } }
+                if (m.s("link").isNotEmpty()) Row(Modifier.padding(top = 6.dp)) {
+                    ActionPill(Icons.Default.VideoCall, tr("Join") + ": " + m.s("link").removePrefix("https://").take(28)) { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.s("link")))) } }
+                }
+            }
+        }
+        item { SoftCard {
+            Text(tr("Agenda"), fontWeight = FontWeight.Bold)
+            val agenda = m.p.optJSONArray("agenda")?.strings() ?: emptyList()
+            if (agenda.isEmpty()) Text(tr("No agenda added."), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            agenda.forEachIndexed { i, a -> Text("${i + 1}. $a", Modifier.padding(top = 3.dp)) }
+        } }
+        item { SoftCard {
+            Text(tr("Polls"), fontWeight = FontWeight.Bold)
             val votes = m.p.optJSONObject("votes") ?: JSONObject()
             m.p.optJSONArray("polls")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }?.forEach { p ->
                 Text(p.optString("question"), fontWeight = FontWeight.SemiBold)
@@ -318,18 +328,21 @@ fun MeetingScreen(app: AppState, id: String, onBack: () -> Unit) {
                     Row(Modifier.clickable { app.run(scope) { app.sync.voteMeeting(m, p.optString("id"), i) } }, verticalAlignment = Alignment.CenterVertically) { RadioButton(pv.has(me) && pv.optInt(me) == i, null); Text("$o ($n)") }
                 }
             }
-            if (admin) TextButton({ poll = true }) { Text(tr("Add a poll")) }
-            Text(tr("Minutes"), Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold)
+            if (admin) Row(Modifier.padding(top = 6.dp)) { ActionPill(Icons.Default.Poll, "Add a poll") { poll = true } }
+        } }
+        item { SoftCard {
+            Text(tr("Minutes"), fontWeight = FontWeight.Bold)
             if (admin) {
-                OutlinedTextField(minutes, { minutes = it }, minLines = 4, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(minutes, { minutes = it }, minLines = 4, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), placeholder = { Text(tr("What was decided, who does what, by when")) })
                 Row {
                     Button({ app.run(scope) { app.sync.saveMeeting(m.conv, JSONObject(m.p.toString()).put("minutes", minutes)) } }) { Text(tr("Save minutes")) }
                     Spacer(Modifier.width(8.dp))
                     if (m.s("status") == "scheduled") OutlinedButton({ app.run(scope) { app.sync.saveMeeting(m.conv, JSONObject(m.p.toString()).put("minutes", minutes).put("status", "done")) } }) { Text(tr("Mark done")) }
                 }
                 if (m.owner == me) TextButton({ app.run(scope) { app.sync.saveMeeting(m.conv, JSONObject(m.p.toString()).put("deleted", true).put("status", "cancelled")) }; onBack() }) { Text(tr("Cancel meeting"), color = MaterialTheme.colorScheme.error) }
-            } else Text(m.s("minutes").ifEmpty { "Not added yet." })
+            } else Text(m.s("minutes").ifEmpty { tr("Not added yet.") })
         } }
+        item { TrailBlock(app, "meeting:$id", m.s("title"), m.conv, null); Spacer(Modifier.height(40.dp)) }
     }
     if (poll) { var q by remember { mutableStateOf("") }; var o by remember { mutableStateOf("Yes, No") }
         Dlg(tr("Meeting poll"), enabled = q.isNotBlank(), onDone = { poll = false }, onOk = {
@@ -358,7 +371,7 @@ fun ChatPicker(app: AppState, onPick: (String?) -> Unit) {
     val chats = remember { app.store.convList().filter { !it.left && !it.id.startsWith("s_") } }
     AlertDialog(onDismissRequest = { onPick(null) }, title = { Text(tr("In which chat?")) }, text = {
         LazyColumn(Modifier.heightIn(max = 420.dp)) { items(chats, key = { it.id }) { c -> ListItem(modifier = Modifier.clickable { onPick(c.id) }, headlineContent = { Text(c.title) }) } }
-    }, confirmButton = { TextButton({ onPick(null) }) { Text(tr("Cancel")) } })
+    }, confirmButton = { PlainButton({ onPick(null) }) { Text(tr("Cancel")) } })
 }
 
 // MARK: - Doctor & Patient
@@ -476,7 +489,7 @@ fun SurveyScreen(app: AppState, onBack: (() -> Unit)?) {
                     Text("• ${app.store.name(r.by)}: $v", style = MaterialTheme.typography.bodySmall) } }
         } }, confirmButton = {
             Row { PdfButton("Survey", s.d.optString("title")) { qs.flatMap { q -> listOf("## " + q.optString("text")) + resp.map { r -> "• ${app.store.name(r.by)}: ${r.d.optJSONObject("answers")?.optJSONObject(q.optString("id"))?.toString() ?: "—"}" } } }
-                TextButton({ results = null }) { Text(tr("Close")) } } })
+                PlainButton({ results = null }) { Text(tr("Close")) } } })
     }
 }
 
@@ -577,7 +590,7 @@ fun WalletScreen(app: AppState, onBack: (() -> Unit)?) {
             Text("${d.optString("kind")} · ${d.optString("number")}"); if (d.optString("holder").isNotEmpty()) Text(d.optString("holder"))
             if (d.optLong("expires") > 0) Text("Expires ${dateText(d.optLong("expires"))}")
             bmp?.let { Image(it, null, Modifier.fillMaxWidth().padding(top = 8.dp)) }
-        } }, confirmButton = { TextButton({ showing = null }) { Text(tr("Close")) } },
+        } }, confirmButton = { PlainButton({ showing = null }) { Text(tr("Close")) } },
             dismissButton = { TextButton({ File(File(ctx.filesDir, "wallet"), d.optString("id")).delete(); saveDocs(docs.filter { it.optString("id") != d.optString("id") }); showing = null }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } })
     }
 }
@@ -666,7 +679,7 @@ fun ChatExtrasMenu(app: AppState, convID: String, show: String, onDone: () -> Un
             AlertDialog(onDismissRequest = onDone, title = { Text(tr("Disappearing messages")) }, text = { Column {
                 timers.forEach { s -> Row(Modifier.fillMaxWidth().clickable { app.run(scope) { app.sync.setTimer(convID, s) }; onDone() }, verticalAlignment = Alignment.CenterVertically) { RadioButton(cur == s, null); Text(timerName(s)) } }
                 Text(tr("Applies to new messages for everyone in this chat."), style = MaterialTheme.typography.labelSmall)
-            } }, confirmButton = { TextButton(onDone) { Text(tr("Close")) } }) }
+            } }, confirmButton = { PlainButton(onDone) { Text(tr("Close")) } }) }
         "once" -> { val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u ->
                 if (u != null) app.run(scope) { val f = Media.image(ctx, u); app.sync.sendText(convID, "", atts = listOf(f.att), files = mapOf(f.blob), once = true) }; onDone() }
             LaunchedEffect(Unit) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
@@ -675,7 +688,7 @@ fun ChatExtrasMenu(app: AppState, convID: String, show: String, onDone: () -> Un
             val at = java.util.Calendar.getInstance().apply { timeInMillis = day; set(java.util.Calendar.HOUR_OF_DAY, hour); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0) }.timeInMillis
             Dlg(tr("✨ Magic moment"), "Schedule", text.isNotBlank() && at > System.currentTimeMillis(), onDone, { app.run(scope) { app.sync.sendText(convID, text.trim(), showAt = at) }; app.toast = "Arrives ${dateText(at)} ${time(at)}" }) {
                 Fld(text, "Message (birthday wish, reminder…)", lines = 3) { text = it }
-                TextButton({ pick = true }) { Text("Day: ${dateText(day)}") }
+                PickRow("Day", dateText(day)) { pick = true }
                 Text("Time: ${AttData.clock(hour * 60)}"); Slider(hour.toFloat(), { hour = it.toInt() }, valueRange = 0f..23f)
                 Text(tr("Delivered now but stays hidden on their phone until then — works even if your phone is off."), style = MaterialTheme.typography.labelSmall)
             }

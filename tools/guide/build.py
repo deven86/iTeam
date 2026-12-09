@@ -255,6 +255,31 @@ P.append(page(22, "Other modules and quick answers", "The rest of iTeam follows 
  + "<h3>Quick answers</h3><table><tr><th>I want to…</th><th>Go to</th></tr><tr><td>Read this guide again</td><td>Settings → How to use iTeam</td></tr><tr><td>Free space on a full phone</td><td>Settings → Manage storage → Archive finished work (Android: Settings → Archive finished work)</td></tr><tr><td>See today’s hearings</td><td>Legal → Law Pro → Cause list &amp; diary</td></tr><tr><td>Plan the week for my team</td><td>Modules → Roster → Week</td></tr><tr><td>Hand over my work when on leave</td><td>Roster → Hand over charge</td></tr><tr><td>See everything that happened on a task</td><td>Task → History</td></tr><tr><td>Fix the order of a trail</td><td>Press and hold a step → move</td></tr><tr><td>Set my kiosk PIN</td><td>Settings → My kiosk PIN</td></tr><tr><td>Change the kiosk wallpaper or companies</td><td>Kiosk → gear (Kiosk settings)</td></tr><tr><td>Send a PDF or report to someone on iTeam</td><td>Any Share / PDF button → Send in an iTeam chat</td></tr><tr><td>Upload a document HR asked for</td><td>Settings → My portfolio → My file</td></tr><tr><td>Approve a stock requirement</td><td>Procurement → Stock requirements to approve</td></tr><tr><td>Confirm a payment</td><td>The record → Money → tap the entry</td></tr><tr><td>Add someone to a store</td><td>Stock → store → Edit → Store team</td></tr><tr><td>Stop a low-stock warning for today</td><td>Stock → Remind tomorrow</td></tr><tr><td>Change the Home screen look</td><td>Settings → Appearance → Home screen theme</td></tr></table>",
  phone("Daily digest · 8 AM", sec("Today") + row("3 tasks due", "1 urgent") + row("Hearing: College matter", "High Court · 11:00") + row("2 requirements waiting for you", "Accounts") + row("Cement finishing in 4 days", "Main store") + note("Turn the daily digest on or off in Settings."), "")))
 
+# ---- iTeam on Android: real pictures of every screen, taken in an emulator (tools/guide/add_android_shots.py makes them)
+def android_pages():
+    import json, os
+    here = os.path.dirname(os.path.abspath(__file__))
+    f = os.path.join(here, "android", "shots.json")
+    if not os.path.exists(f): return []
+    shots = json.load(open(f))
+    out, per = [], 8
+    sections = []
+    for s in shots:
+        if not sections or sections[-1][0] != s["section"]: sections.append((s["section"], []))
+        sections[-1][1].append(s)
+    first = True
+    for name, items in sections:
+        for i in range(0, len(items), per):
+            cells = "".join(f'<figure><img src="android/{E(x["file"])}"><figcaption>{E(x["caption"])}</figcaption></figure>' for x in items[i:i + per])
+            lead = ('<p class="lead">Real pictures of the Android app, taken on a test phone with sample names and numbers. '
+                    'Forms slide up from the bottom; the main button is the solid purple one.</p>') if first else ""
+            more = "" if i == 0 else " (more)"
+            out.append(f'''<section class="page"><div class="head"><span class="num">A</span><h1>iTeam on Android · {E(name)}{more}</h1></div>{lead}
+<div class="shots{" withlead" if first else ""}">{cells}</div><div class="foot">iTeam Chat · User guide · Android screens (sample data)</div></section>''')
+            first = False
+    return out
+P += android_pages()
+
 CSS = '''
 @page { size: A4; margin: 0 }
 * { box-sizing: border-box } body { margin: 0; font-family: "DejaVu Sans", Arial, sans-serif; color: #1c1c28; font-size: 10.2pt; line-height: 1.42 }
@@ -283,6 +308,9 @@ table { border-collapse: collapse; width: 100%; font-size: 9.2pt; margin: 4px 0 
 .trail { display: flex; align-items: flex-start; background: #fff; border-radius: 7px; padding: 5px 3px; margin: 2px 0 } .tn { flex: 1; text-align: center; font-size: 6.4pt } .tn em { display: block; width: 15px; height: 15px; border-radius: 50%; background: #d9d3f3; margin: 0 auto 2px } .tn.here em { background: #6c4fd6 } .tn small { display: block; color: #77778c } .tl { width: 10px; height: 2px; background: #6c4fd6; margin-top: 7px; flex: none }
 .bub { max-width: 78%; padding: 4px 7px; border-radius: 10px; margin: 3px 0; background: #fff } .bub.r { margin-left: auto; background: #6c4fd6; color: #fff } .bub.sys { max-width: 100%; text-align: center; background: #e9e6f5; color: #55556c; font-size: 6.8pt }
 .shot { width: 100%; border-radius: 8px; margin: 6px 0; max-height: 118mm; object-fit: contain; background: #18181c }
+.shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm 4mm; margin-top: 6mm } .shots.withlead { margin-top: 2mm }
+.shots figure { margin: 0; text-align: center } .shots img { width: 100%; height: auto; border: 1.6px solid #23232f; border-radius: 12px; display: block; background: #f6f5fb }
+.shots figcaption { font-size: 8pt; color: #33334a; margin-top: 2mm; font-weight: 600; line-height: 1.2 }
 .cover { background: linear-gradient(160deg, #2a1d6b, #6c4fd6 60%, #b06ab3); color: #fff; padding: 40mm 22mm } .cover h1 { font-size: 40pt; margin: 10px 0 0 } .cover h2 { font-size: 20pt; font-weight: 400; margin: 0 0 14mm; opacity: .9 } .cover p { font-size: 12.5pt; max-width: 140mm } .cover .small { font-size: 9pt; opacity: .85; position: absolute; bottom: 22mm; left: 22mm; right: 22mm }
 .logo { width: 26mm; height: 26mm; border-radius: 7mm; background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.6); display: flex; align-items: center; justify-content: center; font-size: 30pt; font-weight: 700 }
 .covergrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 16mm; max-width: 150mm } .covergrid span { background: rgba(255,255,255,.16); border-radius: 9px; padding: 9px 4px; text-align: center; font-size: 10pt }

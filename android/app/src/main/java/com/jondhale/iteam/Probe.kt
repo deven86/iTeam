@@ -26,6 +26,9 @@ object Probe {
         if (!debuggable || a.intent?.getBooleanExtra("probe", false) != true) return
         on = true; from = a.intent.getIntExtra("from", 0); page = a.intent.getStringExtra("page") ?: ""; dir = a.filesDir
         only = (a.intent.getStringExtra("only") ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        // Pictures are taken in the light look whatever the emulator's clock says (pass --ez dark true to see the dark one).
+        val dark = a.intent.getBooleanExtra("dark", false)
+        store.setPref("nightDark", dark); store.setPref("mode", if (dark) "dark" else "light"); LookState.mode = if (dark) "dark" else "light"
         if (store.me.isEmpty()) { store.me = "probe_me"; store.myName = "Asha Probe" }
         if (store.identity == null) store.identity = E2E.newIdentity()
         store.setPref("onboard.done", "1")
@@ -119,8 +122,13 @@ object Probe {
                     "probe_rahul" to "Sent. 120 bags, checked and stacked.", s.me to "Thanks 👍 I have updated the stock.").forEachIndexed { i, (from, text) ->
                     s.msgs.add(Msg("probe_m$i", d, from, text, now - (40 - i * 9) * 60_000L)) }
             }
-            val g = sync.createGroup("Sunrise team", listOf("probe_rahul", "probe_meera"))
-            synchronized(s) { s.msgs.add(Msg("probe_g1", g, "probe_meera", "Attendance sheet for November is ready.", now - 15 * 60_000L)); s.convs[g]?.updated = now - 15 * 60_000L }
+            val g = "g_probe_team"          // made on this phone only (the real "new group" needs the internet)
+            synchronized(s) {
+                s.setConvKey(g, 1, E2E.newKey())
+                s.convs[g] = Conv(g, "Sunrise team", listOf(s.me, "probe_rahul", "probe_meera"), keyVersion = 1, updated = now - 15 * 60_000L, owner = s.me)
+                s.msgs.add(Msg("probe_g1", g, "probe_meera", "Attendance sheet for November is ready.", now - 15 * 60_000L))
+                s.msgs.add(Msg("probe_g2", g, s.me, "Thanks Meera. Please share the PDF here.", now - 12 * 60_000L))
+            }
         }
         part("crm") {
             fun lead(name: String, company: String, value: Double, stage: String, source: String) =

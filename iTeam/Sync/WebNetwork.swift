@@ -284,11 +284,14 @@ extension SyncEngine {
     /// Normal catch-up messages (in my own name, as an owner / admin) for the chosen records.
     private func webSendRecords(_ ids: Set<String>, company c: AttRecord, to user: String) {
         guard !ids.isEmpty, let ct = contact(user), !ct.blocked else { return }
-        // The same records as last time means the other phone did not keep them (it may not accept them): don't send
-        // them again every day.
+        // The same records as last time means the other phone did not keep them (it may not accept them): wait three
+        // days before sending the same ones again, instead of every day.
         let gaveKey = "web.gave.\(c.id).\(user)"
-        if ids.isSubset(of: Set(UserDefaults.standard.stringArray(forKey: gaveKey) ?? [])) { return }
+        let gaveAt = UserDefaults.standard.object(forKey: gaveKey + ".at") as? Date ?? .distantPast
+        if Date.now.timeIntervalSince(gaveAt) < 3 * 86_400,
+           ids.isSubset(of: Set(UserDefaults.standard.stringArray(forKey: gaveKey) ?? [])) { return }
         UserDefaults.standard.set(Array(ids.prefix(2000)), forKey: gaveKey)
+        UserDefaults.standard.set(Date.now, forKey: gaveKey + ".at")
         let dm = directConversation(with: ct)
         let recs = attAllFor(company: c.id).filter { ids.contains($0.id) && $0.kind != "company" }
         let items = recs.filter { $0.kind == "member" }.map { AttItem($0) } + recs.filter { $0.kind != "member" }.map { AttItem($0) }

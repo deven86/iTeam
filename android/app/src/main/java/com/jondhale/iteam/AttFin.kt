@@ -1331,10 +1331,13 @@ fun Sync.webGive(p: JSONObject, user: String) {
 /** Normal catch-up messages (in my own name, as an owner / admin) for the chosen records. */
 private fun Sync.webSendRecords(ids: Set<String>, c: Rec, user: String) {
     if (ids.isEmpty()) return
-    // The same records as last time means the other phone did not keep them: don't send them again every day.
+    // The same records as last time means the other phone did not keep them: wait three days before sending the same
+    // ones again, instead of every day.
     val gaveKey = "web.gave.${c.id}.$user"
-    if (store.prefList(gaveKey, emptyList()).toSet().containsAll(ids)) return
+    val gaveAt = store.pref("$gaveKey.at", "0").toLongOrNull() ?: 0L
+    if (System.currentTimeMillis() - gaveAt < 3 * 86_400_000L && store.prefList(gaveKey, emptyList()).toSet().containsAll(ids)) return
     store.setPref(gaveKey, ids.take(2000))
+    store.setPref("$gaveKey.at", System.currentTimeMillis().toString())
     val dm = runCatching { ensureDirect(user) }.getOrNull() ?: return
     val recs = store.attList().filter { it.s("companyID") == c.id && it.ak != "company" && it.id in ids }
     val items = recs.filter { it.ak == "member" }.map { it.attItem() } + recs.filter { it.ak != "member" }.map { it.attItem() }

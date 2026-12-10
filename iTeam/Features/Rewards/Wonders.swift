@@ -88,12 +88,8 @@ enum Wonders {
         return label(WonderSpecs.scenes[i].start) + " – " + label(WonderSpecs.scenes[(i + 1) % n].start)
     }
 
-    /// 0…1 brightness of the sky at the top of the scene now (to keep the title readable).
-    static func skyBrightness(_ date: Date = .now) -> Double {
-        let i = state(hour: hour(date)).index
-        guard let sky = all[i].first(where: { $0.op == "sky" }), sky.a.count > 1, let c = UInt32(sky.a[1], radix: 16) else { return 0 }
-        return (0.299 * Double((c >> 16) & 0xFF) + 0.587 * Double((c >> 8) & 0xFF) + 0.114 * Double(c & 0xFF)) / 255
-    }
+    /// How light the scene on show is behind the title (0 dark … 1 light), to keep the title readable.
+    static func tone(_ date: Date = .now) -> Double { WonderSpecs.scenes[state(hour: hour(date)).index].tone }
 
     /// The scene for the clock right now; in its last seconds the next scene fades in over it.
     static func paintNow(_ g: inout GraphicsContext, _ w: Double, _ h: Double, _ t: Double) {

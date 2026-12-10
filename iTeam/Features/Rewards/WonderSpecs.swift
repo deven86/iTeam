@@ -4,19 +4,20 @@ import Foundation
 // A scene is a list of layers, one per line; Wonders.swift reads and paints them.
 
 enum WonderSpecs {
-    struct Scene { let slug: String; let name: String; let start: Double; let text: String }
+    /// `tone`: how light the scene is behind the title (0 dark … 1 light).
+    struct Scene { let slug: String; let name: String; let start: Double; let tone: Double; let text: String }
     /// In the order of the day; `start` is the hour the scene begins (the last one runs through the night).
     static let scenes: [Scene] = [
-        Scene(slug: "wall", name: "Great Wall of China", start: 5, text: wallText),
-        Scene(slug: "machu", name: "Machu Picchu", start: 6.5, text: machuText),
-        Scene(slug: "liberty", name: "Statue of Liberty", start: 8.5, text: libertyText),
-        Scene(slug: "chichen", name: "Chichén Itzá", start: 10.5, text: chichenText),
-        Scene(slug: "pisa", name: "Leaning Tower of Pisa", start: 12.5, text: pisaText),
-        Scene(slug: "colosseum", name: "Colosseum", start: 14.5, text: colosseumText),
-        Scene(slug: "giza", name: "Pyramids of Giza", start: 16.25, text: gizaText),
-        Scene(slug: "eiffel", name: "Eiffel Tower", start: 17.5, text: eiffelText),
-        Scene(slug: "petra", name: "Petra", start: 18.75, text: petraText),
-        Scene(slug: "taj", name: "Taj Mahal", start: 20, text: tajText),
+        Scene(slug: "wall", name: "Great Wall of China", start: 5, tone: 0.67, text: wallText),
+        Scene(slug: "machu", name: "Machu Picchu", start: 6.5, tone: 0.85, text: machuText),
+        Scene(slug: "liberty", name: "Statue of Liberty", start: 8.5, tone: 0.8, text: libertyText),
+        Scene(slug: "chichen", name: "Chichén Itzá", start: 10.5, tone: 0.72, text: chichenText),
+        Scene(slug: "pisa", name: "Leaning Tower of Pisa", start: 12.5, tone: 0.78, text: pisaText),
+        Scene(slug: "colosseum", name: "Colosseum", start: 14.5, tone: 0.85, text: colosseumText),
+        Scene(slug: "giza", name: "Pyramids of Giza", start: 16.25, tone: 0.75, text: gizaText),
+        Scene(slug: "eiffel", name: "Eiffel Tower", start: 17.5, tone: 0.54, text: eiffelText),
+        Scene(slug: "petra", name: "Petra", start: 18.75, tone: 0.3, text: petraText),
+        Scene(slug: "taj", name: "Taj Mahal", start: 20, tone: 0.15, text: tajText),
     ]
 
     private static let wallText = """

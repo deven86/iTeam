@@ -81,9 +81,10 @@ fun SceneHomeBackdrop(key: String, modifier: Modifier = Modifier) {
         Canvas(modifier) {
             paintWondersNow(size.width.toDouble(), size.height.toDouble(), clock.value)
             // Keep the title readable: soften a dark sky in the light look and a bright one in the dark look.
-            val bright = Wonders.skyBrightness()
-            if (!dark && bright < 0.5) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.15f))))
-            else if (dark && bright > 0.55) drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.25f))))
+            val bright = Wonders.tone()
+            // Only at the top, gone by the middle of the screen: the monument and the water keep their colours.
+            if (!dark && bright < 0.42) drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.47f), 0.2f to Color.White.copy(alpha = 0.33f), 0.5f to Color.White.copy(alpha = 0f)))
+            else if (dark && bright > 0.55) drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.42f), 0.2f to Color.Black.copy(alpha = 0.3f), 0.5f to Color.Black.copy(alpha = 0f)))
         }
         return
     }

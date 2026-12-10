@@ -129,11 +129,8 @@ object Wonders {
         return Triple(i, ((hh - s0) / (s1 - s0)).coerceIn(0.0, 1.0), (s1 - hh) * 3600)
     }
 
-    /** 0…1 brightness of the sky at the top of the scene now (to keep the title readable). */
-    fun skyBrightness(): Double {
-        val c = all[state(hour()).first].firstOrNull { it.op == "sky" }?.col?.getOrNull(1) ?: return 0.0
-        return 0.299 * c.red + 0.587 * c.green + 0.114 * c.blue
-    }
+    /** How light the scene on show is behind the title (0 dark … 1 light), to keep the title readable. */
+    fun tone(): Double = WonderSpecs.scenes[state(hour()).first].tone
 
     /** "5 am – 6:30 am" for a scene. */
     fun hours(i: Int): String {

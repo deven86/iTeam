@@ -24,23 +24,32 @@ struct SceneHomeBackdrop: View {
         TimelineView(.animation(minimumInterval: 1.0 / fps, paused: reduceMotion)) { ctx in
             let t = reduceMotion ? 3 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
             let layers = SceneSpecs.homeLayers(key, part: DayPart.now(ctx.date).rawValue)
-            let bright = wonders ? Wonders.skyBrightness(ctx.date) : HomeScene.brightness(layers)
+            let bright = wonders ? Wonders.tone(ctx.date) : HomeScene.brightness(layers)
             Canvas(rendersAsynchronously: true) { g, size in
                 var g = g
                 ScenePainter.paint(layers, &g, size.width, size.height, t)
             }
             // Keep the title and search readable: soften a dark scene in light mode and a bright one in dark mode.
             .overlay(alignment: .top) {
-                if scheme == .light && bright < 0.5 {
-                    LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.15)], startPoint: .top, endPoint: .bottom)
+                if scheme == .light && bright < (wonders ? 0.42 : 0.5) {
+                    veil(.white, 0.55, 0.15, wonders)
                 } else if scheme == .dark && bright > 0.55 {
-                    LinearGradient(colors: [.black.opacity(0.5), .black.opacity(0.25)], startPoint: .top, endPoint: .bottom)
+                    veil(.black, 0.5, 0.25, wonders)
                 }
             }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// The soft layer behind the title. For Wonders of the World it is only at the top and gone by the middle of the
+    /// screen, so the monument and the water under it keep their colours.
+    private func veil(_ c: Color, _ top: Double, _ bottom: Double, _ wonders: Bool) -> LinearGradient {
+        let stops: [Gradient.Stop] = wonders
+            ? [.init(color: c.opacity(top * 0.85), location: 0), .init(color: c.opacity(top * 0.6), location: 0.2), .init(color: c.opacity(0), location: 0.5)]
+            : [.init(color: c.opacity(top), location: 0), .init(color: c.opacity(bottom), location: 1)]
+        return LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
     }
 }
 

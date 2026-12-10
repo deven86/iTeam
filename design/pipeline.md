@@ -19,7 +19,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
-### A23. Asked 10 Dec 2026 (18:09, then 18:17) — "Wonders of the World" Home screen theme — BUILT 10 Dec (iPhone + Android)
+### A23. Asked 10 Dec 2026 (18:09, then 18:17) — "Wonders of the World" Home screen theme — BUILT AND UPLOADED 10 Dec: iPhone build 161 (internal live; external in Beta Review), Android 1.0.326 on the website
 - His words: "Create a most beautiful Home Screen theme. - 7 wounders of the world - morning to night … birds flying in morning, night you can add stars blinking and swan flying"; then "Add Eiffel Tower, leaning tower of pizza, statue of liberty, and develop and upload. for owner, family friends free rest paid 2,000₹".
 - Ten scenes by the phone's clock: Great Wall 5:00 · Machu Picchu 6:30 · Statue of Liberty 8:30 · Chichén Itzá 10:30 · Pisa 12:30 · Colosseum 14:30 · Giza 16:15 · Eiffel 17:30 · Petra 18:45 · Taj Mahal 20:00–5:00.
 - Christ the Redeemer is NOT drawn (the Archdiocese of Rio claims the rights and licenses its image); Giza takes its place. The Eiffel Tower is shown unlit at sunset (its night lighting is protected; daytime views are free).

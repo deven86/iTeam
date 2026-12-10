@@ -19,6 +19,13 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
+### A19. Asked 10 Dec 14:54 — PENDING, NOT STARTED ("Add to pipeline")
+- His words: "when we connect meeting, task, stock, court etc via trail, give a option to even remove or disconnect a specific trail."
+- Understood as: wherever two things are connected through the Trail (meeting, task, stock requirement, court matter, record, project…), a plain, visible way to take ONE connection away again, without touching the two things themselves or the rest of the trail. iPhone and Android together.
+- Where it stands today: a step can be taken out only by long-pressing it in the trail strip ("Remove from this trail"), and only when the trail is one straight line; a trail with branches offers nothing, and nothing shows that the long-press exists. The data side is ready (`trailRemove` marks the link deleted and sends it to everyone in that chat).
+- To build: a "Disconnect" button on each connection (in the trail strip, in the branches outline, and on the "Connected to" list of a record), a confirm sheet naming both ends, a line in the chat ("X disconnected A from B"), and the same on Android. For a step in the middle of a line: ask whether to join its two neighbours or leave two separate trails.
+- To confirm with him: who may disconnect (suggest: the person who made the connection, and the owner of either record), and whether a removed connection should stay visible as "Disconnected by X · date" like deleted tasks.
+
 ### A18. Sent 10 Dec 13:43 (Android screenshot from a staff member: "could not see punch out button") — FIXED IN CODE, NOT UPLOADED
 - The screenshot: My attendance, VJLC, "In 08:44 · Out 08:44", no punch button. The day is already closed: the punch out was recorded in the same minute as the punch in, and the button is only shown while Out is empty.
 - Cause (both platforms): after pressing Punch in, the app may spend 10–20 s finding the place (location rule or selfie tag) with nothing on the screen; a second press started a second punch, which was recorded as the punch out. A quick double press did the same.

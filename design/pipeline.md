@@ -19,6 +19,12 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
+### A25. Asked 10 Dec 2026 (23:07) — Roster: a check-in photo and a check-out photo at every work's start and end — IN PIPELINE, not started
+- His words: "Add in Pipe line - roster module - check in photo and check out photo every work start and end."
+- What is already there (A16, built 10 Dec, in iPhone build 160+ and Android 1.0.320+): a work on the roster has Punch in / Punch out with camera photos, place and time stamped, up to 6. It is OPTIONAL: a work can be started or ended without a photo.
+- What this asks beyond A16 (to confirm with him when it is taken up): the photo at the start and at the end of EVERY work, i.e. compulsory. Not built: no "photo needed" rule, no reminder at the work's start and end time, the photos are not in the roster PDFs, and a manager has no list of works missing a photo.
+- Both platforms.
+
 ### A24. Asked 10 Dec 2026 (22:35) — Home screen themes in all three iPhone looks — IN PIPELINE, not started
 - His words: "In all 3 iPhone looks. add this in pipeline" (answer to: should Wonders of the World show in all three looks, or stay with Pastel Breeze only).
 - Today `SkyBackground` / `SceneHomeBackdrop` show a chosen Home screen theme only when `look.style == .classic` (Pastel Breeze); Prism Glass and Zen Calm paint their own wallpaper behind the chat list.

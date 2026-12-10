@@ -48,6 +48,7 @@ fun OfficePinPicker(lat: Double, lon: Double, radius: Double, onPick: (Double, D
             if (kotlin.math.abs(cLat - 19.0760) < 0.002 && kotlin.math.abs(cLon - 72.8777) < 0.002) web?.evaluateJavascript("go($a,$b)", null)
         }
     }
+    if (Probe.on) DisposableEffect(Unit) { android.util.Log.i("PROBE", "office map opened"); onDispose { android.util.Log.i("PROBE", "office map left") } }
     val html = remember { """
 <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>

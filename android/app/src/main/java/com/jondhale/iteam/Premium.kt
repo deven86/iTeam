@@ -175,6 +175,7 @@ fun SheetRoot(content: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize()) {
             // While a sheet is open the page behind it is out of reach for screen readers too (it is a modal sheet).
             Box(if (host.list.any { it.open }) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) { content() }
+            if (Probe.on) SideEffect { android.util.Log.i("PROBE", "layers: " + host.list.joinToString { "${it.id}${if (it.full) "F" else "S"}${if (it.open) "" else "x"}" }) }
             // The same for a page or sheet that has another one open above it.
             host.list.forEachIndexed { i, e ->
                 key(e.id) {
@@ -286,7 +287,8 @@ fun FullPage(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
     }
     DisposableEffect(entry) {
         host.list.add(entry)
-        onDispose { entry.open = false }
+        if (Probe.on) android.util.Log.i("PROBE", "page layer + ${entry.id}")
+        onDispose { entry.open = false; if (Probe.on) android.util.Log.i("PROBE", "page layer - ${entry.id}") }
     }
 }
 

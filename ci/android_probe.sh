@@ -137,7 +137,8 @@ if [ "$JUST" = "office_map" ]; then
   echo "internet: $(adb shell ping -c 1 -W 4 unpkg.com 2>&1 | grep -c '1 received\|1 packets received')" >> "$OUT/result.txt"
   open_page company
   press "Rules & settings"; sleep 1
-  press "Choose the office on a map"; sleep 14; shot m1_map_no_office; check "opening the map (no office saved)"
+  press "Choose the office on a map"; shot m0_map_at_1s; sleep 3; shot m0_map_at_4s; sleep 10; shot m1_map_no_office; check "opening the map (no office saved)"
+  adb logcat -d > "$OUT/logcat_map.txt" 2>/dev/null
   ui; cp "$OUT/ui.xml" "$OUT/ui_map.xml"
   if python3 ci/ui_find.py "$OUT/ui.xml" "Set the office here" >/dev/null; then echo "seen     Set the office here" >> "$OUT/result.txt"; else echo "NOT SEEN: Set the office here" | tee -a "$OUT/result.txt"; fi
   adb shell input swipe 540 1100 300 850 500; sleep 2.5; shot m2_map_moved; check "moving the map"

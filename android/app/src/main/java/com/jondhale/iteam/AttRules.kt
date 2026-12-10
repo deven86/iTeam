@@ -80,6 +80,7 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
         }
 
     FullPage(onDone) {
+        if (Probe.on) DisposableEffect(Unit) { android.util.Log.i("PROBE", "rules content new"); onDispose { android.util.Log.i("PROBE", "rules content gone") } }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column {
                 PremiumTopBar(tr("Attendance") + " · " + tr("Rules & settings"), onDone) { TextButton({ save() }) { Text(tr("Save"), color = androidx.compose.ui.graphics.Color.White) } }
@@ -130,7 +131,7 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
                         }, enabled = !locating) { Text(tr(if (locating) "Getting location…" else "Use my current location as the office")) }
                         var mapOpen by remember { mutableStateOf(false) }
                         OutlinedButton({ mapOpen = true }) { Text("📍 " + tr("Choose the office on a map")) }
-                        if (mapOpen) OfficePinPicker(lat, lon, radius, onPick = { a, b -> lat = a; lon = b; mapOpen = false }, onCancel = { mapOpen = false })
+                        if (mapOpen) OfficePinPicker(lat, lon, radius, onPick = { a, b -> lat = a; lon = b; mapOpen = false }, onCancel = { if (Probe.on) android.util.Log.i("PROBE", "map cancel asked"); mapOpen = false })
                         Step(tr("Allowed distance") + ": ${radius.toInt()} m", radius.toInt(), 50, 50..2000) { radius = it.toDouble() }
                     }
                     Box("Leave types (comma separated)") { OutlinedTextField(types, { types = it }, placeholder = { Text("Casual, Sick, Earned") }, modifier = Modifier.fillMaxWidth()) }

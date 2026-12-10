@@ -179,7 +179,7 @@ fun SheetRoot(content: @Composable () -> Unit) {
             // The same for a page or sheet that has another one open above it.
             host.list.forEachIndexed { i, e ->
                 key(e.id) {
-                    val covered = (i + 1 until host.list.size).any { host.list[it].open }
+                    val covered = Probe.test != "nocover" && (i + 1 until host.list.size).any { host.list[it].open }
                     Box(if (covered) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) { SheetLayer(host, e) }
                 }
             }
@@ -195,6 +195,7 @@ private fun SheetLayer(host: SheetHostState, e: SheetEntry) {
         if (e.open) rise.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
         else { rise.animateTo(0f, tween(170)); host.list.remove(e) }
     }
+    if (Probe.on) DisposableEffect(Unit) { android.util.Log.i("PROBE", "layer new ${e.id}"); onDispose { android.util.Log.i("PROBE", "layer gone ${e.id}") } }
     val focus = LocalFocusManager.current
     LaunchedEffect(Unit) { focus.clearFocus() }          // a box being typed in on the page behind lets go of the keyboard
     BackHandler(enabled = e.open) { if (e.backCloses) e.onDismiss() }
@@ -209,6 +210,7 @@ private fun SheetLayer(host: SheetHostState, e: SheetEntry) {
                 .statusBarsPadding().background(MaterialTheme.colorScheme.background)
                 .clickable(interactionSource = outside, indication = null) { }       // touches never reach the screen behind
                 .navigationBarsPadding().imePadding()) {
+                if (Probe.on) DisposableEffect(Unit) { android.util.Log.i("PROBE", "layer inside new ${e.id}"); onDispose { android.util.Log.i("PROBE", "layer inside gone ${e.id}") } }
                 CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None, LocalInSheet provides false) { body { rise.value } }
             }
         }

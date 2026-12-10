@@ -17,6 +17,8 @@ object Probe {
     var from = 0; private set
     /** "Open this screen and stay there" (the script outside then presses its buttons): `--es page legal`. */
     var page = ""; private set
+    /** A switch for one test run of the script outside (`--es test …`); empty in normal use. */
+    var test = ""; private set
     /** Design check: only these steps (names with _ for spaces, comma-separated): `--es only module_legal,finance`. */
     private var only: Set<String> = emptySet()
     private var dir: File? = null
@@ -24,7 +26,7 @@ object Probe {
     fun start(a: Activity, store: Store) {
         val debuggable = (a.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (!debuggable || a.intent?.getBooleanExtra("probe", false) != true) return
-        on = true; from = a.intent.getIntExtra("from", 0); page = a.intent.getStringExtra("page") ?: ""; dir = a.filesDir
+        on = true; from = a.intent.getIntExtra("from", 0); page = a.intent.getStringExtra("page") ?: ""; test = a.intent.getStringExtra("test") ?: ""; dir = a.filesDir
         only = (a.intent.getStringExtra("only") ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
         // Pictures are taken in the light look whatever the emulator's clock says (pass --ez dark true to see the dark one).
         val dark = a.intent.getBooleanExtra("dark", false)

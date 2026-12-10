@@ -64,6 +64,7 @@ jobs:
           fi
           [ -n "$CK_API_TOKEN" ] || echo "::warning::CK_API_TOKEN secret missing — the app will open but can't connect."
           export VERSION_CODE=$(( ($(date +%s) - 1735689600) / 60 ))
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"     # the same number goes into version.json below
           gradle -p android assembleRelease --no-daemon
           mkdir -p out && cp android/app/build/outputs/apk/release/*.apk "out/iTeam${ITEAM_RELAY:+-Next}-${GITHUB_RUN_NUMBER}.apk"
       - uses: actions/upload-artifact@v4
@@ -80,7 +81,10 @@ jobs:
           cp out/*.apk iTeam-Android.apk
           gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "iTeam for Android (latest)" --notes "Install guide: https://deven86.github.io/iteam-web/get.html" --latest=false
           # "min": oldest version still allowed (raise it in repo variable ANDROID_MIN_CODE to force everyone to update).
-          echo "{\"code\": ${GITHUB_RUN_NUMBER}, \"name\": \"1.0.${GITHUB_RUN_NUMBER}\", \"min\": ${ANDROID_MIN_CODE:-0}}" > version.json
+          # "code" MUST be the app's own version code (minutes since 1 Jan 2025, set above). It used to be the run
+          # number (304…), which is always smaller than the code inside the app (1,007,042…), so no phone was ever told
+          # that a newer build exists: staff phones stayed on the build of 1 Dec (found 10 Dec 2026).
+          echo "{\"code\": ${VERSION_CODE}, \"name\": \"1.0.${GITHUB_RUN_NUMBER}\", \"min\": ${ANDROID_MIN_CODE:-0}}" > version.json
           gh release upload android-latest iTeam-Android.apk version.json --clobber
       - name: Remove key
         if: always()

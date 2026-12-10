@@ -337,11 +337,16 @@ fun Sync.attPunch(member: Rec, company: Rec, qr: String = "", photo: String = ""
     val what = when {
         !d.has("inAt") -> { d.put("inAt", SwiftDate.now()).put("method", if (qr.isNotEmpty()) "qr" else if (photo.isNotEmpty()) "photo" else if (lat != null) "geo" else "self").put("markedBy", me)
             if (qr.isNotEmpty()) d.put("qrIn", qr); if (photo.isNotEmpty()) d.put("photoIn", photo); "in" }
-        !d.has("outAt") -> { d.put("outAt", SwiftDate.now()); if (qr.isNotEmpty()) d.put("qrOut", qr); if (photo.isNotEmpty()) d.put("photoOut", photo); "out" }
+        !d.has("outAt") -> {
+            // Out within a minute of in is a second tap, or a second try made while the first was still finding the
+            // place: it closed the day at once ("In 08:44 · Out 08:44", a user's phone, 10 Dec 2026) and Punch out was gone.
+            if (SwiftDate.now() - d.optDouble("inAt") < 60) return "soon"
+            d.put("outAt", SwiftDate.now()); if (qr.isNotEmpty()) d.put("qrOut", qr); if (photo.isNotEmpty()) d.put("photoOut", photo); "out" }
         member.isVisiting -> {
             // Visiting staff: a new in–out pair, or closing the open one (same as the iPhone).
             val more = d.optJSONArray("more") ?: JSONArray()
             val last = if (more.length() > 0) more.getJSONObject(more.length() - 1) else null
+            if (last != null && !last.has("outAt") && SwiftDate.now() - last.optDouble("inAt") < 60) return "soon"
             val w = if (last != null && !last.has("outAt")) { last.put("outAt", SwiftDate.now()); if (photo.isNotEmpty()) last.put("photoOut", photo); "out" }
                 else { more.put(JSONObject().put("inAt", SwiftDate.now()).also { if (photo.isNotEmpty()) it.put("photoIn", photo) }); "in" }
             d.put("more", more); w

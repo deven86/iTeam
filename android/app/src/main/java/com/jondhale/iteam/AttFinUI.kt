@@ -71,6 +71,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     // Punch flow: scan office QR (if required) → selfie (if required) → punch.
     var pending by remember { mutableStateOf<Pair<Rec, Rec>?>(null) }
     var scanned by remember { mutableStateOf("") }
+    var punching by remember { mutableStateOf(false) }      // a punch is being recorded (its place is being found)
     val ctxP = androidx.compose.ui.platform.LocalContext.current
     var afterPerm by remember { mutableStateOf<(() -> Unit)?>(null) }
     val locPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) {
@@ -79,7 +80,8 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     fun finish(photo: String, known: android.location.Location? = null) {
         val (m, comp) = pending ?: return
         val qr = scanned
-        app.run(scope) {
+        punching = true      // finding the place can take 10–20 s: the button waits, so a second press cannot punch out
+        app.run(scope) { try {
             // Location: always for a selfie geo-tag; required (and checked against the office radius) when the company asks.
             val c = attRules(comp.d, m.d)
             val loc = known ?: if (c.optBoolean("needGeo")) runCatching { Nearby.locate(ctxP, precise = true) }.getOrNull() else null
@@ -89,8 +91,8 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             val radius = c.optDouble("radius", 200.0).takeIf { it > 0 } ?: 200.0
             if (c.optBoolean("needGeo") && dist != null && dist > radius) { app.toast = "You're ${dist.toInt()} m from the office (allowed ${radius.toInt()} m). Move closer and try again."; return@run }
             val w = app.sync.attPunch(m, comp, qr, photo, loc?.latitude, loc?.longitude, dist)
-            app.toast = if (w == "in") "✅ Punched in" else if (w == "out") "✅ Punched out" else "Already punched out today"
-        }
+            app.toast = if (w == "in") "✅ Punched in" else if (w == "out") "✅ Punched out" else if (w == "soon") tr("You punched in just now. Punch out is possible after a minute.") else "Already punched out today"
+        } finally { punching = false } }
         pending = null; scanned = ""
     }
     // Selfie at full quality (a file), then a geo-tag strip: map, place, address, lat/long, date and time.
@@ -150,6 +152,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         if (attRules(comp.d, pending?.first?.d ?: JSONObject()).optBoolean("needPhoto") || pending?.first?.isVisiting == true) takeSelfie() else finish("")
     }
     fun startPunch(m: Rec, comp: Rec) {
+        if (punching) return
         pending = m to comp; scanned = ""
         // Geo-fence needs precise location (approximate is ~2 km off, so the office check always failed): ask first, then continue.
         val rules = attRules(comp.d, m.d)
@@ -205,7 +208,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                             if (!c.optBoolean("selfPunch", true) && !m.isVisiting) NoteCard(tr("Your admin marks attendance for you."), modifier = Modifier.padding(top = 6.dp), inset = false)
                             else if (outAt == null || m.isVisiting) {
                                 val out = if (m.isVisiting) open else inAt != null
-                                BigAction(if (out) "Punch out" else "Punch in",
+                                BigAction(if (punching) "Please wait…" else if (out) "Punch out" else "Punch in",
                                     if (c.optBoolean("needQR")) Icons.Default.QrCodeScanner else if (c.optBoolean("needPhoto")) Icons.Default.PhotoCamera else Icons.Default.Fingerprint,
                                     if (out) Color(0xFF0E9F6E) else Brand, Modifier.padding(top = 12.dp).semantics { contentDescription = tr(if (out) "Punch out" else "Punch in") }) { startPunch(m, comp) }
                             }

@@ -187,7 +187,8 @@ struct AttPunchModifier: ViewModifier {
                                 lat: flow.lat, lon: flow.lon, distance: flow.distance, qr: flow.qr)
         Haptics.success()
         let t = Date.now.formatted(date: .omitted, time: .shortened)
-        flow.message = r == "in" ? "Punched in at \(t)" : r == "out" ? "Punched out at \(t)" : "You've already punched in and out today."
+        flow.message = r == "in" ? "Punched in at \(t)" : r == "out" ? "Punched out at \(t)"
+            : r == "soon" ? "You punched in just now. Punch out is possible after a minute." : "You've already punched in and out today."
     }
 }
 
@@ -309,7 +310,8 @@ struct AttKioskView: View {
         let r = engine.attPunch(m, company: comp, method: "kiosk", photo: photo)
         Haptics.success()
         let t = Date.now.formatted(date: .omitted, time: .shortened)
-        show("\(data.name(m, engine)) — \(r == "in" ? "punched in" : "punched out") at \(t)")
+        show(r == "in" || r == "out" ? "\(data.name(m, engine)) — \(r == "in" ? "punched in" : "punched out") at \(t)"
+             : r == "soon" ? "\(data.name(m, engine)) — punched in a moment ago. Punch out after a minute." : "\(data.name(m, engine)) — already punched in and out today")
     }
 
     private func show(_ s: String) {

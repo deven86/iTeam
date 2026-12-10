@@ -1238,7 +1238,7 @@ struct AttMarkSheet: View {
                         if e?.entry.outAt == nil {
                             Button(done[m.id] ?? (e?.entry.inAt == nil ? "In" : "Out")) {
                                 let r = engine.attPunch(m, company: company, method: "manual")
-                                done[m.id] = r == "in" ? "✓ In" : "✓ Out"
+                                done[m.id] = r == "in" ? "✓ In" : r == "out" ? "✓ Out" : r == "soon" ? "Wait 1 min" : "✓"
                                 Haptics.success()
                             }
                             .buttonStyle(.glassProminent).controlSize(.small)

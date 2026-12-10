@@ -848,12 +848,18 @@ extension SyncEngine {
             d.inAt = .now; d.method = method; d.photoIn = photo; d.qrIn = qr; d.markedBy = me
             what = "in"
         } else if d.outAt == nil {
+            // Out within a minute of in is a second tap, or a second try made while the first was still finding the
+            // place: it closed the day at once ("In 08:44 · Out 08:44", 10 Dec 2026) and the Punch out button was gone.
+            if let i = d.inAt, Date.now.timeIntervalSince(i) < 60 { return "soon" }
             d.outAt = .now; d.photoOut = photo; d.qrOut = qr
             what = "out"
         } else if member.member.isVisiting {
             // Visiting staff: a new in–out pair, or closing the open one.
             var more = d.more ?? []
-            if let last = more.indices.last, more[last].outAt == nil { more[last].outAt = .now; more[last].photoOut = photo; what = "out" }
+            if let last = more.indices.last, more[last].outAt == nil {
+                if Date.now.timeIntervalSince(more[last].inAt) < 60 { return "soon" }
+                more[last].outAt = .now; more[last].photoOut = photo; what = "out"
+            }
             else { more.append(AttSession(inAt: .now, photoIn: photo)); what = "in" }
             d.more = more
         } else { return "done" }

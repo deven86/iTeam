@@ -371,7 +371,8 @@ struct KioskProView: View {
     }
     private func finishPunch(_ m: AttRecord, _ c: AttRecord, _ photo: Data?) {
         let r = engine.attPunch(m, company: c, method: "kiosk", photo: photo)
-        done("\(name(m)) — \(r == "in" ? "punched in" : "punched out") at \(Date.now.formatted(date: .omitted, time: .shortened))")
+        done(r == "in" || r == "out" ? "\(name(m)) — \(r == "in" ? "punched in" : "punched out") at \(Date.now.formatted(date: .omitted, time: .shortened))"
+             : r == "soon" ? "\(name(m)) — punched in a moment ago. Punch out after a minute." : "\(name(m)) — already punched in and out today")
     }
 
     private func done(_ s: String) { Haptics.success(); show(s); logout() }

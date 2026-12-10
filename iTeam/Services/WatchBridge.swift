@@ -381,7 +381,7 @@ final class WatchBridge: NSObject {
         }
         let r = e.attPunch(m, company: c, method: "watch", lat: la, lon: lo, distance: dist)
         let t = Date.now.formatted(date: .omitted, time: .shortened)
-        var reply: [String: Any] = ["ok": r != "done", "msg": r == "in" ? "Punched in at \(t)" : r == "out" ? "Punched out at \(t)" : "Already punched in and out today"]
+        var reply: [String: Any] = ["ok": r == "in" || r == "out", "msg": r == "in" ? "Punched in at \(t)" : r == "out" ? "Punched out at \(t)" : r == "soon" ? "Punched in just now. Punch out after a minute." : "Already punched in and out today"]
         if let data = WCodec.encode(snapshot()) { reply["snap"] = data }
         return reply
     }

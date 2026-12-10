@@ -36673,6 +36673,22 @@
     }
    }
   },
+  "Please wait…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कृपया रुकें…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कृपया थांबा…"
+     }
+    }
+   }
+  },
   "Plot": {
    "localizations": {
     "hi": {
@@ -52721,6 +52737,22 @@
     }
    }
   },
+  "Wait 1 min": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 मिनट रुकें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 मिनिट थांबा"
+     }
+    }
+   }
+  },
   "Waiting": {
    "localizations": {
     "hi": {
@@ -55485,6 +55517,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रूम वापरण्यासाठी तुमचे वय 18 किंवा अधिक असणे आवश्यक आहे."
+     }
+    }
+   }
+  },
+  "You punched in just now. Punch out is possible after a minute.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपने अभी-अभी पंच इन किया है। पंच आउट एक मिनट बाद हो सकेगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही आत्ताच पंच इन केले आहे. पंच आउट एका मिनिटानंतर करता येईल."
      }
     }
    }

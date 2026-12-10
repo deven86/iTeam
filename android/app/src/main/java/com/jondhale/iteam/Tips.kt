@@ -66,7 +66,11 @@ fun TipsHost(app: AppState, open: (Page) -> Unit) {
     var invite by remember { mutableStateOf(false) }
     val sheets = LocalSheetHost.current
     LaunchedEffect(app.store.me) {
-        if (app.store.me.isEmpty() || Probe.on) return@LaunchedEffect
+        if (app.store.me.isEmpty()) return@LaunchedEffect
+        if (Probe.on) {                                    // the emulator check: `--es page tips` shows the first one at once
+            if (Probe.page == "tips") { kotlinx.coroutines.delay(1500); showing = Tips.all.first() }
+            return@LaunchedEffect
+        }
         // A quiet moment: some time after the list is shown, and only while no sheet or page is open over it.
         repeat(6) {
             kotlinx.coroutines.delay(45_000)

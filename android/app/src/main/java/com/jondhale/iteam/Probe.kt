@@ -170,6 +170,16 @@ object Probe {
             sync.saveMeeting(self, newMeeting("Weekly review", now + dms, now + dms + 3_600_000L, false, "", "Office, 2nd floor", listOf("Sales this week", "Stock position", "Pending approvals"), listOf(s.me)))
             sync.saveEvent(self, null, "Team lunch", "Hotel Sai, Dombivli", now + 3 * dms, now + 3 * dms + 7_200_000L, "Everyone is invited")
         }
+        // Samples for the three things added on 10 Dec 2026: a trail connection (to disconnect) and a work of mine
+        // on today's roster (to punch in on).
+        part("trail and roster") {
+            val ts = s.taskList()
+            if (ts.size >= 2) sync.trailConnect("task:" + ts[0].id, ts[0].title, "task:" + ts[1].id, ts[1].title, ts[0].conv.orEmpty())
+            val c = s.attList().firstOrNull { it.ak == "company" && !it.deleted } ?: error("no company")
+            val me = s.attList().firstOrNull { it.ak == "member" && it.s("companyID") == c.id && it.s("userID") == s.me && !it.deleted } ?: error("no member")
+            sync.rosterSave(c, me.id, AttData.key(System.currentTimeMillis()), null,
+                Roster.data().put("userID", s.me).put("name", "Asha Probe").put("start", 600).put("end", 720).put("title", "Site visit Kalyan").put("tag", "Field").put("byName", "Asha Probe"))
+        }
         s.setPref("probe.seeded", "1")
     }
 

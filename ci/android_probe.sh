@@ -172,6 +172,35 @@ if [ "$JUST" = "office_map" ]; then
   exit 0
 fi
 
+# ---- JUST=new10dec: the three things added on 10 Dec 2026, looked at once (quick) ------------------------------
+# A trail connection disconnected (and shown as "Disconnected"), the tips pop-up with Yes → the steps, and a work on
+# today's roster opened to its punch-in part. The camera itself is not pressed here.
+if [ "$JUST" = "new10dec" ]; then
+  back() { adb shell input keyevent KEYCODE_BACK; sleep 0.9; }
+  echo "--- new on 10 Dec ---" >> "$OUT/result.txt"
+  open_page tasks; shot n1_tasks
+  press "Call the supplier"; sleep 1.5; shot n2_task
+  seen "Disconnect a connection"; shot n3_trail
+  press "Disconnect a connection"; sleep 1; shot n4_cut_list; check "opening the disconnect list"
+  press "Disconnect" -1; sleep 1; shot n5_cut_ask; check "asking before disconnecting"
+  press "Disconnect" -1; sleep 2.5; shot n6_cut_done; check "disconnecting a connection"
+  seen "Disconnected"; shot n7_trail_after
+  open_page tips; sleep 3; shot n8_tip; check "showing a tip"
+  seen "Play X and O"
+  press "Yes, show me"; sleep 1; shot n9_tip_steps; check "opening the steps of a tip"
+  seen "Pick a contact"
+  press "Close"; sleep 0.8
+  open_page tips; sleep 3
+  press "Share iTeam"; sleep 1.5; shot n10_tip_share; check "opening the share popup from a tip"
+  open_page roster; sleep 1; shot n11_roster
+  press "Site visit Kalyan"; sleep 1.5; shot n12_roster_work; check "opening a work on the roster"
+  seen "Punch in: take a photo"; shot n13_roster_punch
+  adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
+  grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
+  echo "--- new on 10 Dec done ---" | tee -a "$OUT/result.txt"
+  exit 0
+fi
+
 echo "--- pressing buttons ---" >> "$OUT/result.txt"
 adb shell settings put secure show_ime_with_hard_keyboard 0 >/dev/null 2>&1 || true     # no on-screen keyboard over the buttons
 open_page legal

@@ -68,31 +68,59 @@ final class Backup: ObservableObject {
 
     // MARK: - Back up
 
-    func runIfDue() {
-        guard auto, !busy else { return }
-        if let lastDate, Date.now.timeIntervalSince(lastDate) < 20 * 3600 { return }
-        // A backup that didn't finish (app closed or killed) waits 6 hours before trying again automatically,
-        // instead of restarting every time the app goes to the background.
+    /// A daily backup is wanted now: automatic backup is on, none is running, the last good one is older than 20 hours.
+    private var due: Bool {
+        guard auto, !busy else { return false }
+        if let lastDate, Date.now.timeIntervalSince(lastDate) < 20 * 3600 { return false }
+        return true
+    }
+
+    /// Called when iTeam opens, when it leaves the screen, and from the kiosk.
+    /// It used to start only when the app was LEAVING the screen, with about 30 seconds to work in: a large backup
+    /// could never finish, so "last backup" stayed days old (seen 10 Dec 2026: 2.17 GB, 5 days). Now it starts while
+    /// iTeam is open, after a short wait so that opening stays quick, and it carries on from where it stopped: a photo
+    /// or file that is already in iCloud is never sent again.
+    func runIfDue(afterOpening: Bool = false) {
+        guard due else { return }
+        // An attempt that didn't finish waits 45 minutes before the next automatic try (it was 6 hours).
         let attemptKey = "backup.lastAttempt"
-        if let a = UserDefaults.standard.object(forKey: attemptKey) as? Date, Date.now.timeIntervalSince(a) < 6 * 3600 { return }
+        if let a = UserDefaults.standard.object(forKey: attemptKey) as? Date, Date.now.timeIntervalSince(a) < 45 * 60 { return }
         UserDefaults.standard.set(Date.now, forKey: attemptKey)
         CrashReporter.shared.crumb("auto backup start")
         let app = UIApplication.shared
         var task: UIBackgroundTaskIdentifier = .invalid
         task = app.beginBackgroundTask(withName: "iTeam backup") { app.endBackgroundTask(task) }
         Task {
-            await backUpNow()
+            if afterOpening { try? await Task.sleep(for: .seconds(25)) }
+            if due { await backUpNow() }
             app.endBackgroundTask(task)
         }
     }
+
+    /// The system's own background task (see AppDelegate.backupID): minutes of time while the phone is idle, usually at night.
+    func runScheduled() async {
+        guard due else { return }
+        UserDefaults.standard.set(Date.now, forKey: "backup.lastAttempt")
+        CrashReporter.shared.crumb("scheduled backup start")
+        await backUpNow()
+    }
+
+    /// True while iTeam is off the screen. Only then does the packer rest between chunks (iOS stops a background app
+    /// that keeps a processor core busy). On the screen it works at full speed: the rest used to be taken always, which
+    /// more than doubled the time of every backup.
+    nonisolated(unsafe) static var inBackground = false
+    /// What the last check found ("3,214 photos and files · 1.9 GB · 12 new"), shown under the progress line.
+    @Published var summary: String?
+    private func show(_ text: String, _ f: Double?) { progress = text; fraction = f }
 
     nonisolated(unsafe) static var isRunning = false
 
     func backUpNow() async {
         guard !busy else { return }
-        busy = true; lastError = nil; progress = "Preparing…"
+        busy = true; lastError = nil; progress = "Getting ready…"; fraction = nil
         Self.isRunning = true
-        defer { busy = false; progress = nil; Self.isRunning = false }
+        Self.inBackground = UIApplication.shared.applicationState == .background
+        defer { busy = false; progress = nil; fraction = nil; Self.isRunning = false }
         SyncEngine.shared.save()
         do {
             guard let key = Self.key(create: true) else { throw BackupError.noKey }
@@ -111,7 +139,11 @@ final class Backup: ObservableObject {
             if include == "smart" {
                 mediaList = try await uploadNewMedia(key: key, work: work)
                 manifest = try JSONEncoder().encode(mediaList)
-                progress = "Preparing…"; fraction = nil
+            }
+            // Every step says what it is doing and how far it is ("Preparing…" used to cover minutes of silent work).
+            progress = "Copying the database…"; fraction = nil
+            let report: @Sendable (String, Double?) -> Void = { text, f in
+                Task { @MainActor in if Backup.shared.busy { Backup.shared.progress = text; Backup.shared.fraction = f } }
             }
             try await Task.detached(priority: .utility) {
                 // A consistent copy of each database (includes changes still in the -wal file).
@@ -121,34 +153,56 @@ final class Backup: ObservableObject {
                     let snap = work.appendingPathComponent("snap-" + f)
                     if Self.snapshot(root.appendingPathComponent(f), to: snap) { snaps[f] = snap }
                 }
-                try Self.pack(root: root, defaults: defaults, to: plain, snapshots: snaps, skipMedia: include != "all", manifest: manifest)
-                try Self.encrypt(plain, to: sealed, key: key)
+                var shown: Int64 = 0
+                try Self.pack(root: root, defaults: defaults, to: plain, snapshots: snaps, skipMedia: include != "all", manifest: manifest) { n in
+                    if n - shown >= 16_000_000 { shown = n; report("Packing · \(Fmt.bytes(Int(n)))", nil) }
+                }
+                let total = (try? FileManager.default.attributesOfItem(atPath: plain.path)[.size] as? Int64) ?? 0
+                shown = 0
+                try Self.encrypt(plain, to: sealed, key: key) { n in
+                    if n - shown >= 16_000_000 || n >= total {
+                        shown = n
+                        report("Compressing and locking · \(Fmt.bytes(Int(n))) of \(Fmt.bytes(Int(total)))", total > 0 ? min(1, Double(n) / Double(total)) : nil)
+                    }
+                }
                 try? FileManager.default.removeItem(at: plain)
             }.value
             let size = (try? FileManager.default.attributesOfItem(atPath: sealed.path)[.size] as? Int64) ?? 0
-            // Keep a copy so it can also be saved to Google Drive, OneDrive, Files… (Export backup file).
+            // Keep it for "Save a copy to Google Drive, OneDrive, Files…": a second name for the same file, which takes no
+            // time and no extra space (it used to be a full second copy).
             try? FileManager.default.removeItem(at: Self.exportURL)
-            try? FileManager.default.copyItem(at: sealed, to: Self.exportURL)
+            do { try FileManager.default.linkItem(at: sealed, to: Self.exportURL) } catch { try? FileManager.default.copyItem(at: sealed, to: Self.exportURL) }
             // Saved in parts of 20 MB (part 1 in the main record, the rest in their own records), so a restore can
             // stop and continue part by part instead of starting again from zero.
             let kind = Self.deviceKind
             let setID = String(UUID().uuidString.prefix(8))
+            progress = "Getting the upload ready…"; fraction = nil
             let partFiles = try await Task.detached(priority: .utility) { try Self.split(sealed, into: work) }.value
             let n = partFiles.count
-            for i in 1..<max(1, n) {
-                progress = "Uploading part \(i + 1) of \(n) · \(Fmt.bytes(Int(size)))"
-                fraction = Double(i) / Double(n)
-                let pid = Self.partID(kind, setID, i)
-                let pr = CKRecord(recordType: "Backup", recordID: pid)
-                pr["archive"] = CKAsset(fileURL: partFiles[i])
-                pr["device"] = "part"
-                pr["size"] = Int64((try? FileManager.default.attributesOfItem(atPath: partFiles[i].path)[.size] as? Int64) ?? 0)
-                pr["version"] = setID
-                let (r, _) = try await db.modifyRecords(saving: [pr], deleting: [], savePolicy: .allKeys)
-                if case .failure(let e)? = r[pid] { throw e }
-                try? FileManager.default.removeItem(at: partFiles[i])
+            // Parts 2…n go up three at a time (they went one after another). Part 1 goes last, in the main record, so a
+            // half-sent backup is never taken for a whole one.
+            if n > 1 {
+                let db = self.db
+                var sent = 0, next = 1
+                progress = "Uploading · 0 of \(n) parts · \(Fmt.bytes(Int(size)))"; fraction = 0
+                try await withThrowingTaskGroup(of: Void.self) { group in
+                    while next < min(n, 4) {
+                        let url = partFiles[next], pid = Self.partID(kind, setID, next)
+                        next += 1
+                        group.addTask(priority: .utility) { try await Self.uploadPart(url, id: pid, set: setID, db: db) }
+                    }
+                    while try await group.next() != nil {
+                        sent += 1
+                        await self.show("Uploading · \(sent) of \(n) parts · \(Fmt.bytes(Int(size)))", Double(sent) / Double(n))
+                        if next < n {
+                            let url = partFiles[next], pid = Self.partID(kind, setID, next)
+                            next += 1
+                            group.addTask(priority: .utility) { try await Self.uploadPart(url, id: pid, set: setID, db: db) }
+                        }
+                    }
+                }
             }
-            progress = "Uploading part 1 of \(n)…"
+            progress = n > 1 ? "Uploading · part \(n) of \(n)" : "Uploading · \(Fmt.bytes(Int(size)))"
             fraction = n > 1 ? Double(n - 1) / Double(n) : nil
             let id = Self.recordID(kind)
             let record = (try? await db.record(for: id)) ?? CKRecord(recordType: "Backup", recordID: id)
@@ -173,8 +227,33 @@ final class Backup: ObservableObject {
             UserDefaults.standard.set(lastDate, forKey: "backup.lastDate")
             UserDefaults.standard.set(Int(size), forKey: "backup.lastSize")
         } catch {
+            // Stopped because iOS took the background time back: nothing to report, the next run carries on.
+            if error is CancellationError || Task.isCancelled || (error as? CKError)?.code == .operationCancelled { return }
             lastError = Self.describe(error)
             if (error as? CKError)?.code == .quotaExceeded { iCloudFull = true; Self.notifyFull() }
+        }
+    }
+
+    /// One part of the archive, in its own record.
+    nonisolated private static func uploadPart(_ url: URL, id: CKRecord.ID, set: String, db: CKDatabase) async throws {
+        let pr = CKRecord(recordType: "Backup", recordID: id)
+        pr["archive"] = CKAsset(fileURL: url)
+        pr["device"] = "part"
+        pr["size"] = Int64((try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0)
+        pr["version"] = set
+        let r = try await save([pr], db: db)
+        if case .failure(let e)? = r[id] { throw e }
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    /// Saves records (each on its own: one that fails does not undo the others). One more try after a short pause
+    /// when the network or iCloud hiccups.
+    nonisolated private static func save(_ recs: [CKRecord], db: CKDatabase) async throws -> [CKRecord.ID: Result<CKRecord, Error>] {
+        do {
+            return try await db.modifyRecords(saving: recs, deleting: [], savePolicy: .allKeys, atomically: false).saveResults
+        } catch let e as CKError where [CKError.Code.networkFailure, .networkUnavailable, .serviceUnavailable, .requestRateLimited, .zoneBusy].contains(e.code) {
+            try await Task.sleep(for: .seconds(min(30, e.retryAfterSeconds ?? 3)))
+            return try await db.modifyRecords(saving: recs, deleting: [], savePolicy: .allKeys, atomically: false).saveResults
         }
     }
 
@@ -213,7 +292,7 @@ final class Backup: ObservableObject {
     }
 
     nonisolated private static let partSize = 20 * 1024 * 1024
-    private static func partID(_ kind: String, _ set: String, _ i: Int) -> CKRecord.ID { CKRecord.ID(recordName: "backup-\(kind)-\(set)-\(i)") }
+    nonisolated private static func partID(_ kind: String, _ set: String, _ i: Int) -> CKRecord.ID { CKRecord.ID(recordName: "backup-\(kind)-\(set)-\(i)") }
     /// "1.0.4 p=12 s=ab12cd34" → 12 parts in set ab12cd34 (older backups: one part).
     nonisolated static func index(_ version: String?) -> (parts: Int, set: String) {
         let v = version ?? ""
@@ -226,6 +305,9 @@ final class Backup: ObservableObject {
     }
     /// Cuts a file into 20 MB part files (part-0, part-1…).
     nonisolated private static func split(_ file: URL, into dir: URL) throws -> [URL] {
+        // One part: the file itself goes up (no second copy is written).
+        let whole = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int64) ?? 0
+        if whole > 0, whole <= Int64(partSize) { return [file] }
         let fh = try FileHandle(forReadingFrom: file)
         defer { try? fh.close() }
         var out: [URL] = []
@@ -439,51 +521,146 @@ final class Backup: ObservableObject {
         return out
     }
 
+    /// What one group of files achieved.
+    struct MediaBatch {
+        var saved: [(r: String, n: Int, bytes: Int64)] = []
+        var gone: [String] = []
+        var error: Error?
+    }
+
     /// Uploads the files iCloud doesn't have yet and returns the full list for the archive.
+    /// Files travel in groups of up to 8 (24 MB), three groups at the same time; one file per request, one after
+    /// another (as it was) spent most of its time waiting for iCloud to answer. What has arrived is written down after
+    /// every group, so a backup that is interrupted carries on from there.
     private func uploadNewMedia(key: SymmetricKey, work: URL) async throws -> [MediaEntry] {
         let kind = Self.deviceKind
+        progress = "Checking photos and files…"; fraction = nil
         var list = await Task.detached(priority: .utility) { Self.listMedia(kind: kind) }.value
         var uploaded = Self.loadUploaded()
-        let root = URL.applicationSupportDirectory
-        let todo = list.filter { uploaded[$0.r] == nil }.count
-        var done = 0
+        for i in list.indices { if let n = uploaded[list[i].r] { list[i].n = n } }
+        let todo = list.indices.filter { uploaded[list[$0].r] == nil }
+        let allBytes = list.reduce(Int64(0)) { $0 + $1.s }
+        summary = "\(list.count) photos and files · \(Fmt.bytes(Int(allBytes)))" + (todo.isEmpty ? " · all in iCloud already" : " · \(todo.count) new")
+        guard !todo.isEmpty else { return list }
+        let todoBytes = todo.reduce(Int64(0)) { $0 + list[$1].s }
+        var batches: [[Int]] = []
+        var cur: [Int] = []
+        var curBytes: Int64 = 0
+        for i in todo {
+            if !cur.isEmpty, cur.count >= 8 || curBytes + list[i].s > 24_000_000 { batches.append(cur); cur = []; curBytes = 0 }
+            cur.append(i); curBytes += list[i].s
+        }
+        if !cur.isEmpty { batches.append(cur) }
+        let db = self.db
+        var doneFiles = 0
+        var doneBytes: Int64 = 0
         var gone: Set<String> = []
-        for i in list.indices {
-            let e = list[i]
-            if let n = uploaded[e.r] { list[i].n = n; continue }
-            done += 1
-            progress = "Uploading new files \(done) of \(todo)"
-            fraction = Double(done) / Double(max(todo, 1))
-            let src = root.appendingPathComponent(e.p)
-            let sealed = work.appendingPathComponent("media.sealed")
-            let dir = work.appendingPathComponent("media-parts", isDirectory: true)
-            let made: [URL]? = await Task.detached(priority: .utility) {
-                let fm = FileManager.default
-                try? fm.removeItem(at: sealed); try? fm.removeItem(at: dir)
-                do {
-                    try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-                    try Self.encrypt(src, to: sealed, key: key)
-                    return try Self.split(sealed, into: dir)
-                } catch { return nil }
-            }.value
-            // The file disappeared or can't be read (deleted while backing up): leave it out of this backup.
-            guard let parts = made, !parts.isEmpty else { gone.insert(e.r); continue }
-            let ids = Self.mediaIDs(e.r, parts.count)
+        var failure: Error?
+        var next = 0
+        show("Uploading new photos and files · 0 of \(todo.count) · \(Fmt.bytes(Int(todoBytes)))", 0)
+        await withTaskGroup(of: MediaBatch.self) { group in
+            while next < min(3, batches.count) {
+                let entries = batches[next].map { list[$0] }
+                let dir = work.appendingPathComponent("media-\(next)", isDirectory: true)
+                next += 1
+                group.addTask(priority: .utility) { await Self.uploadBatch(entries, key: key, dir: dir, db: db) }
+            }
+            for await r in group {
+                for f in r.saved { uploaded[f.r] = f.n; doneBytes += f.bytes }
+                gone.formUnion(r.gone)
+                doneFiles += r.saved.count + r.gone.count
+                if let e = r.error, failure == nil { failure = e; group.cancelAll() }
+                Self.saveUploaded(uploaded)
+                await self.show("Uploading new photos and files · \(doneFiles) of \(todo.count) · \(Fmt.bytes(Int(doneBytes))) of \(Fmt.bytes(Int(todoBytes)))",
+                                min(1, Double(doneBytes) / Double(max(todoBytes, 1))))
+                if failure == nil, !Task.isCancelled, next < batches.count {
+                    let entries = batches[next].map { list[$0] }
+                    let dir = work.appendingPathComponent("media-\(next)", isDirectory: true)
+                    next += 1
+                    group.addTask(priority: .utility) { await Self.uploadBatch(entries, key: key, dir: dir, db: db) }
+                }
+            }
+        }
+        for i in list.indices { if let n = uploaded[list[i].r] { list[i].n = n } }
+        if let failure { throw failure }
+        try Task.checkCancellation()
+        return list.filter { !gone.contains($0.r) }
+    }
+
+    /// Locks one group of files and sends it. A file that has gone missing or can't be read is left out of this backup.
+    nonisolated private static func uploadBatch(_ entries: [MediaEntry], key: SymmetricKey, dir: URL, db: CKDatabase) async -> MediaBatch {
+        var out = MediaBatch()
+        let fm = FileManager.default
+        let root = URL.applicationSupportDirectory
+        try? fm.removeItem(at: dir)
+        defer { try? fm.removeItem(at: dir) }
+        var recs: [CKRecord] = []
+        var owner: [CKRecord.ID: Int] = [:]          // record → which file of this group
+        var partsOf: [Int: Int] = [:]
+        for (k, e) in entries.enumerated() {
+            if Task.isCancelled { out.error = CancellationError(); return out }
+            let sealed = dir.appendingPathComponent("f\(k).sealed")
+            let pdir = dir.appendingPathComponent("p\(k)", isDirectory: true)
+            let parts: [URL]
+            do {
+                try fm.createDirectory(at: pdir, withIntermediateDirectories: true)
+                // Photos, PDFs, audio and video are compressed already: the first chunk decides, and such a file is
+                // locked as it is instead of being squeezed again for nothing.
+                try encrypt(root.appendingPathComponent(e.p), to: sealed, key: key, compress: nil)
+                parts = try split(sealed, into: pdir)
+            } catch is CancellationError {
+                out.error = CancellationError(); return out
+            } catch {
+                out.gone.append(e.r); continue
+            }
+            let ids = mediaIDs(e.r, parts.count)
+            partsOf[k] = parts.count
             for (j, part) in parts.enumerated() {
                 let rec = CKRecord(recordType: "Backup", recordID: ids[j])
                 rec["archive"] = CKAsset(fileURL: part)
                 rec["device"] = "file"
-                rec["size"] = Int64((try? FileManager.default.attributesOfItem(atPath: part.path)[.size] as? Int64) ?? 0)
+                rec["size"] = Int64((try? fm.attributesOfItem(atPath: part.path)[.size] as? Int64) ?? 0)
                 rec["version"] = String(e.p.suffix(200))
-                let (r, _) = try await db.modifyRecords(saving: [rec], deleting: [], savePolicy: .allKeys)
-                if case .failure(let err)? = r[ids[j]] { Self.saveUploaded(uploaded); throw err }
+                recs.append(rec)
+                owner[ids[j]] = k
             }
-            list[i].n = parts.count
-            uploaded[e.r] = parts.count
-            if done % 10 == 0 { Self.saveUploaded(uploaded) }
         }
-        Self.saveUploaded(uploaded)
-        return list.filter { !gone.contains($0.r) }
+        // One request carries up to 8 records / 26 MB (a big file's 20 MB parts go one per request).
+        var failed: Set<Int> = []
+        var i = 0
+        while i < recs.count {
+            var j = i
+            var bytes: Int64 = 0
+            while j < recs.count, j - i < 8 {
+                let size = (recs[j]["size"] as? Int64) ?? 0
+                if j > i, bytes + size > 26_000_000 { break }
+                bytes += size; j += 1
+            }
+            let slice = Array(recs[i..<j])
+            i = j
+            do {
+                let results = try await save(slice, db: db)
+                for rec in slice {
+                    switch results[rec.recordID] {
+                    case .success(_)?: break
+                    case .failure(let e)?:
+                        if let k = owner[rec.recordID] { failed.insert(k) }
+                        if out.error == nil { out.error = e }
+                    case nil:
+                        if let k = owner[rec.recordID] { failed.insert(k) }
+                    }
+                }
+            } catch {
+                if out.error == nil { out.error = error }
+                for rec in slice { if let k = owner[rec.recordID] { failed.insert(k) } }
+                for rec in recs[i...] { if let k = owner[rec.recordID] { failed.insert(k) } }
+                break
+            }
+        }
+        for (k, e) in entries.enumerated() {
+            if let n = partsOf[k], !failed.contains(k) { out.saved.append((r: e.r, n: n, bytes: e.s)) }
+        }
+        return out
     }
 
     /// After a good backup: files that are no longer on this phone are removed from iCloud.
@@ -579,7 +756,9 @@ final class Backup: ObservableObject {
         return sqlite3_exec(h, sql, nil, nil, nil) == SQLITE_OK && FileManager.default.fileExists(atPath: dst.path)
     }
 
-    nonisolated private static func pack(root: URL, defaults: Data?, to out: URL, snapshots: [String: URL] = [:], skipMedia: Bool = false, manifest: Data? = nil) throws {
+    nonisolated private static func pack(root: URL, defaults: Data?, to out: URL, snapshots: [String: URL] = [:], skipMedia: Bool = false, manifest: Data? = nil,
+                                         onBytes: ((Int64) -> Void)? = nil) throws {
+        var packed: Int64 = 0
         let fm = FileManager.default
         fm.createFile(atPath: out.path, contents: nil)
         let h = try FileHandle(forWritingTo: out)
@@ -621,6 +800,9 @@ final class Backup: ObservableObject {
                     }
                     if n == 0 { break }
                     left -= UInt64(n)
+                    packed += Int64(n)
+                    onBytes?(packed)
+                    try Task.checkCancellation()
                 }
                 // File shrank while copying: pad so the archive stays readable.
                 if left > 0 { try dst.write(contentsOf: Data(count: Int(left))) }
@@ -656,25 +838,38 @@ final class Backup: ObservableObject {
         }
     }
 
-    nonisolated private static func encrypt(_ src: URL, to dst: URL, key: SymmetricKey) throws {
+    /// `compress`: true = every chunk LZFSE-compressed ("ITB2", the data archive); false = locked as it is (the first
+    /// format, no header); nil = the first chunk decides (media files: a photo or a PDF does not get smaller).
+    /// Restore reads both formats, and has since the first version.
+    nonisolated private static func encrypt(_ src: URL, to dst: URL, key: SymmetricKey, compress: Bool? = true, onBytes: ((Int64) -> Void)? = nil) throws {
         FileManager.default.createFile(atPath: dst.path, contents: nil)
         let r = try FileHandle(forReadingFrom: src), w = try FileHandle(forWritingTo: dst)
         defer { try? r.close(); try? w.close() }
-        // v2: "ITB2" header, each chunk LZFSE-compressed before encryption (smaller iCloud use).
-        try w.write(contentsOf: Data("ITB2".utf8))
+        var mode = compress
+        var done: Int64 = 0
         while try autoreleasepool(invoking: { () throws -> Bool in
+            try Task.checkCancellation()
             guard let raw = try r.read(upToCount: chunk), !raw.isEmpty else { return false }
             let began = CFAbsoluteTimeGetCurrent()
             defer {
-                // Rest after every chunk, so a big backup never keeps a processor core busy for long (iOS flags, and in
-                // the background stops, an app that does). The backup takes longer; the phone stays cool and usable.
-                Thread.sleep(forTimeInterval: min(0.8, (CFAbsoluteTimeGetCurrent() - began) * 1.2))
+                // Off the screen only: rest after every chunk, so a big backup never keeps a processor core busy for long
+                // (iOS stops a background app that does). On the screen it runs at full speed.
+                if inBackground { Thread.sleep(forTimeInterval: min(0.8, (CFAbsoluteTimeGetCurrent() - began) * 1.2)) }
             }
-            let d = (try? (raw as NSData).compressed(using: .lzfse) as Data) ?? raw
+            var d = raw
+            if mode != false {
+                let squeezed = try? (raw as NSData).compressed(using: .lzfse) as Data
+                if mode == nil { mode = (squeezed?.count ?? Int.max) < raw.count / 100 * 95 }
+                if mode == true { d = squeezed ?? raw }
+            }
+            // v2: "ITB2" header, each chunk LZFSE-compressed before encryption (smaller iCloud use).
+            if done == 0, mode == true { try w.write(contentsOf: Data("ITB2".utf8)) }
             guard let box = try AES.GCM.seal(d, using: key).combined else { throw BackupError.damaged }
             var n = UInt32(box.count).littleEndian
             try w.write(contentsOf: Data(bytes: &n, count: 4))
             try w.write(contentsOf: box)
+            done += Int64(raw.count)
+            onBytes?(done)
             return true
         }) {}
     }

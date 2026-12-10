@@ -69,10 +69,12 @@ targets:
         NSPhotoLibraryUsageDescription: iTeam lets you send photos and pick chat wallpapers from your library.
         BGTaskSchedulerPermittedIdentifiers:
           - com.jondhale.iteam.refresh
+          - com.jondhale.iteam.backup
         CFBundleLocalizations: [en, hi, mr]
         UIBackgroundModes:
           - remote-notification
           - fetch
+          - processing
         CFBundleURLTypes:
           - CFBundleURLName: com.jondhale.iteam
             CFBundleURLSchemes:

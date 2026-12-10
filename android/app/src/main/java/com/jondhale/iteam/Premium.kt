@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +21,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.CompositionLocalContext
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.currentCompositionLocalContext
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -33,6 +42,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
@@ -135,12 +146,67 @@ internal val LocalSheetSlot = compositionLocalOf { SheetSlot.None }
 /** True inside a form sheet: text boxes there fill the width and sit on a soft tint. */
 internal val LocalInSheet = compositionLocalOf { false }
 
+// The sheets are drawn inside the app's own window, on top of the page, and not in a separate dialog window.
+// Reason (10 Dec 2026, a real Samsung): on Android 15 and later every window of this app runs edge to edge, and in a
+// dialog window the sheet did not learn where the buttons bar and the keyboard are, so "Save" slid under them and
+// could not be pressed. The emulator used until then ran Android 14, where that is not so. The app's own window is
+// where the chat box and the bottom bar already keep clear of both, on every phone.
+
+/** One open sheet: what to draw, and how it closes. */
+internal class SheetEntry(val id: Long) {
+    var locals: CompositionLocalContext? = null
+    var body by mutableStateOf<(@Composable (rise: () -> Float) -> Unit)?>(null)
+    var onDismiss: () -> Unit = {}
+    var backCloses = true
+    var outsideCloses = true
+    /** false = closing: it slides away, then leaves the list. */
+    var open by mutableStateOf(true)
+}
+internal class SheetHostState { val list = mutableStateListOf<SheetEntry>(); var next = 0L }
+internal val LocalSheetHost = staticCompositionLocalOf<SheetHostState?> { null }
+
+/** Wraps the whole app (MainActivity): the page, then every open sheet above it. */
+@Composable
+fun SheetRoot(content: @Composable () -> Unit) {
+    val host = remember { SheetHostState() }
+    CompositionLocalProvider(LocalSheetHost provides host) {
+        Box(Modifier.fillMaxSize()) {
+            // While a sheet is open the page behind it is out of reach for screen readers too (it is a modal sheet).
+            Box(if (host.list.any { it.open }) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) { content() }
+            host.list.forEach { e -> key(e.id) { SheetLayer(host, e) } }
+        }
+    }
+}
+
+@Composable
+private fun SheetLayer(host: SheetHostState, e: SheetEntry) {
+    // The way in: the dark veil fades in and the sheet rises from the bottom edge; the way out is the reverse.
+    val rise = remember { Animatable(0f) }
+    LaunchedEffect(e.open) {
+        if (e.open) rise.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
+        else { rise.animateTo(0f, tween(170)); host.list.remove(e) }
+    }
+    val focus = LocalFocusManager.current
+    LaunchedEffect(Unit) { focus.clearFocus() }          // a box being typed in on the page behind lets go of the keyboard
+    BackHandler(enabled = e.open) { if (e.backCloses) e.onDismiss() }
+    val outside = remember { MutableInteractionSource() }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = rise.value }.background(Color.Black.copy(alpha = 0.42f))
+            .clickable(interactionSource = outside, indication = null) { if (e.open && e.outsideCloses) e.onDismiss() })
+        // Above the status bar's edge, the buttons bar and the keyboard: the same three rules the chat box follows.
+        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
+            val body = e.body
+            val locals = e.locals
+            if (body != null && locals != null) CompositionLocalProvider(locals) {
+                CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None, LocalInSheet provides true) { body { rise.value } }
+            }
+        }
+    }
+}
+
 /** Every form and question in the app: a sheet that slides up from the bottom edge, with a bold title, the fields,
  *  and the main action as a solid button (shadows Material's AlertDialog inside this app's package, so all the old
- *  small centre boxes became sheets without touching them one by one).
- *  The window covers the screen and the sheet keeps itself above the keyboard and the system bars: with a wide
- *  dialog Android does not do that by itself (seen in the emulator: "Save" sat behind the keyboard). */
-@OptIn(ExperimentalLayoutApi::class)
+ *  small centre boxes became sheets without touching them one by one). */
 @Composable
 fun AlertDialog(
     onDismissRequest: () -> Unit,
@@ -152,41 +218,55 @@ fun AlertDialog(
     text: @Composable (() -> Unit)? = null,
     properties: DialogProperties = DialogProperties(),
 ) {
-    Dialog(onDismissRequest, DialogProperties(dismissOnBackPress = properties.dismissOnBackPress, dismissOnClickOutside = false,
-        securePolicy = properties.securePolicy, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.run { setWindowAnimations(R.style.SheetAnimation); setDimAmount(0.42f) } }
-        // The way in: rises from the bottom edge and fades in (its size is fixed from the first frame, so nothing jumps).
-        val rise = remember { Animatable(0f) }
-        LaunchedEffect(Unit) { rise.animateTo(1f, tween(260, easing = FastOutSlowInEasing)) }
-        val outside = remember { MutableInteractionSource() }
-        CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None, LocalInSheet provides true) {
-            // A tap on the dimmed part closes the sheet, as a tap outside a dialog did.
-            Box(Modifier.fillMaxSize().clickable(interactionSource = outside, indication = null, enabled = properties.dismissOnClickOutside, onClick = onDismissRequest)
-                .systemBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
-                Surface(modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 8.dp).widthIn(max = 640.dp)
-                    .graphicsLayer { translationY = (1f - rise.value) * size.height * 0.45f; alpha = rise.value }
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},      // taps on the sheet stay on the sheet
-                    shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 0.dp, shadowElevation = 10.dp) {
-                    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp)) {
-                        Box(Modifier.align(Alignment.CenterHorizontally).size(width = 38.dp, height = 4.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), CircleShape))
-                        if (icon != null) Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)) {
-                            CompositionLocalProvider(LocalContentColor provides Brand) { icon() }
-                        }
-                        if (title != null) Box(Modifier.padding(top = 14.dp, bottom = if (text != null) 10.dp else 16.dp)) {
-                            ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) { title() }
-                        }
-                        if (text != null) Box(Modifier.weight(1f, fill = false).padding(top = if (title == null) 14.dp else 0.dp, bottom = 14.dp)) {
-                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                                ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
-                            }
-                        }
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalArrangement = Arrangement.Center) {
-                            if (dismissButton != null) CompositionLocalProvider(LocalSheetSlot provides SheetSlot.Dismiss) { dismissButton() }
-                            CompositionLocalProvider(LocalSheetSlot provides SheetSlot.Confirm) { confirmButton() }
-                        }
-                    }
+    val host = LocalSheetHost.current
+    // Asked for from inside another window (a full-screen dialog, a date picker): a sheet in the app's window would open
+    // BEHIND that window. There the plain centre box is used, which Android itself keeps clear of the bars and the keyboard.
+    if (host == null || LocalView.current.parent is DialogWindowProvider) {
+        androidx.compose.material3.AlertDialog(onDismissRequest = onDismissRequest, confirmButton = confirmButton, modifier = modifier,
+            dismissButton = dismissButton, icon = icon, title = title, text = text, properties = properties)
+        return
+    }
+    val entry = remember(host) { SheetEntry(host.next++) }
+    val locals = currentCompositionLocalContext
+    SideEffect {
+        entry.onDismiss = onDismissRequest
+        entry.backCloses = properties.dismissOnBackPress
+        entry.outsideCloses = properties.dismissOnClickOutside
+        entry.locals = locals
+        entry.body = { rise -> SheetCard(modifier, rise, icon, title, text, dismissButton, confirmButton) }
+    }
+    DisposableEffect(entry) {
+        host.list.add(entry)
+        onDispose { entry.open = false }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SheetCard(modifier: Modifier, rise: () -> Float, icon: @Composable (() -> Unit)?, title: @Composable (() -> Unit)?, text: @Composable (() -> Unit)?,
+                      dismissButton: @Composable (() -> Unit)?, confirmButton: @Composable () -> Unit) {
+    Surface(modifier.padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 8.dp).widthIn(max = 640.dp).fillMaxWidth()
+        .graphicsLayer { val r = rise(); translationY = (1f - r) * size.height * 0.45f; alpha = r }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},      // taps on the sheet stay on the sheet
+        shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 0.dp, shadowElevation = 10.dp) {
+        // The buttons are measured before the fields, so they always keep their place at the bottom of the sheet; a long
+        // form scrolls in the space that is left.
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp)) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 38.dp, height = 4.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), CircleShape))
+            if (icon != null) Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)) {
+                CompositionLocalProvider(LocalContentColor provides Brand) { icon() }
+            }
+            if (title != null) Box(Modifier.padding(top = 14.dp, bottom = if (text != null) 10.dp else 16.dp)) {
+                ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) { title() }
+            }
+            if (text != null) Box(Modifier.weight(1f, fill = false).padding(top = if (title == null) 14.dp else 0.dp, bottom = 14.dp)) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                    ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
                 }
+            }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalArrangement = Arrangement.Center) {
+                if (dismissButton != null) CompositionLocalProvider(LocalSheetSlot provides SheetSlot.Dismiss) { dismissButton() }
+                CompositionLocalProvider(LocalSheetSlot provides SheetSlot.Confirm) { confirmButton() }
             }
         }
     }

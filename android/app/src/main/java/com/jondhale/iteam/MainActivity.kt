@@ -92,9 +92,12 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             val dark = nightDark || when (LookState.mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
             MaterialTheme(colorScheme = LookState.scheme(dark), shapes = LookState.shapes, typography = LookState.typography) {
                 Surface(Modifier.fillMaxSize()) {
-                    if (locked.value) Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Logo(); Spacer(Modifier.height(16.dp)); Button({ unlock() }) { Text(tr("Unlock")) }
-                    } else App(Store.get(this), openConv, pastedInvite, signInTick, openSignIn)
+                    // SheetRoot: the forms ("sheets") are drawn in this window, above the page (see Premium.kt).
+                    SheetRoot {
+                        if (locked.value) Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Logo(); Spacer(Modifier.height(16.dp)); Button({ unlock() }) { Text(tr("Unlock")) }
+                        } else App(Store.get(this), openConv, pastedInvite, signInTick, openSignIn)
+                    }
                 }
             }
         }

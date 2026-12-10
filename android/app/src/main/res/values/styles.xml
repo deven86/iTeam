@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Used by the form sheets (see Premium.kt, AlertDialog). -->
-    <style name="SheetAnimation">
-        <item name="android:windowEnterAnimation">@anim/sheet_in</item>
-        <item name="android:windowExitAnimation">@anim/sheet_out</item>
-    </style>
-</resources>

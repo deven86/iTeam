@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- A form sheet leaving the screen: slides down and fades (the way in is drawn by the app itself). -->
-<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/fast_out_linear_in">
-    <translate android:fromYDelta="0" android:toYDelta="35%" android:duration="170" />
-    <alpha android:fromAlpha="1" android:toAlpha="0" android:duration="170" />
-</set>

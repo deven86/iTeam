@@ -43,7 +43,12 @@ struct BackupView: View {
                 }
                 .disabled(backup.busy)
                 if let f = backup.fraction { ProgressView(value: f).tint(look.accent) }
-                if let p = backup.progress { Text(p).font(.caption).foregroundStyle(look.textSecondary) }
+                if let p = backup.progress { Text(LocalizedStringKey(p)).font(.caption).foregroundStyle(look.textSecondary).monospacedDigit() }
+                if let m = backup.summary { Text(m).font(.caption2).foregroundStyle(look.textSecondary) }
+                if backup.busy {
+                    Text("You can keep using iTeam. If the backup is interrupted it carries on from where it stopped.")
+                        .font(.caption2).foregroundStyle(look.textSecondary)
+                }
                 if let e = backup.lastError { Text(e).font(.caption).foregroundStyle(look.warning) }
                 if let m = backup.mediaProgress { Label(m, systemImage: "arrow.down.circle").font(.caption) }
                 if include == "smart" {
@@ -51,6 +56,10 @@ struct BackupView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Toggle("Back up automatically (daily)", isOn: $backup.auto)
+                if backup.auto {
+                    Text("Starts by itself when you open iTeam, and at night while the phone is idle.")
+                        .font(.caption2).foregroundStyle(look.textSecondary)
+                }
                 Picker("What to back up", selection: $include) {
                     Text("Everything, every time").tag("all")
                     Text("Changes only (new)").tag("smart")

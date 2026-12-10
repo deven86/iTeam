@@ -77,6 +77,8 @@ struct iTeamApp: App {
                 Autopilot.shared.applyStation()
                 NowPlaying.shared.start()
                 Backup.shared.restoreMediaIfNeeded()   // after restoring a changes-only backup: photos and files come down now
+                Backup.inBackground = false
+                Backup.shared.runIfDue(afterOpening: true)   // the daily backup starts while iTeam is open (it used to start only on leaving)
                 Reminders.shared.updateBadge(totalUnread(engine))
                 Task {
                     await lock.unlock()
@@ -94,7 +96,9 @@ struct iTeamApp: App {
                 engine.setForeground(false)
                 lock.lock()
                 AppDelegate.scheduleRefresh()
+                AppDelegate.scheduleBackup()
                 Reminders.shared.updateBadge(totalUnread(engine))
+                Backup.inBackground = true
                 Backup.shared.runIfDue()
                 DailyDigest.update(engine)
             default:
@@ -224,6 +228,9 @@ final class Router: ObservableObject {
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     static let refreshID = "com.jondhale.iteam.refresh"
+    /// The daily backup as a system task: iOS runs it when the phone is idle (usually at night) and gives it minutes,
+    /// not the 30 seconds an app gets when it leaves the screen.
+    static let backupID = "com.jondhale.iteam.backup"
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
@@ -240,8 +247,25 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             }
             task.expirationHandler = { work.cancel() }
         }
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.backupID, using: nil) { task in
+            Self.scheduleBackup()
+            let work = Task { @MainActor in
+                Backup.inBackground = true
+                await Backup.shared.runScheduled()
+                task.setTaskCompleted(success: true)
+            }
+            task.expirationHandler = { work.cancel() }
+        }
         application.registerForRemoteNotifications()
         return true
+    }
+
+    static func scheduleBackup() {
+        let req = BGProcessingTaskRequest(identifier: backupID)
+        req.requiresNetworkConnectivity = true
+        req.requiresExternalPower = false
+        req.earliestBeginDate = Date(timeIntervalSinceNow: 60 * 60)
+        try? BGTaskScheduler.shared.submit(req)
     }
 
     static func scheduleRefresh() {

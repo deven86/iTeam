@@ -16,6 +16,11 @@ adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard >/dev/nul
 # cover the pictures. Such boxes are hidden (iTeam's own crashes and freezes are still caught: see below).
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 adb shell settings put global anr_show_background 0 >/dev/null 2>&1 || true
+# Three buttons at the bottom (Back, Home, Recents), as most Samsung phones have: a form's Save button must stay above them.
+adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1 || true
+adb shell cmd overlay disable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1 || true
+sleep 3
+echo "android: $(adb shell getprop ro.build.version.release | tr -d '\r') (sdk $(adb shell getprop ro.build.version.sdk | tr -d '\r')) · nav: $(adb shell settings get secure navigation_mode | tr -d '\r') (0 = three buttons)" | tee -a "$OUT/result.txt"
 adb logcat -c
 
 # ONLY="module_legal,finance": a design check of just those screens (no button pressing, no restart check).

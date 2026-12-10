@@ -13,6 +13,9 @@ final class AttLocator: NSObject, CLLocationManagerDelegate {
     private var waiting: CheckedContinuation<CLLocation?, Never>?
     private var ticket = 0
 
+    /// Where this phone was last seen (no waiting, may be old or missing).
+    var lastKnown: CLLocation? { manager.location }
+
     func current() async -> CLLocation? {
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters

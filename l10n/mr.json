@@ -3633,5 +3633,13 @@
 "Checking photos and files…": "फोटो आणि फाइल्स तपासत आहे…",
 "Getting the upload ready…": "अपलोडची तयारी…",
 "You can keep using iTeam. If the backup is interrupted it carries on from where it stopped.": "तुम्ही iTeam वापरत राहू शकता. बॅकअप मध्येच थांबला तर तिथूनच पुढे सुरू होतो.",
-"Starts by itself when you open iTeam, and at night while the phone is idle.": "iTeam उघडल्यावर आपोआप सुरू होतो, आणि रात्री फोन मोकळा असताना."
+"Starts by itself when you open iTeam, and at night while the phone is idle.": "iTeam उघडल्यावर आपोआप सुरू होतो, आणि रात्री फोन मोकळा असताना.",
+"Your location is not available": "तुमचे ठिकाण मिळत नाही",
+"Allow Location for iTeam in iPhone Settings, or search for the address above.": "iPhone Settings मध्ये iTeam साठी Location सुरू करा, किंवा वर पत्ता शोधा.",
+"Loading the map…": "नकाशा उघडत आहे…",
+"The map needs internet. Check the connection and open it again, or go back and use “Use my current location as the office”.": "नकाशासाठी इंटरनेट लागते. कनेक्शन तपासा आणि पुन्हा उघडा, किंवा मागे जाऊन “माझे आत्ताचे ठिकाण ऑफिस म्हणून वापरा” दाबा.",
+"Use my current location as the office": "माझे आत्ताचे ठिकाण ऑफिस म्हणून वापरा",
+"Place not found": "ठिकाण सापडले नाही",
+"Getting location…": "ठिकाण शोधत आहे…",
+"Search a place or address": "ठिकाण किंवा पत्ता शोधा"
 }

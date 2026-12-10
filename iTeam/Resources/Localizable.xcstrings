@@ -3809,6 +3809,22 @@
     }
    }
   },
+  "Allow Location for iTeam in iPhone Settings, or search for the address above.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iPhone Settings में iTeam के लिए Location चालू करें, या ऊपर पता खोजें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iPhone Settings मध्ये iTeam साठी Location सुरू करा, किंवा वर पत्ता शोधा."
+     }
+    }
+   }
+  },
   "Allow camera access for iTeam in Settings.": {
    "localizations": {
     "hi": {
@@ -19889,6 +19905,22 @@
     }
    }
   },
+  "Getting location…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जगह पता की जा रही है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठिकाण शोधत आहे…"
+     }
+    }
+   }
+  },
   "Getting ready…": {
    "localizations": {
     "hi": {
@@ -25005,6 +25037,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फक्त लाइव्ह 30 सेकंद"
+     }
+    }
+   }
+  },
+  "Loading the map…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नक्शा खुल रहा है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नकाशा उघडत आहे…"
      }
     }
    }
@@ -36321,6 +36369,22 @@
     }
    }
   },
+  "Place not found": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जगह नहीं मिली"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठिकाण सापडले नाही"
+     }
+    }
+   }
+  },
   "Plan": {
    "localizations": {
     "hi": {
@@ -43233,6 +43297,22 @@
     }
    }
   },
+  "Search a place or address": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जगह या पता खोजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ठिकाण किंवा पत्ता शोधा"
+     }
+    }
+   }
+  },
   "Search documents": {
    "localizations": {
     "hi": {
@@ -48609,6 +48689,22 @@
     }
    }
   },
+  "The map needs internet. Check the connection and open it again, or go back and use “Use my current location as the office”.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नक्शे के लिए इंटरनेट चाहिए। कनेक्शन देखें और इसे फिर खोलें, या वापस जाकर “मेरी अभी की जगह को ऑफ़िस बनाएँ” दबाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नकाशासाठी इंटरनेट लागते. कनेक्शन तपासा आणि पुन्हा उघडा, किंवा मागे जाऊन “माझे आत्ताचे ठिकाण ऑफिस म्हणून वापरा” दाबा."
+     }
+    }
+   }
+  },
   "The office location is not set yet. Ask the owner to set it in Attendance → Rules & settings.": {
    "localizations": {
     "hi": {
@@ -51421,6 +51517,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तरीही इथेच वापरा"
+     }
+    }
+   }
+  },
+  "Use my current location as the office": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी अभी की जगह को ऑफ़िस बनाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे आत्ताचे ठिकाण ऑफिस म्हणून वापरा"
      }
     }
    }
@@ -55837,6 +55949,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमची कल्पना"
+     }
+    }
+   }
+  },
+  "Your location is not available": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी जगह नहीं मिल रही"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे ठिकाण मिळत नाही"
      }
     }
    }

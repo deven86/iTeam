@@ -29,6 +29,9 @@ start() { if [ -n "$ONLY" ]; then adb shell am start -n "$PKG/$ACT" --ez probe t
 ack()   { adb shell "run-as $PKG sh -c 'echo $1 > files/probe_ack.txt'" >/dev/null 2>&1; }
 step()  { adb shell "run-as $PKG cat files/probe_step.txt" 2>/dev/null | tr -d '\r'; }
 
+# JUST="office_map": one quick pressing check only (see below); the long walk through every screen is skipped.
+JUST="${JUST:-}"
+walk() {
 last=""; same=0; crashes=0; frozen=0; shots=0; up=0; t0=0
 start 0
 SECONDS=0
@@ -91,6 +94,8 @@ if [ -n "$a" ] && [ "$a" = "$b" ]; then echo "KEPT after closing and reopening: 
 else echo "LOST after closing and reopening: before [$a] after [$b]" | tee -a "$OUT/result.txt"; fi
 grep -E "PROBE|FATAL EXCEPTION|AndroidRuntime|ANR in" "$OUT/logcat.txt" | tail -n 400 > "$OUT/probe_lines.txt" || true
 echo "pictures: $shots · crashes: $crashes · frozen: $frozen · seconds: $SECONDS" | tee -a "$OUT/result.txt"
+}
+[ -z "$JUST" ] && walk
 
 # ---- Part 2: press real buttons (make a record, add to it, edit it, make a PDF) ---------------------------------
 ui()    { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; }
@@ -118,6 +123,35 @@ seen()  {   # looks on the screen, then further down the page (lists sit under t
 typed() { adb shell input text "$1"; sleep 0.8; }
 open_page() { adb shell am force-stop "$PKG"; adb logcat -c; adb shell am start -n "$PKG/$ACT" --ez probe true --es page "$1" >/dev/null 2>&1; sleep 7; }
 check() { if alive; then echo "still running after: $1" >> "$OUT/result.txt"; else echo "CRASH during: $1" | tee -a "$OUT/result.txt"; adb logcat -d -b crash > "$OUT/crash_press_$(echo "$1" | tr -c 'A-Za-z0-9' '_').txt" 2>/dev/null; fi; }
+
+# ---- JUST=office_map: Attendance → Rules & settings → "Choose the office on a map" ------------------------------
+# The map's pictures come from the internet, so this check turns the internet on, then off again for the last step.
+# It opens the map for a company with no office, moves it, sets the office, opens it again, and opens it offline.
+if [ "$JUST" = "office_map" ]; then
+  back() { adb shell input keyevent KEYCODE_BACK; sleep 0.9; }
+  echo "--- office map ---" >> "$OUT/result.txt"
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true; sleep 8
+  echo "internet: $(adb shell ping -c 1 -W 4 unpkg.com 2>&1 | grep -c '1 received\|1 packets received')" >> "$OUT/result.txt"
+  open_page company
+  press "Rules & settings"; sleep 1
+  press "Choose the office on a map"; sleep 14; shot m1_map_no_office; check "opening the map (no office saved)"
+  seen "Set the office here"
+  adb shell input swipe 540 1100 300 850 500; sleep 2.5; shot m2_map_moved; check "moving the map"
+  press "Set the office here"; sleep 1.5; shot m3_office_set; check "setting the office"
+  press "Choose the office on a map"; sleep 12; shot m4_map_with_office; check "opening the map (office saved)"
+  back; sleep 1; shot m5_closed_map
+  adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true; sleep 4
+  open_page company
+  press "Rules & settings"; sleep 1
+  press "Choose the office on a map"; sleep 11; shot m6_map_no_internet; check "opening the map with no internet"
+  seen "The map needs internet"
+  back
+  adb logcat -d > "$OUT/logcat.txt" 2>/dev/null
+  grep -E "PROBE|FATAL EXCEPTION|AndroidRuntime|ANR in|chromium" "$OUT/logcat.txt" | tail -n 200 > "$OUT/probe_lines.txt" || true
+  rm -f "$OUT/logcat.txt"
+  echo "office map check done" | tee -a "$OUT/result.txt"
+  exit 0
+fi
 
 echo "--- pressing buttons ---" >> "$OUT/result.txt"
 adb shell settings put secure show_ime_with_hard_keyboard 0 >/dev/null 2>&1 || true     # no on-screen keyboard over the buttons

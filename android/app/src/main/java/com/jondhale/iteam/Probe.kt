@@ -176,7 +176,7 @@ object Probe {
             val ts = s.taskList()
             if (ts.size >= 2) sync.trailConnect("task:" + ts[0].id, ts[0].title, "task:" + ts[1].id, ts[1].title, ts[0].conv.orEmpty())
             val c = s.attList().firstOrNull { it.ak == "company" && !it.deleted } ?: error("no company")
-            val me = s.attList().firstOrNull { it.ak == "member" && it.s("companyID") == c.id && it.s("userID") == s.me && !it.deleted } ?: error("no member")
+            val me = s.attList().firstOrNull { it.ak == "member" && it.s("companyID") == c.id && it.d.optString("userID") == s.me && !it.deleted } ?: error("no member")
             sync.rosterSave(c, me.id, AttData.key(System.currentTimeMillis()), null,
                 Roster.data().put("userID", s.me).put("name", "Asha Probe").put("start", 600).put("end", 720).put("title", "Site visit Kalyan").put("tag", "Field").put("byName", "Asha Probe"))
         }

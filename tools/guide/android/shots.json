@@ -1,0 +1,607 @@
+[
+{
+"file": "001.jpg",
+"caption": "Chats: your home screen",
+"section": "Chats"
+},
+{
+"file": "002.jpg",
+"caption": "A chat",
+"section": "Chats"
+},
+{
+"file": "003.jpg",
+"caption": "Chat: what you can send",
+"section": "Chats"
+},
+{
+"file": "004.jpg",
+"caption": "Group info",
+"section": "Chats"
+},
+{
+"file": "005.jpg",
+"caption": "New group",
+"section": "Chats"
+},
+{
+"file": "006.jpg",
+"caption": "Broadcast to many",
+"section": "Chats"
+},
+{
+"file": "007.jpg",
+"caption": "Rooms",
+"section": "Chats"
+},
+{
+"file": "008.jpg",
+"caption": "Nearby",
+"section": "Chats"
+},
+{
+"file": "009.jpg",
+"caption": "mini (24-hour posts)",
+"section": "Chats"
+},
+{
+"file": "010.jpg",
+"caption": "Tasks",
+"section": "Tasks, meetings and your day"
+},
+{
+"file": "011.jpg",
+"caption": "A task",
+"section": "Tasks, meetings and your day"
+},
+{
+"file": "012.jpg",
+"caption": "Meetings",
+"section": "Tasks, meetings and your day"
+},
+{
+"file": "013.jpg",
+"caption": "A meeting",
+"section": "Tasks, meetings and your day"
+},
+{
+"file": "014.jpg",
+"caption": "Schedule a meeting",
+"section": "Tasks, meetings and your day"
+},
+{
+"file": "015.jpg",
+"caption": "Events",
+"section": "Tasks, meetings and your day"
+},
+{
+"file": "016.jpg",
+"caption": "New event",
+"section": "Tasks, meetings and your day"
+},
+{
+"file": "017.jpg",
+"caption": "My Day",
+"section": "Tasks, meetings and your day"
+},
+{
+"file": "018.jpg",
+"caption": "All modules",
+"section": "Tasks, meetings and your day"
+},
+{
+"file": "019.jpg",
+"caption": "Module Store",
+"section": "Tasks, meetings and your day"
+},
+{
+"file": "020.jpg",
+"caption": "Attendance: punch in and out",
+"section": "Attendance"
+},
+{
+"file": "021.jpg",
+"caption": "Punching in",
+"section": "Attendance"
+},
+{
+"file": "022.jpg",
+"caption": "After punching in",
+"section": "Attendance"
+},
+{
+"file": "023.jpg",
+"caption": "Apply for leave",
+"section": "Attendance"
+},
+{
+"file": "024.jpg",
+"caption": "Request a visit",
+"section": "Attendance"
+},
+{
+"file": "025.jpg",
+"caption": "A company: who is in today",
+"section": "Attendance"
+},
+{
+"file": "026.jpg",
+"caption": "One person",
+"section": "Attendance"
+},
+{
+"file": "027.jpg",
+"caption": "Add a person",
+"section": "Attendance"
+},
+{
+"file": "028.jpg",
+"caption": "Rules & settings",
+"section": "Attendance"
+},
+{
+"file": "029.jpg",
+"caption": "Working hours",
+"section": "Attendance"
+},
+{
+"file": "030.jpg",
+"caption": "Leaderboard",
+"section": "Attendance"
+},
+{
+"file": "031.jpg",
+"caption": "Kiosk at the door",
+"section": "Attendance"
+},
+{
+"file": "032.jpg",
+"caption": "Company profile",
+"section": "Attendance"
+},
+{
+"file": "033.jpg",
+"caption": "Companies",
+"section": "Attendance"
+},
+{
+"file": "034.jpg",
+"caption": "HR",
+"section": "HR and Roster"
+},
+{
+"file": "035.jpg",
+"caption": "A person's HR file",
+"section": "HR and Roster"
+},
+{
+"file": "036.jpg",
+"caption": "My portfolio",
+"section": "HR and Roster"
+},
+{
+"file": "037.jpg",
+"caption": "Roster",
+"section": "HR and Roster"
+},
+{
+"file": "038.jpg",
+"caption": "Finance",
+"section": "Finance"
+},
+{
+"file": "039.jpg",
+"caption": "New income",
+"section": "Finance"
+},
+{
+"file": "040.jpg",
+"caption": "New expense",
+"section": "Finance"
+},
+{
+"file": "041.jpg",
+"caption": "Finance Pro: cheques, goals, bank",
+"section": "Finance"
+},
+{
+"file": "042.jpg",
+"caption": "Loan & EMI calculator",
+"section": "Finance"
+},
+{
+"file": "043.jpg",
+"caption": "Shop & Khata: counter sale",
+"section": "Finance"
+},
+{
+"file": "044.jpg",
+"caption": "Stock Pro",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "045.jpg",
+"caption": "A stock item",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "046.jpg",
+"caption": "Stock in / out",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "047.jpg",
+"caption": "New item",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "048.jpg",
+"caption": "Raise a requirement",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "049.jpg",
+"caption": "A requirement, step by step",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "050.jpg",
+"caption": "Procurement",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "051.jpg",
+"caption": "A purchase requisition",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "052.jpg",
+"caption": "New requisition",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "053.jpg",
+"caption": "Vendors",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "054.jpg",
+"caption": "A supplier",
+"section": "Stock, Procurement and Vendors"
+},
+{
+"file": "055.jpg",
+"caption": "Law Pro",
+"section": "Law Pro"
+},
+{
+"file": "056.jpg",
+"caption": "A matter",
+"section": "Law Pro"
+},
+{
+"file": "057.jpg",
+"caption": "New matter",
+"section": "Law Pro"
+},
+{
+"file": "058.jpg",
+"caption": "Add a hearing",
+"section": "Law Pro"
+},
+{
+"file": "059.jpg",
+"caption": "Cause list & diary",
+"section": "Law Pro"
+},
+{
+"file": "060.jpg",
+"caption": "Typing in a form",
+"section": "Law Pro"
+},
+{
+"file": "061.jpg",
+"caption": "CRM",
+"section": "CRM, Builder and Society"
+},
+{
+"file": "062.jpg",
+"caption": "A lead",
+"section": "CRM, Builder and Society"
+},
+{
+"file": "063.jpg",
+"caption": "New lead",
+"section": "CRM, Builder and Society"
+},
+{
+"file": "064.jpg",
+"caption": "Builder & Infra",
+"section": "CRM, Builder and Society"
+},
+{
+"file": "065.jpg",
+"caption": "A project",
+"section": "CRM, Builder and Society"
+},
+{
+"file": "066.jpg",
+"caption": "New project",
+"section": "CRM, Builder and Society"
+},
+{
+"file": "067.jpg",
+"caption": "FSI calculator",
+"section": "CRM, Builder and Society"
+},
+{
+"file": "068.jpg",
+"caption": "Society",
+"section": "CRM, Builder and Society"
+},
+{
+"file": "069.jpg",
+"caption": "A society",
+"section": "CRM, Builder and Society"
+},
+{
+"file": "070.jpg",
+"caption": "New society",
+"section": "CRM, Builder and Society"
+},
+{
+"file": "071.jpg",
+"caption": "Care",
+"section": "Health, family and everyday"
+},
+{
+"file": "072.jpg",
+"caption": "Doctor & Patient",
+"section": "Health, family and everyday"
+},
+{
+"file": "073.jpg",
+"caption": "Gym & Training",
+"section": "Health, family and everyday"
+},
+{
+"file": "074.jpg",
+"caption": "One person's training",
+"section": "Health, family and everyday"
+},
+{
+"file": "075.jpg",
+"caption": "Add a person",
+"section": "Health, family and everyday"
+},
+{
+"file": "076.jpg",
+"caption": "Mindfulness",
+"section": "Health, family and everyday"
+},
+{
+"file": "077.jpg",
+"caption": "Family Safety",
+"section": "Health, family and everyday"
+},
+{
+"file": "078.jpg",
+"caption": "Wallet",
+"section": "Health, family and everyday"
+},
+{
+"file": "079.jpg",
+"caption": "Survey",
+"section": "Health, family and everyday"
+},
+{
+"file": "080.jpg",
+"caption": "Fluffy Fight",
+"section": "Health, family and everyday"
+},
+{
+"file": "081.jpg",
+"caption": "Shop & Khata",
+"section": "More modules"
+},
+{
+"file": "082.jpg",
+"caption": "Shop & Khata: one record",
+"section": "More modules"
+},
+{
+"file": "083.jpg",
+"caption": "Tuition & Classes",
+"section": "More modules"
+},
+{
+"file": "084.jpg",
+"caption": "Tuition & Classes: one record",
+"section": "More modules"
+},
+{
+"file": "085.jpg",
+"caption": "Property & Rent",
+"section": "More modules"
+},
+{
+"file": "086.jpg",
+"caption": "Property & Rent: one record",
+"section": "More modules"
+},
+{
+"file": "087.jpg",
+"caption": "Legal: one record",
+"section": "More modules"
+},
+{
+"file": "088.jpg",
+"caption": "Clinic Desk",
+"section": "More modules"
+},
+{
+"file": "089.jpg",
+"caption": "Clinic Desk: one record",
+"section": "More modules"
+},
+{
+"file": "090.jpg",
+"caption": "Bills & Renewals",
+"section": "More modules"
+},
+{
+"file": "091.jpg",
+"caption": "Kids",
+"section": "More modules"
+},
+{
+"file": "092.jpg",
+"caption": "Kids: one record",
+"section": "More modules"
+},
+{
+"file": "093.jpg",
+"caption": "Travel Planner",
+"section": "More modules"
+},
+{
+"file": "094.jpg",
+"caption": "Travel Planner: one record",
+"section": "More modules"
+},
+{
+"file": "095.jpg",
+"caption": "Pet Care",
+"section": "More modules"
+},
+{
+"file": "096.jpg",
+"caption": "Pet Care: one record",
+"section": "More modules"
+},
+{
+"file": "097.jpg",
+"caption": "Admissions",
+"section": "More modules"
+},
+{
+"file": "098.jpg",
+"caption": "Admissions: one record",
+"section": "More modules"
+},
+{
+"file": "099.jpg",
+"caption": "Home",
+"section": "More modules"
+},
+{
+"file": "100.jpg",
+"caption": "Home: one record",
+"section": "More modules"
+},
+{
+"file": "101.jpg",
+"caption": "Research",
+"section": "More modules"
+},
+{
+"file": "102.jpg",
+"caption": "Research: one record",
+"section": "More modules"
+},
+{
+"file": "103.jpg",
+"caption": "Farm",
+"section": "More modules"
+},
+{
+"file": "104.jpg",
+"caption": "Farm: one record",
+"section": "More modules"
+},
+{
+"file": "105.jpg",
+"caption": "Lost & Found",
+"section": "More modules"
+},
+{
+"file": "106.jpg",
+"caption": "Grievances",
+"section": "More modules"
+},
+{
+"file": "107.jpg",
+"caption": "Marketing",
+"section": "More modules"
+},
+{
+"file": "108.jpg",
+"caption": "Marketing: one record",
+"section": "More modules"
+},
+{
+"file": "109.jpg",
+"caption": "Library",
+"section": "More modules"
+},
+{
+"file": "110.jpg",
+"caption": "Library: one record",
+"section": "More modules"
+},
+{
+"file": "111.jpg",
+"caption": "Settings",
+"section": "Settings"
+},
+{
+"file": "112.jpg",
+"caption": "My details",
+"section": "Settings"
+},
+{
+"file": "113.jpg",
+"caption": "Appearance",
+"section": "Settings"
+},
+{
+"file": "114.jpg",
+"caption": "Bottom bar",
+"section": "Settings"
+},
+{
+"file": "115.jpg",
+"caption": "Privacy",
+"section": "Settings"
+},
+{
+"file": "116.jpg",
+"caption": "Chat bubble colour",
+"section": "Settings"
+},
+{
+"file": "117.jpg",
+"caption": "Backup & restore",
+"section": "Settings"
+},
+{
+"file": "118.jpg",
+"caption": "Rewards and themes",
+"section": "Settings"
+},
+{
+"file": "119.jpg",
+"caption": "Archive finished work",
+"section": "Settings"
+},
+{
+"file": "120.jpg",
+"caption": "Help & grievances",
+"section": "Settings"
+},
+{
+"file": "121.jpg",
+"caption": "Request a module",
+"section": "Settings"
+}
+]

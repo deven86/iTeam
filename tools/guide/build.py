@@ -36,7 +36,7 @@ def page(num, title, lead, text, screens, extra=""):
 P = []
 # ---- cover
 P.append('''<section class="page cover"><div class="logo">iT</div><h1>iTeam Chat</h1><h2>User guide</h2>
-<p>How your team works in iTeam: tasks, meetings, the Trail that connects them, money, stock and requirements, procurement, vendors, accounts, HR and your portfolio, attendance, the roster, legal matters and themes.</p>
+<p>How your team works in iTeam: tasks, meetings, the Trail that connects them, money, stock and requirements, procurement, vendors, accounts, HR and your portfolio, attendance, the roster, legal matters and themes. At the end: real pictures of every screen of the Android app.</p>
 <div class="covergrid"><span>Tasks</span><span>Meetings</span><span>Trail</span><span>Money</span><span>Stock</span><span>Procurement</span><span>Vendors</span><span>Accounts</span><span>HR &amp; Portfolio</span><span>Roster</span><span>Attendance</span><span>Legal</span><span>Themes</span></div>
 <p class="small">For iPhone and Android · December 2026 · The screens in this guide are drawn illustrations with sample names, not photographs of a phone. Small details can look different on your phone.</p></section>''')
 
@@ -262,7 +262,7 @@ def android_pages():
     f = os.path.join(here, "android", "shots.json")
     if not os.path.exists(f): return []
     shots = json.load(open(f))
-    out, per = [], 8
+    out, per = [], 6
     sections = []
     for s in shots:
         if not sections or sections[-1][0] != s["section"]: sections.append((s["section"], []))
@@ -308,8 +308,8 @@ table { border-collapse: collapse; width: 100%; font-size: 9.2pt; margin: 4px 0 
 .trail { display: flex; align-items: flex-start; background: #fff; border-radius: 7px; padding: 5px 3px; margin: 2px 0 } .tn { flex: 1; text-align: center; font-size: 6.4pt } .tn em { display: block; width: 15px; height: 15px; border-radius: 50%; background: #d9d3f3; margin: 0 auto 2px } .tn.here em { background: #6c4fd6 } .tn small { display: block; color: #77778c } .tl { width: 10px; height: 2px; background: #6c4fd6; margin-top: 7px; flex: none }
 .bub { max-width: 78%; padding: 4px 7px; border-radius: 10px; margin: 3px 0; background: #fff } .bub.r { margin-left: auto; background: #6c4fd6; color: #fff } .bub.sys { max-width: 100%; text-align: center; background: #e9e6f5; color: #55556c; font-size: 6.8pt }
 .shot { width: 100%; border-radius: 8px; margin: 6px 0; max-height: 118mm; object-fit: contain; background: #18181c }
-.shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm 4mm; margin-top: 6mm } .shots.withlead { margin-top: 2mm }
-.shots figure { margin: 0; text-align: center } .shots img { width: 100%; height: auto; border: 1.6px solid #23232f; border-radius: 12px; display: block; background: #f6f5fb }
+.shots { display: grid; grid-template-columns: repeat(3, 54mm); justify-content: space-between; gap: 4mm 0; margin-top: 5mm } .shots.withlead { grid-template-columns: repeat(3, 50mm); margin-top: 1mm }
+.shots figure { margin: 0; text-align: center } .shots img { width: 100%; height: auto; border: 1.6px solid #23232f; border-radius: 14px; display: block; background: #f6f5fb }
 .shots figcaption { font-size: 8pt; color: #33334a; margin-top: 2mm; font-weight: 600; line-height: 1.2 }
 .cover { background: linear-gradient(160deg, #2a1d6b, #6c4fd6 60%, #b06ab3); color: #fff; padding: 40mm 22mm } .cover h1 { font-size: 40pt; margin: 10px 0 0 } .cover h2 { font-size: 20pt; font-weight: 400; margin: 0 0 14mm; opacity: .9 } .cover p { font-size: 12.5pt; max-width: 140mm } .cover .small { font-size: 9pt; opacity: .85; position: absolute; bottom: 22mm; left: 22mm; right: 22mm }
 .logo { width: 26mm; height: 26mm; border-radius: 7mm; background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.6); display: flex; align-items: center; justify-content: center; font-size: 30pt; font-weight: 700 }

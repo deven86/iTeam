@@ -25,7 +25,7 @@ S = [
             ("press_f10_leaderboard", "Leaderboard"), ("kiosk", "Kiosk at the door"), ("company_profile", "Company profile"), ("companies", "Companies")]),
  ("HR and Roster", [("hr", "HR"), ("hr_file", "A person's HR file"), ("portfolio", "My portfolio"), ("roster", "Roster")]),
  ("Finance", [("finance", "Finance"), ("press_f11_income_form", "New income"), ("press_f12_expense_form", "New expense"), ("press_f31_finance_pro", "Finance Pro: cheques, goals, bank"),
-            ("press_f32_emi_calculator", "Loan & EMI calculator")]),
+            ("press_f32_emi_calculator", "Loan & EMI calculator"), ("press_f24_counter_sale", "Shop & Khata: counter sale")]),
  ("Stock, Procurement and Vendors", [("stock", "Stock Pro"), ("press_f13_stock_item", "A stock item"), ("press_f14_stock_entry", "Stock in / out"), ("press_f15_new_item", "New item"),
             ("press_f16_raise_requirement", "Raise a requirement"), ("requirement", "A requirement, step by step"), ("module_procurement", "Procurement"),
             ("record_procurement", "A purchase requisition"), ("press_f23_new_requisition", "New requisition"), ("module_vendors", "Vendors"), ("record_vendors", "A supplier")]),

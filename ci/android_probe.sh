@@ -193,6 +193,7 @@ if [ "$JUST" = "new10dec" ]; then
   open_page tips; sleep 3
   press "Share iTeam"; sleep 1.5; shot n10_tip_share; check "opening the share popup from a tip"
   open_page roster; sleep 1; shot n11_roster
+  press "10:00 AM – 12:00 PM"; sleep 1.5; shot n11b_roster_person      # Everyone → that person's day
   press "Site visit Kalyan"; sleep 1.5; shot n12_roster_work; check "opening a work on the roster"
   seen "Punch in: take a photo"; shot n13_roster_punch
   adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null

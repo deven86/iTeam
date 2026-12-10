@@ -161,6 +161,8 @@ internal class SheetEntry(val id: Long) {
     var outsideCloses = true
     /** true = a whole page (see FullPage), not a sheet at the bottom edge. */
     var full = false
+    /** Whole page: whose colours the strip behind the status bar takes; null = the page's own header reaches up there. */
+    var look: String? = ""
     /** false = closing: it slides away, then leaves the list. */
     var open by mutableStateOf(true)
 }
@@ -175,14 +177,9 @@ fun SheetRoot(content: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize()) {
             // While a sheet is open the page behind it is out of reach for screen readers too (it is a modal sheet).
             Box(if (host.list.any { it.open }) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) { content() }
-            if (Probe.on) SideEffect { android.util.Log.i("PROBE", "layers: " + host.list.joinToString { "${it.id}${if (it.full) "F" else "S"}${if (it.open) "" else "x"}" }) }
-            // The same for a page or sheet that has another one open above it.
-            host.list.forEachIndexed { i, e ->
-                key(e.id) {
-                    val covered = Probe.test == "cover" && (i + 1 until host.list.size).any { host.list[it].open }
-                    Box(if (covered) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) { SheetLayer(host, e) }
-                }
-            }
+            // Not done for a page that has another page or sheet above it: a wrapper that hid such a page from screen
+            // readers made the page start again (its scroll place and anything opened from it were lost; emulator, 10 Dec 2026).
+            host.list.forEach { e -> key(e.id) { SheetLayer(host, e) } }
         }
     }
 }
@@ -195,23 +192,25 @@ private fun SheetLayer(host: SheetHostState, e: SheetEntry) {
         if (e.open) rise.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
         else { rise.animateTo(0f, tween(170)); host.list.remove(e) }
     }
-    if (Probe.on) DisposableEffect(Unit) { android.util.Log.i("PROBE", "layer new ${e.id}"); onDispose { android.util.Log.i("PROBE", "layer gone ${e.id}") } }
     val focus = LocalFocusManager.current
     LaunchedEffect(Unit) { focus.clearFocus() }          // a box being typed in on the page behind lets go of the keyboard
     BackHandler(enabled = e.open) { if (e.backCloses) e.onDismiss() }
     val outside = remember { MutableInteractionSource() }
     if (e.full) {
-        // A whole page: it starts under the status bar (the bar keeps the colours of the screen behind), its
-        // background runs down behind the buttons bar, and what is on it stays above the buttons bar and the keyboard.
+        // A whole page. Its background fills the screen, also behind the buttons bar; what is on it stays above the
+        // buttons bar and the keyboard. Behind the status bar: the page's own header if it has a coloured one
+        // (look == null), else a strip in the module's colours, so the white clock and battery can always be read.
         val body = e.body
         val locals = e.locals
+        val look = e.look
         if (body != null && locals != null) CompositionLocalProvider(locals) {
-            Box(Modifier.fillMaxSize().graphicsLayer { val r = rise.value; alpha = r; translationY = (1f - r) * 36.dp.toPx() }
-                .statusBarsPadding().background(MaterialTheme.colorScheme.background)
-                .clickable(interactionSource = outside, indication = null) { }       // touches never reach the screen behind
-                .navigationBarsPadding().imePadding()) {
-                if (Probe.on) DisposableEffect(Unit) { android.util.Log.i("PROBE", "layer inside new ${e.id}"); onDispose { android.util.Log.i("PROBE", "layer inside gone ${e.id}") } }
-                CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None, LocalInSheet provides false) { body { rise.value } }
+            Column(Modifier.fillMaxSize().graphicsLayer { val r = rise.value; alpha = r; translationY = (1f - r) * 36.dp.toPx() }
+                .background(MaterialTheme.colorScheme.background)
+                .clickable(interactionSource = outside, indication = null) { }) {    // touches never reach the screen behind
+                if (look != null) Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Brush.horizontalGradient(ModuleLook.colors(look))))
+                Box((if (look != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier).fillMaxWidth().weight(1f).navigationBarsPadding().imePadding()) {
+                    CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None, LocalInSheet provides false) { body { rise.value } }
+                }
             }
         }
         return
@@ -271,16 +270,18 @@ fun AlertDialog(
  *  window. These used to be Android "dialog" windows; from Android 15 such a window is laid out under the buttons bar
  *  and is not told how tall that bar is, so the last rows and any button at the bottom could not be reached
  *  (seen in the Android 15 emulator, 10 Dec 2026). Here the page keeps clear of the bars and the keyboard the same
- *  way the sheets do, and a form or question opened from it slides up above it as a sheet. */
+ *  way the sheets do, and a form or question opened from it slides up above it as a sheet.
+ *  `look`: the module whose colours the strip behind the status bar takes ("attendance", "finance"…); null when the
+ *  page starts with its own coloured header (PremiumTopBar), which then reaches up behind the status bar itself. */
 @Composable
-fun FullPage(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+fun FullPage(onDismissRequest: () -> Unit, look: String? = "", content: @Composable () -> Unit) {
     val host = LocalSheetHost.current
     // Asked for from inside a real dialog window: it would open behind that window, so the old way is kept there.
     if (host == null || LocalView.current.parent is DialogWindowProvider) {
         Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false), content)
         return
     }
-    val entry = remember(host) { SheetEntry(host.next++).also { it.full = true } }
+    val entry = remember(host) { SheetEntry(host.next++).also { it.full = true; it.look = look } }
     val locals = currentCompositionLocalContext
     SideEffect {
         entry.onDismiss = onDismissRequest
@@ -289,8 +290,7 @@ fun FullPage(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
     }
     DisposableEffect(entry) {
         host.list.add(entry)
-        if (Probe.on) android.util.Log.i("PROBE", "page layer + ${entry.id}")
-        onDispose { entry.open = false; if (Probe.on) android.util.Log.i("PROBE", "page layer - ${entry.id}") }
+        onDispose { entry.open = false }
     }
 }
 

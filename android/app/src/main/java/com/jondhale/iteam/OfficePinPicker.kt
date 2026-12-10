@@ -48,7 +48,6 @@ fun OfficePinPicker(lat: Double, lon: Double, radius: Double, onPick: (Double, D
             if (kotlin.math.abs(cLat - 19.0760) < 0.002 && kotlin.math.abs(cLon - 72.8777) < 0.002) web?.evaluateJavascript("go($a,$b)", null)
         }
     }
-    if (Probe.on) DisposableEffect(Unit) { android.util.Log.i("PROBE", "office map opened"); onDispose { android.util.Log.i("PROBE", "office map left") } }
     val html = remember { """
 <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -63,7 +62,7 @@ map.on('move',tell);tell();
 setTimeout(function(){map.invalidateSize();},400);
 function go(a,b){map.setView([a,b],17);}
 </script></body></html>""" }
-    FullPage(onCancel) {
+    FullPage(onCancel, look = "attendance") {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(topBar = { TopAppBar(title = { Text(tr("Office on the map")) }, navigationIcon = { IconButton(onCancel) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) },
                 bottomBar = {

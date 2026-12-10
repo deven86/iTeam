@@ -324,13 +324,14 @@ enum Probe {
         case "map":
             // The office map on its own, first as for a company with no office saved (the case that froze on phones,
             // 10 Dec 2026), then with an office. Opened directly, so the walk does not depend on the way there.
+            mark("map with office"); show(NavigationStack { OfficePinPicker(lat: .constant(19.0760), lon: .constant(72.8777), radius: 200) }); await wait(5)
+            mark("map with office 5s"); await wait(4)
+            mark("close map"); dismissTop(); await wait(2)
+            // (This one asks for Location: the system's question then covers the middle of the screen.)
             mark("map no office"); show(NavigationStack { OfficePinPicker(lat: .constant(0), lon: .constant(0), radius: 200) }); await wait(4)
             mark("map no office 4s"); await wait(4)
             mark("map no office 8s"); await wait(4)
             mark("map no office 12s"); await wait(3)
-            mark("close map"); dismissTop(); await wait(2)
-            mark("map with office"); show(NavigationStack { OfficePinPicker(lat: .constant(19.0760), lon: .constant(72.8777), radius: 200) }); await wait(5)
-            mark("map with office 5s"); await wait(4)
             mark("close map 2"); dismissTop(); await wait(2)
         case "selftest":
             await selfTest()

@@ -338,7 +338,9 @@ enum Probe {
             // the whole-day preview, and the picker.
             Store.shared.setOwner(true)
             UserDefaults.standard.set(Wonders.slug, forKey: HomeScene.key)
-            mark("wonders home"); await wait(7)
+            mark("wonders home (the look as it is)"); await wait(5)
+            LookManager.shared.style = .classic               // Home screen themes show with this look
+            mark("wonders home pastel breeze"); await wait(9)
             for i in 0..<Wonders.count {
                 show(WonderTour(only: i)); await wait(1.2)
                 mark("wonder \(i + 1) \(WonderSpecs.scenes[i].slug)"); await wait(5.5)

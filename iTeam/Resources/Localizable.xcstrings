@@ -22033,6 +22033,22 @@
     }
    }
   },
+  "Home screen themes show with the Pastel Breeze look.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "होम स्क्रीन थीम पेस्टल ब्रीज़ लुक के साथ दिखती हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "होम स्क्रीन थीम पेस्टल ब्रीझ लुकसोबत दिसतात."
+     }
+    }
+   }
+  },
   "Homes": {
    "localizations": {
     "hi": {
@@ -52481,6 +52497,22 @@
     }
    }
   },
+  "Use Pastel Breeze": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेस्टल ब्रीज़ इस्तेमाल करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेस्टल ब्रीझ वापरा"
+     }
+    }
+   }
+  },
   "Use a company iPad or phone on the counter. Vendors, clients and visitors scan its QR code and chat with your company. Settings stay on this device.": {
    "localizations": {
     "hi": {
@@ -56193,6 +56225,22 @@
     }
    }
   },
+  "Works with the Pastel Breeze look. Other looks keep their own wallpaper.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेस्टल ब्रीज़ लुक के साथ काम करती है। बाकी लुक अपना वॉलपेपर रखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेस्टल ब्रीझ लुकसोबत चालते. इतर लुक स्वतःचा वॉलपेपर ठेवतात."
+     }
+    }
+   }
+  },
   "Would you pay for it?": {
    "localizations": {
     "hi": {
@@ -57117,6 +57165,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचे ठिकाण मिळत नाही"
+     }
+    }
+   }
+  },
+  "Your look now keeps its own wallpaper behind the chats.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी का लुक चैट्स के पीछे अपना ही वॉलपेपर रखता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सध्याचा लुक चॅट्सच्या मागे स्वतःचाच वॉलपेपर ठेवतो."
      }
     }
    }

@@ -83,6 +83,16 @@ struct HomeScenePicker: View {
                     Label("Time-of-day sky (free)", systemImage: chosen.isEmpty ? "checkmark.circle.fill" : "circle")
                 }
                 .lookCard()
+                if look.style != .classic {
+                    // The other two looks paint their own wallpaper behind the chats: say so, and offer the look that shows the theme.
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Home screen themes show with the Pastel Breeze look.", systemImage: "paintpalette.fill").font(.subheadline.weight(.semibold))
+                        Text("Your look now keeps its own wallpaper behind the chats.").font(.caption).foregroundStyle(.secondary)
+                        Button("Use Pastel Breeze") { LookManager.shared.style = .classic; Haptics.success() }.buttonStyle(.glassProminent)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .lookCard()
+                }
                 Text("Premium themes").font(.headline)
                 Text("The same background you buy for chats. On the Home screen it changes through the day: morning, afternoon, evening and night.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -110,7 +120,7 @@ struct HomeScenePicker: View {
                     }
                 }
                 if let e = store.lastError { Text(e).font(.caption).foregroundStyle(.red) }
-                Text("Works with the Classic look. Other looks keep their own wallpaper.").font(.caption2).foregroundStyle(.secondary)
+                Text("Works with the Pastel Breeze look. Other looks keep their own wallpaper.").font(.caption2).foregroundStyle(.secondary)
             }
             .padding()
         }

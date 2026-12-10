@@ -121,7 +121,7 @@ seen()  {   # looks on the screen, then further down the page (lists sit under t
   if python3 ci/ui_find.py "$OUT/ui.xml" "$1" >/dev/null; then echo "seen     $1" >> "$OUT/result.txt"; else echo "NOT SEEN: $1" | tee -a "$OUT/result.txt"; shot "notseen_$(echo "$1" | tr -c 'A-Za-z0-9' '_')"; fi
 }
 typed() { adb shell input text "$1"; sleep 0.8; }
-open_page() { adb shell am force-stop "$PKG"; adb logcat -c; adb shell am start -n "$PKG/$ACT" --ez probe true --es page "$1" --es test "${TESTSW:-}" >/dev/null 2>&1; sleep 7; }
+open_page() { adb shell am force-stop "$PKG"; adb logcat -c; adb shell am start -n "$PKG/$ACT" --ez probe true --es page "$1" ${TESTSW:+--es test $TESTSW} >/dev/null 2>&1; sleep 7; }
 check() { if alive; then echo "still running after: $1" >> "$OUT/result.txt"; else echo "CRASH during: $1" | tee -a "$OUT/result.txt"; adb logcat -d -b crash > "$OUT/crash_press_$(echo "$1" | tr -c 'A-Za-z0-9' '_').txt" 2>/dev/null; fi; }
 
 # ---- JUST=office_map: the whole-screen pages, on their own (quick) -----------------------------------------------
@@ -139,8 +139,8 @@ if [ "$JUST" = "office_map" ]; then
   press "Rules & settings"; sleep 1
   press "Choose the office on a map"; shot m0_map_at_1s; sleep 3; shot m0_map_at_4s; sleep 10; shot m1_map_no_office; check "opening the map (no office saved)"
   adb logcat -d -s PROBE > "$OUT/logcat_map.txt" 2>/dev/null
-  TESTSW=nocover; open_page company; press "Rules & settings"; sleep 1
-  press "Choose the office on a map"; sleep 6; shot m0_nocover; adb logcat -d -s PROBE > "$OUT/logcat_map_nocover.txt" 2>/dev/null
+  TESTSW=cover; open_page company; press "Rules & settings"; sleep 1
+  press "Choose the office on a map"; sleep 6; shot m0_cover; adb logcat -d -s PROBE > "$OUT/logcat_map_cover.txt" 2>/dev/null
   TESTSW=""; open_page company; press "Rules & settings"; sleep 1
   press "Choose the office on a map"; sleep 12
   ui; cp "$OUT/ui.xml" "$OUT/ui_map.xml"

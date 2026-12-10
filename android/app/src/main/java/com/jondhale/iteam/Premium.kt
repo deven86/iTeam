@@ -179,7 +179,7 @@ fun SheetRoot(content: @Composable () -> Unit) {
             // The same for a page or sheet that has another one open above it.
             host.list.forEachIndexed { i, e ->
                 key(e.id) {
-                    val covered = Probe.test != "nocover" && (i + 1 until host.list.size).any { host.list[it].open }
+                    val covered = Probe.test == "cover" && (i + 1 until host.list.size).any { host.list[it].open }
                     Box(if (covered) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) { SheetLayer(host, e) }
                 }
             }

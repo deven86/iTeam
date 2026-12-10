@@ -23,14 +23,20 @@ if E.get("ACTION") == "list":
                 kinds.append((",".join(k) or "?") + ":" + it["attributes"].get("state", ""))
             print(f"::notice title=Submission {st}::{d['id']} submitted={d['attributes'].get('submittedDate')} items={kinds}")
     raise SystemExit(0)
-# Attach the newest processed build of this version (a rejected version still points at the old build).
-blds = call("GET", f"/builds?filter[app]={aid}&filter[preReleaseVersion.version]={E['VERSION']}&filter[processingState]=VALID&sort=-uploadedDate&limit=1")["data"]
+# Attach a processed build of this version (a rejected version still points at the old build): the build number given
+# in BUILD, or else the newest. ACTION=attach stops after this (nothing is sent to Apple for review).
+want = (E.get("BUILD") or "").strip()
+blds = call("GET", f"/builds?filter[app]={aid}&filter[preReleaseVersion.version]={E['VERSION']}&filter[processingState]=VALID&sort=-uploadedDate&limit=1"
+            + (f"&filter[version]={want}" if want else ""))["data"]
+if want and not blds:
+    print(f"::error title=Build::build {want} of {E['VERSION']} was not found (or is still processing)"); raise SystemExit(1)
 if blds:
     b = blds[0]
     if call("PATCH", f"/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": b["id"]}}) is None: raise SystemExit(1)
     print("::notice title=Build::" + b["attributes"]["version"] + " attached to " + E["VERSION"])
 else:
     print("::warning title=Build::no processed build found for " + E["VERSION"])
+if E.get("ACTION") == "attach": raise SystemExit(0)
 # Reuse an open submission: a draft, or the rejected one waiting for an answer (Apple allows only one open).
 subs = []
 for st in ("READY_FOR_REVIEW", "UNRESOLVED_ISSUES"):

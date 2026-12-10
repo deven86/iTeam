@@ -6,8 +6,11 @@ on:
       version:
         default: "1.0.3"
       action:
-        description: "submit / list (read-only: shows open submissions and their items)"
+        description: "submit / attach (only puts the build on the version) / list (read-only: shows open submissions and their items)"
         default: "submit"
+      build:
+        description: "Build number to use (empty = the newest processed build of this version)"
+        default: ""
 
 permissions:
   contents: read
@@ -21,6 +24,7 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       VERSION: ${{ inputs.version }}
       ACTION: ${{ inputs.action }}
+      BUILD: ${{ inputs.build }}
     steps:
       - uses: actions/checkout@v5
       - name: Submit

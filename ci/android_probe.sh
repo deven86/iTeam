@@ -207,6 +207,7 @@ fi
 # with the theme behind it (the scene for the emulator's clock).
 if [ "$JUST" = "wonders" ]; then
   echo "--- wonders ---" >> "$OUT/result.txt"
+  open_page wonderhome; sleep 25          # the first start makes the sample records; wait for it once
   for i in 1 2 3 4 5 6 7 8 9 10; do open_page wonder$i; sleep 2; shot "w$(printf %02d $i)"; check "scene $i"; done
   open_page wondertour; sleep 3; shot w11_tour_a; sleep 6; shot w12_tour_b; check "the whole-day preview"
   open_page wonderhome; sleep 3; shot w13_home; check "the chat list with the theme"

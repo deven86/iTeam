@@ -191,6 +191,13 @@ P.append('''<section class="page"><div class="head"><span class="num">17</span><
 <p class="lead">Chat backgrounds (top) and the Home screen theme at morning, afternoon, evening and night (bottom).</p>
 <img class="shot" src="chat-backgrounds.png"><img class="shot" src="home-screen-through-the-day.png">
 <div class="foot">iTeam Chat · User guide</div></section>''')
+P.append('''<section class="page"><div class="head"><span class="num">18</span><h1>Themes: Wonders of the World</h1></div>
+<p class="lead">A Home screen theme that travels the world with your clock: ten wonders from dawn to night. In the app they move.</p>
+<img class="shot" src="wonders-of-the-world.png">
+<div class="text wide"><h3>What you see</h3><ul><li>The scene changes by itself through the day, from dawn at the Great Wall of China to night at the Taj Mahal. The sun or moon moves with the time.</li><li>Birds fly across in the morning, a camel caravan walks past the pyramids, candles flicker at Petra, and at night the stars blink, a shooting star passes, and swans glide and fly by the Taj Mahal.</li></ul>
+<h3>How to use it</h3><ul><li><b>Settings → Appearance → Home screen theme → Wonders of the World.</b> Tap <b>Play the whole day</b> to watch all ten scenes in a minute (on iPhone, tap any scene to start from it).</li><li>It can also be a chat background: chat info → <b>Chat wallpaper</b> → <b>Premium backgrounds</b>.</li><li>In Low Power Mode it moves more slowly, and with Reduce Motion on it stays still, to save battery.</li></ul>
+<div class="tip"><b>Good to know</b> The owner, family and friends have it free. For everyone else it is a paid theme and shows “Coming soon” until its purchase is live.</div></div>
+<div class="foot">iTeam Chat · User guide</div></section>''')
 
 # ---- 18 company desk & marketing
 P.append(page(18, "Company desk and Marketing", "A company iPad on the counter that outsiders chat with, and a module for campaigns, leads, posts and ad money.",

@@ -3,6 +3,7 @@
 # One source for both apps: writes iTeam/Features/Rewards/WonderSpecs.swift and android/.../WonderSpecs.kt.
 #   python3 tools/wonders.py            -> write the two spec files
 #   python3 tools/wonders.py preview D  -> also paint every scene to PNGs in folder D (needs pycairo)
+#   python3 tools/wonders.py guide F    -> also paint the ten-scene picture for the user guide to file F
 #
 # Stage: 100 units wide, the horizon is y = 0, up is negative. A layer is "op params… [path]".
 # Paths: M L Q C Z with absolute numbers, commas between numbers, no spaces.
@@ -929,6 +930,34 @@ def emit():
     open(os.path.join(ROOT, 'android/app/src/main/java/com/jondhale/iteam/WonderSpecs.kt'), 'w').write('\n'.join(kt))
     print('scenes', len(scenes), 'layers', sum(len(S.L) for S in scenes), 'chars', sum(len(l) for S in scenes for l in S.L))
 
+def hours_label(scenes, i):
+    def lab(h):
+        m = int(round(h * 60)) % (24 * 60); hh, mm = divmod(m, 60); h12 = 12 if hh % 12 == 0 else hh % 12
+        return ('%d %s' % (h12, 'am' if hh < 12 else 'pm')) if mm == 0 else ('%d:%02d %s' % (h12, mm, 'am' if hh < 12 else 'pm'))
+    return lab(scenes[i].start) + ' – ' + lab(scenes[(i + 1) % len(scenes)].start)
+
+def guide_sheet(path):
+    """The picture of all ten scenes for the user guide (tools/guide)."""
+    import cairo
+    scenes = build(); cw, ch, cap, gap, cols = 300, 250, 54, 14, 5
+    rows = (len(scenes) + cols - 1) // cols
+    Wd = cols * cw + (cols + 1) * gap; Ht = rows * (ch + cap) + (rows + 1) * gap
+    sf = cairo.ImageSurface(cairo.FORMAT_ARGB32, Wd * 2, Ht * 2); cr = cairo.Context(sf); cr.scale(2, 2)
+    cr.set_source_rgb(0x18 / 255, 0x18 / 255, 0x1c / 255); cr.paint()
+    for i, S in enumerate(scenes):
+        x = gap + (i % cols) * (cw + gap); y = gap + (i // cols) * (ch + cap + gap)
+        cr.save(); cr.translate(x, y)
+        cr.new_sub_path(); r = 12
+        cr.arc(cw - r, r, r, -1.5708, 0); cr.arc(cw - r, ch - r, r, 0, 1.5708); cr.arc(r, ch - r, r, 1.5708, 3.1416); cr.arc(r, r, r, 3.1416, 4.7124); cr.close_path(); cr.clip()
+        paint(cr, cw, ch, 11.0 + i * 3.7, split(S), 0.5, 0.66)
+        cr.restore()
+        cr.select_font_face('DejaVu Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); cr.set_font_size(15); cr.set_source_rgb(1, 1, 1)
+        nm = S.name; e = cr.text_extents(nm); cr.move_to(x + (cw - e.width) / 2, y + ch + 22); cr.show_text(nm)
+        cr.select_font_face('DejaVu Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL); cr.set_font_size(12.5); cr.set_source_rgb(0.75, 0.75, 0.8)
+        hl = hours_label(scenes, i); e = cr.text_extents(hl); cr.move_to(x + (cw - e.width) / 2, y + ch + 42); cr.show_text(hl)
+    sf.write_to_png(path)
+
 if __name__ == '__main__':
     emit()
+    if len(sys.argv) > 2 and sys.argv[1] == 'guide': guide_sheet(sys.argv[2])
     if len(sys.argv) > 2 and sys.argv[1] == 'preview': preview(sys.argv[2])

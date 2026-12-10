@@ -32,6 +32,7 @@ object Probe {
         if (store.me.isEmpty()) { store.me = "probe_me"; store.myName = "Asha Probe" }
         if (store.identity == null) store.identity = E2E.newIdentity()
         store.setPref("onboard.done", "1")
+        if (page.startsWith("wonder")) store.setPref("homeScene", Wonders.SLUG)      // the chat list with the new theme behind it
         note("start from $from")
         note("store at start: " + counts(store))
     }

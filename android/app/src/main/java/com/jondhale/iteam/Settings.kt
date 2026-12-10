@@ -401,6 +401,12 @@ fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
         Row { listOf("system", "light", "dark").forEach { m -> FilterChip(LookState.mode == m, { LookState.mode = m; app.store.setPref("mode", m) }, label = { Text(modeName(m)) }, modifier = Modifier.padding(end = 6.dp)) } }
         var sky by remember { mutableStateOf(app.store.prefBool("sky", true)) }
         var nightDark by remember { mutableStateOf(app.store.prefBool("nightDark", true)) }
+        var tipsOn by remember { mutableStateOf(app.store.prefBool("tips.on", true)) }
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text(tr("Tips and suggestions"), fontWeight = FontWeight.SemiBold)
+                Text(tr("A small pop-up now and then: a game to play, or something iTeam can do. At most one a day."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Switch(tipsOn, { tipsOn = it; app.store.setPref("tips.on", it) })
+        }
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text(tr("Chat list background"), fontWeight = FontWeight.SemiBold)
                 Text(tr("Sunrise, afternoon, sunset and night sky behind your chats."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

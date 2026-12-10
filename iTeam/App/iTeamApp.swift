@@ -72,6 +72,7 @@ struct iTeamApp: App {
             let engine = SyncEngine.shared
             switch phase {
             case .active:
+                Tips.shared.checkLater()
                 CrashReporter.shared.setOpen(true)
                 engine.setForeground(true)
                 Autopilot.shared.applyStation()

@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage("crash.send") private var sendCrashes = true
     @AppStorage("digest.daily") private var dailyDigest = true
     @AppStorage("haptics.everyTap") private var tapHaptics = true
+    @AppStorage("tips.on") private var tipsOn = true
     @AppStorage(SkySettings.backgroundKey) private var skyOn = true
     @AppStorage(SkySettings.nightDarkKey) private var nightDark = true
     @AppStorage("attribution.on") private var attribution = true
@@ -98,6 +99,9 @@ struct SettingsView: View {
                     NavigationLink { BubbleColorView() } label: { Label("Chat bubble colour", systemImage: "bubble.left.and.text.bubble.right.fill") }
                     Toggle(isOn: $tapHaptics) {
                         Label("Haptic on every tap", systemImage: "hand.tap.fill")
+                    }
+                    Toggle(isOn: $tipsOn) {
+                        Label { VStack(alignment: .leading) { Text("Tips and suggestions"); Text("A small pop-up now and then: a game to play, or something iTeam can do. At most one a day.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "lightbulb.fill") }
                     }
                     Toggle(isOn: $skyOn) {
                         Label { VStack(alignment: .leading) { Text("Chat list background"); Text("Sunrise, afternoon, sunset and night sky behind your chats.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sun.horizon.fill") }

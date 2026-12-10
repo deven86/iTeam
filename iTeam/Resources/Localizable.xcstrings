@@ -689,6 +689,22 @@
     }
    }
   },
+  "A small pop-up now and then: a game to play, or something iTeam can do. At most one a day.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कभी-कभी एक छोटा पॉप-अप: कोई खेल, या iTeam की कोई सुविधा। दिन में ज़्यादा से ज़्यादा एक।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अधूनमधून एक छोटा पॉप-अप: एखादा खेळ, किंवा iTeam ची एखादी सुविधा. दिवसातून जास्तीत जास्त एक."
+     }
+    }
+   }
+  },
   "A task or a time slot only — never a person. The result is posted in this chat.": {
    "localizations": {
     "hi": {
@@ -2829,6 +2845,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आपली माणसे जोडा"
+     }
+    }
+   }
+  },
+  "Add your people. Those on iTeam punch in from their own phones; the others you mark yourself.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपने लोगों को जोड़ें। जो iTeam पर हैं वे अपने फ़ोन से पंच इन करते हैं; बाकी की हाज़िरी आप लगाते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमची माणसे जोडा. iTeam वर असलेले स्वतःच्या फोनवरून पंच इन करतात; इतरांची हजेरी तुम्ही लावता."
      }
     }
    }
@@ -5777,6 +5809,22 @@
     }
    }
   },
+  "Attendance, tasks and your team in one place. Do you want to know how?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हाज़िरी, काम और आपकी टीम एक जगह। जानना चाहेंगे कैसे?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हजेरी, कामे आणि तुमची टीम एकाच ठिकाणी. कसे ते जाणून घ्यायचे?"
+     }
+    }
+   }
+  },
   "Attended": {
    "localizations": {
     "hi": {
@@ -8529,6 +8577,22 @@
     }
    }
   },
+  "Challenge someone from your contacts to a quick game, right inside your chat.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपने संपर्कों में से किसी को चैट के अंदर ही एक छोटे खेल की चुनौती दें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या संपर्कांपैकी कोणालाही चॅटमध्येच एका छोट्या खेळाचे आव्हान द्या."
+     }
+    }
+   }
+  },
   "Change QR code": {
    "localizations": {
     "hi": {
@@ -9037,6 +9101,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "चॅट — सर्वात मोठ्या आधी"
+     }
+    }
+   }
+  },
+  "Chats, photos and company data, locked with your own key. Do you want to know how?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट, फ़ोटो और कंपनी का डेटा, आपकी अपनी चाबी से बंद। जानना चाहेंगे कैसे?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट, फोटो आणि कंपनीचा डेटा, तुमच्या स्वतःच्या किल्लीने बंद. कसे ते जाणून घ्यायचे?"
      }
     }
    }
@@ -14653,6 +14733,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "निदान / कारण"
+     }
+    }
+   }
+  },
+  "Did you know? A message can be sent later": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या आप जानते हैं? संदेश बाद में भेजा जा सकता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्हाला माहीत आहे का? संदेश नंतर पाठवता येतो"
+     }
+    }
+   }
+  },
+  "Did you know? You can connect a meeting, a task and a record": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या आप जानते हैं? आप मीटिंग, काम और रिकॉर्ड को जोड़ सकते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्हाला माहीत आहे का? तुम्ही मीटिंग, काम आणि नोंद जोडू शकता"
+     }
+    }
+   }
+  },
+  "Did you know? You can set up your own company": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या आप जानते हैं? आप अपनी कंपनी बना सकते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्हाला माहीत आहे का? तुम्ही स्वतःची कंपनी तयार करू शकता"
+     }
+    }
+   }
+  },
+  "Did you know? iTeam backs up to your iCloud": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या आप जानते हैं? iTeam आपके iCloud में बैकअप लेता है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्हाला माहीत आहे का? iTeam तुमच्या iCloud मध्ये बॅकअप घेते"
      }
     }
    }
@@ -25617,6 +25761,22 @@
     }
    }
   },
+  "Magic moment sends it at the day and time you choose. Do you want to know how?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Magic moment उसे आपके चुने दिन और समय पर भेजता है। जानना चाहेंगे कैसे?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Magic moment तो तुम्ही निवडलेल्या दिवशी आणि वेळी पाठवते. कसे ते जाणून घ्यायचे?"
+     }
+    }
+   }
+  },
   "Maharashtra UDCPR": {
    "localizations": {
     "hi": {
@@ -30177,6 +30337,22 @@
     }
    }
   },
+  "No contacts yet. Add someone in Chats first, then challenge them.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई संपर्क नहीं है। पहले Chats में किसी को जोड़ें, फिर चुनौती दें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून कोणी संपर्क नाही. आधी Chats मध्ये कोणाला जोडा, मग आव्हान द्या."
+     }
+    }
+   }
+  },
   "No contacts yet. Scan someone's iTeam QR code, or share yours from Settings → My QR code.": {
    "localizations": {
     "hi": {
@@ -33057,6 +33233,22 @@
     }
    }
   },
+  "On a new phone, sign in and everything comes back.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नए फ़ोन पर साइन इन करें और सब कुछ वापस आ जाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नव्या फोनवर साइन इन करा आणि सर्व काही परत येते."
+     }
+    }
+   }
+  },
   "On iTeam": {
    "localizations": {
     "hi": {
@@ -33729,6 +33921,38 @@
     }
    }
   },
+  "Open Attendance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Attendance खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Attendance उघडा"
+     }
+    }
+   }
+  },
+  "Open Attendance.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Attendance खोलें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Attendance उघडा."
+     }
+    }
+   }
+  },
   "Open FaceTime": {
    "localizations": {
     "hi": {
@@ -33793,6 +34017,38 @@
     }
    }
   },
+  "Open Settings": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settings खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settings उघडा"
+     }
+    }
+   }
+  },
+  "Open Settings, then Backup.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settings खोलें, फिर Backup।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settings उघडा, मग Backup."
+     }
+    }
+   }
+  },
   "Open TestFlight": {
    "localizations": {
     "hi": {
@@ -33809,6 +34065,22 @@
     }
    }
   },
+  "Open a chat and type your message.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई चैट खोलें और संदेश लिखें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एखादी चॅट उघडा आणि संदेश लिहा."
+     }
+    }
+   }
+  },
   "Open an item to receive or issue stock and print its QR sticker. Items marked “Paid now” go to the company's Finance book.": {
    "localizations": {
     "hi": {
@@ -33821,6 +34093,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्टॉक घेण्यासाठी किंवा जारी करण्यासाठी आणि त्याचा QR स्टिकर छापण्यासाठी वस्तू उघडा. “Paid now” असलेल्या वस्तू कंपनीच्या Finance बुकमध्ये जातात."
+     }
+    }
+   }
+  },
+  "Open any task, meeting or record.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई भी काम, मीटिंग या रिकॉर्ड खोलें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणतेही काम, मीटिंग किंवा नोंद उघडा."
      }
     }
    }
@@ -36273,6 +36561,22 @@
     }
    }
   },
+  "Pick a contact": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संपर्क निवडा"
+     }
+    }
+   }
+  },
   "Pick a family or team group. Everyone in it can mark doses, log injuries and add reports, and gets the alerts. Only you need the subscription.": {
    "localizations": {
     "hi": {
@@ -36353,6 +36657,22 @@
     }
    }
   },
+  "Pick one of your contacts.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपने संपर्कों में से एक चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या संपर्कांपैकी एक निवडा."
+     }
+    }
+   }
+  },
   "Pick one or more people. They get the whole matter and work on it with you.": {
    "localizations": {
     "hi": {
@@ -36365,6 +36685,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "एक किंवा अधिक लोक निवडा. त्यांना संपूर्ण प्रकरण मिळेल आणि ते तुमच्यासोबत काम करतील."
+     }
+    }
+   }
+  },
+  "Pick the day and time. It appears for them at that moment.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिन और समय चुनें। उसी समय वह उन्हें दिखेगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिवस आणि वेळ निवडा. त्याच वेळी तो त्यांना दिसेल."
+     }
+    }
+   }
+  },
+  "Pick what it led to. Everyone in that chat sees the connection, and one PDF can hold the whole workflow.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चुनें कि उससे आगे क्या हुआ। उस चैट में सबको जोड़ दिखता है, और एक PDF में पूरा काम आ सकता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यातून पुढे काय झाले ते निवडा. त्या चॅटमधील सर्वांना जोडणी दिसते, आणि एका PDF मध्ये संपूर्ण काम येऊ शकते."
      }
     }
    }
@@ -36701,6 +37053,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमच्या चॅटमध्येच X आणि O किंवा फ्लफी फाइट खेळा — आळीपाळीने, मित्र आणि कुटुंबासोबत."
+     }
+    }
+   }
+  },
+  "Play X and O with a friend": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोस्त के साथ X और O खेलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मित्रासोबत X आणि O खेळा"
      }
     }
    }
@@ -37405,6 +37773,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रेझेंटेशन आणि फाइल्स"
+     }
+    }
+   }
+  },
+  "Press and hold the send button and choose Magic moment (send later).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेजने वाला बटन दबाकर रखें और Magic moment (send later) चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाठवण्याचे बटण दाबून धरा आणि Magic moment (send later) निवडा."
      }
     }
    }
@@ -44689,6 +45073,22 @@
     }
    }
   },
+  "Share iTeam: get a beautiful theme behind your chats and 1 badge point": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam शेयर करें: चैट के पीछे सुंदर थीम और 1 बैज पॉइंट पाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam शेअर करा: चॅटमागे सुंदर थीम आणि 1 बॅज पॉइंट मिळवा"
+     }
+    }
+   }
+  },
   "Share in": {
    "localizations": {
     "hi": {
@@ -47121,6 +47521,22 @@
     }
    }
   },
+  "Suggestions like this can be switched off in Settings: Tips and suggestions.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऐसे सुझाव Settings में बंद किए जा सकते हैं: सुझाव और जानकारी।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अशा सूचना Settings मध्ये बंद करता येतात: सूचना आणि टिप्स."
+     }
+    }
+   }
+  },
   "Summary": {
    "localizations": {
     "hi": {
@@ -47761,6 +48177,22 @@
     }
    }
   },
+  "Tap New company and give it a name.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "New company पर टैप करें और नाम दें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "New company वर टॅप करा आणि नाव द्या."
+     }
+    }
+   }
+  },
   "Tap Relax in a chat for a calm 15-minute pause together — no pings, just breathe.": {
    "localizations": {
     "hi": {
@@ -47873,6 +48305,22 @@
     }
    }
   },
+  "Tap the attach button and choose ✨ Magic moment.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अटैच बटन पर टैप करें और ✨ Magic moment चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अटॅच बटणावर टॅप करा आणि ✨ Magic moment निवडा."
+     }
+    }
+   }
+  },
   "Tap the picture to set the exercise photo.": {
    "localizations": {
     "hi": {
@@ -47885,6 +48333,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "व्यायामाचा फोटो सेट करण्यासाठी चित्रावर टॅप करा."
+     }
+    }
+   }
+  },
+  "Tap their name to send the challenge.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चुनौती भेजने के लिए उनके नाम पर टैप करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आव्हान पाठवण्यासाठी त्यांच्या नावावर टॅप करा."
      }
     }
    }
@@ -48753,6 +49217,22 @@
     }
    }
   },
+  "The Trail keeps the whole story in one line. Do you want to know how?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trail पूरी कहानी एक लाइन में रखता है। जानना चाहेंगे कैसे?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trail संपूर्ण गोष्ट एका ओळीत ठेवते. कसे ते जाणून घ्यायचे?"
+     }
+    }
+   }
+  },
   "The camera scanner isn't available on this device. Ask them to share their invite link and paste it instead.": {
    "localizations": {
     "hi": {
@@ -48973,6 +49453,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नेहमीचा iOS लुक: घन पार्श्वभूमी, वॉलपेपर नाही, हलके पेस्टल बबल."
+     }
+    }
+   }
+  },
+  "The same company then appears in Tasks, Finance, Stock and the other company modules.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वही कंपनी फिर Tasks, Finance, Stock और बाकी कंपनी मॉड्यूल में दिखती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तीच कंपनी नंतर Tasks, Finance, Stock आणि इतर कंपनी मॉड्यूलमध्ये दिसते."
      }
     }
    }
@@ -49693,6 +50189,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "टीप: दररोज एकच जागा, एकच प्रकाश, एकच पोझ — यामुळेच तुलना प्रामाणिक होते."
+     }
+    }
+   }
+  },
+  "Tips and suggestions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुझाव और जानकारी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूचना आणि टिप्स"
      }
     }
    }
@@ -50801,6 +51313,22 @@
     }
    }
   },
+  "Turn on Back up automatically (daily).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Back up automatically (daily) चालू करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Back up automatically (daily) सुरू करा."
+     }
+    }
+   }
+  },
   "Turn on notifications": {
    "localizations": {
     "hi": {
@@ -51117,6 +51645,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अनब्लॉक करा"
+     }
+    }
+   }
+  },
+  "Under Trail, tap Connect to a meeting, task, record…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trail के नीचे Connect to a meeting, task, record… पर टैप करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trail खाली Connect to a meeting, task, record… वर टॅप करा."
      }
     }
    }
@@ -54305,6 +54849,22 @@
     }
    }
   },
+  "When they accept, you take turns in the chat. The result is written in the chat.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे मान लें तो चैट में बारी-बारी से खेलें। नतीजा चैट में लिखा जाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांनी स्वीकारल्यावर चॅटमध्ये आळीपाळीने खेळा. निकाल चॅटमध्ये लिहिला जातो."
+     }
+    }
+   }
+  },
   "When's your birthday?": {
    "localizations": {
     "hi": {
@@ -55469,6 +56029,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हो 👍"
+     }
+    }
+   }
+  },
+  "Yes, show me": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हाँ, दिखाइए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हो, दाखवा"
      }
     }
    }

@@ -8,6 +8,7 @@ struct RootView: View {
     @ObservedObject private var admin = Admin.shared
     @ObservedObject private var desk = CompanyDesk.shared
     @ObservedObject private var invite = InvitePrompt.shared
+    @ObservedObject private var tips = Tips.shared
     @EnvironmentObject var engine: SyncEngine
     @EnvironmentObject var router: Router
     @EnvironmentObject var modules: ModuleRegistry
@@ -336,6 +337,14 @@ struct RootView: View {
             }
             .sheet(isPresented: $router.openModuleStore) { NavigationStack { ModuleStoreView() } }
             .sheet(isPresented: $invite.show) { InvitePopup().presentationDetents([.large]).presentationCornerRadius(32) }
+            .sheet(item: $tips.explaining) { t in TipHowView(tip: t).presentationDetents([.medium, .large]) }
+            .sheet(isPresented: $tips.pickingContact) { TipContactPicker() }
+            .sheet(item: $tips.xoChat) { c in XOGamesView(convID: c.id) }
+            .overlay(alignment: .bottom) {
+                if let t = tips.showing {
+                    TipCard(tip: t).padding(.horizontal, 12).padding(.bottom, 72).transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
             .fullScreenCover(isPresented: $desk.kiosk) { DeskKioskView() }
             .fullScreenCover(isPresented: Binding(get: { !tourDone && engine.isSetUp }, set: { if !$0 { tourDone = true } })) { WelcomeTour() }
             .overlay { if admin.updateRequired { UpdateRequiredView() } }

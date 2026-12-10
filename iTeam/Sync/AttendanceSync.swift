@@ -31,6 +31,9 @@ extension EventApplier {
         for it in p.items {
             let existing = attFetch(it.id)
             if let existing, existing.kind != it.kind || it.at < existing.updatedAt { continue }
+            // The very same change once more (sent directly and passed on by the owner's phone, or a pile started
+            // again): nothing to store, no line, nothing to pass on. Before, it was applied and passed on again.
+            if let existing, it.at == existing.updatedAt, it.data == existing.data, it.status == existing.status, it.deleted == existing.deleted { continue }
             let oldStatus = existing?.status
             let oldEntry = existing?.kind == "entry" ? existing?.entry : nil
             let wasDeleted = existing?.deleted ?? false
@@ -1017,11 +1020,27 @@ extension SyncEngine {
 
 @MainActor
 enum AttReminders {
+    private struct Plan: Sendable { let id: String; let title: String; let body: String; let weekday: Int; let minute: Int }
+    private static var waiting: Task<Void, Never>?
+    private static var checkedThisLaunch = false
+
+    /// Asked for after every attendance change and when the switch in Rules changes.
+    /// 10 Dec 2026: this used to clear and set all 21 reminders at once, on the screen thread, for EVERY change that
+    /// arrived (each call waits for the system's notification service). With some hundreds of punches waiting, that
+    /// alone froze the screen for 20–30 s and iOS closed the app. Now the work is done once, two seconds after the
+    /// last change, only if the reminders really differ from what is set, and away from the screen thread.
     static func update(_ engine: SyncEngine) {
-        let center = UNUserNotificationCenter.current()
-        let ids = (1...7).flatMap { ["att.in.\($0)", "att.out.\($0)", "att.check.\($0)"] }
-        center.removePendingNotificationRequests(withIdentifiers: ids)
-        guard UserDefaults.standard.object(forKey: "att.remind") as? Bool ?? true else { return }
+        waiting?.cancel()
+        waiting = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            if Task.isCancelled { return }
+            apply(engine)
+        }
+    }
+
+    private static func plans(_ engine: SyncEngine) -> [Plan] {
+        guard UserDefaults.standard.object(forKey: "att.remind") as? Bool ?? true, engine.context != nil else { return [] }
+        var out: [Plan] = []
         let me = engine.me
         // Owners and admins: an 11 am nudge on working days to see who hasn't punched in.
         let staffOf = ((try? engine.context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? [])
@@ -1029,31 +1048,43 @@ enum AttReminders {
         if let comp = staffOf.first {
             let c = comp.company
             for wd in 1...7 where !c.weeklyOff.contains(wd) {
-                let content = UNMutableNotificationContent()
-                content.title = "Attendance check"
-                content.body = staffOf.count > 1 ? "See who hasn't punched in today" : "See who hasn't punched in today at \(c.name)"
-                content.sound = .default
-                content.userInfo = ["tab": "attendance"]
-                var dc = DateComponents(); dc.weekday = wd; dc.hour = 11; dc.minute = 0
-                center.add(UNNotificationRequest(identifier: "att.check.\(wd)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
+                out.append(Plan(id: "att.check.\(wd)", title: "Attendance check",
+                                body: staffOf.count > 1 ? "See who hasn't punched in today" : "See who hasn't punched in today at \(c.name)", weekday: wd, minute: 11 * 60))
             }
         }
         let mine = ((try? engine.context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "member" && !$0.deleted }))) ?? [])
             .filter { $0.member.userID == me && $0.member.canPunch }
-        guard let m = mine.first, let comp = engine.attRecord(m.companyID), !comp.deleted else { return }
+        guard let m = mine.first, let comp = engine.attRecord(m.companyID), !comp.deleted else { return out }
         let c = comp.company
-        guard c.selfPunch else { return }
+        guard c.selfPunch else { return out }
         let start = Att.dutyStart(m.member, c), end = Att.dutyEnd(m.member, c)
         for wd in 1...7 where !c.weeklyOff.contains(wd) {
-            for (id, minute, title) in [("att.in.\(wd)", max(start - 5, 0), "Time to punch in"), ("att.out.\(wd)", end, "Punch out before you leave")] {
+            out.append(Plan(id: "att.in.\(wd)", title: "Time to punch in", body: "\(c.name) · duty \(Att.clock(start))–\(Att.clock(end))", weekday: wd, minute: max(start - 5, 0)))
+            out.append(Plan(id: "att.out.\(wd)", title: "Punch out before you leave", body: "\(c.name) · duty \(Att.clock(start))–\(Att.clock(end))", weekday: wd, minute: end))
+        }
+        return out
+    }
+
+    private static func apply(_ engine: SyncEngine) {
+        let list = plans(engine)
+        let signature = list.map { "\($0.id)|\($0.title)|\($0.body)|\($0.weekday)|\($0.minute)" }.joined(separator: "\n")
+        // Same as what is already set: nothing to do (checked for real once per launch, in case iOS lost them).
+        if checkedThisLaunch, signature == UserDefaults.standard.string(forKey: "att.remind.set") { return }
+        checkedThisLaunch = true
+        let ids = (1...7).flatMap { ["att.in.\($0)", "att.out.\($0)", "att.check.\($0)"] }
+        Task.detached(priority: .utility) {
+            let center = UNUserNotificationCenter.current()
+            center.removePendingNotificationRequests(withIdentifiers: ids)
+            for p in list {
                 let content = UNMutableNotificationContent()
-                content.title = title
-                content.body = "\(c.name) · duty \(Att.clock(start))–\(Att.clock(end))"
+                content.title = p.title
+                content.body = p.body
                 content.sound = .default
                 content.userInfo = ["tab": "attendance"]
-                var dc = DateComponents(); dc.weekday = wd; dc.hour = minute / 60; dc.minute = minute % 60
-                center.add(UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
+                var dc = DateComponents(); dc.weekday = p.weekday; dc.hour = p.minute / 60; dc.minute = p.minute % 60
+                try? await center.add(UNNotificationRequest(identifier: p.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
             }
+            UserDefaults.standard.set(signature, forKey: "att.remind.set")
         }
     }
 }

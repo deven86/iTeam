@@ -718,7 +718,7 @@ fun WebNetworkScreen(app: AppState, onAskOne: () -> Unit, onDone: () -> Unit) {
     val s = app.store
     val recovering = remember(tick, app.tick) { Web.recovering(s) }
     val helpers = remember(tick, app.tick) { Web.helpers(s) }
-    FullPage(onDone) {
+    FullPage(onDone, look = null) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(topBar = { PremiumTopBar(tr("Deven's Web Network"), onDone) }) { pad ->
                 Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -81,7 +81,7 @@ fun AttHoursScreen(app: AppState, comp: Rec, onDone: () -> Unit) {
     val people = all.filter { it.ak == "member" && !it.deleted && it.d.optBoolean("active", true) }
     val regular = AttHoursK.rows(app, all, people.filter { !it.isVisiting }, from, to)
     val visiting = AttHoursK.rows(app, all, people.filter { it.isVisiting }, from, to)
-    FullPage(onDone) {
+    FullPage(onDone, look = "attendance") {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(topBar = {
                 TopAppBar(title = { Text(tr("Working hours")) }, navigationIcon = { IconButton(onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {

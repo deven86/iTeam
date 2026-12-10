@@ -42,7 +42,7 @@ fun FinanceProTools(app: AppState, book: String, bookName: String, isOwner: Bool
             bankResult = FinPro.matchBank(app, book, all, text)
         }
     }
-    FullPage(onClose) {
+    FullPage(onClose, look = null) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column {
                 PremiumTopBar(tr("Finance Pro") + " · " + bookName, onClose) {

@@ -558,14 +558,18 @@ final class Backup: ObservableObject {
         var failure: Error?
         var next = 0
         show("Uploading new photos and files · 0 of \(todo.count) · \(Fmt.bytes(Int(todoBytes)))", 0)
+        // Three groups at once on the screen; one at a time off it. Three at once in the background kept more than a
+        // whole processor core busy (Apple's "too much CPU" reports, 10 Dec 2026: 90 s of work in 98 s).
+        var flying = 0
         await withTaskGroup(of: MediaBatch.self) { group in
-            while next < min(3, batches.count) {
+            while next < min(Self.inBackground ? 1 : 3, batches.count) {
                 let entries = batches[next].map { list[$0] }
                 let dir = work.appendingPathComponent("media-\(next)", isDirectory: true)
-                next += 1
+                next += 1; flying += 1
                 group.addTask(priority: .utility) { await Self.uploadBatch(entries, key: key, dir: dir, db: db) }
             }
             while let r = await group.next() {
+                flying -= 1
                 for f in r.saved { uploaded[f.r] = f.n; doneBytes += f.bytes }
                 gone.formUnion(r.gone)
                 doneFiles += r.saved.count + r.gone.count
@@ -573,10 +577,10 @@ final class Backup: ObservableObject {
                 Self.saveUploaded(uploaded)
                 await self.show("Uploading new photos and files · \(doneFiles) of \(todo.count) · \(Fmt.bytes(Int(doneBytes))) of \(Fmt.bytes(Int(todoBytes)))",
                                 min(1, Double(doneBytes) / Double(max(todoBytes, 1))))
-                if failure == nil, !Task.isCancelled, next < batches.count {
+                while failure == nil, !Task.isCancelled, next < batches.count, flying < (Self.inBackground ? 1 : 3) {
                     let entries = batches[next].map { list[$0] }
                     let dir = work.appendingPathComponent("media-\(next)", isDirectory: true)
-                    next += 1
+                    next += 1; flying += 1
                     group.addTask(priority: .utility) { await Self.uploadBatch(entries, key: key, dir: dir, db: db) }
                 }
             }

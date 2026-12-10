@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -159,16 +160,21 @@ fun EventsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit = {}
             val start = SwiftDate.toMillis(e.p.optDouble("start"))
             val rs = e.p.optJSONObject("rsvps"); val mine = rs?.optString(app.store.me).orEmpty()
             val counts = listOf("going", "maybe", "no").associateWith { a -> rs?.let { o -> o.keys().asSequence().count { o.optString(it) == a } } ?: 0 }
-            Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) { Column(Modifier.padding(14.dp)) {
+            Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(22.dp)) { Column(Modifier.padding(16.dp)) {
                 Text("🎉 " + e.s("title"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("${dateText(start)} · ${time(start)}${if (e.s("place").isEmpty()) "" else " · " + e.s("place")}")
                 Text("${app.store.conv(e.conv)?.title ?: ""} · by ${app.store.name(e.owner)}", style = MaterialTheme.typography.labelSmall)
                 if (e.s("notes").isNotEmpty()) Text(e.s("notes"), style = MaterialTheme.typography.bodySmall)
                 Text("✅ ${counts["going"]}  🤔 ${counts["maybe"]}  ✋ ${counts["no"]}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
-                Row {
-                    listOf("going" to "Going", "maybe" to "Maybe", "no" to "Can't").forEach { (k, t) -> FilterChip(mine == k, { app.run(scope) { app.sync.rsvp(e, k) } }, { Text(t) }, Modifier.padding(end = 4.dp)) }
-                    TextButton({ open(Page.Album(e.id, e.conv, e.s("title"))) }) { Text(tr("📸 Album")) }
-                    if (e.owner == app.store.me) TextButton({ app.run(scope) { app.sync.saveEvent(e.conv, e, e.s("title"), e.s("place"), start, SwiftDate.toMillis(e.p.optDouble("end")), e.s("notes"), true) } }) { Text(tr("Cancel"), color = MaterialTheme.colorScheme.error) }
+                // Answer first; the album and "cancel" on their own line (they were squeezed into a strip of letters).
+                Row(Modifier.padding(top = 4.dp)) {
+                    listOf("going" to "Going", "maybe" to "Maybe", "no" to "Can't").forEach { (k, t) -> FilterChip(mine == k, { app.run(scope) { app.sync.rsvp(e, k) } }, { Text(tr(t)) }, Modifier.padding(end = 4.dp)) }
+                }
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ActionPill(Icons.Default.PhotoLibrary, "Album") { open(Page.Album(e.id, e.conv, e.s("title"))) }
+                    Spacer(Modifier.weight(1f))
+                    if (e.owner == app.store.me) Text(tr("Cancel event"), Modifier.clip(RoundedCornerShape(50)).clickable { app.run(scope) { app.sync.saveEvent(e.conv, e, e.s("title"), e.s("place"), start, SwiftDate.toMillis(e.p.optDouble("end")), e.s("notes"), true) } }.padding(horizontal = 8.dp, vertical = 6.dp),
+                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
                 }
             } }
         }

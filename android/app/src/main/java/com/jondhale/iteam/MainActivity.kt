@@ -131,9 +131,16 @@ class AppState(val store: Store, val sync: Sync) {
     fun hurry() { fastUntil.longValue = System.currentTimeMillis() + 90_000; nextPoll.longValue = System.currentTimeMillis() + 2_000 }
 }
 
-/** Runs [block] off the main thread and shows any error. */
+/** Work started from a screen runs in the app's own scope, not the screen's: a form closes the moment Save is
+ *  pressed (and a new record's page opens), which used to cancel the screen's scope while the save was still
+ *  running. The save itself finished, but the refresh after it was skipped and the error box said
+ *  "The coroutine scope left the composition" (seen in the emulator, 10 Dec 2026). */
+private val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+
+/** Runs [block] off the main thread and shows any error. It always runs to the end ([scope] is kept for the callers). */
+@Suppress("UNUSED_PARAMETER")
 fun AppState.run(scope: kotlinx.coroutines.CoroutineScope, block: suspend () -> Unit) {
-    scope.launch {
+    appScope.launch {
         try { withContext(Dispatchers.IO) { block() }; changed() }
         catch (e: AuthNeeded) { reconnect = e.redirectURL; toast = if (BuildConfig.RELAY) "Signed out — tap “Sign in again” at the top" else "Apple ID sign-in expired — tap “Sign in again” at the top" }
         catch (e: Exception) { toast = e.message ?: "Something went wrong" }

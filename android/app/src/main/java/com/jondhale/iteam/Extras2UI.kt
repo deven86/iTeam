@@ -359,8 +359,20 @@ fun MeetingsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     Scr(tr("Meetings"), onBack, { AddFab(tr("Schedule")) { create = true } }) {
         if (list.isEmpty()) item { Empty(tr("Schedule a meeting in any chat — agenda, attendance, polls and minutes.")) }
         items(list, key = { it.id }) { m -> val s = SwiftDate.toMillis(m.p.optDouble("start"))
-            ListItem(modifier = Modifier.clickable { open(Page.MeetingPage(m.id)) }, headlineContent = { Text(m.s("title")) },
-                supportingContent = { Text("${dateText(s)} ${time(s)} · ${app.store.conv(m.conv)?.title ?: ""} · ${m.s("status")}") }) }
+            RowCard({ open(Page.MeetingPage(m.id)) }) {
+                // The date as a small calendar leaf, then the title, the time and where it was called.
+                Column(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(Brand.copy(alpha = 0.12f)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text(java.text.SimpleDateFormat("d", java.util.Locale.getDefault()).format(java.util.Date(s)), fontWeight = FontWeight.Bold, color = Brand, style = MaterialTheme.typography.titleMedium)
+                    Text(java.text.SimpleDateFormat("MMM", java.util.Locale.getDefault()).format(java.util.Date(s)), color = Brand, style = MaterialTheme.typography.labelSmall)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(m.s("title"), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(s)) + " · " + (app.store.conv(m.conv)?.title ?: ""),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                StatusChip(m.s("status").replaceFirstChar { it.uppercase() }, if (m.s("status") == "done") Color(0xFF0E9F6E) else if (m.s("status") == "cancelled") Color(0xFFD64545) else Brand)
+            } }
     }
     if (create && conv.isEmpty()) ChatPicker(app, { conv = it ?: ""; if (it == null) create = false })
     if (create && conv.isNotEmpty()) MeetingDialog(app, conv) { create = false; conv = "" }

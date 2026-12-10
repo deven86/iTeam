@@ -164,6 +164,8 @@ form "Leaderboard" f10_leaderboard
 open_page finance
 press "Income" -1; sleep 0.6; shot f11_income_form; check "opening the income form"; back
 press "Expense" -1; sleep 0.6; shot f12_expense_form; check "opening the expense form"; back
+press "Finance Pro"; sleep 1; shot f31_finance_pro; check "opening Finance Pro"; back
+press "Loan & EMI calculator"; sleep 1; shot f32_emi_calculator; check "opening the EMI calculator"; back
 open_page stock
 press "Cement (OPC 53)"; sleep 1; shot f13_stock_item; check "opening a stock item"; form "Stock entry" f14_stock_entry; back
 open_page stock

@@ -3489,6 +3489,22 @@
     }
    }
   },
+  "Album": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एल्बम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अल्बम"
+     }
+    }
+   }
+  },
   "Alert me if no check-in by": {
    "localizations": {
     "hi": {
@@ -7933,6 +7949,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "इतरांना ऑफिस QR दाखवू शकतात"
+     }
+    }
+   }
+  },
+  "Can't": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नहीं आ सकता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "येऊ शकत नाही"
      }
     }
    }
@@ -20065,6 +20097,22 @@
     }
    }
   },
+  "Going": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आ रहा हूँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "येत आहे"
+     }
+    }
+   }
+  },
   "Going to (e.g. Home)": {
    "localizations": {
     "hi": {
@@ -26141,6 +26189,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रकरणे"
+     }
+    }
+   }
+  },
+  "Maybe": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शायद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कदाचित"
      }
     }
    }

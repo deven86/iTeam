@@ -137,7 +137,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -d out ] || exit 0
-          (cd out && zip -qr ../probe.zip .)
-          ls -la probe.zip
+          (cd out && zip -qr ../probe_old.zip .)
+          ls -la probe_old.zip
           gh release view probe >/dev/null 2>&1 || gh release create probe --title "Simulator check" --notes "Pictures from the simulator walk-through (sample data only)." --prerelease --latest=false
-          gh release upload probe probe.zip --clobber
+          gh release upload probe probe_old.zip --clobber

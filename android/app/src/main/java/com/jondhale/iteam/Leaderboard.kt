@@ -59,7 +59,7 @@ fun LeaderboardScreen(app: AppState, comp: Rec, onDone: () -> Unit) {
     var monthOnly by remember { mutableStateOf(true) }
     val rows = remember(app.tick, monthOnly) { companyLeaderboard(app, comp, monthOnly) }
     val ctx = LocalContext.current
-    androidx.compose.ui.window.Dialog(onDone, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage(onDone) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(topBar = {
                 TopAppBar(title = { Text(tr("Leaderboard")) }, navigationIcon = { IconButton(onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {

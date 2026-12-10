@@ -159,6 +159,8 @@ internal class SheetEntry(val id: Long) {
     var onDismiss: () -> Unit = {}
     var backCloses = true
     var outsideCloses = true
+    /** true = a whole page (see FullPage), not a sheet at the bottom edge. */
+    var full = false
     /** false = closing: it slides away, then leaves the list. */
     var open by mutableStateOf(true)
 }
@@ -173,7 +175,13 @@ fun SheetRoot(content: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize()) {
             // While a sheet is open the page behind it is out of reach for screen readers too (it is a modal sheet).
             Box(if (host.list.any { it.open }) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) { content() }
-            host.list.forEach { e -> key(e.id) { SheetLayer(host, e) } }
+            // The same for a page or sheet that has another one open above it.
+            host.list.forEachIndexed { i, e ->
+                key(e.id) {
+                    val covered = (i + 1 until host.list.size).any { host.list[it].open }
+                    Box(if (covered) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) { SheetLayer(host, e) }
+                }
+            }
         }
     }
 }
@@ -190,6 +198,21 @@ private fun SheetLayer(host: SheetHostState, e: SheetEntry) {
     LaunchedEffect(Unit) { focus.clearFocus() }          // a box being typed in on the page behind lets go of the keyboard
     BackHandler(enabled = e.open) { if (e.backCloses) e.onDismiss() }
     val outside = remember { MutableInteractionSource() }
+    if (e.full) {
+        // A whole page: it starts under the status bar (the bar keeps the colours of the screen behind), its
+        // background runs down behind the buttons bar, and what is on it stays above the buttons bar and the keyboard.
+        val body = e.body
+        val locals = e.locals
+        if (body != null && locals != null) CompositionLocalProvider(locals) {
+            Box(Modifier.fillMaxSize().graphicsLayer { val r = rise.value; alpha = r; translationY = (1f - r) * 36.dp.toPx() }
+                .statusBarsPadding().background(MaterialTheme.colorScheme.background)
+                .clickable(interactionSource = outside, indication = null) { }       // touches never reach the screen behind
+                .navigationBarsPadding().imePadding()) {
+                CompositionLocalProvider(LocalSheetSlot provides SheetSlot.None, LocalInSheet provides false) { body { rise.value } }
+            }
+        }
+        return
+    }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = rise.value }.background(Color.Black.copy(alpha = 0.42f))
             .clickable(interactionSource = outside, indication = null) { if (e.open && e.outsideCloses) e.onDismiss() })
@@ -234,6 +257,32 @@ fun AlertDialog(
         entry.outsideCloses = properties.dismissOnClickOutside
         entry.locals = locals
         entry.body = { rise -> SheetCard(modifier, rise, icon, title, text, dismissButton, confirmButton) }
+    }
+    DisposableEffect(entry) {
+        host.list.add(entry)
+        onDispose { entry.open = false }
+    }
+}
+
+/** A whole-screen page opened over the current one (rules, reports, the office map…), drawn inside the app's own
+ *  window. These used to be Android "dialog" windows; from Android 15 such a window is laid out under the buttons bar
+ *  and is not told how tall that bar is, so the last rows and any button at the bottom could not be reached
+ *  (seen in the Android 15 emulator, 10 Dec 2026). Here the page keeps clear of the bars and the keyboard the same
+ *  way the sheets do, and a form or question opened from it slides up above it as a sheet. */
+@Composable
+fun FullPage(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+    val host = LocalSheetHost.current
+    // Asked for from inside a real dialog window: it would open behind that window, so the old way is kept there.
+    if (host == null || LocalView.current.parent is DialogWindowProvider) {
+        Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false), content)
+        return
+    }
+    val entry = remember(host) { SheetEntry(host.next++).also { it.full = true } }
+    val locals = currentCompositionLocalContext
+    SideEffect {
+        entry.onDismiss = onDismissRequest
+        entry.locals = locals
+        entry.body = { _ -> content() }
     }
     DisposableEffect(entry) {
         host.list.add(entry)

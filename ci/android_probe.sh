@@ -124,30 +124,49 @@ typed() { adb shell input text "$1"; sleep 0.8; }
 open_page() { adb shell am force-stop "$PKG"; adb logcat -c; adb shell am start -n "$PKG/$ACT" --ez probe true --es page "$1" >/dev/null 2>&1; sleep 7; }
 check() { if alive; then echo "still running after: $1" >> "$OUT/result.txt"; else echo "CRASH during: $1" | tee -a "$OUT/result.txt"; adb logcat -d -b crash > "$OUT/crash_press_$(echo "$1" | tr -c 'A-Za-z0-9' '_').txt" 2>/dev/null; fi; }
 
-# ---- JUST=office_map: Attendance → Rules & settings → "Choose the office on a map" ------------------------------
-# The map's pictures come from the internet, so this check turns the internet on, then off again for the last step.
-# It opens the map for a company with no office, moves it, sets the office, opens it again, and opens it offline.
+# ---- JUST=office_map: the whole-screen pages, on their own (quick) -----------------------------------------------
+# Attendance → Rules & settings → "Choose the office on a map": opened for a company with no office, moved, the office
+# set, opened again, and opened with no internet. The map's pictures come from the internet, so the internet is turned
+# on for this and off again. Then every other whole-screen page: top, bottom (the last rows must clear the buttons
+# bar) and a question opened from one of them (it must slide up above the page).
 if [ "$JUST" = "office_map" ]; then
   back() { adb shell input keyevent KEYCODE_BACK; sleep 0.9; }
+  down() { adb shell input swipe 540 1700 540 500 200; sleep 0.7; }
   echo "--- office map ---" >> "$OUT/result.txt"
   adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true; sleep 8
   echo "internet: $(adb shell ping -c 1 -W 4 unpkg.com 2>&1 | grep -c '1 received\|1 packets received')" >> "$OUT/result.txt"
   open_page company
   press "Rules & settings"; sleep 1
   press "Choose the office on a map"; sleep 14; shot m1_map_no_office; check "opening the map (no office saved)"
-  seen "Set the office here"
+  ui; cp "$OUT/ui.xml" "$OUT/ui_map.xml"
+  if python3 ci/ui_find.py "$OUT/ui.xml" "Set the office here" >/dev/null; then echo "seen     Set the office here" >> "$OUT/result.txt"; else echo "NOT SEEN: Set the office here" | tee -a "$OUT/result.txt"; fi
   adb shell input swipe 540 1100 300 850 500; sleep 2.5; shot m2_map_moved; check "moving the map"
   press "Set the office here"; sleep 1.5; shot m3_office_set; check "setting the office"
   press "Choose the office on a map"; sleep 12; shot m4_map_with_office; check "opening the map (office saved)"
   back; sleep 1; shot m5_closed_map
   adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true; sleep 4
+  adb shell am force-stop "$PKG"; adb shell "run-as $PKG rm -rf cache" >/dev/null 2>&1 || true     # no kept copy of the map
   open_page company
   press "Rules & settings"; sleep 1
   press "Choose the office on a map"; sleep 11; shot m6_map_no_internet; check "opening the map with no internet"
-  seen "The map needs internet"
-  back
+  ui; if python3 ci/ui_find.py "$OUT/ui.xml" "The map needs internet" >/dev/null; then echo "seen     The map needs internet" >> "$OUT/result.txt"; else echo "NOT SEEN: The map needs internet" | tee -a "$OUT/result.txt"; fi
+  echo "--- whole-screen pages ---" >> "$OUT/result.txt"
+  open_page company
+  press "Meera Joshi"; sleep 1; shot p1_person; down; down; down; shot p1b_person_bottom; check "a person's page"; back
+  open_page company
+  press "Rules & settings"; sleep 1; shot p2_rules; press "Close this company"; sleep 1; shot p2b_rules_question; check "a question over the rules page"; back
+  sleep 0.5; shot p2c_rules_bottom; back
+  press "Working hours"; sleep 1; shot p3_working_hours; check "working hours"; back
+  press "Leaderboard"; sleep 1; shot p4_leaderboard; check "leaderboard"; back
+  shot p4b_back_on_company
+  open_page finance
+  press "Finance Pro"; sleep 1; shot p5_finance_pro; down; down; down; down; shot p5b_finance_pro_bottom; check "Finance Pro"; back
+  open_page finance
+  press "Loan & EMI calculator"; sleep 1; shot p6_emi; down; down; down; down; down; down; shot p6b_emi_bottom; check "EMI calculator"; back
+  open_page khata
+  press "Counter sale"; sleep 1; shot p7_counter_sale; down; down; shot p7b_counter_sale_bottom; check "counter sale"; back
   adb logcat -d > "$OUT/logcat.txt" 2>/dev/null
-  grep -E "PROBE|FATAL EXCEPTION|AndroidRuntime|ANR in|chromium" "$OUT/logcat.txt" | tail -n 200 > "$OUT/probe_lines.txt" || true
+  grep -E "PROBE|FATAL EXCEPTION|ANR in|chromium" "$OUT/logcat.txt" | tail -n 120 > "$OUT/probe_lines.txt" || true
   rm -f "$OUT/logcat.txt"
   echo "office map check done" | tee -a "$OUT/result.txt"
   exit 0

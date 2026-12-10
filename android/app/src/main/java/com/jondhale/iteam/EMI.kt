@@ -58,7 +58,7 @@ fun EMICalculator(app: AppState, book: String?, onClose: () -> Unit) {
     val start = remember { System.currentTimeMillis() }
     val e = EMIMath.emi(p, r, n); val total = e * n; val interest = maxOf(0.0, total - p)
     val rows = remember(p, r, n) { EMIMath.schedule(p, r, n, start) }
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage(onClose) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {

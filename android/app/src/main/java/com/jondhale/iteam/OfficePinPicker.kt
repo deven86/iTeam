@@ -18,7 +18,8 @@ import kotlinx.coroutines.launch
 /** Attendance → Rules & settings → Office location: move the map so the pin sits on the office, then set it.
  *  OpenStreetMap in a web view (no Google Maps key needed); the circle shows the allowed punch distance.
  *
- *  10 Dec 2026 — made safe for every company: a damaged office position or distance opens the default place instead
+ *  10 Dec 2026 — the map itself never showed on Android (white area, see the web view's size below) and the two
+ *  buttons sat under the phone's buttons bar on Android 15+ (now a FullPage). Also made safe for every company: a damaged office position or distance opens the default place instead
  *  of breaking the map; "Set the office here" works only once the map has really loaded (before, with no internet it
  *  silently saved the default place); a company with no office opens near this phone; and a plain note is shown when
  *  the map cannot load or the phone's location cannot be read. */
@@ -58,9 +59,10 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribu
 var circle=L.circle(map.getCenter(),{radius:$meters,color:'#2979ff',weight:1,fillOpacity:0.12}).addTo(map);
 function tell(){var c=map.getCenter();circle.setLatLng(c);Pin.moved(c.lat,c.lng);}
 map.on('move',tell);tell();
+setTimeout(function(){map.invalidateSize();},400);
 function go(a,b){map.setView([a,b],17);}
 </script></body></html>""" }
-    androidx.compose.ui.window.Dialog(onCancel, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage(onCancel) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(topBar = { TopAppBar(title = { Text(tr("Office on the map")) }, navigationIcon = { IconButton(onCancel) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) },
                 bottomBar = {
@@ -79,6 +81,10 @@ function go(a,b){map.setView([a,b],17);}
                 }) { pad ->
                 AndroidView(factory = { c ->
                     WebView(c).apply {
+                        // Without this a web view placed by Compose counts as "as tall as its page", and it then tells
+                        // the page that the screen is 0 high: the map (height: 100%) collapsed to nothing and the area
+                        // stayed white, on every phone (seen in the emulator, 10 Dec 2026).
+                        layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         webViewClient = WebViewClient()

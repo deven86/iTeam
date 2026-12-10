@@ -79,7 +79,7 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
             OutlinedButton({ set((v + step).coerceIn(range)) }) { Text("+") }
         }
 
-    Dialog(onDone, DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage(onDone) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column {
                 PremiumTopBar(tr("Attendance") + " · " + tr("Rules & settings"), onDone) { TextButton({ save() }) { Text(tr("Save"), color = androidx.compose.ui.graphics.Color.White) } }

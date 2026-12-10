@@ -718,7 +718,7 @@ fun WebNetworkScreen(app: AppState, onAskOne: () -> Unit, onDone: () -> Unit) {
     val s = app.store
     val recovering = remember(tick, app.tick) { Web.recovering(s) }
     val helpers = remember(tick, app.tick) { Web.helpers(s) }
-    androidx.compose.ui.window.Dialog(onDone, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage(onDone) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(topBar = { PremiumTopBar(tr("Deven's Web Network"), onDone) }) { pad ->
                 Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

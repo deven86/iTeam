@@ -31,7 +31,7 @@ object Biz {
 
     fun logLine(p: JSONObject, who: String, isNew: Boolean): String {
         if (p.optString("module") == "talk") return if (p.optBoolean("deleted")) "💬 $who removed a comment on ${p.optString("subtitle")}" else "💬 $who on ${p.optString("subtitle")}: ${p.optString("title")}"
-        if (p.optString("module") == "trail") return if (p.optBoolean("deleted")) "🔗 $who removed the connection ${p.optString("title")}" else "🔗 $who connected ${p.optString("title")}"
+        if (p.optString("module") == "trail") return if (p.optBoolean("deleted")) (if (p.optJSONObject("extra")?.optString("cut") == "1") "🔗 $who disconnected ${p.optString("title")}" else "🔗 $who removed the connection ${p.optString("title")}") else "🔗 $who connected ${p.optString("title")}"
         if (p.optString("module") == "ledger") {
             val what = "${Trail.kind(p.optString("kind"))?.title ?: p.optString("kind")} ${money(p.optDouble("amount", 0.0))} — ${p.optString("title")}"
             return when (p.optString("status")) {
@@ -111,7 +111,9 @@ internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, s
         val isOwner = existing.owner == from || parentOwner == from
         val team = conv?.isGroup == true && conv.members.contains(from) && existing.conv == conv.id && !p.optBoolean("deleted")
         val client = existing.subjectID.isNotEmpty() && existing.subjectID == from && !isOwner && (kind?.clientAnswers == true || existing.status == "Reverting")
-        if (!(isOwner || team || client)) return
+        // One trail connection taken away: also by the owner of either thing it joins, or an admin of its group.
+        val cut = existing.module == "trail" && p.optBoolean("deleted") && trailCanCut(existing, from)
+        if (!(isOwner || team || client || cut)) return
         if (existing.module == "ledger" && p.optString("status") != existing.status) {
             val company = existing.extra("company")
             val allowed = company.isEmpty() || (if (p.optString("status") == "Owner approved") ledgerIsOwner(company, from) else ledgerCanConfirm(company, from))

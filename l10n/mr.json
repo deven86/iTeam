@@ -3644,5 +3644,14 @@
 "Search a place or address": "ठिकाण किंवा पत्ता शोधा",
 "You punched in just now. Punch out is possible after a minute.": "तुम्ही आत्ताच पंच इन केले आहे. पंच आउट एका मिनिटानंतर करता येईल.",
 "Please wait…": "कृपया थांबा…",
-"Wait 1 min": "1 मिनिट थांबा"
+"Wait 1 min": "1 मिनिट थांबा",
+"Disconnected": "वेगळे केलेले",
+"Disconnected by": "वेगळे केले:",
+"Disconnect": "वेगळे करा",
+"Disconnect a connection…": "एखादी जोडणी वेगळी करा…",
+"Connections": "जोडण्या",
+"Disconnect this connection?": "ही जोडणी वेगळी करायची?",
+"Both stay as they are. Only the connection between them is removed.": "दोन्ही जसे आहेत तसेच राहतील. फक्त त्यांच्यामधली जोडणी काढली जाईल.",
+"“%@” and “%@” both stay as they are. Only the connection between them is removed.": "“%@” आणि “%@” दोन्ही जसे आहेत तसेच राहतील. फक्त त्यांच्यामधली जोडणी काढली जाईल.",
+"Disconnecting removes only that connection. Both items stay as they are, and everyone in the chat sees who disconnected it. A connection can be disconnected by the person who made it, the owner of either item, or an admin of the group.": "वेगळे केल्याने फक्त तीच जोडणी निघते. दोन्ही गोष्टी जशा आहेत तशाच राहतात, आणि कोणी वेगळे केले ते चॅटमधील सर्वांना दिसते. जोडणी ती करणारी व्यक्ती, दोन्हीपैकी एका गोष्टीचा मालक किंवा ग्रुपचा अॅडमिन वेगळी करू शकतो."
 }

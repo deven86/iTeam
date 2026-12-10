@@ -577,7 +577,10 @@ enum BizSpecs {
     /// The change-log line written into the chat.
     static func logLine(_ p: BizPayload, who: String, isNew: Bool) -> String {
         if p.module == "talk" { return p.deleted ? "💬 \(who) removed a comment on \(p.subtitle)" : "💬 \(who) on \(p.subtitle): \(p.title)" }
-        if p.module == "trail" { return p.deleted ? "🔗 \(who) removed the connection \(p.title)" : "🔗 \(who) connected \(p.title)" }
+        if p.module == "trail" {
+            if p.deleted { return p.extra?["cut"] == "1" ? "🔗 \(who) disconnected \(p.title)" : "🔗 \(who) removed the connection \(p.title)" }
+            return "🔗 \(who) connected \(p.title)"
+        }
         if p.module == "ledger" {
             let k = Ledger.kind(p.kind)?.title ?? p.kind
             let what = "\(k) \(money(p.amount)) — \(p.title)"

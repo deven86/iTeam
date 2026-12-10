@@ -706,7 +706,9 @@ struct EventApplier {
                 // The linked client answers: approvals, e-vakalatnama, homework done, a fee moved back to due.
                 let client = !existing.subjectID.isEmpty && existing.subjectID == e.from && !isOwner
                     && (kind?.clientAnswers == true || existing.status == "Reverting")
-                guard isOwner || team || client else { return .ignored }
+                // One trail connection taken away: also by the owner of either thing it joins, or an admin of its group.
+                let cut = existing.module == "trail" && p.deleted && engine.trailCanCut(existing, user: e.from)
+                guard isOwner || team || client || cut else { return .ignored }
                 if existing.module == "ledger", p.status != existing.status {
                     let company = existing.extra["company"] ?? ""
                     let allowed = company.isEmpty ? true

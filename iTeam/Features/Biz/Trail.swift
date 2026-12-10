@@ -79,6 +79,38 @@ extension SyncEngine {
         saveBiz(p, convID: link.convID)
     }
 
+    /// Who made the thing behind a trail key ("" when it is not on this phone, or has no single owner).
+    func trailOwner(_ key: String) -> String {
+        let (type, id) = RecKey.parts(key)
+        switch type {
+        case "task": return ((try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == id })))?.first)?.createdBy ?? ""
+        case "meeting": return ((try? context.fetch(FetchDescriptor<Meeting>(predicate: #Predicate { $0.id == id })))?.first)?.createdBy ?? ""
+        case "req", "build": return bRecord(id)?.ownerID ?? ""
+        case "crm": return ((try? context.fetch(FetchDescriptor<CRMLead>(predicate: #Predicate { $0.id == id })))?.first)?.ownerID ?? ""
+        case "gym": return ""
+        default: return ((try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == id })))?.first)?.ownerID ?? ""
+        }
+    }
+
+    /// May this person take this one connection away? The person who made it, the owner of either thing it joins,
+    /// or an admin of the group it lives in (his rule, 10 Dec 2026). Checked on every phone that receives the change.
+    func trailCanCut(_ link: BizRecord, user: String) -> Bool {
+        if link.ownerID == user { return true }
+        if trailOwner(link.parentID) == user || trailOwner(link.subtitle) == user { return true }
+        if let c = conversation(link.convID), c.isGroup, let m = c.members.first(where: { $0.id == user }), m.role != .member { return true }
+        return false
+    }
+
+    /// Takes ONE connection away. The two things stay as they are; the connection stays listed as
+    /// "Disconnected by … · date" for everyone in that chat.
+    func trailCut(_ link: BizRecord) {
+        var p = BizPayload(link); p.deleted = true; p.at = .now
+        var x = p.extra ?? [:]
+        x["cut"] = "1"; x["cutBy"] = me; x["cutByName"] = myName; x["cutAt"] = String(Date.now.timeIntervalSinceReferenceDate)
+        p.extra = x
+        saveBiz(p, convID: link.convID)
+    }
+
     // ---- Money ledger
 
     /// Who may confirm money for a company: the owner, admins, and anyone holding an "Accounts…" role (once accepted).
@@ -139,6 +171,68 @@ enum Ledger {
     }
 }
 
+// MARK: Disconnect one connection
+
+/// Every connection of a trail, each with a plain "Disconnect" (asked 10 Dec 2026). Before, a step could only be
+/// taken out by pressing and holding it, and only when the trail was one straight line.
+struct TrailCutSheet: View {
+    let links: [BizRecord]
+    let cut: [BizRecord]
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var asking: BizRecord?
+
+    static func byLine(_ l: BizRecord, _ engine: SyncEngine) -> String {
+        let who = l.extra["cutBy"] == engine.me ? String(localized: "you") : (l.extra["cutByName"] ?? engine.name(of: l.deletedBy))
+        let at = Double(l.extra["cutAt"] ?? "").map { Date(timeIntervalSinceReferenceDate: $0) } ?? l.updatedAt
+        return String(localized: "Disconnected by") + " \(who) · \(at.formatted(date: .abbreviated, time: .shortened))"
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(links) { l in
+                        HStack(alignment: .center) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(l.title).font(.subheadline)
+                                Text("\(l.extra["byName"] ?? engine.name(of: l.ownerID)) · \(l.createdAt.formatted(date: .abbreviated, time: .shortened))").font(.caption2).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if engine.trailCanCut(l, user: engine.me) {
+                                Button("Disconnect", role: .destructive) { asking = l }.buttonStyle(.bordered).controlSize(.small)
+                            } else {
+                                Image(systemName: "lock.fill").foregroundStyle(.tertiary)
+                            }
+                        }
+                    }
+                } header: { Text("Connections") } footer: {
+                    Text("Disconnecting removes only that connection. Both items stay as they are, and everyone in the chat sees who disconnected it. A connection can be disconnected by the person who made it, the owner of either item, or an admin of the group.")
+                }
+                if !cut.isEmpty {
+                    Section("Disconnected") {
+                        ForEach(cut) { l in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(l.title).font(.subheadline).strikethrough().foregroundStyle(.secondary)
+                                Text(Self.byLine(l, engine)).font(.caption2).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Disconnect")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .alert("Disconnect this connection?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { l in
+                Button("Disconnect", role: .destructive) { engine.trailCut(l); Haptics.success(); if links.count <= 1 { dismiss() } }
+                Button("Cancel", role: .cancel) {}
+            } message: { l in
+                Text("“\(l.extra["fromTitle"] ?? "")” and “\(l.extra["toTitle"] ?? "")” both stay as they are. Only the connection between them is removed.")
+            }
+        }
+    }
+}
+
 // MARK: Trail section
 
 struct TrailSection: View {
@@ -147,6 +241,8 @@ struct TrailSection: View {
     let convID: String
     @EnvironmentObject var engine: SyncEngine
     @Query(filter: #Predicate<BizRecord> { $0.module == "trail" && !$0.deleted }, sort: \BizRecord.createdAt) private var links: [BizRecord]
+    @Query(filter: #Predicate<BizRecord> { $0.module == "trail" && $0.deleted }, sort: \BizRecord.updatedAt, order: .reverse) private var gone: [BizRecord]
+    @State private var cutting = false
     @State private var picking = false
     @State private var open: TrailNode?
     @State private var newTask = false
@@ -208,6 +304,12 @@ struct TrailSection: View {
         rewrite(o)
     }
     private func drop(_ id: String) { rewrite(nodes.filter { $0.id != id }) }
+    /// Connections that were disconnected (not the ones replaced when steps are re-ordered) and touch this trail.
+    private var cutLinks: [BizRecord] {
+        var ids: Set<String> = [key]
+        for l in chain { ids.insert(l.parentID); ids.insert(l.subtitle) }
+        return gone.filter { $0.extra["cut"] == "1" && (ids.contains($0.parentID) || ids.contains($0.subtitle)) }
+    }
 
     @ViewBuilder private func nodeMenu(_ n: TrailNode, _ i: Int, count: Int) -> some View {
         if isLine {
@@ -291,7 +393,7 @@ struct TrailSection: View {
                                 Text("\(l.extra["byName"] ?? engine.name(of: l.ownerID)) · \(l.createdAt.formatted(date: .abbreviated, time: .shortened))").font(.caption2).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            if l.ownerID == engine.me { Button { engine.trailRemove(l) } label: { Image(systemName: "link.badge.minus") }.buttonStyle(.borderless).tint(.red) }
+                            if engine.trailCanCut(l, user: engine.me) { Button { cutting = true } label: { Image(systemName: "link.badge.minus") }.buttonStyle(.borderless).tint(.red) }
                         }
                     }
                     ShareMenu(title: "Trail — \(title)", text: { story }, label: "Share the full story", module: "iTeam")
@@ -310,6 +412,19 @@ struct TrailSection: View {
                     .shareSheet($workflowShare)
                 }
                 .font(.caption.bold())
+            }
+            let cut = cutLinks
+            if !cut.isEmpty {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Disconnected").font(.caption.bold()).foregroundStyle(.secondary)
+                    ForEach(cut.prefix(6)) { l in
+                        Text("\(l.title) — \(TrailCutSheet.byLine(l, engine))").font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if !chain.isEmpty {
+                Button { cutting = true } label: { Label("Disconnect a connection…", systemImage: "link.badge.minus") }
+                    .sheet(isPresented: $cutting) { TrailCutSheet(links: chain, cut: cutLinks) }
             }
             // The sheets hang on this one row. On the Section they were copied onto every row of it, so one tap
             // asked for the same sheet several times at once.

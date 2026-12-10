@@ -56,6 +56,33 @@ fun Sync.trailConnect(from: String, fromTitle: String, to: String, toTitle: Stri
     saveBiz(p, convID)
 }
 
+/** Who made the thing behind a trail key ("" when it is not on this phone, or has no single owner). */
+fun Sync.trailOwner(key: String): String = when (Trail.type(key)) {
+    "task" -> store.task(Trail.id(key))?.p?.optString("createdBy") ?: ""
+    "meeting" -> runCatching { x("meet", Trail.id(key))?.owner }.getOrNull() ?: ""
+    "req", "build" -> store.buildRec(Trail.id(key))?.owner ?: ""
+    "crm" -> runCatching { misc("crml", Trail.id(key))?.owner }.getOrNull() ?: ""
+    "gym" -> ""
+    else -> store.bizRec(Trail.id(key))?.owner ?: ""
+}
+
+/** May this person take this one connection away? The person who made it, the owner of either thing it joins, or an
+ *  admin of the group it lives in (same rule as the iPhone; checked on every phone that receives the change). */
+fun Sync.trailCanCut(link: Rec, user: String): Boolean {
+    if (link.owner == user) return true
+    if (trailOwner(link.s("parentID")) == user || trailOwner(link.s("subtitle")) == user) return true
+    val c = store.convs[link.conv] ?: return false
+    return c.isGroup && (c.owner == user || c.admins.contains(user))
+}
+
+/** Takes ONE connection away; it stays listed as "Disconnected by … · date" for everyone in that chat. */
+fun Sync.trailCut(link: Rec) {
+    val p = JSONObject(link.p.toString()).put("deleted", true).put("at", SwiftDate.now())
+    val x = p.optJSONObject("extra") ?: JSONObject()
+    x.put("cut", "1").put("cutBy", me).put("cutByName", store.myName).put("cutAt", SwiftDate.now().toString())
+    saveBiz(p.put("extra", x), link.conv)
+}
+
 fun Sync.ledgerCanConfirm(company: String, user: String): Boolean {
     val c = store.attRec(company)?.d ?: return true
     if (isStaff(c, user)) return true
@@ -126,6 +153,19 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
     }
     var picking by remember { mutableStateOf(false) }
     var making by remember { mutableStateOf(false) }
+    var cutting by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf<Rec?>(null) }
+    // Connections that were disconnected (not the ones replaced when steps are re-ordered) and touch this trail.
+    val cut = remember(app.tick, chain, key) {
+        val ids = mutableSetOf(key); chain.forEach { ids += it.parentID; ids += it.s("subtitle") }
+        app.store.bizList("trail").filter { it.deleted && it.extra("cut") == "1" && (it.parentID in ids || it.s("subtitle") in ids) }
+            .sortedByDescending { it.extra("cutAt").toDoubleOrNull() ?: 0.0 }
+    }
+    fun cutLine(l: Rec): String {
+        val who = if (l.extra("cutBy") == app.sync.me) tr("you") else l.extra("cutByName")
+        val at = l.extra("cutAt").toDoubleOrNull()?.let { dateText(SwiftDate.toMillis(it)) } ?: ""
+        return tr("Disconnected by") + " $who · $at"
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(tr("Trail"), fontWeight = FontWeight.Bold)
         if (nodes.isEmpty()) Text(tr("Connect what led to this and what came out of it: meeting —— task —— matter."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -185,8 +225,39 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
                 Text("📄 " + tr(if (busy) "Making the PDF…" else "Whole workflow (PDF, with attachments)"))
             }
         }
+        if (cut.isNotEmpty()) {
+            Text(tr("Disconnected"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            cut.take(6).forEach { Text("${it.title} — ${cutLine(it)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        if (chain.isNotEmpty()) TextButton({ cutting = true }) { Text("✂️ " + tr("Disconnect a connection…")) }
         TextButton({ picking = true }) { Text("🔗 " + tr("Connect to a meeting, task, record…")) }
         if (convID.isNotEmpty()) TextButton({ making = true }) { Text("➕ " + tr("Create a task from this")) }
+    }
+    // Every connection of this trail with a plain "Disconnect" (asked 10 Dec 2026).
+    if (cutting) AlertDialog(onDismissRequest = { cutting = false }, title = { Text(tr("Disconnect")) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            chain.forEach { l ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(l.title, fontSize = 14.sp)
+                        Text("${l.extra("byName")} · ${dateText(l.created)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (app.sync.trailCanCut(l, app.sync.me)) OutlinedButton({ asking = l }, colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(tr("Disconnect")) }
+                    else Text("🔒")
+                }
+            }
+            if (cut.isNotEmpty()) {
+                Text(tr("Disconnected"), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                cut.forEach { Text("${it.title} — ${cutLine(it)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            Text(tr("Disconnecting removes only that connection. Both items stay as they are, and everyone in the chat sees who disconnected it. A connection can be disconnected by the person who made it, the owner of either item, or an admin of the group."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+        } },
+        confirmButton = { PlainButton({ cutting = false }) { Text(tr("Close")) } })
+    asking?.let { l ->
+        AlertDialog(onDismissRequest = { asking = null }, title = { Text(tr("Disconnect this connection?")) },
+            text = { Text("“${l.extra("fromTitle")}” → “${l.extra("toTitle")}”\n" + tr("Both stay as they are. Only the connection between them is removed.")) },
+            confirmButton = { DangerButton({ asking = null; if (chain.size <= 1) cutting = false; app.bg { app.sync.trailCut(l) } }) { Text(tr("Disconnect")) } },
+            dismissButton = { TextButton({ asking = null }) { Text(tr("Cancel")) } })
     }
     if (making) AlertDialog(onDismissRequest = { making = false }, title = { Text(tr("Create a task from this?")) },
         text = { Text(tr("A task with the same name is created in the same chat and connected as the next step. You can rename and assign it in Tasks.")) },

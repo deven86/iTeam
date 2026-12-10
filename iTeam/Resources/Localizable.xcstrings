@@ -6993,6 +6993,22 @@
     }
    }
   },
+  "Both stay as they are. Only the connection between them is removed.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोनों जैसे हैं वैसे रहेंगे। सिर्फ़ उनके बीच का जोड़ हटेगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोन्ही जसे आहेत तसेच राहतील. फक्त त्यांच्यामधली जोडणी काढली जाईल."
+     }
+    }
+   }
+  },
   "Bottom bar": {
    "localizations": {
     "hi": {
@@ -11441,6 +11457,22 @@
     }
    }
   },
+  "Connections": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जोड़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जोडण्या"
+     }
+    }
+   }
+  },
   "Construction-linked plan": {
    "localizations": {
     "hi": {
@@ -14733,6 +14765,102 @@
      "stringUnit": {
       "state": "translated",
       "value": "रद्द करा"
+     }
+    }
+   }
+  },
+  "Disconnect": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अलग करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेगळे करा"
+     }
+    }
+   }
+  },
+  "Disconnect a connection…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई जोड़ अलग करें…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एखादी जोडणी वेगळी करा…"
+     }
+    }
+   }
+  },
+  "Disconnect this connection?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह जोड़ अलग करें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ही जोडणी वेगळी करायची?"
+     }
+    }
+   }
+  },
+  "Disconnected": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अलग किए गए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेगळे केलेले"
+     }
+    }
+   }
+  },
+  "Disconnected by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अलग किया:"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेगळे केले:"
+     }
+    }
+   }
+  },
+  "Disconnecting removes only that connection. Both items stay as they are, and everyone in the chat sees who disconnected it. A connection can be disconnected by the person who made it, the owner of either item, or an admin of the group.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अलग करने से सिर्फ़ वही जोड़ हटता है। दोनों चीज़ें जैसी हैं वैसी रहती हैं, और चैट में सबको दिखता है कि किसने अलग किया। जोड़ को वही अलग कर सकता है जिसने उसे बनाया, दोनों में से किसी चीज़ का मालिक, या ग्रुप का एडमिन।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेगळे केल्याने फक्त तीच जोडणी निघते. दोन्ही गोष्टी जशा आहेत तशाच राहतात, आणि कोणी वेगळे केले ते चॅटमधील सर्वांना दिसते. जोडणी ती करणारी व्यक्ती, दोन्हीपैकी एका गोष्टीचा मालक किंवा ग्रुपचा अॅडमिन वेगळी करू शकतो."
      }
     }
    }
@@ -57725,6 +57853,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हिंदी, मराठी: पूर्णपणे उपलब्ध"
+     }
+    }
+   }
+  },
+  "“%@” and “%@” both stay as they are. Only the connection between them is removed.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“%@” और “%@” दोनों जैसे हैं वैसे रहेंगे। सिर्फ़ उनके बीच का जोड़ हटेगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“%@” आणि “%@” दोन्ही जसे आहेत तसेच राहतील. फक्त त्यांच्यामधली जोडणी काढली जाईल."
      }
     }
    }

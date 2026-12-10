@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: "Which walk-throughs: real tour"
+        description: "Which walk-throughs: real tour file law map map+loc"
         required: false
         default: "real tour"
       devices:
@@ -82,6 +82,9 @@ jobs:
                                         xcrun simctl launch "$U" com.jondhale.iteam -uiScreenshots -probe >/dev/null; sleep 12; xcrun simctl terminate "$U" com.jondhale.iteam || true;
                                         C=$(xcrun simctl get_app_container "$U" com.jondhale.iteam data);; esac
               case "$SPEC" in *+nocache*) EXTRA="$EXTRA -noReadCache";; esac
+              # "map+loc": Location already allowed and the phone placed in Mumbai; without it Location is as on a new phone.
+              case "$SPEC" in *+loc*) xcrun simctl privacy "$U" grant location com.jondhale.iteam || true; xcrun simctl location "$U" set 19.0760,72.8777 || true;;
+                              *) xcrun simctl privacy "$U" reset location com.jondhale.iteam || true; xcrun simctl location "$U" clear || true;; esac
               D="out/${N}_$(echo "$SPEC" | tr '+' '_')"; mkdir -p "$D"
               rm -f "$C/Documents/probe_log.txt" "$C/Documents/probe_step.txt"
               xcrun simctl io "$U" recordVideo --codec=h264 --force "$D/raw.mp4" > "$D/rec.log" 2>&1 &

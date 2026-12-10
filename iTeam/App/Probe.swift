@@ -314,6 +314,19 @@ enum Probe {
             mark("settings"); r.closeModule(); r.tab = .settings; await wait(4)
             mark("manage storage"); await tap("Manage storage"); await wait(5)
             mark("archive"); await tap("Archive finished work"); await wait(7)
+        case "map":
+            // Attendance → Rules & settings → the office map. The sample company has no office saved: the case that
+            // froze on phones (10 Dec 2026). Then the office is set and the map is opened once more.
+            mark("attendance"); r.go(.attendance); await wait(5)
+            mark("tap rules"); await tap("Rules & settings"); await wait(5)
+            mark("tap office map"); await tap("Choose the office on a map"); await wait(4)
+            mark("map open 4s"); await wait(4)
+            mark("map open 8s"); await wait(4)
+            mark("map open 12s"); await wait(4)
+            mark("set the office"); await tap("Set the office here"); await wait(4)
+            mark("tap office map again"); await tap("Choose the office on a map"); await wait(4)
+            mark("map with an office"); await wait(5)
+            mark("back from the map"); pop(); await wait(3)
         case "selftest":
             await selfTest()
         case "tour":

@@ -59,7 +59,7 @@ def add(key, caption, section):
     used.add(key)
     im = Image.open(os.path.join(src, f)).convert("RGB")
     w, h = im.size
-    im = im.crop((0, int(h * 0.0525), w, int(h * 0.974)))          # without the status bar and the gesture bar
+    im = im.crop((0, int(h * 0.0525), w, int(h * 0.947)))          # without the status bar and the three-button bar
     im = im.resize((380, int(im.height * 380 / im.width)), Image.LANCZOS)
     name = "%03d.jpg" % (len(shots) + 1)
     im.save(os.path.join(out, name), quality=76, optimize=True)

@@ -3627,5 +3627,11 @@
 "Album": "अल्बम",
 "Going": "येत आहे",
 "Maybe": "कदाचित",
-"Can't": "येऊ शकत नाही"
+"Can't": "येऊ शकत नाही",
+"Getting ready…": "तयारी सुरू आहे…",
+"Copying the database…": "डेटाबेसची प्रत तयार होत आहे…",
+"Checking photos and files…": "फोटो आणि फाइल्स तपासत आहे…",
+"Getting the upload ready…": "अपलोडची तयारी…",
+"You can keep using iTeam. If the backup is interrupted it carries on from where it stopped.": "तुम्ही iTeam वापरत राहू शकता. बॅकअप मध्येच थांबला तर तिथूनच पुढे सुरू होतो.",
+"Starts by itself when you open iTeam, and at night while the phone is idle.": "iTeam उघडल्यावर आपोआप सुरू होतो, आणि रात्री फोन मोकळा असताना."
 }

@@ -565,7 +565,7 @@ final class Backup: ObservableObject {
                 next += 1
                 group.addTask(priority: .utility) { await Self.uploadBatch(entries, key: key, dir: dir, db: db) }
             }
-            for await r in group {
+            while let r = await group.next() {
                 for f in r.saved { uploaded[f.r] = f.n; doneBytes += f.bytes }
                 gone.formUnion(r.gone)
                 doneFiles += r.saved.count + r.gone.count

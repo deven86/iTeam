@@ -9137,6 +9137,22 @@
     }
    }
   },
+  "Checking photos and files…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो और फ़ाइलें जाँची जा रही हैं…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो आणि फाइल्स तपासत आहे…"
+     }
+    }
+   }
+  },
   "Checking that you are at the office…": {
    "localizations": {
     "hi": {
@@ -11757,6 +11773,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपूर्ण चॅट कॉपी करा"
+     }
+    }
+   }
+  },
+  "Copying the database…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेटाबेस की प्रति बन रही है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेटाबेसची प्रत तयार होत आहे…"
      }
     }
    }
@@ -19853,6 +19885,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "मिळवा — मोफत"
+     }
+    }
+   }
+  },
+  "Getting ready…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तैयारी हो रही है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तयारी सुरू आहे…"
+     }
+    }
+   }
+  },
+  "Getting the upload ready…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपलोड की तैयारी…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपलोडची तयारी…"
      }
     }
    }
@@ -46321,6 +46385,22 @@
     }
    }
   },
+  "Starts by itself when you open iTeam, and at night while the phone is idle.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam खोलने पर अपने आप शुरू होता है, और रात में जब फ़ोन खाली हो।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam उघडल्यावर आपोआप सुरू होतो, आणि रात्री फोन मोकळा असताना."
+     }
+    }
+   }
+  },
   "State": {
    "localizations": {
     "hi": {
@@ -55181,6 +55261,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्ही हे कधीही इथे किंवा iPhone च्या सेटिंग्ज ॲपमध्ये बदलू शकता."
+     }
+    }
+   }
+  },
+  "You can keep using iTeam. If the backup is interrupted it carries on from where it stopped.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप iTeam इस्तेमाल करते रह सकते हैं। बैकअप बीच में रुके तो वहीं से आगे चलता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही iTeam वापरत राहू शकता. बॅकअप मध्येच थांबला तर तिथूनच पुढे सुरू होतो."
      }
     }
    }

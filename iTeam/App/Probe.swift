@@ -220,6 +220,13 @@ enum Probe {
         probeLog("tap “\(label)” → NOT FOUND. On screen: " + (topController?.view).map { labels(in: $0).joined(separator: " | ") }.map { String($0.prefix(900)) }.orEmptyText)
         return false
     }
+    /// Puts a screen up on top of whatever is showing (for a screen that is checked on its own).
+    private static func show(_ view: some View) {
+        guard let top = topController else { probeLog("show: no screen to put it on"); return }
+        let vc = UIHostingController(rootView: AnyView(view))
+        vc.modalPresentationStyle = .fullScreen
+        top.present(vc, animated: true)
+    }
     static func dismissTop() {
         guard let top = topController, top.presentingViewController != nil else { probeLog("close: nothing on top"); return }
         probeLog("close the screen on top"); top.dismiss(animated: true)
@@ -315,18 +322,16 @@ enum Probe {
             mark("manage storage"); await tap("Manage storage"); await wait(5)
             mark("archive"); await tap("Archive finished work"); await wait(7)
         case "map":
-            // Attendance → Rules & settings → the office map. The sample company has no office saved: the case that
-            // froze on phones (10 Dec 2026). Then the office is set and the map is opened once more.
-            mark("attendance"); r.go(.attendance); await wait(5)
-            mark("tap rules"); await tap("Rules & settings"); await wait(5)
-            mark("tap office map"); await tap("Choose the office on a map"); await wait(4)
-            mark("map open 4s"); await wait(4)
-            mark("map open 8s"); await wait(4)
-            mark("map open 12s"); await wait(4)
-            mark("set the office"); await tap("Set the office here"); await wait(4)
-            mark("tap office map again"); await tap("Choose the office on a map"); await wait(4)
-            mark("map with an office"); await wait(5)
-            mark("back from the map"); pop(); await wait(3)
+            // The office map on its own, first as for a company with no office saved (the case that froze on phones,
+            // 10 Dec 2026), then with an office. Opened directly, so the walk does not depend on the way there.
+            mark("map no office"); show(NavigationStack { OfficePinPicker(lat: .constant(0), lon: .constant(0), radius: 200) }); await wait(4)
+            mark("map no office 4s"); await wait(4)
+            mark("map no office 8s"); await wait(4)
+            mark("map no office 12s"); await wait(3)
+            mark("close map"); dismissTop(); await wait(2)
+            mark("map with office"); show(NavigationStack { OfficePinPicker(lat: .constant(19.0760), lon: .constant(72.8777), radius: 200) }); await wait(5)
+            mark("map with office 5s"); await wait(4)
+            mark("close map 2"); dismissTop(); await wait(2)
         case "selftest":
             await selfTest()
         case "tour":

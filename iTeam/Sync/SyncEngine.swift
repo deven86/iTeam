@@ -163,6 +163,8 @@ final class SyncEngine: ObservableObject {
                         pushProblem = error.cloudMessage
                     }
                 }
+                tidyOutbox()
+                removeRepeatedLines()
                 // New messages first, so a big upload (a video) never holds back what others sent me.
                 try await receive()
                 try await flush()
@@ -468,6 +470,45 @@ final class SyncEngine: ObservableObject {
         set { UserDefaults.standard.set(Array(newValue.suffix(3000)), forKey: "sync.processed") }
     }
 
+    /// Once per launch, when the queue is unusually long: the same attendance relay waiting to go out more than once
+    /// (made again every time a pile of changes was started over, see `receive`). One copy is kept.
+    private var outboxTidied = false
+    private func tidyOutbox() {
+        guard !outboxTidied else { return }
+        outboxTidied = true
+        var fd = FetchDescriptor<OutboxItem>(predicate: #Predicate { $0.kind == "event" }, sortBy: [SortDescriptor(\.createdAt)])
+        fd.fetchLimit = 3000
+        guard let items = try? context.fetch(fd), items.count > 20 else { return }
+        let enc = JSONEncoder(); enc.outputFormatting = .sortedKeys
+        var kept = Set<Data>()
+        var removed = 0
+        for item in items where !inFlight.contains(item.id) {
+            guard let ev = Packed.decode(Event.self, item.payload), case .attendance(let p) = ev.body, let body = try? enc.encode(p) else { continue }
+            var key = Data(item.convID.utf8); key.append(0); key.append(body)
+            if !kept.insert(key).inserted { context.delete(item); removed += 1 }
+        }
+        guard removed > 0 else { return }
+        save(); refreshCounts()
+        CrashReporter.shared.crumb("outbox: \(removed) repeated attendance relays removed")
+    }
+
+    /// Once: chat lines written twice or more by the same started-over pile (same chat, same words, same moment).
+    private func removeRepeatedLines() {
+        let key = "fix.repeatedLines.1"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        let since = Date.now.addingTimeInterval(-3 * 86400)
+        guard let lines = try? context.fetch(FetchDescriptor<Message>(predicate: #Predicate { $0.isSystem && $0.createdAt > since })), lines.count > 50 else { return }
+        var kept = Set<String>()
+        var removed = 0
+        for m in lines {
+            if !kept.insert("\(m.convID)|\(m.createdAt.timeIntervalSinceReferenceDate)|\(m.text)").inserted { context.delete(m); removed += 1 }
+        }
+        guard removed > 0 else { return }
+        save(); refreshCounts()
+        CrashReporter.shared.crumb("removed \(removed) repeated chat lines")
+    }
+
     private func receive() async throws {
         let incoming = try await cloud.inbox(for: me, since: lastFetch.addingTimeInterval(-10))
         var seen = Set(processed)
@@ -476,10 +517,21 @@ final class SyncEngine: ObservableObject {
         let ordered = incoming.filter { $0.kind == 1 } + incoming.filter { $0.kind != 1 }
         let chatsBefore = (try? context.fetchCount(FetchDescriptor<Conversation>())) ?? 0
         defer { if ((try? context.fetchCount(FetchDescriptor<Conversation>())) ?? 0) != chatsBefore { pendingMayUnlock = true } }
+        // 10 Dec 2026 (his reports: frozen 19–29 s, closed by iOS, 9 times in a day): a pile of several hundred changes
+        // was worked through in one go on the screen thread, and the list of finished ones was only written down at
+        // the very end. iOS closed the app before that, so the next launch began the same pile again, and made the
+        // same relays again each time. Now the screen gets a breath after every short stretch of work, and what is
+        // done is written down every second: a pile of any size is finished bit by bit, also across launches.
+        var slice = Date.now, checkpoint = Date.now
         for inc in ordered where !seen.contains(inc.recordName) {
             await handle(inc)
             seen.insert(inc.recordName)
             newlySeen.append(inc.recordName)
+            let now = Date.now
+            if now.timeIntervalSince(checkpoint) > 1 {
+                processed = processed + newlySeen; newlySeen.removeAll(); save(); checkpoint = .now
+            }
+            if now.timeIntervalSince(slice) > 0.08 { try? await Task.sleep(for: .milliseconds(25)); slice = .now }
         }
         if !newlySeen.isEmpty { processed = processed + newlySeen }
         if let newest = incoming.map(\.created).max(), newest > lastFetch { lastFetch = newest }

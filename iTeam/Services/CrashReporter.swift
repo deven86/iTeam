@@ -325,7 +325,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
 
     /// `useSaved`: a report about the last run carries the state saved then, not now.
     func send(grade: String, kind: String, summary: String, detail: String, crumbs: [String]? = nil, at: Date? = nil, useSaved: Bool = false) {
-        guard Self.enabled else { return }
+        guard Self.enabled, !ScreenshotMode.on, !Probe.on else { return }   // sample data in the simulator: not a real report
         let engine = SyncEngine.shared
         if !useSaved { refreshContext() }
         let state = useSaved ? (d.string(forKey: "crash.prevContext") ?? "") : Self.contextText

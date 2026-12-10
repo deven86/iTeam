@@ -333,6 +333,23 @@ enum Probe {
             mark("map no office 8s"); await wait(4)
             mark("map no office 12s"); await wait(3)
             mark("close map 2"); dismissTop(); await wait(2)
+        case "wonders":
+            // Wonders of the World (10 Dec 2026): Home with the theme on, each of the ten scenes held on its own,
+            // the whole-day preview, and the picker.
+            Store.shared.setOwner(true)
+            UserDefaults.standard.set(Wonders.slug, forKey: HomeScene.key)
+            mark("wonders home"); await wait(7)
+            for i in 0..<Wonders.count {
+                show(WonderTour(only: i)); await wait(1.2)
+                mark("wonder \(i + 1) \(WonderSpecs.scenes[i].slug)"); await wait(5.5)
+                mark("wonder gap"); dismissTop(); await wait(1.6)
+            }
+            show(WonderTour()); await wait(1.2)
+            mark("wonders tour"); await wait(15)
+            mark("wonder gap"); dismissTop(); await wait(2)
+            show(NavigationStack { HomeScenePicker() }); await wait(1.5)
+            mark("wonders picker"); await wait(6)
+            mark("wonder gap"); dismissTop(); await wait(2)
         case "selftest":
             await selfTest()
         case "tour":

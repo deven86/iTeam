@@ -18,10 +18,13 @@ struct SceneHomeBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 10, paused: reduceMotion)) { ctx in
+        // Wonders of the World has birds and swans in flight: it moves at 30 frames a second (10 in Low Power Mode).
+        let wonders = SceneSpecs.slug(key) == Wonders.slug
+        let fps: Double = wonders && !ProcessInfo.processInfo.isLowPowerModeEnabled ? 30 : 10
+        TimelineView(.animation(minimumInterval: 1.0 / fps, paused: reduceMotion)) { ctx in
             let t = reduceMotion ? 3 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
             let layers = SceneSpecs.homeLayers(key, part: DayPart.now(ctx.date).rawValue)
-            let bright = HomeScene.brightness(layers)
+            let bright = wonders ? Wonders.skyBrightness(ctx.date) : HomeScene.brightness(layers)
             Canvas(rendersAsynchronously: true) { g, size in
                 var g = g
                 ScenePainter.paint(layers, &g, size.width, size.height, t)
@@ -86,7 +89,13 @@ struct HomeScenePicker: View {
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(SceneSpecs.walls.filter { store.isOwner || store.products[SceneSpecs.wallID($0.slug)] != nil }) { tile($0) }
                 }
-                if !chosen.isEmpty {
+                if store.isOwner || store.products[SceneSpecs.wallID(Wonders.slug)] != nil {
+                    Text("Wonders of the World").font(.headline)
+                    Text("Ten wonders, from dawn at the Great Wall to night at the Taj Mahal. The scene follows your clock.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    WonderStrip()
+                }
+                if !chosen.isEmpty && SceneSpecs.slug(chosen) != Wonders.slug {
                     Text("Through the day").font(.headline)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 10) {

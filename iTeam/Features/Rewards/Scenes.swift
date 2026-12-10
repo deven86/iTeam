@@ -24,6 +24,7 @@ enum SceneSpecs {
         .init(slug: "typewriter", name: "Vintage Typewriter", layers: ["grad F3E9D2 E6D7B5", "weave B9A57A 6 .08", "typed 3A2E1F 7", "band 8A1C1C .08 .015 .5"])
     ]
     static let walls: [Item] = [
+        .init(slug: "wonders", name: "Wonders of the World", layers: ["wonders"]),
         .init(slug: "mumbai", name: "Mumbai Skyline at Dusk", layers: ["grad 2B1B4D F08A5D", "glow .5 .62 60 FFC27A .4 0", "skyline 120C22 .72 3 FFD98A", "band 1A1230 .86 .14 1", "waves FFC27A .87 6 1"]),
         .init(slug: "himalaya", name: "Himalayan Dawn", layers: ["grad 3A5BA0 FFD9A8", "glow .5 .5 70 FFE2B0 .4 0", "peaks 6E7FA8 .62 4 FFF1D6", "peaks 3E4C74 .74 5 FFE7C2", "hills 222B45 .86 5 4 1"]),
         .init(slug: "desert", name: "Starry Desert", layers: ["grad 050A24 1B1740", "parts dot 70 FFFFFF twinkle .5 0 0 .65", "parts star 8 FFFFFF twinkle 1.6 0 0 .5", "hills 6B3E1E .74 10 3 0", "hills 4A2A14 .84 8 4 2"]),
@@ -63,6 +64,7 @@ enum SceneSpecs {
     /// The scene for the Home screen at this time of day (0 morning, 1 afternoon, 2 evening, 3 night).
     static func homeLayers(_ key: String, part: Int) -> [String] {
         guard var layers = wallLayers(key) else { return [] }
+        if slug(key) == Wonders.slug { return layers }          // it follows the clock by itself
         let p = min(max(part, 0), 3)
         if skyScenes.contains(slug(key)) {
             let sky = ["grad FFD9B8 FFF6EC", "grad 6FB7F0 DDF0FF", "grad 3B2A6B F08A5D", "grad 050A24 1B1740"][p]
@@ -108,6 +110,8 @@ enum ScenePainter {
             func hexes(_ i: Int) -> [Color] { i < a.count ? a[i].split(separator: ",").map { Color(hex: UInt32($0, radix: 16) ?? 0) } : [.white] }
             func col(_ i: Int) -> Color { hexes(i).first ?? .white }
             switch op {
+            case "wonders":
+                Wonders.paintNow(&g, w, h, t)
             case "grad":
                 g.fill(rect(0, 0, w, h), with: .linearGradient(Gradient(colors: [col(1), col(2)]), startPoint: .zero, endPoint: .init(x: 0, y: h)))
             case "band":
@@ -285,7 +289,7 @@ struct SceneWallpaper: View {
     var body: some View {
         let layers = SceneSpecs.wallLayers(key) ?? []
         if animated {
-            TimelineView(.animation(minimumInterval: 1.0 / 10)) { tl in
+            TimelineView(.animation(minimumInterval: SceneSpecs.slug(key) == Wonders.slug && !ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0 / 24 : 1.0 / 10)) { tl in
                 Canvas(rendersAsynchronously: true) { g, size in
                     var g = g
                     ScenePainter.paint(layers, &g, size.width, size.height, tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600))

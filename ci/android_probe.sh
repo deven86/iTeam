@@ -202,6 +202,20 @@ if [ "$JUST" = "new10dec" ]; then
   exit 0
 fi
 
+# ---- JUST=wonders: the "Wonders of the World" Home screen theme (quick) ------------------------------------------
+# Each of the ten scenes held on its own, the whole-day preview (two pictures, six seconds apart), and the chat list
+# with the theme behind it (the scene for the emulator's clock).
+if [ "$JUST" = "wonders" ]; then
+  echo "--- wonders ---" >> "$OUT/result.txt"
+  for i in 1 2 3 4 5 6 7 8 9 10; do open_page wonder$i; sleep 2; shot "w$(printf %02d $i)"; check "scene $i"; done
+  open_page wondertour; sleep 3; shot w11_tour_a; sleep 6; shot w12_tour_b; check "the whole-day preview"
+  open_page wonderhome; sleep 3; shot w13_home; check "the chat list with the theme"
+  adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
+  grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
+  echo "--- wonders done ---" | tee -a "$OUT/result.txt"
+  exit 0
+fi
+
 echo "--- pressing buttons ---" >> "$OUT/result.txt"
 adb shell settings put secure show_ime_with_hard_keyboard 0 >/dev/null 2>&1 || true     # no on-screen keyboard over the buttons
 open_page legal

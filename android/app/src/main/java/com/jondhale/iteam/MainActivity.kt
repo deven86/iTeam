@@ -380,6 +380,10 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         // One screen asked for by name: open it and stay, the script outside presses its buttons.
         Probe.pageToOpen()?.let { stack.clear(); push(it); Probe.mark(0, "page " + Probe.page); return@LaunchedEffect }
         if (Probe.page == "tips") { Probe.mark(0, "page tips"); return@LaunchedEffect }      // stays on the chat list
+        if (Probe.page.startsWith("wonder")) {                // Wonders of the World: Home with it on, or one scene / the preview on top
+            Chairman.id = app.store.me; app.store.setPref("homeScene", Wonders.SLUG); app.tick++
+            Probe.mark(0, "page " + Probe.page); return@LaunchedEffect
+        }
         val steps = Probe.steps(app)
         for (i in Probe.from until steps.size) {
             val (name, page) = steps[i]

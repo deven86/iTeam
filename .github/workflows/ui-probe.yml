@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: "Which walk-throughs: real tour file law map map+loc"
+        description: "Which walk-throughs: real tour file law map map+loc wonders"
         required: false
         default: "real tour"
       devices:

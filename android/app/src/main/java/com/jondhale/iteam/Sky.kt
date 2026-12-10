@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -74,6 +75,18 @@ private fun DrawScope.sky(part: Int, w: Double, h: Double, t: Double, d: Float) 
 /** A premium Home screen theme behind the chat list; its sky follows the time of day (same as iPhone). */
 @androidx.compose.runtime.Composable
 fun SceneHomeBackdrop(key: String, modifier: Modifier = Modifier) {
+    if (key.split("#")[0] == Wonders.SLUG) {                 // ten scenes by the clock, moving smoothly
+        val clock = rememberWonderClock()
+        val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.3f
+        Canvas(modifier) {
+            paintWondersNow(size.width.toDouble(), size.height.toDouble(), clock.value)
+            // Keep the title readable: soften a dark sky in the light look and a bright one in the dark look.
+            val bright = Wonders.skyBrightness()
+            if (!dark && bright < 0.5) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.15f))))
+            else if (dark && bright > 0.55) drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.25f))))
+        }
+        return
+    }
     var t by remember { mutableDoubleStateOf(0.0) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(100); t += 0.1 } }
     val layers = remember(key, t.toLong() / 60) { SceneSpecs.homeLayers(key, dayPart()) }

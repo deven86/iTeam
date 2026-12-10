@@ -616,8 +616,13 @@ fun ChatWallpaper(app: AppState, conv: String, modifier: Modifier) {
         v.startsWith("grad:") -> v.removePrefix("grad:").toIntOrNull()?.let { wallGradients.getOrNull(it) }?.let { g ->
             Box(modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(g.map { Color(it) }))) }
         v.startsWith("scene:") -> SceneSpecs.wallLayers(v.removePrefix("scene:"))?.let { layers ->
-            val t by produceState(0.0) { while (true) { kotlinx.coroutines.delay(100); value += 0.1 } }
-            androidx.compose.foundation.Canvas(modifier) { paintScene(layers, size.width.toDouble(), size.height.toDouble(), t) }
+            if (layers.firstOrNull() == Wonders.SLUG) {          // ten scenes by the clock, moving smoothly
+                val clock = rememberWonderClock()
+                androidx.compose.foundation.Canvas(modifier) { paintWondersNow(size.width.toDouble(), size.height.toDouble(), clock.value) }
+            } else {
+                val t by produceState(0.0) { while (true) { kotlinx.coroutines.delay(100); value += 0.1 } }
+                androidx.compose.foundation.Canvas(modifier) { paintScene(layers, size.width.toDouble(), size.height.toDouble(), t) }
+            }
         }
         v.startsWith("photo:") -> {
             val ctx = androidx.compose.ui.platform.LocalContext.current

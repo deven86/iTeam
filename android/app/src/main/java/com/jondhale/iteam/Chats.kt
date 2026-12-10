@@ -101,6 +101,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     val homeScene = app.store.pref("homeScene", "")
     if (homeScene.isNotEmpty() && Rewards.allUnlocked(app.store)) SceneHomeBackdrop(homeScene, Modifier.fillMaxSize())
+    if (Probe.on && Probe.page.startsWith("wonder") && Probe.page != "wonderhome") WonderProbe(Probe.page)
     else if (app.store.prefBool("sky", true) && (dayPart() != 3 || isDark)) SkyBackdrop(Modifier.fillMaxSize())
     Scaffold(containerColor = Color.Transparent, floatingActionButton = {
         FloatingActionButton({ adding = true }, containerColor = Brand, contentColor = Color.White, shape = CircleShape) { Icon(Icons.Default.Add, "Add contact") }

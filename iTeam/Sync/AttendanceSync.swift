@@ -36,6 +36,7 @@ extension EventApplier {
             if let existing, it.at == existing.updatedAt, it.data == existing.data, it.status == existing.status, it.deleted == existing.deleted { continue }
             let oldStatus = existing?.status
             let oldEntry = existing?.kind == "entry" ? existing?.entry : nil
+            let oldRoster = existing?.kind == "roster" ? existing?.roster : nil
             let wasDeleted = existing?.deleted ?? false
             guard let r = attWrite(it, existing: existing, from: from, eventAt: e.at) else { continue }
             count += 1
@@ -46,7 +47,7 @@ extension EventApplier {
                 return from
             }()
             if p.bulk != true, let conv, !personal {
-                let line = attLine(r, isNew: existing == nil, oldStatus: oldStatus, oldEntry: oldEntry, wasDeleted: wasDeleted, from: actor, company: comp)
+                let line = attLine(r, isNew: existing == nil, oldStatus: oldStatus, oldEntry: oldEntry, wasDeleted: wasDeleted, from: actor, company: comp, oldRoster: oldRoster)
                 // The same change can arrive twice (directly and passed on by the owner's phone): one line only.
                 if !line.isEmpty, !recentLineExists(conv.id, line) {
                     system(conv, line, at: e.at)
@@ -236,7 +237,7 @@ extension EventApplier {
     }
 
     private func attLine(_ r: AttRecord, isNew: Bool, oldStatus: String?, oldEntry: AttEntryData?, wasDeleted: Bool,
-                         from: String, company c: AttCompanyData) -> String {
+                         from: String, company c: AttCompanyData, oldRoster: AttRosterData? = nil) -> String {
         let who = from == me ? "You" : engine.name(of: from)
         let dayText = Att.date(r.day).formatted(.dateTime.day().month(.abbreviated))
         if r.deleted && !wasDeleted {
@@ -257,7 +258,7 @@ extension EventApplier {
         }
         switch r.kind {
         case "roster":
-            return rosterLine(r, isNew: isNew, oldStatus: oldStatus, who: who, dayText: dayText)
+            return rosterLine(r, isNew: isNew, oldStatus: oldStatus, who: who, dayText: dayText, old: oldRoster)
         case "hr":
             let h = r.hr, name = attName(r.memberID)
             if r.status == "revoked" && oldStatus != "revoked" { return "↩︎ \(who) revoked the \(HR.label(h.type).lowercased()) “\(h.title)” — \(name)" }
@@ -334,7 +335,7 @@ extension EventApplier {
         }
     }
 
-    private func rosterLine(_ r: AttRecord, isNew: Bool, oldStatus: String?, who: String, dayText: String) -> String {
+    private func rosterLine(_ r: AttRecord, isNew: Bool, oldStatus: String?, who: String, dayText: String, old: AttRosterData? = nil) -> String {
         let d = r.roster
         if d.quiet { return "" }
         let when = dayText + " · " + Roster.span(d.start, d.end)
@@ -355,6 +356,12 @@ extension EventApplier {
                 if !d.batch.isEmpty { return "🗓 \(who) \(d.batch)" }
                 return d.accept == 0 ? "🗓 \(who) gave \(d.name) work: “\(d.title)” (\(when)) — waiting for them to accept"
                                      : "🗓 \(who) added “\(d.title)” to \(d.name)'s roster (\(when))"
+            }
+            // Punch in / punch out on the work, with the photos taken then.
+            if let old {
+                func n(_ p: [AttachmentRef]?) -> String { let c = p?.count ?? 0; return c == 0 ? "" : " · \(c) photo\(c == 1 ? "" : "s")" }
+                if old.inAt == nil, d.inAt != nil { return "📸 \(d.name) punched in on “\(d.title)” (\(when))\(n(d.photosIn))" }
+                if old.outAt == nil, d.outAt != nil { return "📸 \(d.name) punched out of “\(d.title)” (\(when))\(n(d.photosOut))" }
             }
             guard oldStatus != r.status else { return "" }
             switch r.status {
@@ -531,20 +538,21 @@ extension SyncEngine {
     // MARK: Roster
 
     /// Roster records go to the admins (their group) and straight to every person they concern.
-    func rosterSend(_ items: [AttItem], company c: AttCompanyData, people: [String], loud: Bool = false, preview: String? = nil) {
+    func rosterSend(_ items: [AttItem], company c: AttCompanyData, people: [String], loud: Bool = false, preview: String? = nil,
+                    uploads: [String: String] = [:]) {
         guard !items.isEmpty else { return }
         let body = Event.Body.attendance(AttPayload(items: items))
         var direct = Set(people.filter { !$0.isEmpty && $0 != me })
         var sent = false
         if c.isStaff(me) {
-            if let g = conversation(c.adminConvID), !g.left { send(body, in: g, loud: loud, preview: preview); sent = true }
+            if let g = conversation(c.adminConvID), !g.left { send(body, in: g, loud: loud, preview: preview, uploads: uploads); sent = true }
             direct = direct.filter { !c.isStaff($0) || conversation(c.adminConvID) == nil }
         } else {
             for staff in [c.ownerID] + c.admins where staff != me { direct.insert(staff) }
         }
         for user in direct.sorted() {
             guard let ct = contact(user), !ct.blocked else { continue }
-            send(body, in: directConversation(with: ct), loud: loud, preview: preview)
+            send(body, in: directConversation(with: ct), loud: loud, preview: preview, uploads: sent ? [:] : uploads)   // files go up once
             sent = true
         }
         if !sent { sendPersonal(body) }
@@ -560,11 +568,11 @@ extension SyncEngine {
 
     /// Saves one roster record (work, handover or day close).
     func rosterSave(company: AttRecord, memberID: String, day: String, existing: AttRecord? = nil, _ data: AttRosterData,
-                    deleted: Bool = false, loud: Bool = false) {
+                    deleted: Bool = false, loud: Bool = false, uploads: [String: String] = [:]) {
         let item = rosterItem(company: company.id, memberID: memberID, day: day, existing: existing, data, deleted: deleted)
         let text: String? = loud ? (data.type == "cover" ? (data.accept == 1 ? "🤝 \(data.toName) agreed to take charge for \(data.name)" + (data.leaveID.isEmpty ? "" : " — leave ready for approval")
                                                                             : data.accept == 2 ? "🤝 \(data.toName) can't take charge for \(data.name)" : "🤝 Take charge for \(data.name)?") : "🗓 \(data.title) — \(Roster.span(data.start, data.end))") : nil
-        rosterSend([item], company: company.company, people: [data.userID, data.toUser], loud: loud, preview: text)
+        rosterSend([item], company: company.company, people: [data.userID, data.toUser], loud: loud, preview: text, uploads: uploads)
     }
 
     /// Everything in one person's file for one company, newest first.

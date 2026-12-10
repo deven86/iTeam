@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -813,6 +814,35 @@ private fun RosterEditDialog(app: AppState, b: RBoard, company: Rec, e: RDialog.
     }, enabled = title.isNotBlank() && members.isNotEmpty() && end > start && (clash == 0 || tag == "Break")) { Text(tr("Save")) } }, dismissButton = { TextButton(onClose) { Text(tr("Cancel")) } })
 }
 
+/** A punch photo, small (from the picture that travels with the attachment). */
+@Composable
+private fun PunchThumb(thumb: String?, onClick: () -> Unit) {
+    val img = remember(thumb) { thumb?.let { runCatching { val x = android.util.Base64.decode(it, android.util.Base64.DEFAULT); android.graphics.BitmapFactory.decodeByteArray(x, 0, x.size) }.getOrNull() } }
+    Box(Modifier.padding(end = 6.dp).size(72.dp, 96.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick)) {
+        if (img != null) androidx.compose.foundation.Image(img.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+    }
+}
+
+/** A punch photo, full size. */
+@Composable
+private fun PunchPhotoViewer(app: AppState, att: Att, onClose: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var bmp by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(att.id) {
+        bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { android.graphics.BitmapFactory.decodeFile(Media.load(ctx, app.sync.cloudKit, att).absolutePath) }.getOrNull()
+        }
+    }
+    FullPage(onClose, look = "attendance") {
+        Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            val x = bmp
+            if (x != null) androidx.compose.foundation.Image(x.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            else CircularProgressIndicator(color = Color.White)
+        }
+    }
+}
+
 @Composable
 private fun RosterSlotDialog(app: AppState, b: RBoard, company: Rec, id: String, edit: (RSlot) -> Unit, openTask: (String) -> Unit, onClose: () -> Unit) {
     val s = b.slots.firstOrNull { it.id == id }
@@ -820,6 +850,75 @@ private fun RosterSlotDialog(app: AppState, b: RBoard, company: Rec, id: String,
     var reason by remember { mutableStateOf("") }
     var declining by remember { mutableStateOf(false) }
     var giving by remember { mutableStateOf(false) }
+    // Punch in / punch out on this work with photos taken now (asked 10 Dec 2026; same as the iPhone): camera only,
+    // each photo stamped with the place, date and time, several allowed. Punch out also marks the work done.
+    val pctx = androidx.compose.ui.platform.LocalContext.current
+    val pscope = rememberCoroutineScope()
+    val shots = remember { mutableStateListOf<Media.Prepared>() }
+    var punchBusy by remember { mutableStateOf(false) }
+    var punchNote by remember { mutableStateOf("") }
+    var punchLoc by remember { mutableStateOf<android.location.Location?>(null) }
+    var askedLoc by remember { mutableStateOf(false) }
+    var viewing by remember { mutableStateOf<Att?>(null) }
+    val rd = app.store.attRec(id)?.d ?: org.json.JSONObject()
+    val punchKind = if (!rd.has("inAt")) "in" else if (!rd.has("outAt")) "out" else ""
+    val shotFile = remember { java.io.File(pctx.cacheDir, "open").apply { mkdirs() }.let { java.io.File(it, "roster-punch.jpg") } }
+    val takePhoto = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
+        if (!ok || !shotFile.exists()) return@rememberLauncherForActivityResult
+        punchBusy = true
+        val label = (if (punchKind == "in") "Punch in" else "Punch out") + " · " + s.title
+        app.run(pscope) {
+            try {
+                val bmp = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(shotFile)) { d, info, _ ->
+                    val big = maxOf(info.size.width, info.size.height); if (big > 1600) d.setTargetSampleSize(big / 1600); d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE }
+                val loc = runCatching { Nearby.locate(pctx) }.getOrNull() ?: punchLoc
+                if (loc != null) punchLoc = loc
+                val stamped = GeoStamp.make(pctx, bmp, loc, label)
+                val out = java.io.File(shotFile.parentFile, "roster-stamped.jpg")
+                out.outputStream().use { stamped.compress(android.graphics.Bitmap.CompressFormat.JPEG, 72, it) }
+                val p = Media.image(pctx, android.net.Uri.fromFile(out))
+                shotFile.delete(); out.delete()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { shots.add(p) }
+            } finally { punchBusy = false }
+        }
+    }
+    fun openCamera() {
+        runCatching { takePhoto.launch(androidx.core.content.FileProvider.getUriForFile(pctx, pctx.packageName + ".files", shotFile)) }
+            .onFailure { punchNote = tr("Couldn't open the camera.") }
+    }
+    val camPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) openCamera() else punchNote = tr("Allow the camera for iTeam to take the punch photo.")
+    }
+    fun cameraOrAsk() {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(pctx, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) openCamera() else camPerm.launch(android.Manifest.permission.CAMERA)
+    }
+    val locPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { cameraOrAsk() }
+    fun shoot() {
+        punchNote = ""
+        val hasFine = androidx.core.content.ContextCompat.checkSelfPermission(pctx, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        // The place goes on the photo: ask for Location once, then carry on whatever the answer.
+        if (!hasFine && !askedLoc) { askedLoc = true; locPerm.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)); return }
+        cameraOrAsk()
+    }
+    fun finishPunch() {
+        val r = app.store.attRec(id) ?: return
+        if (punchBusy || shots.isEmpty() || punchKind.isEmpty()) return
+        punchBusy = true
+        val d = org.json.JSONObject(r.d.toString()).put("quiet", false).put("batch", "")
+        val arr = org.json.JSONArray(); shots.forEach { arr.put(it.att.json()) }
+        val files = shots.associate { it.blob }
+        val now = SwiftDate.now()
+        if (punchKind == "in") {
+            d.put("inAt", now).put("photosIn", arr); punchLoc?.let { d.put("inLat", it.latitude).put("inLon", it.longitude) }
+        } else {
+            d.put("outAt", now).put("photosOut", arr); punchLoc?.let { d.put("outLat", it.latitude).put("outLon", it.longitude) }
+            d.put("done", true).put("doneAt", now).put("doneBy", app.store.myName)
+        }
+        app.bg { app.sync.rosterSave(company, r.s("memberID"), r.s("day"), r, d, files = files) }
+        onClose()
+    }
+    viewing?.let { a -> PunchPhotoViewer(app, a) { viewing = null } }
     fun update(memberID: String? = null, loud: Boolean = false, deleted: Boolean = false, change: (JSONObject) -> Unit) {
         val r = app.store.attRec(id) ?: return
         val d = JSONObject(r.d.toString()).put("quiet", false).put("batch", "")
@@ -849,6 +948,15 @@ private fun RosterSlotDialog(app: AppState, b: RBoard, company: Rec, id: String,
                     color = if (there) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             }
             b.punches[s.memberID]?.let { Text("🕘 $it", fontSize = 12.sp, color = ROk) }
+            // What was recorded at punch in and punch out: the time and the photos, for everyone who can see this work.
+            listOf("inAt" to "photosIn", "outAt" to "photosOut").forEach { (tk, pk) ->
+                if (rd.has(tk)) {
+                    val at = java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(SwiftDate.toMillis(rd.optDouble(tk))))
+                    Text("📸 " + tr(if (tk == "inAt") "Punched in" else "Punched out") + " · $at", Modifier.padding(top = 6.dp), fontWeight = FontWeight.SemiBold)
+                    val atts = rd.optJSONArray(pk)?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { o -> Att.from(o) } } } ?: emptyList()
+                    if (atts.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp)) { atts.forEach { a -> PunchThumb(a.thumb) { viewing = a } } }
+                }
+            }
             if (closed) Text("🔒 " + tr("The day is closed."), Modifier.padding(top = 8.dp), color = Color.Gray)
             else {
                 if (mine && s.status == "waiting") {
@@ -858,6 +966,19 @@ private fun RosterSlotDialog(app: AppState, b: RBoard, company: Rec, id: String,
                         OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }, modifier = Modifier.fillMaxWidth())
                         TextButton({ update { it.put("accept", 2).put("reason", reason.trim()) } }, enabled = reason.isNotBlank()) { Text(tr("Send decline")) }
                     }
+                }
+                if (mine && s.status == "accepted" && punchKind.isNotEmpty()) {
+                    Text(tr(if (punchKind == "in") "Punch in" else "Punch out"), Modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold)
+                    if (shots.isNotEmpty()) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp)) { shots.toList().forEach { p -> PunchThumb(p.att.thumb) { shots.remove(p) } } }
+                        Text(tr("Tap a photo to remove it."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    OutlinedButton({ shoot() }, Modifier.padding(top = 6.dp), enabled = !punchBusy && shots.size < 6) {
+                        Text("📷 " + tr(if (punchBusy) "Please wait…" else if (shots.isEmpty()) (if (punchKind == "in") "Punch in: take a photo" else "Punch out: take a photo") else "Take another photo"))
+                    }
+                    if (shots.isNotEmpty()) Button({ finishPunch() }, Modifier.padding(top = 4.dp), enabled = !punchBusy) { Text("✔️ " + tr(if (punchKind == "in") "Punch in now" else "Punch out now")) }
+                    if (punchNote.isNotEmpty()) Text(punchNote, fontSize = 12.sp, color = RWarn)
+                    Text(tr("Photos are taken with the camera now (not from the gallery) and stamped with the place, date and time. Up to 6 photos. Punch out also marks the work done."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if ((mine || b.isStaff) && s.status == "accepted")
                     Button({ update { it.put("done", true).put("doneAt", SwiftDate.now()).put("doneBy", app.store.myName) } }, Modifier.padding(top = 8.dp)) { Text("✔️ " + tr("Mark done")) }

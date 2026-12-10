@@ -653,6 +653,16 @@ struct AttRosterData: Codable, Equatable {
     var quiet = false
     /// First entry of a set: the line to show for the whole set.
     var batch = ""
+    /// Punch in / punch out on this piece of work (asked 10 Dec 2026): the time, the place, and the photos taken with
+    /// the camera at that moment (several allowed), each stamped with place, date and time.
+    var inAt: Date? = nil
+    var outAt: Date? = nil
+    var inLat: Double? = nil
+    var inLon: Double? = nil
+    var outLat: Double? = nil
+    var outLon: Double? = nil
+    var photosIn: [AttachmentRef]? = nil
+    var photosOut: [AttachmentRef]? = nil
 
     init() {}
     init(from d: Decoder) throws {
@@ -672,6 +682,12 @@ struct AttRosterData: Codable, Equatable {
         spot = try? c.decodeIfPresent(String.self, forKey: .spot)
         quiet = (try? c.decodeIfPresent(Bool.self, forKey: .quiet)) ?? false
         batch = s(.batch)
+        inAt = try? c.decodeIfPresent(Date.self, forKey: .inAt)
+        outAt = try? c.decodeIfPresent(Date.self, forKey: .outAt)
+        inLat = try? c.decodeIfPresent(Double.self, forKey: .inLat); inLon = try? c.decodeIfPresent(Double.self, forKey: .inLon)
+        outLat = try? c.decodeIfPresent(Double.self, forKey: .outLat); outLon = try? c.decodeIfPresent(Double.self, forKey: .outLon)
+        photosIn = try? c.decodeIfPresent([AttachmentRef].self, forKey: .photosIn)
+        photosOut = try? c.decodeIfPresent([AttachmentRef].self, forKey: .photosOut)
     }
 }
 

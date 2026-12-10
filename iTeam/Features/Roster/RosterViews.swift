@@ -1,5 +1,7 @@
 import SwiftUI
 import SwiftData
+import CoreLocation
+import QuickLook
 
 // MARK: - Roster: who does what, half-hour by half-hour
 //
@@ -1272,6 +1274,12 @@ struct RosterSlotView: View {
     @State private var reason = ""
     @State private var declining = false
     @State private var confirmDelete = false
+    // Punch in / out on this work with photos (asked 10 Dec 2026).
+    @State private var shots: [UIImage] = []
+    @State private var punchBusy = false
+    @State private var punchNote = ""
+    @State private var punchLoc: CLLocation?
+    @State private var preview: URL?
 
     private var slot: RSlot? { board.slots.first { $0.id == slotID } }
 
@@ -1288,9 +1296,10 @@ struct RosterSlotView: View {
     var body: some View {
         NavigationStack {
             List {
-                if let s = slot { details(s); actions(s) } else { Text("This work was removed.").foregroundStyle(.secondary) }
+                if let s = slot { details(s); punchDetails(); actions(s) } else { Text("This work was removed.").foregroundStyle(.secondary) }
             }
             .lookScreen()
+            .quickLookPreview($preview)
             .navigationTitle("Roster work")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
@@ -1306,6 +1315,114 @@ struct RosterSlotView: View {
         d.quiet = false
         engine.rosterSave(company: comp, memberID: r.memberID, day: r.day, existing: r, d, deleted: true)
         dismiss()
+    }
+
+    // MARK: Punch in / punch out with photos
+
+    /// What was recorded: time, place and the photos, for everyone who can see this work.
+    @ViewBuilder private func punchDetails() -> some View {
+        if let d = engine.attRecord(slotID)?.roster, d.inAt != nil || d.outAt != nil {
+            Section("Punch in and out") {
+                if let t = d.inAt { punchRow("Punched in", t, d.inLat, d.inLon, d.photosIn ?? []) }
+                if let t = d.outAt { punchRow("Punched out", t, d.outLat, d.outLon, d.photosOut ?? []) }
+            }
+        }
+    }
+
+    @ViewBuilder private func punchRow(_ title: LocalizedStringKey, _ at: Date, _ lat: Double?, _ lon: Double?, _ photos: [AttachmentRef]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack { Text(title).font(.subheadline.bold()); Spacer(); Text(at.formatted(date: .omitted, time: .shortened)).foregroundStyle(.secondary) }
+            if let lat, let lon { Text(String(format: "%.5f, %.5f", lat, lon)).font(.caption2).foregroundStyle(.secondary) }
+            if !photos.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(photos) { ref in
+                            AttachmentView(ref: ref) { preview = $0 }
+                                .frame(width: 96, height: 128).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The person's own punch: photos are taken with the camera now (never from the gallery), stamped with the place,
+    /// date and time; several are allowed. Punch out also marks the work done.
+    @ViewBuilder private func punchSection(_ s: RSlot) -> some View {
+        let d = engine.attRecord(slotID)?.roster ?? AttRosterData()
+        let kind = d.inAt == nil ? "in" : (d.outAt == nil ? "out" : "")
+        if !kind.isEmpty {
+            Section {
+                if !shots.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Array(shots.enumerated()), id: \.offset) { i, img in
+                                Image(uiImage: img).resizable().scaledToFill().frame(width: 84, height: 112)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .overlay(alignment: .topTrailing) {
+                                        Button { if i < shots.count { shots.remove(at: i) } } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.white, .black.opacity(0.6)) }
+                                            .buttonStyle(.plain).padding(4)
+                                    }
+                            }
+                        }
+                    }
+                }
+                Button(LocalizedStringKey(shots.isEmpty ? (kind == "in" ? "Punch in: take a photo" : "Punch out: take a photo") : "Take another photo"), systemImage: "camera.fill") {
+                    takeShot(kind, title: s.title)
+                }
+                .disabled(punchBusy || shots.count >= 6)
+                if !shots.isEmpty {
+                    Button { finishPunch(kind) } label: {
+                        Label(LocalizedStringKey(punchBusy ? "Please wait…" : (kind == "in" ? "Punch in now" : "Punch out now")), systemImage: "checkmark.circle.fill").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent).disabled(punchBusy)
+                }
+                if !punchNote.isEmpty { Text(LocalizedStringKey(punchNote)).font(.caption).foregroundStyle(.orange) }
+            } header: { Text(LocalizedStringKey(kind == "in" ? "Punch in" : "Punch out")) } footer: {
+                Text("Photos are taken with the camera now (not from the gallery) and stamped with the place, date and time. Up to 6 photos. Punch out also marks the work done.")
+            }
+        }
+    }
+
+    private func takeShot(_ kind: String, title: String) {
+        guard Presenter.hasCamera else { punchNote = "A camera is needed for the punch photo."; return }
+        punchNote = ""
+        Presenter.camera { img in
+            Task { @MainActor in
+                punchBusy = true
+                let loc = await AttLocator.shared.current()
+                if let loc { punchLoc = loc }
+                let stamped = await GeoStamp.make(img, location: loc ?? punchLoc, label: (kind == "in" ? "Punch in" : "Punch out") + " · " + title)
+                shots.append(stamped)
+                punchBusy = false
+            }
+        }
+    }
+
+    private func finishPunch(_ kind: String) {
+        guard !punchBusy, !shots.isEmpty, let comp = engine.attRecord(board.companyID), let r = engine.attRecord(slotID) else { return }
+        punchBusy = true
+        let images = shots, loc = punchLoc
+        Task { @MainActor in
+            var refs: [AttachmentRef] = [], uploads: [String: String] = [:]
+            for img in images {
+                guard let data = img.jpegData(compressionQuality: 0.6), let p = try? await Attachments.prepareImageAsync(data) else { continue }
+                refs.append(p.ref); uploads[p.upload.0] = p.upload.1
+            }
+            guard !refs.isEmpty else { punchBusy = false; punchNote = "The photos could not be saved. Try again."; return }
+            var d = r.roster
+            d.quiet = false; d.batch = ""
+            if kind == "in" {
+                d.inAt = .now; d.photosIn = refs; d.inLat = loc?.coordinate.latitude; d.inLon = loc?.coordinate.longitude
+            } else {
+                d.outAt = .now; d.photosOut = refs; d.outLat = loc?.coordinate.latitude; d.outLon = loc?.coordinate.longitude
+                d.done = true; d.doneAt = .now; d.doneBy = engine.myName
+            }
+            engine.rosterSave(company: comp, memberID: r.memberID, day: r.day, existing: r, d, uploads: uploads)
+            Haptics.success()
+            shots = []; punchBusy = false
+            dismiss()
+        }
     }
 
     private func statusText(_ s: RSlot) -> String {
@@ -1351,6 +1468,7 @@ struct RosterSlotView: View {
                     }
                 } footer: { Text("The work starts on your roster only after you accept.") }
             }
+            if mine && s.status == "accepted" { punchSection(s) }
             if (mine || board.isStaff) && s.status == "accepted" {
                 Section { Button("Mark done", systemImage: "checkmark.circle.fill") { update({ $0.done = true; $0.doneAt = .now; $0.doneBy = engine.myName }) } }
             }

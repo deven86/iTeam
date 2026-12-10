@@ -564,11 +564,12 @@ internal fun Sync.applyAttendance(payload: JSONObject, from: String, convID: Str
         if (existing != null && (existing.ak != kind || it.optDouble("at") < existing.updated)) continue
         val oldStatus = existing?.status
         val oldEntry = if (existing?.ak == "entry") existing.d else null
+        val oldRoster = if (existing?.ak == "roster") existing.d else null
         val wasDeleted = existing?.deleted ?: false
         val r = attWrite(it, existing, from, eventAt) ?: continue
         count++
         val comp = if (kind == "company") r.d else store.att[it.optString("companyID")]?.d ?: JSONObject()
-        if (!bulk && !personal) attLine(r, existing == null, oldStatus, oldEntry, wasDeleted, from, comp).takeIf { it.isNotEmpty() }?.let(sys)
+        if (!bulk && !personal) attLine(r, existing == null, oldStatus, oldEntry, wasDeleted, from, comp, oldRoster).takeIf { it.isNotEmpty() }?.let(sys)
         if (from != me && comp.optString("ownerID") == me && !bulk) {
             relay = comp
             val user = if (r.ak == "member") r.d.optString("userID") else store.att[r.s("memberID")]?.d?.optString("userID") ?: ""
@@ -717,7 +718,7 @@ private fun Sync.attName(memberID: String): String {
     return m.memberName.ifEmpty { m.d.optString("userID").takeIf { it.isNotEmpty() }?.let { store.name(it) } ?: "someone" }
 }
 
-private fun Sync.attLine(r: Rec, isNew: Boolean, oldStatus: String?, oldEntry: JSONObject?, wasDeleted: Boolean, from: String, c: JSONObject): String {
+private fun Sync.attLine(r: Rec, isNew: Boolean, oldStatus: String?, oldEntry: JSONObject?, wasDeleted: Boolean, from: String, c: JSONObject, oldRoster: JSONObject? = null): String {
     val who = if (from == me) "You" else store.name(from)
     val name = c.optString("name")
     val dayText = if (r.s("day").isEmpty()) "" else dateText(AttData.date(r.s("day")))
@@ -736,7 +737,7 @@ private fun Sync.attLine(r: Rec, isNew: Boolean, oldStatus: String?, oldEntry: J
     }
     if (r.deleted) return ""
     return when (r.ak) {
-        "roster" -> rosterLine(r, isNew, oldStatus, who, dayText)
+        "roster" -> rosterLine(r, isNew, oldStatus, who, dayText, oldRoster)
         "hr" -> { val h = r.d; val nm = attName(r.s("memberID")); val t = h.optString("title")
             if (r.status == "revoked" && oldStatus != "revoked") "↩︎ $who revoked the ${HR.label(h.optString("type")).lowercase()} “$t” — $nm"
             else if (!isNew) "" else when (h.optString("type")) {
@@ -1057,8 +1058,10 @@ object Roster {
 
 private fun rosterShort(key: String): String = java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(java.util.Date(AttData.date(key)))
 
-private fun rosterLine(r: Rec, isNew: Boolean, oldStatus: String?, who: String, dayText: String): String {
+private fun rosterLine(r: Rec, isNew: Boolean, oldStatus: String?, who: String, dayText: String, old: JSONObject? = null): String {
     val d = r.d
+    // Punch in / punch out on the work, with the photos taken then (asked 10 Dec 2026).
+    fun photos(k: String): String { val n = d.optJSONArray(k)?.length() ?: 0; return if (n == 0) "" else " · $n photo" + (if (n == 1) "" else "s") }
     if (d.optBoolean("quiet")) return ""
     val name = d.optString("name"); val title = d.optString("title"); val toName = d.optString("toName"); val reason = d.optString("reason")
     val whenText = dayText + " · " + Roster.span(d.optInt("start"), d.optInt("end"))
@@ -1079,7 +1082,9 @@ private fun rosterLine(r: Rec, isNew: Boolean, oldStatus: String?, who: String, 
             if (d.optString("batch").isNotEmpty()) "🗓 $who ${d.optString("batch")}"
             else if (d.optInt("accept", 1) == 0) "🗓 $who gave $name work: “$title” ($whenText) — waiting for them to accept"
             else "🗓 $who added “$title” to $name's roster ($whenText)"
-        } else if (oldStatus == r.status) "" else when (r.status) {
+        } else if (old != null && !old.has("inAt") && d.has("inAt")) "📸 $name punched in on “$title” ($whenText)" + photos("photosIn")
+        else if (old != null && !old.has("outAt") && d.has("outAt")) "📸 $name punched out of “$title” ($whenText)" + photos("photosOut")
+        else if (oldStatus == r.status) "" else when (r.status) {
             "accepted" -> if (oldStatus == "done") "↩︎ $who marked “$title” as not done ($whenText)" else "✅ $name accepted “$title” ($whenText)"
             "declined" -> "❌ $name declined “$title” ($whenText)" + (if (reason.isEmpty()) "" else " — $reason")
             "done" -> "✔️ ${d.optString("doneBy").ifEmpty { name }} marked “$title” done ($whenText)"
@@ -1089,14 +1094,14 @@ private fun rosterLine(r: Rec, isNew: Boolean, oldStatus: String?, who: String, 
 }
 
 /** Roster records go to the admins (their group) and straight to every person they concern. */
-fun Sync.rosterSend(items: List<JSONObject>, c: JSONObject, people: List<String>, loud: Boolean = false, preview: String? = null) {
+fun Sync.rosterSend(items: List<JSONObject>, c: JSONObject, people: List<String>, loud: Boolean = false, preview: String? = null, files: Map<String, ByteArray> = emptyMap()) {
     if (items.isEmpty()) return
     val body = { ev("attendance", JSONObject().put("items", JSONArray(items))) }
     val direct = people.filter { it.isNotEmpty() && it != me }.toMutableSet()
     var sent = false
     if (isStaff(c, me)) {
         val g = store.conv(c.optString("adminConvID"))
-        val viaGroup = g != null && !g.left && runCatching { send(g.id, body(), loud, preview) }.isSuccess
+        val viaGroup = g != null && !g.left && runCatching { send(g.id, body(), loud, preview, files) }.isSuccess
         sent = viaGroup
         if (viaGroup) direct.removeAll { isStaff(c, it) }
         else { val owner = c.optString("ownerID"); if (owner.isNotEmpty() && owner != me) direct.add(owner) }
@@ -1105,7 +1110,7 @@ fun Sync.rosterSend(items: List<JSONObject>, c: JSONObject, people: List<String>
     }
     for (u in direct.sorted()) {
         if (store.contacts[u] == null) continue
-        if (runCatching { send(ensureDirect(u), body(), loud, preview) }.isSuccess) sent = true
+        if (runCatching { send(ensureDirect(u), body(), loud, preview, if (sent) emptyMap() else files) }.isSuccess) sent = true   // files go up once
     }
     if (!sent) sendLocal(items)
 }
@@ -1117,14 +1122,14 @@ fun Sync.rosterItem(company: String, memberID: String, day: String, existing: Re
     return attItem(id, "roster", company, memberID, day, Roster.status(d), deleted, d, existing?.s("by")?.ifEmpty { existing.owner } ?: me)
 }
 
-fun Sync.rosterSave(company: Rec, memberID: String, day: String, existing: Rec?, data: JSONObject, deleted: Boolean = false, loud: Boolean = false) {
+fun Sync.rosterSave(company: Rec, memberID: String, day: String, existing: Rec?, data: JSONObject, deleted: Boolean = false, loud: Boolean = false, files: Map<String, ByteArray> = emptyMap()) {
     val item = rosterItem(company.id, memberID, day, existing, data, deleted)
     val text = if (!loud) null else if (data.optString("type") == "cover") when (data.optInt("accept")) {
             1 -> "🤝 ${data.optString("toName")} agreed to take charge for ${data.optString("name")}" + (if (data.optString("leaveID").isNotEmpty()) " — leave ready for approval" else "")
             2 -> "🤝 ${data.optString("toName")} can't take charge for ${data.optString("name")}"
             else -> "🤝 Take charge for ${data.optString("name")}?" }
         else "🗓 ${data.optString("title")} — ${Roster.span(data.optInt("start"), data.optInt("end"))}"
-    rosterSend(listOf(item), company.d, listOf(data.optString("userID"), data.optString("toUser")), loud, text)
+    rosterSend(listOf(item), company.d, listOf(data.optString("userID"), data.optString("toUser")), loud, text, files)
 }
 
 

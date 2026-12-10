@@ -577,6 +577,22 @@
     }
    }
   },
+  "A camera is needed for the punch photo.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच फ़ोटो के लिए कैमरा चाहिए।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच फोटोसाठी कॅमेरा लागतो."
+     }
+    }
+   }
+  },
   "A credit sale needs a customer: it is added to what they owe you.": {
    "localizations": {
     "hi": {
@@ -3901,6 +3917,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अनेक उत्तरांना परवानगी द्या"
+     }
+    }
+   }
+  },
+  "Allow the camera for iTeam to take the punch photo.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच फ़ोटो लेने के लिए iTeam को कैमरे की अनुमति दें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच फोटो घेण्यासाठी iTeam ला कॅमेऱ्याची परवानगी द्या."
      }
     }
    }
@@ -36545,6 +36577,22 @@
     }
    }
   },
+  "Photos are taken with the camera now (not from the gallery) and stamped with the place, date and time. Up to 6 photos. Punch out also marks the work done.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो अभी कैमरे से ली जाती हैं (गैलरी से नहीं) और उन पर जगह, तारीख और समय छपता है। ज़्यादा से ज़्यादा 6 फ़ोटो। पंच आउट करने पर काम पूरा भी माना जाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो आत्ता कॅमेऱ्याने घेतले जातात (गॅलरीतून नाही) आणि त्यावर ठिकाण, तारीख आणि वेळ छापली जाते. जास्तीत जास्त 6 फोटो. पंच आउट केल्यावर काम पूर्ण झाले असेही नोंदवले जाते."
+     }
+    }
+   }
+  },
   "Photos or videos": {
    "localizations": {
     "hi": {
@@ -38673,6 +38721,38 @@
     }
    }
   },
+  "Punch in and out": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच इन और पंच आउट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच इन आणि पंच आउट"
+     }
+    }
+   }
+  },
+  "Punch in now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी पंच इन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आत्ता पंच इन करा"
+     }
+    }
+   }
+  },
   "Punch in, leave, roster and salary days for your team.": {
    "localizations": {
     "hi": {
@@ -38689,6 +38769,22 @@
     }
    }
   },
+  "Punch in: take a photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच इन: फ़ोटो लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच इन: फोटो घ्या"
+     }
+    }
+   }
+  },
   "Punch out": {
    "localizations": {
     "hi": {
@@ -38701,6 +38797,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "पंच आउट"
+     }
+    }
+   }
+  },
+  "Punch out now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी पंच आउट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आत्ता पंच आउट करा"
+     }
+    }
+   }
+  },
+  "Punch out: take a photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच आउट: फ़ोटो लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पंच आउट: फोटो घ्या"
      }
     }
    }
@@ -47969,6 +48097,22 @@
     }
    }
   },
+  "Take another photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक और फ़ोटो लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आणखी एक फोटो घ्या"
+     }
+    }
+   }
+  },
   "Take one photo a day in the same spot, same light and same pose. In a few weeks you'll see the change.": {
    "localizations": {
     "hi": {
@@ -48221,6 +48365,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नोंदवण्यासाठी अन्नावर टॅप करा. तुमचा फोटो जोडण्यासाठी त्याच्या चित्रावर टॅप करा — पुढच्या वेळेसाठी सेव्ह होतो."
+     }
+    }
+   }
+  },
+  "Tap a photo to remove it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो हटाने के लिए उस पर टैप करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो काढण्यासाठी त्यावर टॅप करा."
      }
     }
    }
@@ -49421,6 +49581,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फोन प्रत्येक फोटोला डिव्हाइसवरच स्पष्टता, प्रकाश आणि फ्रेमिंगसाठी गुण देतो (−1 खराब … +1 उत्कृष्ट). लिस्टिंगसाठी सर्वोत्तम 6–8 वापरा; 0 खालील पुन्हा काढा."
+     }
+    }
+   }
+  },
+  "The photos could not be saved. Try again.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो सेव नहीं हो सके। फिर कोशिश करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो सेव्ह होऊ शकले नाहीत. पुन्हा प्रयत्न करा."
      }
     }
    }

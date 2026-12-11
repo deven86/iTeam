@@ -170,6 +170,7 @@ final class Rooms: ObservableObject {
         rec["photo"] = nil            // Rooms are chat only (11 Dec 2026)
         do {
             _ = try await db.save(rec)
+            await toServer("Room", id, ["name": Moderation.clean(name), "about": Moderation.clean(about), "owner": persona.id])
             let room = Self.room(rec)
             guard await join(room, as: persona) else { return nil }
             discover.insert(room, at: 0)
@@ -254,6 +255,8 @@ final class Rooms: ObservableObject {
         rec["key"] = key.publicKey.rawRepresentation.base64EncodedString()
         do {
             _ = try await db.save(rec)
+            await toServer("RoomMember", "rm-" + persona.id, ["room": room.id, "alias": Moderation.clean(persona.alias), "gender": persona.gender,
+                                                               "key": key.publicKey.rawRepresentation.base64EncodedString()])
             saved.joined[room.id] = persona
             saved.rooms[room.id] = room
             saved.members[persona.id] = Self.member(rec)
@@ -274,6 +277,7 @@ final class Rooms: ObservableObject {
             rec["alias"] = clean
             if rec["room"] == nil { rec["room"] = room.id; rec["gender"] = p.gender; rec["photo"] = nil }
             _ = try await db.save(rec)
+            await toServer("RoomMember", "rm-" + p.id, ["room": room.id, "alias": clean, "gender": p.gender, "key": rec["key"] as? String ?? ""])
             p.alias = clean
             saved.joined[room.id] = p
             saved.members[p.id] = Self.member(rec)
@@ -337,8 +341,74 @@ final class Rooms: ObservableObject {
         // Only the room owner can remove messages.
         let hidden = Set(list.filter { $0.kind == .hide && $0.sndr == room.owner }.map(\.text))
         list = list.filter { !hidden.contains($0.id) && !($0.kind == .hide && $0.sndr != room.owner) }
-        roomMessages[room.id] = Array(list.suffix(300))
+        roomMessages[room.id] = Array(list.suffix(3000))
         await loadMembers(Set(list.map(\.sndr)))
+    }
+
+    // MARK: Room history on iTeam's server (11 Dec 2026)
+    // Room chats are kept for good on the relay (text only). Each message is saved to iCloud (older iPhones and
+    // the private-message alerts) and to the relay under the same name, so phones see it once.
+
+    /// Saves one record on the relay; signs this iPhone in to the relay once if it isn't yet (Sign in with Apple).
+    private func toServer(_ type: String, _ id: String, _ fields: [String: Any]) async {
+        if !RelayClient.shared.isOn {
+            guard !askedServer else { return }
+            askedServer = true
+            do { try await RelayClient.shared.join(me: SyncEngine.shared.me) } catch { return }
+        }
+        try? await RelayClient.shared.pubSave(type, id: id, fields: fields)
+    }
+    private var askedServer = false
+
+    /// Older messages of a room, from the relay and iCloud. Returns how many were added.
+    @discardableResult
+    func loadEarlier(room: Room) async -> Int {
+        let oldest = roomMessages[room.id]?.first?.date ?? .now
+        var recs: [any AnyRecord] = await RelayClient.shared.pubQueryBefore("RoomMsg", eq: ["room": room.id, "rcpt": "all"], before: oldest, limit: 100)
+        let q = CKQuery(recordType: "RoomMsg", predicate: NSPredicate(format: "room == %@ AND rcpt == %@ AND creationDate < %@", room.id, "all", oldest as NSDate))
+        q.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        if let page = try? await db.records(matching: q, desiredKeys: ["sndr", "kind", "body"], resultsLimit: 100) {
+            recs += page.matchResults.compactMap { try? $0.1.get() }
+        }
+        var list = roomMessages[room.id] ?? []
+        var known = Set(list.map(\.id))
+        var older: [Message] = []
+        for rec in recs {
+            guard known.insert(rec.name).inserted else { continue }
+            if let c = rec.creator, Admin.shared.isBanned(c) { continue }
+            let text = (rec.value("body") as? Data).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            older.append(Message(id: rec.name, room: room.id, sndr: rec.value("sndr") as? String ?? "", rcpt: "all",
+                                 kind: Kind(rawValue: (rec.value("kind") as? NSNumber)?.intValue ?? 0) ?? .text, text: text, date: rec.created ?? .now, creator: rec.creator))
+        }
+        guard !older.isEmpty else { return 0 }
+        list = (older + list).sorted { $0.date < $1.date }
+        let hidden = Set(list.filter { $0.kind == .hide && $0.sndr == room.owner }.map(\.text))
+        roomMessages[room.id] = list.filter { !hidden.contains($0.id) && !($0.kind == .hide && $0.sndr != room.owner) }
+        await loadMembers(Set(older.map(\.sndr)))
+        return older.count
+    }
+
+    /// Owner only: copies room chats that exist only in iCloud to the relay, keeping their time. Returns how many.
+    func copyOldToServer(progress: @escaping (Int) -> Void) async -> Int {
+        guard RelayClient.shared.isOn || ((try? await RelayClient.shared.join(me: SyncEngine.shared.me)) != nil) else { return 0 }
+        var copied = 0
+        var cursor: CKQueryOperation.Cursor?
+        let q = CKQuery(recordType: "RoomMsg", predicate: NSPredicate(value: true))
+        repeat {
+            let page: (matchResults: [(CKRecord.ID, Result<CKRecord, Error>)], queryCursor: CKQueryOperation.Cursor?)?
+            if let c = cursor { page = try? await db.records(continuingMatchFrom: c, resultsLimit: 200) }
+            else { page = try? await db.records(matching: q, resultsLimit: 200) }
+            guard let page else { break }
+            let items: [(id: String, fields: [String: Any])] = page.matchResults.compactMap { _, r in
+                guard let rec = try? r.get() else { return nil }
+                var f: [String: Any] = ["_at": Int64((rec.creationDate ?? .now).timeIntervalSince1970 * 1000)]
+                for k in ["room", "rcpt", "sndr", "kind", "body"] { if let v = rec[k] { f[k] = v } }
+                return (rec.recordID.recordName, f)
+            }
+            if (try? await RelayClient.shared.pubSaveMany("RoomMsg", items)) != nil { copied += items.count; progress(copied) }
+            cursor = page.queryCursor
+        } while cursor != nil
+        return copied
     }
 
     var iAmBanned: Bool { Admin.shared.isBanned(SyncEngine.shared.me) }
@@ -346,10 +416,13 @@ final class Rooms: ObservableObject {
     func send(_ text: String, in room: Room, kind: Kind = .text) async {
         guard let me = saved.joined[room.id] else { return }
         if iAmBanned { error = "You can't post in Rooms. Your account was banned for breaking the Rooms rules. Raise a grievance in Settings if you think this is a mistake."; return }
-        let rec = CKRecord(recordType: "RoomMsg")
-        rec["room"] = room.id; rec["rcpt"] = "all"; rec["sndr"] = me.id; rec["kind"] = kind.rawValue
-        rec["body"] = Data((kind == .text ? Moderation.clean(text) : text).utf8)
-        do { _ = try await db.save(rec); await refresh(room: room) } catch { self.error = error.cloudMessage }
+        let rec = CKRecord(recordType: "RoomMsg", recordID: CKRecord.ID(recordName: "rmsg-" + UUID().uuidString.lowercased()))
+        let body = Data((kind == .text ? Moderation.clean(text) : text).utf8)
+        rec["room"] = room.id; rec["rcpt"] = "all"; rec["sndr"] = me.id; rec["kind"] = kind.rawValue; rec["body"] = body
+        var inCloud = false
+        do { _ = try await db.save(rec); inCloud = true } catch { self.error = error.cloudMessage }
+        await toServer("RoomMsg", rec.recordID.recordName, ["room": room.id, "rcpt": "all", "sndr": me.id, "kind": kind.rawValue, "body": body])
+        if inCloud || RelayClient.shared.isOn { error = nil; await refresh(room: room) }
     }
 
     // MARK: Private chats
@@ -361,9 +434,10 @@ final class Rooms: ObservableObject {
         do {
             let key = try threadKey(room: t.room, mine: me.id, theirs: t.other)
             let body = try E2E.seal(Data((kind == .text ? Moderation.clean(text) : text).utf8), key: key)
-            let rec = CKRecord(recordType: "RoomMsg")
+            let rec = CKRecord(recordType: "RoomMsg", recordID: CKRecord.ID(recordName: "rmsg-" + UUID().uuidString.lowercased()))
             rec["room"] = t.room; rec["rcpt"] = t.other; rec["sndr"] = me.id; rec["kind"] = kind.rawValue; rec["body"] = body
             _ = try await db.save(rec)
+            await toServer("RoomMsg", rec.recordID.recordName, ["room": t.room, "rcpt": t.other, "sndr": me.id, "kind": kind.rawValue, "body": body])
             if kind == .reveal { saved.revealed.insert(t.id) }
             saved.dms[t.id, default: []].append(Message(id: rec.recordID.recordName, room: t.room, sndr: me.id, rcpt: t.other,
                                                         kind: kind, text: kind == .reveal ? "" : text, date: .now))

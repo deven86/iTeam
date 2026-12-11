@@ -15,8 +15,8 @@ import (
 
 var ownerEmails = map[string]bool{"deven86@me.com": true, "deven86@icloud.com": true, "deven86@mac.com": true}
 
-// type -> days kept
-var pubTypes = map[string]int{"Nearby": 2, "Room": 3650, "RoomMember": 3650, "RoomMsg": 7, "Crash": 60, "Complaint": 365, "ComplaintNote": 365, "Referral": 3650, "Theme": 3650}
+// type -> days kept (0 = kept for good: room chats since 11 Dec 2026, text only)
+var pubTypes = map[string]int{"Nearby": 2, "Room": 3650, "RoomMember": 3650, "RoomMsg": 0, "Crash": 60, "Complaint": 365, "ComplaintNote": 365, "Referral": 3650, "Theme": 3650}
 
 type PubRec struct {
 	Type     string                     `json:"type"`
@@ -87,6 +87,20 @@ func (s *Server) pubSave(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		}
 		k = rec.RecordType + "|" + rec.RecordName
 		p := &PubRec{Type: rec.RecordType, ID: rec.RecordName, Owner: who, Fields: rec.Fields, Created: now, Modified: now}
+		// The owner copying old iCloud room messages keeps their original time (field "_at", ms).
+		if raw, ok := rec.Fields["_at"]; ok && rec.RecordType == "RoomMsg" && st.idents["owner:"+a.user] != "" {
+			var at struct {
+				Value int64 `json:"value"`
+			}
+			if json.Unmarshal(raw, &at) == nil && at.Value > 0 && at.Value < now.UnixMilli() {
+				p.Created = time.UnixMilli(at.Value).UTC()
+			}
+			delete(p.Fields, "_at")
+		}
+		// Rooms are chat only: no pictures are kept for rooms or room members.
+		if rec.RecordType == "Room" || rec.RecordType == "RoomMember" {
+			delete(p.Fields, "photo")
+		}
 		if old := st.pubs[k]; old != nil {
 			if old.Owner != a.user {
 				fail(w, 403, "not yours")
@@ -116,6 +130,7 @@ func (s *Server) pubQuery(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		RecordType string         `json:"recordType"`
 		Eq         map[string]any `json:"eq"`
 		Since      int64          `json:"since"`
+		Before     int64          `json:"before"` // only records made before this time (ms): page back through history
 		Limit      int            `json:"limit"`
 		Keys       []string       `json:"keys"` // only these fields (lists skip big ones)
 		IDs        []string       `json:"ids"`  // only these records
@@ -140,7 +155,7 @@ func (s *Server) pubQuery(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	}
 	var list []*PubRec
 	for _, p := range st.pubs {
-		if p.Type != in.RecordType || (in.Since > 0 && p.Created.UnixMilli() <= in.Since) {
+		if p.Type != in.RecordType || (in.Since > 0 && p.Created.UnixMilli() <= in.Since) || (in.Before > 0 && p.Created.UnixMilli() >= in.Before) {
 			continue
 		}
 		if len(in.IDs) > 0 && !contains(in.IDs, p.ID) {

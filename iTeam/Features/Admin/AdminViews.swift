@@ -231,6 +231,8 @@ struct AdminPanelView: View {
     @State private var androidLatest: AndroidLatest?
     @State private var askTitle = false
     @State private var customTitle = ""
+    @State private var copyingRooms = 0
+    @State private var copyRoomsBusy = false
 
     var body: some View {
         let _ = RenderCount.tick("OwnerPanel")
@@ -257,6 +259,18 @@ struct AdminPanelView: View {
                 NavigationLink { ComplaintsView(all: true) } label: { Label("Grievances (\(admin.complaints.count))", systemImage: "exclamationmark.bubble.fill") }
                 NavigationLink { GrievanceOfficerEditor() } label: { Label("Grievance Officer details", systemImage: "person.text.rectangle") }
                 LabeledContent("Banned from Rooms", value: "\((admin.config.banned ?? []).count)")
+                // Room chats are kept for good on iTeam's server from 11 Dec 2026; this copies the older ones that are only in iCloud.
+                Button {
+                    copyingRooms = 0; copyRoomsBusy = true
+                    Task {
+                        let n = await Rooms.shared.copyOldToServer { c in Task { @MainActor in copyingRooms = c } }
+                        copyingRooms = n; copyRoomsBusy = false; Haptics.success()
+                    }
+                } label: {
+                    Label(copyRoomsBusy ? "Copying room chats… \(copyingRooms)" : (copyingRooms > 0 ? "Room chats copied to the server: \(copyingRooms)" : "Copy old room chats to the server"),
+                          systemImage: "tray.and.arrow.up.fill")
+                }
+                .disabled(copyRoomsBusy)
             }
             if admin.isSuperOwner {
                 Section {

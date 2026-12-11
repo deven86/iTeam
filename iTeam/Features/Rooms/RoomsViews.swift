@@ -262,6 +262,8 @@ struct RoomChatView: View {
     @State private var confirmLeave = false
     @State private var askName = true
     @State private var newAlias = ""
+    @State private var moreOlder = true
+    @State private var loadingOlder = false
     private let tick = Timer.publish(every: 4, on: .main, in: .common).autoconnect()
 
     private var me: String { rooms.joined[room.id]?.id ?? "" }
@@ -276,12 +278,21 @@ struct RoomChatView: View {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     if messages.isEmpty {
                         Text("Say hello 👋").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
+                    } else if moreOlder {
+                        // The whole chat is kept on iTeam's server: older messages load a page at a time.
+                        Button {
+                            loadingOlder = true
+                            Task { let n = await rooms.loadEarlier(room: room); moreOlder = n > 0; loadingOlder = false }
+                        } label: {
+                            Label(loadingOlder ? "Loading…" : "Load earlier messages", systemImage: "clock.arrow.circlepath").font(.footnote)
+                        }
+                        .buttonStyle(.bordered).frame(maxWidth: .infinity).disabled(loadingOlder)
                     }
                     ForEach(messages) { m in bubble(m).id(m.id) }
                 }
                 .padding()
             }
-            .onChange(of: messages.count) { _, _ in if let last = messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } } }
+            .onChange(of: messages.last?.id) { _, _ in if let last = messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } } }
         }
         .safeAreaInset(edge: .bottom) {
             HStack {

@@ -477,3 +477,91 @@ func TestPubRecords(t *testing.T) {
 		t.Fatalf("crash read must be owner only, got %d", c)
 	}
 }
+
+func TestRoomHistoryAndVault(t *testing.T) {
+	_, srv, _ := newTestServer(t, t.TempDir())
+	tok := login(t, srv.URL, "alice", "d1", "android", "").token
+	do := func(method, path, tok string, hdr map[string]string, body []byte) (int, []byte) {
+		req, _ := http.NewRequest(method, srv.URL+path, bytes.NewReader(body))
+		if tok != "" {
+			req.Header.Set("authorization", "Bearer "+tok)
+		}
+		for k, v := range hdr {
+			req.Header.Set(k, v)
+		}
+		r, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		b, _ := io.ReadAll(r.Body)
+		return r.StatusCode, b
+	}
+	// Room messages: kept for good, and paged back with "before".
+	for i := 0; i < 3; i++ {
+		rec := map[string]any{"operationType": "forceReplace", "record": map[string]any{"recordType": "RoomMsg", "recordName": fmt.Sprintf("m%d", i),
+			"fields": map[string]any{"room": map[string]any{"value": "in"}, "rcpt": map[string]any{"value": "all"}}}}
+		b, _ := json.Marshal(map[string]any{"operations": []any{rec}})
+		if c, _ := do("POST", "/v1/pub/save", tok, nil, b); c != 200 {
+			t.Fatalf("save %d", c)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if pubTypes["RoomMsg"] != 0 {
+		t.Fatal("room messages must be kept for good")
+	}
+	b, _ := json.Marshal(map[string]any{"recordType": "RoomMsg", "eq": map[string]any{"room": "in"}, "limit": 1})
+	_, body := do("POST", "/v1/pub/query", "", nil, b)
+	var o struct {
+		Records []struct {
+			RecordName string `json:"recordName"`
+			Created    struct {
+				Timestamp int64 `json:"timestamp"`
+			} `json:"created"`
+		} `json:"records"`
+	}
+	json.Unmarshal(body, &o)
+	if len(o.Records) != 1 || o.Records[0].RecordName != "m2" {
+		t.Fatalf("newest first: %s", body)
+	}
+	b, _ = json.Marshal(map[string]any{"recordType": "RoomMsg", "eq": map[string]any{"room": "in"}, "before": o.Records[0].Created.Timestamp, "limit": 5})
+	_, body = do("POST", "/v1/pub/query", "", nil, b)
+	json.Unmarshal(body, &o)
+	if len(o.Records) != 2 || o.Records[0].RecordName != "m1" {
+		t.Fatalf("page back: %s", body)
+	}
+
+	// Vault: nobody but the owner or a setup-key holder may make one.
+	if c, _ := do("POST", "/v1/vault/new", tok, nil, []byte(`{"name":"Acme"}`)); c != 403 {
+		t.Fatalf("vault by a stranger: %d", c)
+	}
+	t.Setenv("RELAY_VAULT_KEY", "setup-123")
+	c, body := do("POST", "/v1/vault/new", "", nil, []byte(`{"name":"Acme","quotaGB":1,"setupKey":"setup-123"}`))
+	var v struct{ Vault, Access string }
+	json.Unmarshal(body, &v)
+	if c != 200 || v.Vault == "" || v.Access == "" {
+		t.Fatalf("vault new %d %s", c, body)
+	}
+	acc := map[string]string{"X-Vault-Access": v.Access}
+	if c, _ := do("PUT", "/v1/vault/"+v.Vault+"/f/data-1.bin", "", map[string]string{"X-Vault-Access": "wrong"}, []byte("x")); c != 403 {
+		t.Fatalf("wrong access must fail: %d", c)
+	}
+	if c, _ := do("PUT", "/v1/vault/"+v.Vault+"/f/data-1.bin", "", acc, []byte("sealed bytes")); c != 200 {
+		t.Fatalf("put %d", c)
+	}
+	if c, _ := do("PUT", "/v1/vault/"+v.Vault+"/f/..%2Fmeta.json", "", acc, []byte("x")); c == 200 {
+		t.Fatal("path escape must fail")
+	}
+	if c, got := do("GET", "/v1/vault/"+v.Vault+"/f/data-1.bin", "", acc, nil); c != 200 || string(got) != "sealed bytes" {
+		t.Fatalf("get %d %q", c, got)
+	}
+	if c, got := do("GET", "/v1/vault/"+v.Vault+"/list", "", acc, nil); c != 200 || !strings.Contains(string(got), "data-1.bin") {
+		t.Fatalf("list %d %s", c, got)
+	}
+	if c, got := do("GET", "/v1/vault/"+v.Vault, "", acc, nil); c != 200 || !strings.Contains(string(got), `"files":1`) {
+		t.Fatalf("info %d %s", c, got)
+	}
+	if c, _ := do("DELETE", "/v1/vault/"+v.Vault+"/f/data-1.bin", "", acc, nil); c != 200 {
+		t.Fatalf("delete %d", c)
+	}
+}

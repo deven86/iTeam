@@ -1,0 +1,284 @@
+package main
+
+// Company vault ("Private server"): a company's archive kept on a server it chooses, with no expiry.
+// The phone encrypts everything before upload with a key the server never receives; the server
+// only stores named files for each vault and checks the vault's access code.
+//
+// A vault is made by the server's owner (signed in as the owner account) or by anyone who has the
+// server's setup key (RELAY_VAULT_KEY, printed by the install script on a company's own server).
+// The app then keeps one line, "iteam-vault:<host>/<vaultID>#<access>.<key>": the part after "#"
+// stays on the phones; only the access code's hash is on the server.
+//
+//   POST   /v1/vault/new                {name, quotaGB?, setupKey?}  -> {vault, access}
+//   GET    /v1/vault/{id}               (X-Vault-Access)             -> {name, used, quota, files, updated}
+//   PUT    /v1/vault/{id}/f/{name}      (X-Vault-Access) body = encrypted file
+//   GET    /v1/vault/{id}/f/{name}      (X-Vault-Access)
+//   DELETE /v1/vault/{id}/f/{name}      (X-Vault-Access)
+//   GET    /v1/vault/{id}/list?prefix=  (X-Vault-Access)             -> {files:[{name,size,at}]}
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	vaultMaxFile      = 200 << 20 // one encrypted file
+	vaultDefaultQuota = 10        // GB, unless the maker asks for another size
+	vaultMaxQuota     = 500
+)
+
+var (
+	vaultIDRe   = regexp.MustCompile(`^v[a-z0-9]{15}$`)
+	vaultNameRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,120}$`)
+	vaultMu     sync.Mutex // one change to a vault's files at a time (sizes stay right)
+)
+
+type vaultMeta struct {
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	AccessHash string    `json:"accessHash"`
+	QuotaGB    int       `json:"quotaGB"`
+	MadeBy     string    `json:"madeBy"`
+	Created    time.Time `json:"created"`
+}
+
+func (s *Server) vaultDir(id string) string { return filepath.Join(s.st.dir, "vault", id) }
+
+// vaultRandID: n characters from a-z and 0-9.
+func vaultRandID(n int) string {
+	const abc = "abcdefghijklmnopqrstuvwxyz0123456789"
+	b := make([]byte, n)
+	rand.Read(b)
+	for i := range b {
+		b[i] = abc[int(b[i])%len(abc)]
+	}
+	return string(b)
+}
+
+func hashAccess(a string) string { h := sha256.Sum256([]byte("iteam-vault|" + a)); return hex.EncodeToString(h[:]) }
+
+func (s *Server) vaultLoad(id string) (*vaultMeta, error) {
+	if !vaultIDRe.MatchString(id) {
+		return nil, errNotFound
+	}
+	b, err := os.ReadFile(filepath.Join(s.vaultDir(id), "meta.json"))
+	if err != nil {
+		return nil, errNotFound
+	}
+	var m vaultMeta
+	if json.Unmarshal(b, &m) != nil {
+		return nil, errNotFound
+	}
+	return &m, nil
+}
+
+// vaultCheck returns the vault when the request carries its access code.
+func (s *Server) vaultCheck(w http.ResponseWriter, r *http.Request) *vaultMeta {
+	m, err := s.vaultLoad(r.PathValue("id"))
+	got := hashAccess(r.Header.Get("X-Vault-Access"))
+	if err != nil || r.Header.Get("X-Vault-Access") == "" || subtle.ConstantTimeCompare([]byte(got), []byte(m.AccessHash)) != 1 {
+		fail(w, 403, "wrong vault or access code")
+		return nil
+	}
+	return m
+}
+
+func (s *Server) vaultUsed(id string) (used int64, files int, updated time.Time) {
+	entries, _ := os.ReadDir(filepath.Join(s.vaultDir(id), "f"))
+	for _, e := range entries {
+		if fi, err := e.Info(); err == nil && !strings.Contains(e.Name(), ".part") {
+			used += fi.Size()
+			files++
+			if fi.ModTime().After(updated) {
+				updated = fi.ModTime()
+			}
+		}
+	}
+	return
+}
+
+// POST /v1/vault/new
+func (s *Server) vaultNew(w http.ResponseWriter, r *http.Request, a ctxAuth) {
+	var in struct {
+		Name     string `json:"name"`
+		QuotaGB  int    `json:"quotaGB"`
+		SetupKey string `json:"setupKey"`
+	}
+	if err := readJSON(r, 1<<14, &in); err != nil {
+		fail(w, 400, "bad request")
+		return
+	}
+	s.st.mu.Lock()
+	isOwner := a.user != "" && s.st.idents["owner:"+a.user] != ""
+	s.st.mu.Unlock()
+	key := os.Getenv("RELAY_VAULT_KEY")
+	byKey := key != "" && in.SetupKey != "" && subtle.ConstantTimeCompare([]byte(key), []byte(in.SetupKey)) == 1
+	if !isOwner && !byKey {
+		fail(w, 403, "only this server's owner (or someone with its setup key) can make a vault")
+		return
+	}
+	if in.QuotaGB <= 0 {
+		in.QuotaGB = vaultDefaultQuota
+	}
+	if in.QuotaGB > vaultMaxQuota {
+		in.QuotaGB = vaultMaxQuota
+	}
+	name := strings.TrimSpace(in.Name)
+	if name == "" || len(name) > 80 {
+		name = "Company"
+	}
+	id := "v" + vaultRandID(15)
+	access := randID(32)
+	m := vaultMeta{ID: id, Name: name, AccessHash: hashAccess(access), QuotaGB: in.QuotaGB, MadeBy: a.user, Created: time.Now().UTC()}
+	if err := os.MkdirAll(filepath.Join(s.vaultDir(id), "f"), 0o700); err != nil {
+		fail(w, 500, "disk")
+		return
+	}
+	b, _ := json.Marshal(m)
+	if err := os.WriteFile(filepath.Join(s.vaultDir(id), "meta.json"), b, 0o600); err != nil {
+		fail(w, 500, "disk")
+		return
+	}
+	writeJSON(w, 200, map[string]any{"vault": id, "access": access, "quotaGB": m.QuotaGB, "name": name})
+}
+
+// GET /v1/vault/{id}
+func (s *Server) vaultInfo(w http.ResponseWriter, r *http.Request) {
+	m := s.vaultCheck(w, r)
+	if m == nil {
+		return
+	}
+	used, files, updated := s.vaultUsed(m.ID)
+	writeJSON(w, 200, map[string]any{"name": m.Name, "used": used, "quota": int64(m.QuotaGB) << 30, "files": files, "updated": updated.UnixMilli()})
+}
+
+// PUT /v1/vault/{id}/f/{name}
+func (s *Server) vaultPut(w http.ResponseWriter, r *http.Request) {
+	m := s.vaultCheck(w, r)
+	if m == nil {
+		return
+	}
+	name := r.PathValue("name")
+	if !vaultNameRe.MatchString(name) || strings.Contains(name, "..") || strings.Contains(name, ".part") {
+		fail(w, 400, "bad file name")
+		return
+	}
+	if r.ContentLength > vaultMaxFile {
+		fail(w, 413, "file too big")
+		return
+	}
+	dir := filepath.Join(s.vaultDir(m.ID), "f")
+	tmp := filepath.Join(dir, name+".part"+randID(4))
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
+	if err != nil {
+		fail(w, 500, "disk")
+		return
+	}
+	n, err := io.Copy(f, io.LimitReader(r.Body, vaultMaxFile+1))
+	f.Close()
+	if err != nil || n > vaultMaxFile {
+		os.Remove(tmp)
+		fail(w, 400, "upload failed")
+		return
+	}
+	vaultMu.Lock()
+	defer vaultMu.Unlock()
+	used, _, _ := s.vaultUsed(m.ID)
+	var old int64
+	if fi, err := os.Stat(filepath.Join(dir, name)); err == nil {
+		old = fi.Size()
+	}
+	if used-old+n > int64(m.QuotaGB)<<30 {
+		os.Remove(tmp)
+		fail(w, 507, "the vault is full")
+		return
+	}
+	if err := os.Rename(tmp, filepath.Join(dir, name)); err != nil {
+		os.Remove(tmp)
+		fail(w, 500, "disk")
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "size": n})
+}
+
+// GET /v1/vault/{id}/f/{name}
+func (s *Server) vaultGet(w http.ResponseWriter, r *http.Request) {
+	m := s.vaultCheck(w, r)
+	if m == nil {
+		return
+	}
+	name := r.PathValue("name")
+	if !vaultNameRe.MatchString(name) || strings.Contains(name, "..") {
+		fail(w, 400, "bad file name")
+		return
+	}
+	p := filepath.Join(s.vaultDir(m.ID), "f", name)
+	if _, err := os.Stat(p); err != nil {
+		fail(w, 404, "not found")
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	http.ServeFile(w, r, p)
+}
+
+// DELETE /v1/vault/{id}/f/{name}
+func (s *Server) vaultDelete(w http.ResponseWriter, r *http.Request) {
+	m := s.vaultCheck(w, r)
+	if m == nil {
+		return
+	}
+	name := r.PathValue("name")
+	if !vaultNameRe.MatchString(name) || strings.Contains(name, "..") {
+		fail(w, 400, "bad file name")
+		return
+	}
+	os.Remove(filepath.Join(s.vaultDir(m.ID), "f", name))
+	writeJSON(w, 200, map[string]any{"ok": true})
+}
+
+// GET /v1/vault/{id}/list?prefix=
+func (s *Server) vaultList(w http.ResponseWriter, r *http.Request) {
+	m := s.vaultCheck(w, r)
+	if m == nil {
+		return
+	}
+	prefix := r.URL.Query().Get("prefix")
+	entries, _ := os.ReadDir(filepath.Join(s.vaultDir(m.ID), "f"))
+	out := []map[string]any{}
+	for _, e := range entries {
+		if strings.Contains(e.Name(), ".part") || !strings.HasPrefix(e.Name(), prefix) {
+			continue
+		}
+		if fi, err := e.Info(); err == nil {
+			out = append(out, map[string]any{"name": e.Name(), "size": fi.Size(), "at": fi.ModTime().UnixMilli()})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i]["name"].(string) < out[j]["name"].(string) })
+	writeJSON(w, 200, map[string]any{"files": out})
+}
+
+// vaultSweep removes half-written uploads older than a day (a phone that lost its connection).
+func (s *Server) vaultSweep() {
+	ids, _ := os.ReadDir(filepath.Join(s.st.dir, "vault"))
+	for _, v := range ids {
+		dir := filepath.Join(s.st.dir, "vault", v.Name(), "f")
+		files, _ := os.ReadDir(dir)
+		for _, f := range files {
+			if fi, err := f.Info(); err == nil && strings.Contains(f.Name(), ".part") && time.Since(fi.ModTime()) > 24*time.Hour {
+				os.Remove(filepath.Join(dir, f.Name()))
+			}
+		}
+	}
+}

@@ -136,6 +136,8 @@ open class CloudKit(private val store: Store) {
     fun eq(field: String, value: Any): JSONObject = JSONObject().put("fieldName", field).put("comparator", "EQUALS").put("fieldValue", v(value))
     fun createdAfter(ms: Long): JSONObject = JSONObject().put("systemFieldName", "createdTimestamp").put("comparator", "GREATER_THAN")
         .put("fieldValue", JSONObject().put("value", ms).put("type", "TIMESTAMP"))
+    fun createdBefore(ms: Long): JSONObject = JSONObject().put("systemFieldName", "createdTimestamp").put("comparator", "LESS_THAN")
+        .put("fieldValue", JSONObject().put("value", ms).put("type", "TIMESTAMP"))
 
     // MARK: Files (Blob records with an encrypted CKAsset, like the iPhone)
 

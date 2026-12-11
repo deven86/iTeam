@@ -115,6 +115,18 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
 
     private fun text(r: JSONObject): String = (r.field("body") as? String)?.let { runCatching { String(E2E.unb64(it)) }.getOrNull() } ?: ""
 
+    /** Older room chat, a page at a time (kept for good on iTeam's server since 11 Dec 2026). */
+    fun roomChatBefore(room: Room, beforeMs: Long): List<RMsg> {
+        val recs = cloud.query("RoomMsg", JSONArray().put(cloud.eq("room", room.id)).put(cloud.eq("rcpt", "all")).put(cloud.createdBefore(beforeMs)),
+            listOf("sndr", "kind", "body"), sortByCreated = false, limit = 100)
+        val list = recs.filter { (it.optJSONObject("created")?.optString("userRecordName") ?: "") !in banned }.map {
+            RMsg(it.getString("recordName"), room.id, it.fstr("sndr"), "all", ((it.field("kind") as? Number)?.toInt() ?: 0), text(it),
+                it.optJSONObject("created")?.optLong("timestamp") ?: 0)
+        }.filter { it.kind != 2 }.sortedBy { it.at }
+        loadMembers(list.map { it.sndr })
+        return list
+    }
+
     /** Public room chat (last 3 days). */
     fun roomChat(room: Room): List<RMsg> {
         val since = System.currentTimeMillis() - 3L * 86_400_000

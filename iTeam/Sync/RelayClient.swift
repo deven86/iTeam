@@ -130,6 +130,38 @@ final class RelayClient {
         _ = try await call("POST", "v1/pub/save", json: ["operations": [["operationType": "forceReplace", "record": rec]]])
     }
 
+    /// Saves many records in one call (at most 200); same value rules as `pubSave`.
+    func pubSaveMany(_ type: String, _ items: [(id: String, fields: [String: Any])]) async throws {
+        guard !items.isEmpty else { return }
+        let ops: [[String: Any]] = items.map { item in
+            var f: [String: Any] = [:]
+            for (k, v) in item.fields {
+                switch v {
+                case let d as Data: f[k] = ["value": d.base64EncodedString(), "type": "BYTES"]
+                case let d as Date: f[k] = ["value": Int64(d.timeIntervalSince1970 * 1000), "type": "TIMESTAMP"]
+                default: f[k] = ["value": v]
+                }
+            }
+            return ["operationType": "forceReplace", "record": ["recordType": type, "recordName": item.id, "fields": f]]
+        }
+        _ = try await call("POST", "v1/pub/save", json: ["operations": ops])
+    }
+
+    /// Records made before `before`, newest first (paging back through room history).
+    func pubQueryBefore(_ type: String, eq: [String: Any], before: Date, limit: Int = 100) async -> [PubRecord] {
+        let q: [String: Any] = ["recordType": type, "eq": eq, "limit": limit, "before": Int64(before.timeIntervalSince1970 * 1000)]
+        guard let body = try? JSONSerialization.data(withJSONObject: q) else { return [] }
+        var req = URLRequest(url: Self.base.appendingPathComponent("v1/pub/query"))
+        req.httpMethod = "POST"; req.timeoutInterval = 60; req.httpBody = body
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !token.isEmpty { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
+        return await Task.detached(priority: .userInitiated) {
+            guard let (data, resp) = try? await URLSession.shared.data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200,
+                  let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let list = o["records"] as? [[String: Any]] else { return [] }
+            return list.compactMap(PubRecord.init)
+        }.value
+    }
+
     // MARK: Join
 
     /// Signs in with Apple and links this iPhone's existing iTeam ID to the relay.

@@ -108,13 +108,18 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
             Text(tr("This is the name others in the room see. Change it any time from the ⋮ menu."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
         } },
         confirmButton = { TextButton({ val a = newAlias; askName = false; app.run(scope) { app.rooms.rename(room.id, a) } }, enabled = newAlias.isNotBlank()) { Text(tr("Continue")) } })
+    // Older messages loaded with "Load earlier messages" stay above the last 3 days, which refresh every 6 s.
+    var older by remember { mutableStateOf<List<Rooms.RMsg>>(emptyList()) }
+    var moreOlder by remember { mutableStateOf(true) }
+    var loadingOlder by remember { mutableStateOf(false) }
     LaunchedEffect(persona) {
         while (true) {
-            msgs = withContext(Dispatchers.IO) { runCatching { app.rooms.roomChat(room) }.getOrDefault(msgs) }
+            val recent = withContext(Dispatchers.IO) { runCatching { app.rooms.roomChat(room) }.getOrNull() }
+            if (recent != null) { val ids = recent.map { it.id }.toHashSet(); msgs = older.filter { it.id !in ids } + recent }
             delay(6000)
         }
     }
-    LaunchedEffect(msgs.size) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size - 1) }
+    LaunchedEffect(msgs.lastOrNull()?.id) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
     Scaffold(topBar = {
         TopAppBar(title = { Text(room.name, maxLines = 1) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = {
             if (persona != null) Box {
@@ -149,6 +154,17 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else LazyColumn(state = list, modifier = Modifier.padding(pad).padding(horizontal = 10.dp).fillMaxSize()) {
+            item {
+                if (msgs.isNotEmpty() && moreOlder) TextButton({
+                    loadingOlder = true
+                    scope.launch {
+                        val first = msgs.firstOrNull()?.at ?: System.currentTimeMillis()
+                        val got = withContext(Dispatchers.IO) { runCatching { app.rooms.roomChatBefore(room, first) }.getOrDefault(emptyList()) }
+                        val ids = msgs.map { it.id }.toHashSet(); val add = got.filter { it.id !in ids }
+                        moreOlder = add.isNotEmpty(); older = add + older; msgs = add + msgs; loadingOlder = false
+                    }
+                }, enabled = !loadingOlder, modifier = Modifier.fillMaxWidth()) { Text(tr(if (loadingOlder) "Loading…" else "Load earlier messages")) }
+            }
             items(msgs, key = { it.id }) { m ->
                 val mine = m.sndr == persona.optString("id")
                 val who = app.rooms.member(m.sndr)

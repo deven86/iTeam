@@ -160,13 +160,16 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
 
     /** iPhone records from iCloud (read-only token) + Android records from the relay, newest first. */
     override fun query(type: String, filters: JSONArray, keys: List<String>?, sortByCreated: Boolean, limit: Int): List<JSONObject> {
-        val eq = JSONObject(); var since = 0L
+        val eq = JSONObject(); var since = 0L; var before = 0L
         for (i in 0 until filters.length()) {
             val f = filters.getJSONObject(i)
             if (f.optString("comparator") == "EQUALS" && f.has("fieldName")) eq.put(f.getString("fieldName"), f.getJSONObject("fieldValue").get("value"))
-            if (f.optString("systemFieldName") == "createdTimestamp") since = f.getJSONObject("fieldValue").optLong("value")
+            if (f.optString("systemFieldName") == "createdTimestamp") {
+                if (f.optString("comparator") == "LESS_THAN") before = f.getJSONObject("fieldValue").optLong("value")
+                else since = f.getJSONObject("fieldValue").optLong("value")
+            }
         }
-        val relay = call("POST", "/v1/pub/query", JSONObject().put("recordType", type).put("eq", eq).put("since", since).put("limit", limit))
+        val relay = call("POST", "/v1/pub/query", JSONObject().put("recordType", type).put("eq", eq).put("since", since).put("before", before).put("limit", limit))
             .optJSONArray("records")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
         val icloud = if (type == "Crash") emptyList() else runCatching { super.query(type, filters, keys, sortByCreated, limit) }.getOrDefault(emptyList())
         val seen = HashSet<String>()

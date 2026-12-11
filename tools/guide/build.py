@@ -199,6 +199,14 @@ P.append('''<section class="page"><div class="head"><span class="num">18</span><
 <div class="tip"><b>Good to know</b> The owner, family and friends have it free. For everyone else it is a paid theme and shows “Coming soon” until its purchase is live.</div></div>
 <div class="foot">iTeam Chat · User guide</div></section>''')
 
+P.append('''<section class="page"><div class="head"><span class="num">18b</span><h1>What's new: offers, pets and Rooms</h1></div>
+<p class="lead">Latest offers from iTeam, pets in iLife Care, and Rooms that keep their whole chat history. On iPhone and Android.</p>
+<div class="text wide"><h3>Latest offers</h3><ul><li>A new offer pops up for <b>3 seconds</b> when you open iTeam, then waits in the small curved <b>🎁 Offers</b> tab under the Chats title. Tap the tab to see every live offer.</li><li>An offer can have a photo, a video link, a button to a page, a reference code to copy, a poll, or free chat box themes.</li><li><b>Free themes:</b> tap <b>Try free for 7 days</b>. The days start from your tap and the themes lock again after that; nothing to pay. Use them from Settings → Chat box.</li><li><b>Owner:</b> Settings → Owner panel → <b>Latest offers</b> → New offer (iPhone). Pick the days, the photo, button, code, themes and poll choices, then Publish. Poll results show inside the offer.</li></ul>
+<h3>Pets in iLife Care</h3><ul><li>iLife Care → <b>Add</b> → <b>A pet</b>. Add the name, type (dog, cat, bird…), breed, mother and father, and the vet's number.</li><li>Pets show in their own <b>Pets</b> section, never under People.</li><li>Each pet has its own document folders: vaccination card, registration &amp; pedigree, vet reports, purchase or adoption papers, insurance, bills, photos.</li></ul>
+<h3>Rooms</h3><ul><li>Rooms are chat only: no room pictures, profile pictures or photos.</li><li>Room chats are now kept on iTeam's server, so everyone can scroll back through the whole history: tap <b>Load earlier messages</b> at the top of a room.</li></ul>
+<div class="tip"><b>Good to know</b> A reference code in an offer is only for copying (for a shop or an event). Apple doesn't allow codes that unlock themes inside the app.</div></div>
+<div class="foot">iTeam Chat · User guide</div></section>''')
+
 # ---- 18 company desk & marketing
 P.append(page(18, "Company desk and Marketing", "A company iPad on the counter that outsiders chat with, and a module for campaigns, leads, posts and ad money.",
  "<h3>Company desk (kiosk)</h3>" + steps("Settings → <b>Company desk</b> on the company iPad or phone. Turn it on and choose the company.",

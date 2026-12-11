@@ -48,6 +48,10 @@ struct DocPayload: Codable {
 
 /// Ready-made folders per module (people can add their own).
 enum DocFolders {
+    /// Folder lists for single records that differ from their module's (a pet's care profile). Set before showing its documents.
+    nonisolated(unsafe) static var forRecord: [String: [String]] = [:]
+    static let pet = ["Vaccination card", "Registration & pedigree", "Vet reports & prescriptions", "Purchase or adoption papers", "Insurance", "Bills & receipts", "Photos", "Other"]
+    static func defaults(_ module: String, record: String) -> [String] { forRecord[record] ?? defaults(module) }
     static func defaults(_ module: String) -> [String] {
         switch module {
         case "legal": ["Pleadings & petitions", "Orders & judgments", "FIR & charge sheet", "Evidence & exhibits", "Applications",
@@ -270,7 +274,7 @@ struct DocumentsSection: View {
         }
     }
 
-    private func order(_ f: String) -> Int { DocFolders.defaults(module).firstIndex(of: f) ?? 99 }
+    private func order(_ f: String) -> Int { DocFolders.defaults(module, record: recordID).firstIndex(of: f) ?? 99 }
 }
 
 // MARK: - Full library
@@ -321,7 +325,7 @@ struct DocumentLibraryView: View {
 
     private var folders: [String] {
         let used = Set(docs.map(\.folder))
-        return DocFolders.defaults(module).filter { used.contains($0) } + used.subtracting(DocFolders.defaults(module)).sorted()
+        return DocFolders.defaults(module, record: recordID).filter { used.contains($0) } + used.subtracting(DocFolders.defaults(module, record: recordID)).sorted()
     }
 
     var body: some View {
@@ -387,7 +391,7 @@ struct DocumentLibraryView: View {
     }
 
     private var moduleName: String { ModuleRegistry.all.first { $0.id == module }?.title ?? (module == "legal" ? "Legal" : "iTeam") }
-    private func order(_ f: String) -> Int { DocFolders.defaults(module).firstIndex(of: f) ?? 99 }
+    private func order(_ f: String) -> Int { DocFolders.defaults(module, record: recordID).firstIndex(of: f) ?? 99 }
 
     private func chip(_ t: String, _ on: Bool, _ tap: @escaping () -> Void) -> some View {
         Button(t, action: tap).buttonStyle(.bordered).tint(on ? .accentColor : .secondary).controlSize(.small)
@@ -475,7 +479,7 @@ struct DocumentEditor: View {
     private var scanSpec: ScanSpec {
         ScanSpec(title: "Read the paper to fill title, folder & date", what: module == "legal" ? "an Indian court or legal document" : "a document for the \(module) records",
                  fields: [.text("title", "Short title with the document type and date (e.g. 'Bail order dt. 12.03.2026')"),
-                          .choice("folder", "Folder", DocFolders.defaults(module)), .date("date", "Date of the document"),
+                          .choice("folder", "Folder", DocFolders.defaults(module, record: recordID)), .date("date", "Date of the document"),
                           .long("notes", "One-line summary, plus exhibit / page numbers if printed")])
     }
 
@@ -483,7 +487,7 @@ struct DocumentEditor: View {
         Form {
             AIScanSection(spec: scanSpec) { o in
                 if let v = o.str("title") { title = v }
-                if let v = o.str("folder"), DocFolders.defaults(module).contains(v) { chosenFolder = v }
+                if let v = o.str("folder"), DocFolders.defaults(module, record: recordID).contains(v) { chosenFolder = v }
                 if let v = o.date("date") { hasDate = true; date = v }
                 if let v = o.str("notes") { notes = notes.isEmpty ? v : notes + "\n" + v }
                 if existing == nil && preset == nil { for p in o.files { files.append(p.ref); uploads[p.upload.0] = p.upload.1 } }
@@ -491,8 +495,8 @@ struct DocumentEditor: View {
             Section("Document") {
                 TextField(module == "legal" ? "Title (e.g. Bail order dt. 12.03.2026)" : "Title", text: $title)
                 Picker("Folder", selection: $chosenFolder) {
-                    ForEach(DocFolders.defaults(module), id: \.self) { Text($0).tag($0) }
-                    if !DocFolders.defaults(module).contains(chosenFolder) && !chosenFolder.isEmpty { Text(chosenFolder).tag(chosenFolder) }
+                    ForEach(DocFolders.defaults(module, record: recordID), id: \.self) { Text($0).tag($0) }
+                    if !DocFolders.defaults(module, record: recordID).contains(chosenFolder) && !chosenFolder.isEmpty { Text(chosenFolder).tag(chosenFolder) }
                     Text("New folder…").tag("+")
                 }
                 if chosenFolder == "+" { TextField("Folder name", text: $newFolder) }
@@ -559,7 +563,7 @@ struct DocumentEditor: View {
                 hasDate = d.docDate != nil; date = d.docDate ?? .now
                 if let r = d.ref { files = [r] }
             } else {
-                chosenFolder = folder ?? DocFolders.defaults(module).first ?? "Documents"
+                chosenFolder = folder ?? DocFolders.defaults(module, record: recordID).first ?? "Documents"
                 if let preset { files = [preset]; title = (preset.name as NSString).deletingPathExtension }
             }
         }

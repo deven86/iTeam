@@ -673,6 +673,54 @@
     }
    }
   },
+  "A person": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक व्यक्ति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक व्यक्ती"
+     }
+    }
+   }
+  },
+  "A person ": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक व्यक्ति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक व्यक्ती"
+     }
+    }
+   }
+  },
+  "A pet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक पालतू जानवर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक पाळीव प्राणी"
+     }
+    }
+   }
+  },
   "A restore stopped part-way": {
    "localizations": {
     "hi": {
@@ -1409,6 +1457,22 @@
     }
    }
   },
+  "Add a care profile for": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसके लिए केयर प्रोफ़ाइल जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणासाठी केअर प्रोफाइल जोडायचे"
+     }
+    }
+   }
+  },
   "Add a comment": {
    "localizations": {
     "hi": {
@@ -1533,6 +1597,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "व्यक्ती जोडा"
+     }
+    }
+   }
+  },
+  "Add a person or a pet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यक्ति या पालतू जानवर जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यक्ती किंवा पाळीव प्राणी जोडा"
      }
     }
    }
@@ -7233,6 +7313,22 @@
     }
    }
   },
+  "Breed (e.g. Labrador)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नस्ल (जैसे लैब्राडोर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जात (उदा. लॅब्राडोर)"
+     }
+    }
+   }
+  },
   "Breed, tag / QR numbers (1–100), vaccinations, photos in Documents": {
    "localizations": {
     "hi": {
@@ -11437,6 +11533,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्थिती"
+     }
+    }
+   }
+  },
+  "Conditions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बीमारियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजार"
      }
     }
    }
@@ -16193,6 +16305,22 @@
     }
    }
   },
+  "Edit pet details": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालतू की जानकारी बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाळीव प्राण्याची माहिती बदला"
+     }
+    }
+   }
+  },
   "Edit profile": {
    "localizations": {
     "hi": {
@@ -18141,6 +18269,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "शेते"
+     }
+    }
+   }
+  },
+  "Father": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वडील"
+     }
+    }
+   }
+  },
+  "Father (name, breed or registration no.)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिता (नाम, नस्ल या रजिस्ट्रेशन नं.)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वडील (नाव, जात किंवा नोंदणी क्र.)"
      }
     }
    }
@@ -21505,6 +21665,22 @@
     }
    }
   },
+  "Hamster": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हैम्स्टर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हॅम्स्टर"
+     }
+    }
+   }
+  },
   "Hand all to": {
    "localizations": {
     "hi": {
@@ -21677,6 +21853,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हॅशटॅग, डिझाइन नोंदी, कोण बनवेल"
+     }
+    }
+   }
+  },
+  "Health": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वास्थ्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आरोग्य"
      }
     }
    }
@@ -28241,6 +28433,38 @@
     }
    }
   },
+  "Mother": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आई"
+     }
+    }
+   }
+  },
+  "Mother (name, breed or registration no.)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माँ (नाम, नस्ल या रजिस्ट्रेशन नं.)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आई (नाव, जात किंवा नोंदणी क्र.)"
+     }
+    }
+   }
+  },
   "Move back to Due?": {
    "localizations": {
     "hi": {
@@ -32385,6 +32609,22 @@
     }
    }
   },
+  "Notes (food, habits…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोट्स (खाना, आदतें…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंदी (खाणे, सवयी…)"
+     }
+    }
+   }
+  },
   "Notes (member ID, locker…)": {
    "localizations": {
     "hi": {
@@ -36513,6 +36753,22 @@
     }
    }
   },
+  "Pet's name (e.g. Bruno)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालतू का नाम (जैसे ब्रूनो)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाळीव प्राण्याचे नाव (उदा. ब्रूनो)"
+     }
+    }
+   }
+  },
   "Petitioner / plaintiff": {
    "localizations": {
     "hi": {
@@ -39121,6 +39377,22 @@
     }
    }
   },
+  "Purchase or adoption papers": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ख़रीद या गोद लेने के काग़ज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खरेदी किंवा दत्तक कागदपत्रे"
+     }
+    }
+   }
+  },
   "Purchase order": {
    "localizations": {
     "hi": {
@@ -40733,6 +41005,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रजिस्टर (PDF)"
+     }
+    }
+   }
+  },
+  "Registration & pedigree": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजिस्ट्रेशन व वंशावली"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंदणी व वंशावळ"
      }
     }
    }
@@ -51857,6 +52145,22 @@
     }
    }
   },
+  "Turtle": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कछुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कासव"
+     }
+    }
+   }
+  },
   "Tutorial link": {
    "localizations": {
     "hi": {
@@ -51933,6 +52237,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रजेचा प्रकार"
+     }
+    }
+   }
+  },
+  "Type of pet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पालतू जानवर का प्रकार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाळीव प्राण्याचा प्रकार"
      }
     }
    }
@@ -52961,6 +53281,22 @@
     }
    }
   },
+  "Vaccination card": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टीकाकरण कार्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लसीकरण कार्ड"
+     }
+    }
+   }
+  },
   "Vaccinations": {
    "localizations": {
     "hi": {
@@ -53329,6 +53665,38 @@
     }
    }
   },
+  "Vet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशु चिकित्सक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशुवैद्य"
+     }
+    }
+   }
+  },
+  "Vet (name & phone)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशु चिकित्सक (नाम व फ़ोन)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशुवैद्य (नाव व फोन)"
+     }
+    }
+   }
+  },
   "Vet phone": {
    "localizations": {
     "hi": {
@@ -53341,6 +53709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पशुवैद्यांचा फोन"
+     }
+    }
+   }
+  },
+  "Vet reports & prescriptions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशु चिकित्सक रिपोर्ट व पर्चे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पशुवैद्य अहवाल व प्रिस्क्रिप्शन"
      }
     }
    }

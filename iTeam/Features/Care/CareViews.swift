@@ -85,6 +85,10 @@ struct CareHomeView: View {
             .lookScreen()
             .navigationTitle("iLife Care")
             .navigationDestination(for: String.self) { CareProfileView(profileID: $0) }
+            .confirmationDialog("Add a care profile for", isPresented: $askKind, titleVisibility: .visible) {
+                Button("A person") { newPet = false; showNew = true }
+                Button("A pet") { newPet = true; showNew = true }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { startNew() } label: { Image(systemName: "plus") }.accessibilityLabel("New care profile")
@@ -103,9 +107,10 @@ struct CareHomeView: View {
     }
 
     @State private var newPet = false
+    @State private var askKind = false
 
     private func startNew() {
-        showNew = true   // Care is free for everyone
+        askKind = true   // Care is free for everyone; a pet goes under Pets, a person under People
     }
 
     private var dueToday: [(Medicine, Date, CareProfile)] {
@@ -146,7 +151,8 @@ struct CareHomeView: View {
             AvatarView(name: p.name, imageData: p.avatar, size: 46)
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.name).font(.headline)
-                Text([p.relation, engine.conversation(p.convID)?.title].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                Text(((p.isPet ? [p.species.isEmpty ? "Pet" : p.species, p.breed] : [p.relation]) + [engine.conversation(p.convID)?.title ?? ""])
+                    .filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(look.textSecondary)
             }
         }
@@ -351,14 +357,23 @@ struct CareProfileView: View {
             } header: { Text("Medical vault") }
             .lookRows()
 
+            if p.isPet {
+                Section {
+                    info("Type of pet", p.species.isEmpty ? "Pet" : p.species, "pawprint.fill")
+                    info("Breed", p.breed, "tag.fill")
+                    info("Mother", p.mother, "heart.fill")
+                    info("Father", p.father, "heart.fill")
+                } header: { Text("Pet") }
+                .lookRows()
+            }
             Section {
-                info("Blood group", p.bloodGroup, "drop.fill")
+                if !p.isPet { info("Blood group", p.bloodGroup, "drop.fill") }
                 info("Allergies", p.allergies, "allergens")
                 info("Conditions", p.conditions, "heart.text.square")
-                info("Emergency contact", p.emergencyContact, "phone.fill")
+                info(p.isPet ? "Vet" : "Emergency contact", p.emergencyContact, "phone.fill")
                 if !p.notes.isEmpty { info("Notes", p.notes, "note.text") }
-                Button("Edit medical info") { editProfile = true }
-            } header: { Text("Medical info") }
+                Button(p.isPet ? "Edit pet details" : "Edit medical info") { editProfile = true }
+            } header: { Text(p.isPet ? "Health" : "Medical info") }
             .lookRows()
 
             if AISettings.shared.allows(.care) {
@@ -370,6 +385,7 @@ struct CareProfileView: View {
                 .lookRows()
             }
             CareOKSection(profile: p).lookRows()
+            let _ = { if p.isPet { DocFolders.forRecord[p.id] = DocFolders.pet } }()
             DocumentsSection(module: "care", recordID: p.id, recordOwner: p.createdBy, convID: p.convID, title: p.name).lookRows()
             if p.createdBy == engine.me {
                 Section {
@@ -503,7 +519,13 @@ struct CareProfileEditor: View {
     @State private var avatar: Data?
     @State private var photo: PhotosPickerItem?
     @State private var linkTo = ""
+    @State private var species = "Dog"
+    @State private var breed = ""
+    @State private var mother = ""
+    @State private var father = ""
     @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
+    static let petTypes = ["Dog", "Cat", "Bird", "Fish", "Rabbit", "Hamster", "Turtle", "Cow", "Buffalo", "Goat", "Horse", "Other"]
+    private var pet: Bool { presetRelation == "Pet" || relation == "Pet" }
 
     private let bloodGroups = ["", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
 
@@ -514,11 +536,21 @@ struct CareProfileEditor: View {
                     PhotosPicker(selection: $photo, matching: .images) {
                         AvatarView(name: name.isEmpty ? "?" : name, imageData: avatar, size: 64)
                     }
-                    TextField("Name (e.g. Mom)", text: $name).font(.title3)
+                    TextField(pet ? "Pet's name (e.g. Bruno)" : "Name (e.g. Mom)", text: $name).font(.title3)
                 }
-                RelationPicker(relation: $relation)
+                if !pet { RelationPicker(relation: $relation) }
             }
             .lookRows()
+            if pet {
+                // Pets (11 Dec 2026): type, breed and parents; shown under Pets, never under People.
+                Section("Pet") {
+                    Picker("Type of pet", selection: $species) { ForEach(Self.petTypes, id: \.self) { Text(LocalizedStringKey($0)).tag($0) } }
+                    TextField("Breed (e.g. Labrador)", text: $breed)
+                    TextField("Mother (name, breed or registration no.)", text: $mother)
+                    TextField("Father (name, breed or registration no.)", text: $father)
+                }
+                .lookRows()
+            }
             if presetRelation != "Pet" && relation != "Pet" {
                 Section {
                     Picker("Pick an iTeam user", selection: $linkTo) {
@@ -553,12 +585,12 @@ struct CareProfileEditor: View {
                 }
                 .lookRows()
             }
-            Section("Medical info") {
-                Picker("Blood group", selection: $bloodGroup) { ForEach(bloodGroups, id: \.self) { Text($0.isEmpty ? "Not set" : $0).tag($0) } }
+            Section(pet ? "Health" : "Medical info") {
+                if !pet { Picker("Blood group", selection: $bloodGroup) { ForEach(bloodGroups, id: \.self) { Text($0.isEmpty ? "Not set" : $0).tag($0) } } }
                 TextField("Allergies", text: $allergies, axis: .vertical)
-                TextField("Conditions (e.g. Diabetes, BP)", text: $conditions, axis: .vertical)
-                TextField("Emergency contact (name & phone)", text: $emergency)
-                TextField("Notes (doctor, hospital…)", text: $notes, axis: .vertical)
+                TextField(pet ? "Conditions" : "Conditions (e.g. Diabetes, BP)", text: $conditions, axis: .vertical)
+                TextField(pet ? "Vet (name & phone)" : "Emergency contact (name & phone)", text: $emergency)
+                TextField(pet ? "Notes (food, habits…)" : "Notes (doctor, hospital…)", text: $notes, axis: .vertical)
             }
             .lookRows()
         }
@@ -583,7 +615,9 @@ struct CareProfileEditor: View {
                     let id = engine.saveCareProfile(in: conv, id: profile?.id, name: name.trimmingCharacters(in: .whitespaces), relation: relation,
                                                     bloodGroup: bloodGroup, allergies: allergies, conditions: conditions,
                                                     emergencyContact: emergency, notes: notes, avatar: avatar,
-                                                    linkedUserID: linkTo.isEmpty ? (profile?.linkedUserID.isEmpty == false ? "" : nil) : linkTo)
+                                                    linkedUserID: linkTo.isEmpty ? (profile?.linkedUserID.isEmpty == false ? "" : nil) : linkTo,
+                                                    pet: pet ? ["species": species, "breed": breed.trimmingCharacters(in: .whitespaces),
+                                                                "mother": mother.trimmingCharacters(in: .whitespaces), "father": father.trimmingCharacters(in: .whitespaces)] : nil)
                     Haptics.success()
                     dismiss()
                     onSaved(id)
@@ -595,6 +629,8 @@ struct CareProfileEditor: View {
         .onAppear {
             if profile == nil && !presetRelation.isEmpty && relation.isEmpty { relation = presetRelation }
             guard let p = profile else { return }
+            if !p.species.isEmpty { species = p.species }
+            breed = p.breed; mother = p.mother; father = p.father
             name = p.name; relation = p.relation; bloodGroup = p.bloodGroup; allergies = p.allergies
             conditions = p.conditions; emergency = p.emergencyContact; notes = p.notes; avatar = p.avatar
             linkTo = p.linkedUserID

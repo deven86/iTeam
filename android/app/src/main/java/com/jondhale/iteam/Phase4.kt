@@ -78,7 +78,9 @@ internal fun Sync.applyMisc(case: String, v: JSONObject, p: JSONObject?, from: S
             val ex = m[k]
             if (ex != null && p.optDouble("at") <= ex.updated) return
             val r = ex ?: Rec(p.getString("id"), convID, from, from, SwiftDate.toMillis(at), JSONObject()).also { m[k] = it }
+            val oldPet = r.p.optJSONObject("pet")
             r.p = JSONObject(p.toString()).put("t", "care"); r.updated = p.optDouble("at")
+            if (!r.p.has("pet") && oldPet != null) r.p.put("pet", oldPet)      // a save without pet details keeps them
             if (ex == null) sys("🩺 $who added ${p.optString("name")} to Care", false)
         }
         "medicine" -> {
@@ -146,9 +148,11 @@ fun Sync.checkIn(convID: String, existing: Rec?, place: String, lat: Double, lon
         hintText = when (status) { "arrived" -> "✅ ${store.myName} arrived at $place"; "ended" -> "📍 ${store.myName} ended the Check In"; else -> "📍 ${store.myName} started a Check In to $place" })
 }
 
-fun Sync.saveCareProfile(convID: String, existing: Rec?, name: String, relation: String, blood: String, allergies: String, conditions: String, emergency: String, notes: String, deleted: Boolean = false) {
+fun Sync.saveCareProfile(convID: String, existing: Rec?, name: String, relation: String, blood: String, allergies: String, conditions: String, emergency: String, notes: String, deleted: Boolean = false,
+                         pet: JSONObject? = null) {
     val p = JSONObject().put("id", existing?.id ?: newID()).put("name", name).put("relation", relation).put("bloodGroup", blood).put("allergies", allergies)
         .put("conditions", conditions).put("emergencyContact", emergency).put("notes", notes).put("deleted", deleted).put("at", SwiftDate.now())
+    pet?.let { p.put("pet", it) }      // a pet's species, breed, mother and father (same field as the iPhone)
     send(existing?.conv ?: convID, ev("care", p))
 }
 

@@ -299,8 +299,10 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
     val todayStart = cal.apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
     val today = meds.flatMap { m -> (m.p.optJSONArray("times")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: emptyList()).map { t -> m to todayStart + t * 60_000L } }
         .filter { (m, _) -> m.p.optDoubleOrNull("endDate")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() } ?: true }.sortedBy { it.second }
-    P4Screen("Care", onBack, { ExtendedFloatingActionButton(onClick = { addProfile = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("Person")) }, modifier = Modifier.semantics { contentDescription = tr("Person") }) }) {
-        item { StatTiles("${profiles.size}" to "People", "${today.size}" to "Doses today", "${today.count { (m, t) -> doses["${m.id}@${t / 60000}"]?.status == "taken" }}" to "Taken") }
+    val people = profiles.filter { it.s("relation") != "Pet" }
+    val pets = profiles.filter { it.s("relation") == "Pet" }
+    P4Screen("Care", onBack, { ExtendedFloatingActionButton(onClick = { addProfile = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("Add")) }, modifier = Modifier.semantics { contentDescription = tr("Add a person or a pet") }) }) {
+        item { StatTiles("${people.size}" to "People", "${today.size}" to "Doses today", "${today.count { (m, t) -> doses["${m.id}@${t / 60000}"]?.status == "taken" }}" to "Taken") }
         if (today.isNotEmpty()) { item { SectionHeader(tr("Today")) }
             items(today, key = { "${it.first.id}@${it.second}" }) { (m, t) ->
                 val prof = profiles.firstOrNull { it.id == m.s("profileID") }
@@ -312,12 +314,20 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
                     } })
             } }
         item { SectionHeader(tr("People")) }
-        if (profiles.isEmpty()) item { Empty(tr("Add a parent, child or yourself — medicines with Taken / Skip for the whole family, shared in your chat.")) }
-        items(profiles, key = { it.id }) { p ->
+        if (people.isEmpty()) item { Empty(tr("Add a parent, child or yourself — medicines with Taken / Skip for the whole family, shared in your chat.")) }
+        // Pets get their own section below (11 Dec 2026), never under People.
+        items(people + pets, key = { it.id }) { p ->
+            val isPet = p.s("relation") == "Pet"
+            val pet = p.p.optJSONObject("pet")
+            if (isPet && p.id == pets.firstOrNull()?.id) SectionHeader(tr("Pets"))
             Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) { Column(Modifier.padding(12.dp)) {
-                Text("${p.s("name")}${if (p.s("relation").isEmpty()) "" else " · " + p.s("relation")}", fontWeight = FontWeight.Bold)
-                listOf("Blood ${p.s("bloodGroup")}".takeIf { p.s("bloodGroup").isNotEmpty() }, p.s("allergies").takeIf { it.isNotEmpty() }?.let { "Allergies: $it" },
-                    p.s("emergencyContact").takeIf { it.isNotEmpty() }?.let { "Emergency: $it" }).filterNotNull().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                val tag = if (isPet) listOf(pet?.optString("species").orEmpty().ifEmpty { "Pet" }, pet?.optString("breed").orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ") else p.s("relation")
+                Text((if (isPet) "🐾 " else "") + "${p.s("name")}${if (tag.isEmpty()) "" else " · " + tr(tag)}", fontWeight = FontWeight.Bold)
+                listOf("Blood ${p.s("bloodGroup")}".takeIf { !isPet && p.s("bloodGroup").isNotEmpty() },
+                    pet?.optString("mother")?.takeIf { it.isNotEmpty() }?.let { tr("Mother") + ": $it" },
+                    pet?.optString("father")?.takeIf { it.isNotEmpty() }?.let { tr("Father") + ": $it" },
+                    p.s("allergies").takeIf { it.isNotEmpty() }?.let { "Allergies: $it" },
+                    p.s("emergencyContact").takeIf { it.isNotEmpty() }?.let { (if (isPet) tr("Vet") else "Emergency") + ": $it" }).filterNotNull().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                 meds.filter { it.s("profileID") == p.id }.forEach { m -> Text("💊 ${m.s("name")} ${m.s("dose")} — ${(m.p.optJSONArray("times")?.let { a -> (0 until a.length()).map { AttData.clock(a.optInt(it)) } } ?: emptyList()).joinToString()}", style = MaterialTheme.typography.bodySmall) }
                 TextButton({ addMed = p }) { Text(tr("Add medicine")) }
                 CareExtras(app, p)
@@ -328,18 +338,30 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
     if (addProfile) {
         var name by remember { mutableStateOf("") }; var rel by remember { mutableStateOf("Self") }; var blood by remember { mutableStateOf("") }; var allergies by remember { mutableStateOf("") }; var emer by remember { mutableStateOf("") }
         var conv by remember { mutableStateOf("") }
+        var isPet by remember { mutableStateOf(false) }
+        var species by remember { mutableStateOf("Dog") }; var breed by remember { mutableStateOf("") }; var mother by remember { mutableStateOf("") }; var father by remember { mutableStateOf("") }
         val chats = remember { app.store.convList().filter { !it.left && !it.id.startsWith("s_") } }
-        AlertDialog(onDismissRequest = { addProfile = false }, title = { Text(tr("Add person")) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(name, { name = it }, label = { Text(tr("Name")) }, singleLine = true)
-            Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("Self", "Mother", "Father", "Child", "Spouse", "Grandparent", "Patient", "Other").forEach { r -> FilterChip(rel == r, { rel = r }, { Text(r) }, Modifier.padding(end = 4.dp)) } }
-            OutlinedTextField(blood, { blood = it }, label = { Text(tr("Blood group")) }, singleLine = true)
+        AlertDialog(onDismissRequest = { addProfile = false }, title = { Text(tr(if (isPet) "Add a pet" else "Add person")) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            Row { FilterChip(!isPet, { isPet = false }, { Text(tr("A person")) }, Modifier.padding(end = 6.dp)); FilterChip(isPet, { isPet = true }, { Text("🐾 " + tr("A pet")) }) }
+            OutlinedTextField(name, { name = it }, label = { Text(tr(if (isPet) "Pet's name (e.g. Bruno)" else "Name")) }, singleLine = true)
+            if (isPet) {
+                Text(tr("Type of pet"), style = MaterialTheme.typography.labelMedium)
+                Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("Dog", "Cat", "Bird", "Fish", "Rabbit", "Hamster", "Turtle", "Cow", "Buffalo", "Goat", "Horse", "Other").forEach { t -> FilterChip(species == t, { species = t }, { Text(tr(t)) }, Modifier.padding(end = 4.dp)) } }
+                OutlinedTextField(breed, { breed = it }, label = { Text(tr("Breed (e.g. Labrador)")) }, singleLine = true)
+                OutlinedTextField(mother, { mother = it }, label = { Text(tr("Mother (name, breed or registration no.)")) }, singleLine = true)
+                OutlinedTextField(father, { father = it }, label = { Text(tr("Father (name, breed or registration no.)")) }, singleLine = true)
+            } else {
+                Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("Self", "Mother", "Father", "Child", "Spouse", "Grandparent", "Patient", "Other").forEach { r -> FilterChip(rel == r, { rel = r }, { Text(r) }, Modifier.padding(end = 4.dp)) } }
+                OutlinedTextField(blood, { blood = it }, label = { Text(tr("Blood group")) }, singleLine = true)
+            }
             OutlinedTextField(allergies, { allergies = it }, label = { Text(tr("Allergies")) }, singleLine = true)
-            OutlinedTextField(emer, { emer = it }, label = { Text(tr("Emergency contact")) }, singleLine = true)
+            OutlinedTextField(emer, { emer = it }, label = { Text(tr(if (isPet) "Vet (name & phone)" else "Emergency contact")) }, singleLine = true)
             Text(tr("Share with (family chat) — or keep on this phone"), style = MaterialTheme.typography.labelMedium)
             Row(Modifier.clickable { conv = "" }, verticalAlignment = Alignment.CenterVertically) { RadioButton(conv == "", { conv = "" }); Text(tr("Only me")) }
             chats.forEach { c -> Row(Modifier.clickable { conv = c.id }, verticalAlignment = Alignment.CenterVertically) { RadioButton(conv == c.id, { conv = c.id }); Text(c.title) } }
         } }, confirmButton = { TextButton({
-            app.run(scope) { app.sync.saveCareProfile(conv.ifEmpty { app.sync.selfConv() }, null, name.trim(), rel, blood.trim(), allergies.trim(), "", emer.trim(), "") }; addProfile = false
+            val petInfo = if (isPet) org.json.JSONObject().put("species", species).put("breed", breed.trim()).put("mother", mother.trim()).put("father", father.trim()) else null
+            app.run(scope) { app.sync.saveCareProfile(conv.ifEmpty { app.sync.selfConv() }, null, name.trim(), if (isPet) "Pet" else rel, if (isPet) "" else blood.trim(), allergies.trim(), "", emer.trim(), "", pet = petInfo) }; addProfile = false
         }, enabled = name.isNotBlank()) { Text(tr("Save")) } }, dismissButton = { TextButton({ addProfile = false }) { Text(tr("Cancel")) } })
     }
     addMed?.let { p ->

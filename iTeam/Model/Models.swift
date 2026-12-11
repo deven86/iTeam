@@ -870,6 +870,12 @@ struct VoteRecord: Codable, Hashable {
     var deleted: Bool
     /// The iTeam user this profile is for ("" = not on iTeam).
     var linkedUserID: String = ""
+    /// A pet's type (Dog, Cat…), breed and parents (11 Dec 2026).
+    var species: String = ""
+    var breed: String = ""
+    var mother: String = ""
+    var father: String = ""
+    var isPet: Bool { relation == "Pet" }
 
     init(id: String, convID: String, name: String, createdBy: String) {
         self.id = id

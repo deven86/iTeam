@@ -27,6 +27,8 @@ import org.json.JSONObject
 // Case file: one document = one item, in folders, numbered D-1, D-2… by document date (same `doc` event as the iPhone).
 
 object DocFolders {
+    /** A pet's care profile (11 Dec 2026). */
+    val pet = listOf("Vaccination card", "Registration & pedigree", "Vet reports & prescriptions", "Purchase or adoption papers", "Insurance", "Bills & receipts", "Photos", "Other")
     fun defaults(module: String): List<String> = when (module) {
         "legal" -> listOf("Pleadings & petitions", "Orders & judgments", "FIR & charge sheet", "Evidence & exhibits", "Applications",
             "Affidavits", "Notices & correspondence", "Vakalatnama & authority", "Drafts", "Fees & receipts", "Other")
@@ -64,7 +66,8 @@ fun DocumentsSection(app: AppState, module: String, record: Rec, canAdd: Boolean
     val all = remember(app.tick) { app.sync.docs(module, record.id).sortedBy { it.docMs() } }
     val live = all.filter { !it.deleted }
     val numbers = live.mapIndexed { i, d -> d.id to "D-${i + 1}" }.toMap()
-    val folders = (DocFolders.defaults(module) + live.map { it.s("folder") }).filter { it.isNotEmpty() }.distinct()
+    val base = if (module == "care" && record.s("relation") == "Pet") DocFolders.pet else DocFolders.defaults(module)
+    val folders = (base + live.map { it.s("folder") }).filter { it.isNotEmpty() }.distinct()
     var folder by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var newest by remember { mutableStateOf(true) }

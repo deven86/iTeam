@@ -281,6 +281,8 @@ struct CareProfilePayload: Codable {
     var at: Date
     /// The iTeam user this profile belongs to (they see and update it).
     var linkedUserID: String? = nil
+    /// A pet's details (11 Dec 2026): "species", "breed", "mother", "father". Nil = unchanged.
+    var pet: [String: String]? = nil
 }
 
 struct MedicinePayload: Codable {

@@ -1080,6 +1080,9 @@ struct EventApplier {
         if let a = c.avatar { p.avatar = a }
         p.deleted = c.deleted
         if let u = c.linkedUserID { p.linkedUserID = u }
+        if let pet = c.pet {
+            p.species = pet["species"] ?? ""; p.breed = pet["breed"] ?? ""; p.mother = pet["mother"] ?? ""; p.father = pet["father"] ?? ""
+        }
         p.updatedAt = c.at
     }
 

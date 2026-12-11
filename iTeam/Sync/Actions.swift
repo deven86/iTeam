@@ -856,11 +856,11 @@ extension SyncEngine {
     @discardableResult
     func saveCareProfile(in conv: Conversation, id: String? = nil, name: String, relation: String, bloodGroup: String,
                          allergies: String, conditions: String, emergencyContact: String, notes: String, avatar: Data?,
-                         linkedUserID: String? = nil, deleted: Bool = false) -> String {
+                         linkedUserID: String? = nil, deleted: Bool = false, pet: [String: String]? = nil) -> String {
         let pid = id ?? "c_" + UUID().uuidString
         let p = CareProfilePayload(id: pid, name: name, relation: relation, bloodGroup: bloodGroup, allergies: allergies,
                                    conditions: conditions, emergencyContact: emergencyContact, notes: notes, avatar: avatar,
-                                   deleted: deleted, at: .now, linkedUserID: linkedUserID)
+                                   deleted: deleted, at: .now, linkedUserID: linkedUserID, pet: pet)
         send(.care(p), in: conv, loud: id == nil, preview: "❤️ Care profile for \(name)")
         return pid
     }

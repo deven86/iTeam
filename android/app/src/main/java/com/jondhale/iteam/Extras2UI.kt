@@ -437,6 +437,8 @@ fun CareExtras(app: AppState, prof: Rec) {
     if (docs.isNotEmpty()) Text(tr("📁 Vault: ") + docs.joinToString { it.s("title") }, style = MaterialTheme.typography.bodySmall)
     hist.take(3).forEach { h -> Text("🩺 ${dateText(SwiftDate.toMillis(h.p.optDouble("date")))} ${h.s("title")} — ${h.s("details")}", style = MaterialTheme.typography.bodySmall) }
     Row { TextButton({ pick.launch(arrayOf("*/*")) }) { Text(tr("Add report")) }; TextButton({ add = true }) { Text(tr("Health note")) } }
+    // Papers in folders, numbered D-1, D-2… (same as the iPhone); a pet gets pet folders (vaccination card, pedigree…).
+    DocumentsSection(app, "care", prof, canAdd = true)
     if (add) { var title by remember { mutableStateOf("") }; var det by remember { mutableStateOf("") }; var kind by remember { mutableStateOf("illness") }
         Dlg("Health note — ${prof.s("name")}", enabled = title.isNotBlank(), onDone = { add = false }, onOk = { app.run(scope) { app.sync.healthEvent(prof, kind, title.trim(), det.trim(), 1) } }) {
             Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("illness", "injury", "checkup", "surgery", "allergy", "other").forEach { k -> FilterChip(kind == k, { kind = k }, { Text(k.replaceFirstChar { it.uppercase() }) }, Modifier.padding(end = 4.dp)) } }

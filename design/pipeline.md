@@ -19,6 +19,14 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
+### A27. Asked 11 Dec 2026 (15:01, 15:08) — Deven's Web: Company Vault, two ways (spare device, or the company's OWN server) — DESIGN AGREED IN PRINCIPLE, not built
+- His words: "Give both option in Deven's web and also second option where server is involved, now iTeam cannot provide server space to all user therefore if a specific user wants they can add details of there server and can use server based data. For us also do the same and give me the server details also."
+- Option 1, Vault device: a spare always-on phone / iPad signed in as a "Vault" member of the company; holds and gives back everything. No running cost.
+- Option 2, own server: the company's owner enters THEIR storage details in the app (kept in the phone's secure storage, never in chat); the company's data is archived there, encrypted before it leaves the phone. iTeam gives no server space to users. Our own company uses the same screen with our own details.
+- To decide with him: what "server details" means. Proposed: an S3-compatible storage bucket (address, bucket, key) rather than a whole server to run; alternative: the company runs our relay program on its own machine.
+- Our server, measured 11 Dec (`relay-space.yml`, read only): relay.iteamchat.in, AWS Lightsail Mumbai, 2 CPUs, 412 MB memory, disk 19 GB with 14 GB free, relay data 1.1 GB. One iPhone backup seen on 10 Dec was 2.17 GB, so this disk cannot hold company archives with photos; it needs added storage first.
+- Also asked in the same message (his list): linked devices on one account, app lock / sign out a device, automatic Android backup, a health screen, a real two-phone recovery test. Not built.
+
 ### A26. Asked 11 Dec 2026 (13:33) — Stock: attach photos or papers while raising a requirement — ANDROID BUILT 11 Dec; iPhone NOT yet
 - His words: "Add stock Module android - in stock when user raise a requirement there is no provision to attach. Do that upload android".
 - Android (`StockPro.kt`, `ReqRaiseDialog`): "Attach photos or papers" with Take photo and Choose files (up to 10); after the requirement is made they are filed in its Documents (photos → "Photos", other files → "Quotations"), so everyone in the flow sees them. Also works from the kiosk's raise form.

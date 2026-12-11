@@ -130,6 +130,13 @@ final class RelayClient {
         _ = try await call("POST", "v1/pub/save", json: ["operations": [["operationType": "forceReplace", "record": rec]]])
     }
 
+    /// Owner of this relay: makes a company vault (Private server). Returns its id and access key (kept in the Keychain).
+    func vaultNew(name: String) async throws -> (vault: String, access: String) {
+        let r = try await call("POST", "v1/vault/new", json: ["name": name])
+        guard let v = r["vault"] as? String, let a = r["access"] as? String else { throw URLError(.badServerResponse) }
+        return (v, a)
+    }
+
     /// Saves many records in one call (at most 200); same value rules as `pubSave`.
     func pubSaveMany(_ type: String, _ items: [(id: String, fields: [String: Any])]) async throws {
         guard !items.isEmpty else { return }

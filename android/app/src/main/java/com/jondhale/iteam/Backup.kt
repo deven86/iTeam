@@ -95,6 +95,7 @@ object Backup {
     /** Daily auto backup to the place the user chose (called from the background worker). */
     fun autoIfDue(ctx: Context) {
         val store = Store.get(ctx)
+        runCatching { PrivateServer.autoIfDue(ctx, store) }     // a copy to the company's private server, once a day
         val uri = store.secret("backup.uri")?.let(Uri::parse) ?: return
         val pass = store.secret("backup.pass") ?: return
         val last = store.secret("backup.last")?.toLongOrNull() ?: 0

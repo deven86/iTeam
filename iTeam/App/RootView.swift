@@ -367,6 +367,7 @@ struct RootView: View {
                 Store.scheduleFreeYearNotices()
                 Task {
                     await Admin.shared.load(me: engine.me)
+                    _ = PrivateServer.shared          // vault phone: stay awake while charging
                     // Daily "Recommend iTeam" popup — after setup, the tour and the birthday question.
                     try? await Task.sleep(for: .seconds(4))
                     if tourDone && engine.isSetUp && (birthdayAsked || Birthday.date != nil) { InvitePrompt.shared.checkDue(config: Admin.shared.config) }

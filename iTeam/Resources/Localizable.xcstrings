@@ -6209,6 +6209,22 @@
     }
    }
   },
+  "Back up to my server now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी मेरे सर्वर पर बैकअप लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता माझ्या सर्व्हरवर बॅकअप घ्या"
+     }
+    }
+   }
+  },
   "Background sound": {
    "localizations": {
     "hi": {
@@ -7357,6 +7373,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "जुना इतिहास परत आणा"
+     }
+    }
+   }
+  },
+  "Bring back this backup?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह बैकअप वापस लाएँ?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा बॅकअप परत आणायचा?"
      }
     }
    }
@@ -12113,6 +12145,22 @@
     }
    }
   },
+  "Copy the server line (for your other phones)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वर लाइन कॉपी करें (आपके दूसरे फ़ोन के लिए)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हर लाइन कॉपी करा (तुमच्या इतर फोनसाठी)"
+     }
+    }
+   }
+  },
   "Copy whole chat": {
    "localizations": {
     "hi": {
@@ -15713,6 +15761,22 @@
     }
    }
   },
+  "Download and restore": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोड करके रीस्टोर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोड करून रिस्टोअर करा"
+     }
+    }
+   }
+  },
   "Download for offline": {
    "localizations": {
     "hi": {
@@ -15773,6 +15837,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "डाउनलोड केलेल्या फाइल्स"
+     }
+    }
+   }
+  },
+  "Downloading the backup…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैकअप डाउनलोड हो रहा है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅकअप डाउनलोड होत आहे…"
      }
     }
    }
@@ -17309,6 +17389,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दररोज"
+     }
+    }
+   }
+  },
+  "Every day a copy goes to this server. The newest 7 are kept. Files are locked on this phone before they leave; the server can't open them.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोज़ एक कॉपी इस सर्वर पर जाती है। नवीनतम 7 रखे जाते हैं। फ़ाइलें निकलने से पहले इसी फ़ोन पर लॉक होती हैं; सर्वर उन्हें खोल नहीं सकता।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोज एक प्रत या सर्व्हरवर जाते. नवीन 7 ठेवले जातात. फाइल्स बाहेर जाण्यापूर्वी याच फोनवर लॉक होतात; सर्व्हर त्या उघडू शकत नाही."
      }
     }
    }
@@ -19709,6 +19805,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कशासाठी (अर्ज, प्रवेश, सत्र 1…)"
+     }
+    }
+   }
+  },
+  "For a company without a server: use a spare phone with iTeam, signed in and added to the company's groups. Keep it plugged in, on Wi-Fi, with iTeam open. It receives everything shared in those chats, keeps documents for good, backs itself up every day (to the private server too, if one is set) and stays awake while charging. It is a copy, not a server: other phones don't send it their own backups.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिना सर्वर वाली कंपनी के लिए: iTeam वाला एक अतिरिक्त फ़ोन, साइन इन किया हुआ और कंपनी के ग्रुप में जोड़ा हुआ। इसे चार्जिंग पर, Wi-Fi पर, iTeam खुला रखें। उन चैट में शेयर हुई हर चीज़ इसे मिलती है, दस्तावेज़ हमेशा रखता है, रोज़ अपना बैकअप लेता है (सेट हो तो प्राइवेट सर्वर पर भी) और चार्ज होते समय जागा रहता है। यह एक कॉपी है, सर्वर नहीं: दूसरे फ़ोन इसे अपने बैकअप नहीं भेजते।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हर नसलेल्या कंपनीसाठी: iTeam असलेला एक जादा फोन, साइन इन केलेला आणि कंपनीच्या ग्रुपमध्ये जोडलेला. तो चार्जिंगवर, Wi-Fi वर, iTeam उघडे ठेवा. त्या चॅटमध्ये शेअर झालेले सर्व त्याला मिळते, कागदपत्रे कायम ठेवतो, रोज स्वतःचा बॅकअप घेतो (सेट असल्यास खासगी सर्व्हरवरही) आणि चार्ज होताना जागा राहतो. ही एक प्रत आहे, सर्व्हर नाही: इतर फोन त्याला त्यांचे बॅकअप पाठवत नाहीत."
      }
     }
    }
@@ -24801,6 +24913,22 @@
     }
    }
   },
+  "Last sent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आख़िरी बार भेजा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेवटचे पाठवले"
+     }
+    }
+   }
+  },
   "Late": {
    "localizations": {
     "hi": {
@@ -26525,6 +26653,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "संग्रह तयार होत आहे…"
+     }
+    }
+   }
+  },
+  "Making the backup…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैकअप बन रहा है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅकअप तयार होत आहे…"
+     }
+    }
+   }
+  },
+  "Making your space on iTeam's server…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam के सर्वर पर आपकी जगह बन रही है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam च्या सर्व्हरवर तुमची जागा तयार होत आहे…"
      }
     }
    }
@@ -30717,6 +30877,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमच्या iCloud मध्ये अजून बॅकअप सापडला नाही."
+     }
+    }
+   }
+  },
+  "No backups on the server yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वर पर अभी कोई बैकअप नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हरवर अजून बॅकअप नाही."
      }
     }
    }
@@ -35953,6 +36129,22 @@
     }
    }
   },
+  "Paste the server line from your company's server (it starts with iteam-vault:). Your company's data then has a copy there, always online, under your control.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपनी कंपनी के सर्वर की सर्वर लाइन पेस्ट करें (iteam-vault: से शुरू होती है)। तब आपकी कंपनी के डेटा की एक कॉपी वहाँ रहेगी, हमेशा ऑनलाइन, आपके नियंत्रण में।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या कंपनीच्या सर्व्हरची सर्व्हर लाइन पेस्ट करा (iteam-vault: ने सुरू होते). मग तुमच्या कंपनीच्या डेटाची एक प्रत तिथे राहील, नेहमी ऑनलाइन, तुमच्या नियंत्रणात."
+     }
+    }
+   }
+  },
   "Pastel colour": {
    "localizations": {
     "hi": {
@@ -38753,6 +38945,38 @@
     }
    }
   },
+  "Private server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्राइवेट सर्वर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खासगी सर्व्हर"
+     }
+    }
+   }
+  },
+  "Private server & vault phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्राइवेट सर्वर और वॉल्ट फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खासगी सर्व्हर आणि व्हॉल्ट फोन"
+     }
+    }
+   }
+  },
   "Pro": {
    "localizations": {
     "hi": {
@@ -40877,6 +41101,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "क्लायंटकडून वसूल करायचे?"
+     }
+    }
+   }
+  },
+  "Recover from the server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वर से वापस लाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हरवरून परत आणा"
      }
     }
    }
@@ -45249,6 +45489,22 @@
     }
    }
   },
+  "Sending to your server…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके सर्वर पर भेज रहे हैं…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या सर्व्हरवर पाठवत आहे…"
+     }
+    }
+   }
+  },
   "Sent": {
    "localizations": {
     "hi": {
@@ -45309,6 +45565,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पाठवले — धन्यवाद!"
+     }
+    }
+   }
+  },
+  "Server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हर"
      }
     }
    }
@@ -45485,6 +45757,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कंपनी आणि प्रोजेक्ट सेट करा"
+     }
+    }
+   }
+  },
+  "Set up daily backup in Settings → Backup, or add a private server, so the vault phone also keeps a backup.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settings → Backup में रोज़ का बैकअप सेट करें, या प्राइवेट सर्वर जोड़ें, ताकि वॉल्ट फ़ोन का भी बैकअप रहे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settings → Backup मध्ये रोजचा बॅकअप सेट करा, किंवा खासगी सर्व्हर जोडा, म्हणजे व्हॉल्ट फोनचाही बॅकअप राहील."
      }
     }
    }
@@ -47249,6 +47537,22 @@
     }
    }
   },
+  "Space used": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस्तेमाल जगह"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापरलेली जागा"
+     }
+    }
+   }
+  },
   "Speaking speed": {
    "localizations": {
     "hi": {
@@ -48077,6 +48381,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "या डिव्हाइसवर मालक मोड बंद करा"
+     }
+    }
+   }
+  },
+  "Stop using this server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह सर्वर इस्तेमाल करना बंद करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा सर्व्हर वापरणे थांबवा"
+     }
+    }
+   }
+  },
+  "Stop using this server?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह सर्वर बंद करें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा सर्व्हर थांबवायचा?"
      }
     }
    }
@@ -49985,6 +50321,22 @@
     }
    }
   },
+  "That isn't a server line. It starts with iteam-vault:": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह सर्वर लाइन नहीं है। यह iteam-vault: से शुरू होती है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ही सर्व्हर लाइन नाही. ती iteam-vault: ने सुरू होते"
+     }
+    }
+   }
+  },
   "The %lld days start when you tap. Nothing to pay; the themes simply lock again after that.": {
    "localizations": {
     "hi": {
@@ -50385,6 +50737,22 @@
     }
    }
   },
+  "The server line is a key. Paste it only into iTeam on your own phones; never send it in a chat or email.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वर लाइन एक चाबी है। इसे केवल अपने फ़ोन पर iTeam में पेस्ट करें; कभी चैट या ईमेल में न भेजें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हर लाइन ही एक किल्ली आहे. ती फक्त तुमच्या फोनवरील iTeam मध्ये पेस्ट करा; कधीही चॅट किंवा ईमेलमध्ये पाठवू नका."
+     }
+    }
+   }
+  },
   "The top shows what you still owe; share a statement as PDF.": {
    "localizations": {
     "hi": {
@@ -50689,6 +51057,22 @@
     }
    }
   },
+  "This is the company's vault phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह कंपनी का वॉल्ट फ़ोन है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा कंपनीचा व्हॉल्ट फोन आहे"
+     }
+    }
+   }
+  },
   "This is the name others in the room see. Change it any time from the ⋮ menu.": {
    "localizations": {
     "hi": {
@@ -50845,6 +51229,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हा फोन इतका भरला आहे की लहान संग्रह फाइलही तयार होऊ शकत नाही. आधी थोडी जागा मोकळी करा (स्टोरेज व्यवस्थापनात डाउनलोड केलेल्या फाइल्स काढा, किंवा काही व्हिडिओ डिलीट करा), मग परत या."
+     }
+    }
+   }
+  },
+  "This phone's data is replaced by the backup. Enter the backup's password above first.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस फ़ोन का डेटा बैकअप से बदल जाएगा। पहले ऊपर बैकअप का पासवर्ड डालें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या फोनचा डेटा बॅकअपने बदलेल. आधी वर बॅकअपचा पासवर्ड टाका."
      }
     }
    }
@@ -53217,6 +53617,22 @@
     }
    }
   },
+  "Use iTeam's server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam का सर्वर इस्तेमाल करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam चा सर्व्हर वापरा"
+     }
+    }
+   }
+  },
   "Use my current location as the office": {
    "localizations": {
     "hi": {
@@ -53693,6 +54109,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "व्हॉल्टमधील कागदपत्रे फक्त तुमच्याच डिव्हाइसवर जातात, एंड-टू-एंड एन्क्रिप्टेड."
+     }
+    }
+   }
+  },
+  "Vault phone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वॉल्ट फ़ोन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हॉल्ट फोन"
      }
     }
    }
@@ -57729,6 +58161,54 @@
     }
    }
   },
+  "Your company's data is kept on its own server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी कंपनी का डेटा उसके अपने सर्वर पर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या कंपनीचा डेटा तिच्या स्वतःच्या सर्व्हरवर"
+     }
+    }
+   }
+  },
+  "Your company's own server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी कंपनी का अपना सर्वर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या कंपनीचा स्वतःचा सर्व्हर"
+     }
+    }
+   }
+  },
+  "Your company's own server · a spare phone as vault": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी कंपनी का अपना सर्वर · अतिरिक्त फ़ोन वॉल्ट के रूप में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या कंपनीचा स्वतःचा सर्व्हर · जादा फोन व्हॉल्ट म्हणून"
+     }
+    }
+   }
+  },
   "Your company, once": {
    "localizations": {
     "hi": {
@@ -58781,6 +59261,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "iLife ⇄ iTeam (एक्सपोर्ट / इम्पोर्ट)"
+     }
+    }
+   }
+  },
+  "iPhone backups open only on an iPhone with the same Apple ID; Android backups need their password.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iPhone बैकअप केवल उसी Apple ID वाले iPhone पर खुलते हैं; Android बैकअप को उनका पासवर्ड चाहिए।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iPhone बॅकअप फक्त त्याच Apple ID असलेल्या iPhone वर उघडतात; Android बॅकअपला त्यांचा पासवर्ड लागतो."
      }
     }
    }
@@ -59885,6 +60381,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "✅ आशाने ₹2,000 मंजूर केले"
+     }
+    }
+   }
+  },
+  "✅ Connected": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "✅ जुड़ा हुआ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "✅ जोडलेले"
      }
     }
    }

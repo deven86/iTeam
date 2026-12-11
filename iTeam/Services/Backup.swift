@@ -223,6 +223,7 @@ final class Backup: ObservableObject {
             if include == "smart" { await forgetRemovedMedia(keeping: mediaList) }
             fraction = nil
             lastDate = .now; lastSize = size
+            PrivateServer.shared.afterBackup()      // a copy to the company's private server, once a day
             iCloudFull = false
             UserDefaults.standard.set(lastDate, forKey: "backup.lastDate")
             UserDefaults.standard.set(Int(size), forKey: "backup.lastSize")

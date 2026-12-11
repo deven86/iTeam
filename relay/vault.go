@@ -34,7 +34,7 @@ import (
 )
 
 const (
-	vaultMaxFile      = 200 << 20 // one encrypted file
+	vaultMaxFile      = 2 << 30 // one encrypted file (a full phone backup)
 	vaultDefaultQuota = 10        // GB, unless the maker asks for another size
 	vaultMaxQuota     = 500
 )

@@ -189,6 +189,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.NearMe, "People & businesses nearby") { open(Page.Nearby) }
                 Row1(Icons.Default.GroupAdd, "New group") { open(Page.NewGroup) }
                 Row1(Icons.Default.CloudUpload, "Backup & restore", "Google Drive, OneDrive, phone — encrypted") { open(Page.BackupPage) }
+                Row1(Icons.Default.Storage, "Private server & vault phone", "Your company's own server · a spare phone as vault") { open(Page.PrivateServerPage) }
                 Row1(Icons.Default.Hub, "Deven's Web Network", "Get my data back from my team's phones · daily self-check") { webOpen = true }
                 // Version control: what's installed, what's newest, one tap to update.
                 var latest by remember { mutableStateOf<String?>(null) }

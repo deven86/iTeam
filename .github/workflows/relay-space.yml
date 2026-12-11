@@ -1,0 +1,26 @@
+name: Relay server space (read only)
+
+# Reports the relay server's disk, memory and how much the relay's own data uses.
+# Changes nothing on the server. Needs the same secrets as relay.yml.
+on:
+  workflow_dispatch:
+
+jobs:
+  space:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the server
+        env:
+          HOST: ${{ secrets.RELAY_HOST }}
+          KEY: ${{ secrets.RELAY_SSH_KEY }}
+        run: |
+          test -n "$HOST" && test -n "$KEY" || { echo "::error::RELAY_HOST / RELAY_SSH_KEY secrets are missing"; exit 1; }
+          install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
+          OUT=$(ssh -i key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 ubuntu@$HOST \
+            'df -h --output=size,used,avail,pcent / | tail -1; free -m | sed -n 2p; sudo du -sh /var/lib/iteam-relay 2>/dev/null | cut -f1; nproc; uptime -p')
+          rm -f key
+          echo "$OUT"
+          echo "::notice title=disk (size used free used%)::$(echo "$OUT" | sed -n 1p)"
+          echo "::notice title=memory MB (total used free shared cache available)::$(echo "$OUT" | sed -n 2p)"
+          echo "::notice title=relay data::$(echo "$OUT" | sed -n 3p)"
+          echo "::notice title=cpus / up::$(echo "$OUT" | sed -n 4p) / $(echo "$OUT" | sed -n 5p)"

@@ -46,6 +46,8 @@ final class Admin: ObservableObject {
         var minAndroidCode: Int? = nil
         /// The reward chat box shown in the "Recommend iTeam" popup (theme id). nil = Peacock.
         var inviteTheme: Int? = nil
+        /// Owner panel → Latest offers (11 Dec 2026): pop-up for 3 s, then the curved Offers tab at the top.
+        var offers: [Offer]? = nil
     }
 
     struct UserRow: Identifiable { let id: String; let name: String; let joined: Date?; let seen: Date? }
@@ -258,6 +260,7 @@ struct AdminPanelView: View {
                 } label: { Label("Copy crash reports (to send to Claude)", systemImage: "doc.on.doc") }
                 NavigationLink { ComplaintsView(all: true) } label: { Label("Grievances (\(admin.complaints.count))", systemImage: "exclamationmark.bubble.fill") }
                 NavigationLink { GrievanceOfficerEditor() } label: { Label("Grievance Officer details", systemImage: "person.text.rectangle") }
+                NavigationLink { LatestOffersAdmin() } label: { Label("Latest offers (\((admin.config.offers ?? []).filter(\.live).count))", systemImage: "gift.fill") }
                 LabeledContent("Banned from Rooms", value: "\((admin.config.banned ?? []).count)")
                 // Room chats are kept for good on iTeam's server from 11 Dec 2026; this copies the older ones that are only in iCloud.
                 Button {

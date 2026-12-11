@@ -240,6 +240,8 @@ struct ChatListView: View {
                                 scene: look.style == .classic && !homeScene.isEmpty && themeStore.ownsWall(SceneSpecs.slug(homeScene)) ? homeScene : ""))
         .searchable(text: $search, prompt: "Search chats")
         .refreshable { await engine.sync(); await engine.refreshPresence(force: true) }
+        // Latest offers: the small curved tab under the title (only on the chat list, never inside a chat).
+        .overlay(alignment: .top) { OfferTabSlot() }
         .onAppear { CrashReporter.shared.crumb("chat list shown (\(conversations.count) chats)") }
         .task {
             // Online dots: refresh who's active while the chat list is on screen.

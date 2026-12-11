@@ -255,6 +255,8 @@ extension Store {
     /// Owns this paid theme: bought (or redeemed with an Apple offer code), the owner, or unlocked for testing in TestFlight.
     func ownsTheme(_ th: RewardTheme) -> Bool {
         guard let id = th.productID else { return false }
+        // A free trial from Latest offers (from the person's own tap).
+        if OfferTrial.on(th.slug) { return true }
         // Not on sale yet: shown as "Coming soon" (the owner can still use them).
         if !ThemeSale.on { return isOwner }
         if SceneSpecs.combos.contains(where: { $0.box == th.slug && active.contains(SceneSpecs.comboID($0.wall)) }) { return true }

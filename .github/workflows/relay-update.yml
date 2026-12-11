@@ -1,0 +1,35 @@
+name: Relay server security updates
+
+# Installs the Ubuntu security and package updates on the relay server and restarts it if Ubuntu asks for it.
+# Android users on the relay are offline for about a minute during a restart. Run only when asked.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type UPDATE to install updates (and restart if needed)"
+        default: ""
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update
+        env:
+          HOST: ${{ secrets.RELAY_HOST }}
+          KEY: ${{ secrets.RELAY_SSH_KEY }}
+        run: |
+          test "${{ github.event.inputs.confirm }}" = "UPDATE" || { echo "::error::Type UPDATE to run"; exit 1; }
+          test -n "$HOST" && test -n "$KEY" || { echo "::error::secrets missing"; exit 1; }
+          install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
+          SSH="ssh -i key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 ubuntu@$HOST"
+          $SSH 'sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get -y -qq -o Dpkg::Options::=--force-confold upgrade && echo UPGRADED; test -f /var/run/reboot-required && echo REBOOT-NEEDED || echo NO-REBOOT' | tee out.txt | tail -5
+          if grep -q REBOOT-NEEDED out.txt; then
+            $SSH 'sudo systemctl reboot' || true
+            echo "::notice title=restart::the server is restarting"
+            sleep 75
+            for i in $(seq 1 12); do $SSH 'systemctl is-active iteam-relay' 2>/dev/null | grep -q active && break; sleep 10; done
+          fi
+          $SSH 'echo kernel $(uname -r); systemctl is-active iteam-relay; apt list --upgradable 2>/dev/null | tail -n +2 | wc -l' > after.txt
+          rm -f key
+          echo "::notice title=after::$(tr '\n' ' ' < after.txt) (kernel, relay, updates still waiting)"
+          echo "::notice title=updated::$(grep -c UPGRADED out.txt) · $(grep -o 'REBOOT-NEEDED\|NO-REBOOT' out.txt)"

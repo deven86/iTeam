@@ -19,6 +19,11 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
+### A26. Asked 11 Dec 2026 (13:33) — Stock: attach photos or papers while raising a requirement — ANDROID BUILT 11 Dec; iPhone NOT yet
+- His words: "Add stock Module android - in stock when user raise a requirement there is no provision to attach. Do that upload android".
+- Android (`StockPro.kt`, `ReqRaiseDialog`): "Attach photos or papers" with Take photo and Choose files (up to 10); after the requirement is made they are filed in its Documents (photos → "Photos", other files → "Quotations"), so everyone in the flow sees them. Also works from the kiosk's raise form.
+- iPhone: the raise form (`ReqRaiseView`) has no attachment either; papers can be added on the requirement page after raising. TO DO for iPhone (the both-platforms rule): the same attach row in `ReqRaiseView`, with the next iPhone build.
+
 ### A25. Asked 10 Dec 2026 (23:07, corrected 23:11) — Roster and visiting faculty: check-in and check-out photos, compulsory only when the owner or an admin sets that rule — IN PIPELINE, not started
 - His words: "Add in Pipe line - roster module - check in photo and check out photo every work start and end."
 - What is already there (A16, built 10 Dec, in iPhone build 160+ and Android 1.0.320+): a work on the roster has Punch in / Punch out with camera photos, place and time stamped, up to 6. It is OPTIONAL: a work can be started or ended without a photo.

@@ -202,6 +202,19 @@ if [ "$JUST" = "new10dec" ]; then
   exit 0
 fi
 
+# ---- JUST=reqattach: Stock → Raise requirement has "Attach photos or papers" (11 Dec 2026, quick) -------------------
+if [ "$JUST" = "reqattach" ]; then
+  echo "--- reqattach ---" >> "$OUT/result.txt"
+  open_page stock; sleep 20; open_page stock; shot r1_stock
+  press "Raise requirement"; sleep 1.5; shot r2_form; check "opening the raise form"
+  seen "Attach photos or papers"; seen "Take photo"; seen "Choose files"
+  adb shell input swipe 540 1500 540 900 300; sleep 1; shot r3_form_bottom
+  adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
+  grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
+  echo "--- reqattach done ---" | tee -a "$OUT/result.txt"
+  exit 0
+fi
+
 # ---- JUST=wonders: the "Wonders of the World" Home screen theme (quick) ------------------------------------------
 # Each of the ten scenes held on its own, the whole-day preview (two pictures, six seconds apart), and the chat list
 # with the theme behind it (the scene for the emulator's clock).

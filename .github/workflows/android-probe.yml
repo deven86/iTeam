@@ -14,7 +14,7 @@ on:
         description: "Design check: only these screens (step names, _ for spaces, comma-separated). Empty = every screen."
         default: ""
       just:
-        description: "One quick pressing check instead of everything: office_map, new10dec or wonders. Empty = everything."
+        description: "One quick pressing check instead of everything: office_map, new10dec, wonders or reqattach. Empty = everything."
         default: ""
 
 permissions:

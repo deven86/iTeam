@@ -233,6 +233,17 @@ fun ReqRaiseDialog(app: AppState, store0: Rec, actor: String? = null, actorName:
             if (u.isNotEmpty()) unit = u
         }
     }
+    // Photos and papers attached while raising (a sample, the old part, a quotation…): filed in the requirement's Documents.
+    val ctxR = LocalContext.current
+    val attach = remember { mutableStateListOf<android.net.Uri>() }
+    var shot by remember { mutableStateOf<android.net.Uri?>(null) }
+    val pickFiles = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uris.forEach { u -> if (u !in attach && attach.size < 10) attach.add(u) }
+    }
+    val takeShot = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
+        val u = shot; shot = null
+        if (ok && u != null && attach.size < 10) attach.add(u)
+    }
     AlertDialog(onDismissRequest = onDone, title = { Text(tr("Raise requirement")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             OutlinedButton({
@@ -252,15 +263,52 @@ fun ReqRaiseDialog(app: AppState, store0: Rec, actor: String? = null, actorName:
             OutlinedTextField(qty, { qty = it }, label = { Text(tr("Quantity needed")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             Row { listOf("Normal", "Urgent", "Critical").forEach { p -> FilterChip(priority == p, { priority = p }, { Text(tr(p)) }, Modifier.padding(end = 6.dp)) } }
             OutlinedTextField(notes, { notes = it }, label = { Text(tr("Notes (size, brand, spec…)")) })
+            Text(tr("Attach photos or papers"), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+            Row {
+                OutlinedButton({
+                    runCatching {
+                        val f = java.io.File(java.io.File(ctxR.cacheDir, "open").apply { mkdirs() }, "req-" + System.currentTimeMillis() + ".jpg")
+                        val u = androidx.core.content.FileProvider.getUriForFile(ctxR, ctxR.packageName + ".files", f)
+                        shot = u; takeShot.launch(u)
+                    }
+                }, enabled = attach.size < 10, modifier = Modifier.padding(end = 8.dp)) { Text("📷 " + tr("Take photo")) }
+                OutlinedButton({ runCatching { pickFiles.launch(arrayOf("*/*")) } }, enabled = attach.size < 10) { Text("📎 " + tr("Choose files")) }
+            }
+            attach.forEachIndexed { n, u ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(reqAttachName(ctxR, u, n), fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                    TextButton({ attach.remove(u) }) { Text(tr("Remove")) }
+                }
+            }
+            if (attach.isNotEmpty()) Text(tr("They are filed in this requirement's Documents for everyone in the flow."), fontSize = 12.sp)
         }
     }, confirmButton = {
         TextButton({
             val d = BuildData.new(mapOf("name" to name.trim(), "unit" to unit, "qty" to qty, "priority" to priority, "notes" to notes,
                 "needBy" to BuildData.dateString(System.currentTimeMillis() + 7 * 86_400_000L)))
             val it0 = items.firstOrNull { it.id == itemID }; val a = actor ?: app.sync.me; val an = actorName ?: app.store.myName
-            app.bg { app.sync.reqRaise(store0, it0, d, a, an) }; onDone()
+            val files = attach.toList(); val appCtx = ctxR.applicationContext
+            app.bg {
+                val id = app.sync.reqRaise(store0, it0, d, a, an)
+                val rec = app.store.buildRec(id)
+                if (rec != null) files.forEachIndexed { n, u ->
+                    runCatching {
+                        val image = appCtx.contentResolver.getType(u)?.startsWith("image/") == true
+                        val pr = Media.file(appCtx, u)
+                        app.sync.docSave("stock", rec.id, rec.owner, rec.conv, reqAttachName(appCtx, u, n).substringBeforeLast('.'), if (image) "Photos" else "Quotations",
+                            System.currentTimeMillis(), "", pr.att, files = mapOf(pr.blob))
+                    }
+                }
+            }
+            onDone()
         }, enabled = num(qty) > 0 && (itemID.isNotEmpty() || name.isNotBlank())) { Text(tr("Raise")) }
     }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
+}
+
+/** The name shown for a file being attached to a new requirement: its own name, or "Photo 2" for a camera shot. */
+private fun reqAttachName(ctx: android.content.Context, u: android.net.Uri, n: Int): String {
+    val name = runCatching { ctx.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull().orEmpty()
+    return if (name.isEmpty() || name.startsWith("req-")) "Photo ${n + 1}.jpg" else name
 }
 
 @Composable

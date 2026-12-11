@@ -5665,6 +5665,22 @@
     }
    }
   },
+  "Attach photos or papers": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो या काग़ज़ात जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटो किंवा कागदपत्रे जोडा"
+     }
+    }
+   }
+  },
   "Attach the file (photo, PDF…)": {
    "localizations": {
     "hi": {
@@ -9773,6 +9789,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आणीबाणी चॅट निवडा"
+     }
+    }
+   }
+  },
+  "Choose files": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ाइलें चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फाइल्स निवडा"
      }
     }
    }
@@ -49949,6 +49981,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "थीम"
+     }
+    }
+   }
+  },
+  "They are filed in this requirement's Documents for everyone in the flow.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ये इस माँग के दस्तावेज़ों में सबके लिए जमा हो जाते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे या मागणीच्या कागदपत्रांमध्ये सर्वांसाठी जमा होतात."
      }
     }
    }

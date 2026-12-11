@@ -206,7 +206,7 @@ fi
 if [ "$JUST" = "reqattach" ]; then
   echo "--- reqattach ---" >> "$OUT/result.txt"
   open_page stock; sleep 20; open_page stock; shot r1_stock
-  press "Raise requirement"; sleep 1.5; shot r2_form; check "opening the raise form"
+  press "Raise"; sleep 1.5; shot r2_form; check "opening the raise form"
   seen "Attach photos or papers"; seen "Take photo"; seen "Choose files"
   adb shell input swipe 540 1500 540 900 300; sleep 1; shot r3_form_bottom
   adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null

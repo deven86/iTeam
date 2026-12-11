@@ -42961,6 +42961,22 @@
     }
    }
   },
+  "Rooms are chat only: no photos. Others see your room name and its first letter.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूम सिर्फ़ चैट के लिए हैं: कोई फ़ोटो नहीं। दूसरे आपका रूम नाम और उसका पहला अक्षर देखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूम फक्त चॅटसाठी आहेत: फोटो नाहीत. इतरांना तुमचे रूम नाव आणि त्याचे पहिले अक्षर दिसते."
+     }
+    }
+   }
+  },
   "Rooms are open spaces for a topic — a trip, a hobby, a family plan — that people can drop into.": {
    "localizations": {
     "hi": {

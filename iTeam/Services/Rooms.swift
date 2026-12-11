@@ -167,7 +167,7 @@ final class Rooms: ObservableObject {
         rec["name"] = Moderation.clean(name)
         rec["about"] = Moderation.clean(about)
         rec["owner"] = persona.id
-        rec["photo"] = photo
+        rec["photo"] = nil            // Rooms are chat only (11 Dec 2026)
         do {
             _ = try await db.save(rec)
             let room = Self.room(rec)
@@ -221,7 +221,7 @@ final class Rooms: ObservableObject {
         rec["name"] = room.name
         rec["about"] = room.about
         rec["owner"] = ""
-        rec["photo"] = room.photo
+        rec["photo"] = nil
         _ = try? await db.save(rec)   // "already exists" is fine
     }
 
@@ -250,7 +250,7 @@ final class Rooms: ObservableObject {
         rec["room"] = room.id
         rec["alias"] = Moderation.clean(persona.alias)
         rec["gender"] = persona.gender
-        rec["photo"] = persona.photo
+        rec["photo"] = nil
         rec["key"] = key.publicKey.rawRepresentation.base64EncodedString()
         do {
             _ = try await db.save(rec)
@@ -272,7 +272,7 @@ final class Rooms: ObservableObject {
             let id = CKRecord.ID(recordName: "rm-" + p.id)
             let rec = (try? await db.record(for: id)) ?? CKRecord(recordType: "RoomMember", recordID: id)
             rec["alias"] = clean
-            if rec["room"] == nil { rec["room"] = room.id; rec["gender"] = p.gender; rec["photo"] = p.photo }
+            if rec["room"] == nil { rec["room"] = room.id; rec["gender"] = p.gender; rec["photo"] = nil }
             _ = try await db.save(rec)
             p.alias = clean
             saved.joined[room.id] = p

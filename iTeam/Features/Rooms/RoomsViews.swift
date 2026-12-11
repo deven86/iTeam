@@ -86,7 +86,7 @@ struct RoomRow: View {
     let room: Rooms.Room
     var body: some View {
         HStack(spacing: 12) {
-            AvatarView(name: room.name, imageData: room.photo, size: 46)
+            AvatarView(name: room.name, imageData: room.id.hasPrefix("country-") ? room.photo : nil, size: 46)   // only the flag of a country room
             VStack(alignment: .leading, spacing: 2) {
                 Text(room.name).font(.headline)
                 if !room.about.isEmpty { Text(room.about).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
@@ -119,15 +119,12 @@ struct PersonaAvatar: View {
     let member: Rooms.Member?
     var size: CGFloat = 36
     var body: some View {
-        if let p = member?.photo {
-            AvatarView(name: member?.alias ?? "?", imageData: p, size: size)
-        } else {
-            ZStack {
-                Circle().fill(LinearGradient(colors: AvatarView.colors(for: member?.id ?? "?"), startPoint: .top, endPoint: .bottom))
-                Text(Rooms.symbol(member?.gender ?? "")).font(.system(size: size * 0.45, weight: .bold)).foregroundStyle(.white)
-            }
-            .frame(width: size, height: size)
+        // Rooms are chat only (11 Dec 2026): pictures sent before are no longer shown.
+        ZStack {
+            Circle().fill(LinearGradient(colors: AvatarView.colors(for: member?.id ?? "?"), startPoint: .top, endPoint: .bottom))
+            Text(Rooms.symbol(member?.gender ?? "")).font(.system(size: size * 0.45, weight: .bold)).foregroundStyle(.white)
         }
+        .frame(width: size, height: size)
     }
 }
 
@@ -166,8 +163,6 @@ struct CreateRoomView: View {
     @ObservedObject private var rooms = Rooms.shared
     @State private var name = ""
     @State private var about = ""
-    @State private var photo: Data?
-    @State private var pick: PhotosPickerItem?
     @AppStorage("rooms.alias") private var alias = ""
     @AppStorage("rooms.gender") private var gender = "Prefer not to say"
     @State private var myPhoto: Data?
@@ -175,12 +170,10 @@ struct CreateRoomView: View {
 
     var body: some View {
         Form {
+            // Rooms are chat only (11 Dec 2026): no room picture, no profile picture, no photos in messages.
             Section("Room") {
                 HStack {
-                    PhotosPicker(selection: $pick, matching: .images) {
-                        AvatarView(name: name.isEmpty ? "Room" : name, imageData: photo, size: 64)
-                            .overlay(alignment: .bottomTrailing) { Image(systemName: "camera.circle.fill").font(.title3) }
-                    }
+                    AvatarView(name: name.isEmpty ? "Room" : name, imageData: nil, size: 64)
                     TextField("Room name", text: $name)
                 }
                 TextField("What is it about?", text: $about, axis: .vertical)
@@ -196,15 +189,12 @@ struct CreateRoomView: View {
                     busy = true
                     Task {
                         let p = Rooms.newPersona(alias: alias.trimmingCharacters(in: .whitespaces), gender: gender, photo: myPhoto)
-                        if await rooms.create(name: name.trimmingCharacters(in: .whitespaces), about: about, photo: photo, as: p) != nil { dismiss() }
+                        if await rooms.create(name: name.trimmingCharacters(in: .whitespaces), about: about, photo: nil, as: p) != nil { dismiss() }
                         busy = false
                     }
                 }
                 .disabled(busy || name.trimmingCharacters(in: .whitespaces).count < 3 || !PersonaFields.valid(alias))
             }
-        }
-        .onChange(of: pick) { _, item in
-            Task { if let d = try? await item?.loadTransferable(type: Data.self) { photo = ImageShrink.jpeg(d) } }
         }
     }
 }
@@ -242,12 +232,11 @@ struct PersonaSetupView: View {
     }
 }
 
-/// Room name, gender and optional picture fields.
+/// Room name and gender. Rooms are chat only: no picture (11 Dec 2026). `photo` stays for older callers and is always nil.
 struct PersonaFields: View {
     @Binding var alias: String
     @Binding var gender: String
     @Binding var photo: Data?
-    @State private var pick: PhotosPickerItem?
 
     static func valid(_ alias: String) -> Bool { alias.trimmingCharacters(in: .whitespaces).count >= 2 }
 
@@ -255,14 +244,8 @@ struct PersonaFields: View {
         Section {
             TextField("Your room name (not your real name)", text: $alias)
             Picker("Gender", selection: $gender) { ForEach(Rooms.genders, id: \.self) { Text($0) } }
-            PhotosPicker(selection: $pick, matching: .images) {
-                Label(photo == nil ? "Add a room picture (optional)" : "Change room picture", systemImage: "photo")
-            }
-            .onChange(of: pick) { _, item in
-                Task { if let d = try? await item?.loadTransferable(type: Data.self) { photo = ImageShrink.jpeg(d) } }
-            }
         } header: { Text("How others see you") } footer: {
-            Text("Use a picture that doesn't show your face if you want to stay anonymous.")
+            Text("Rooms are chat only: no photos. Others see your room name and its first letter.")
         }
     }
 }

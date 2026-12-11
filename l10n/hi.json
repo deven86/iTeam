@@ -3746,5 +3746,20 @@
 "Registration & pedigree": "रजिस्ट्रेशन व वंशावली",
 "Vet reports & prescriptions": "पशु चिकित्सक रिपोर्ट व पर्चे",
 "Purchase or adoption papers": "ख़रीद या गोद लेने के काग़ज़",
-"A person ": "एक व्यक्ति"
+"A person ": "एक व्यक्ति",
+"Latest offers": "नए ऑफ़र",
+"Ends today": "आज ख़त्म",
+"Ends in %d days": "%d दिन में ख़त्म",
+"Ends in %lld days": "%lld दिन में ख़त्म",
+"Try free for %d days": "%d दिन मुफ़्त आज़माएँ",
+"Try free for %lld days": "%lld दिन मुफ़्त आज़माएँ",
+"Free themes are on — try them in Settings → Chat box": "मुफ़्त थीम चालू — Settings → Chat box में आज़माएँ",
+"The days start when you tap. Nothing to pay; the themes simply lock again after that.": "दिन आपके टैप से शुरू होते हैं। कोई भुगतान नहीं; बाद में थीम फिर से लॉक हो जाती हैं।",
+"The %lld days start when you tap. Nothing to pay; the themes simply lock again after that.": "%lld दिन आपके टैप से शुरू होते हैं। कोई भुगतान नहीं; बाद में थीम फिर से लॉक हो जाती हैं।",
+"Watch the video": "वीडियो देखें",
+"Code": "कोड",
+"Couldn't send your vote. Check the internet and try again.": "आपका वोट नहीं भेजा जा सका। इंटरनेट जाँचें और फिर कोशिश करें।",
+"No offers right now": "अभी कोई ऑफ़र नहीं",
+"Offers, %lld": "ऑफ़र, %lld",
+"Offers · %lld": "ऑफ़र · %lld"
 }

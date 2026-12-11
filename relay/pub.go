@@ -16,7 +16,7 @@ import (
 var ownerEmails = map[string]bool{"deven86@me.com": true, "deven86@icloud.com": true, "deven86@mac.com": true}
 
 // type -> days kept (0 = kept for good: room chats since 11 Dec 2026, text only)
-var pubTypes = map[string]int{"Nearby": 2, "Room": 3650, "RoomMember": 3650, "RoomMsg": 0, "Crash": 60, "Complaint": 365, "ComplaintNote": 365, "Referral": 3650, "Theme": 3650}
+var pubTypes = map[string]int{"Nearby": 2, "Room": 3650, "RoomMember": 3650, "RoomMsg": 0, "Crash": 60, "Complaint": 365, "ComplaintNote": 365, "Referral": 3650, "Theme": 3650, "OfferVote": 365}
 
 type PubRec struct {
 	Type     string                     `json:"type"`

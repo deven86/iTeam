@@ -10609,6 +10609,22 @@
     }
    }
   },
+  "Code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड"
+     }
+    }
+   }
+  },
   "Code copied": {
    "localizations": {
     "hi": {
@@ -12237,6 +12253,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पाठवता आले नाही"
+     }
+    }
+   }
+  },
+  "Couldn't send your vote. Check the internet and try again.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका वोट नहीं भेजा जा सका। इंटरनेट जाँचें और फिर कोशिश करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे मत पाठवता आले नाही. इंटरनेट तपासा आणि पुन्हा प्रयत्न करा."
      }
     }
    }
@@ -16833,6 +16865,54 @@
     }
    }
   },
+  "Ends in %d days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d दिन में ख़त्म"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d दिवसांत संपते"
+     }
+    }
+   }
+  },
+  "Ends in %lld days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld दिन में ख़त्म"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld दिवसांत संपते"
+     }
+    }
+   }
+  },
+  "Ends today": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज ख़त्म"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज संपते"
+     }
+    }
+   }
+  },
   "English": {
    "localizations": {
     "hi": {
@@ -19837,6 +19917,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मोकळे लोक: उपस्थित आणि त्या वेळेत रोस्टरवर नाहीत; आधी नियमित स्टाफ, या आठवड्यात सर्वात कमी काम असलेले. व्यक्तीला स्वीकारण्यास सांगितले जाते."
+     }
+    }
+   }
+  },
+  "Free themes are on — try them in Settings → Chat box": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुफ़्त थीम चालू — Settings → Chat box में आज़माएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मोफत थीम सुरू — Settings → Chat box मध्ये वापरून पहा"
      }
     }
    }
@@ -24733,6 +24829,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नंतर"
+     }
+    }
+   }
+  },
+  "Latest offers": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नए ऑफ़र"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन ऑफर"
      }
     }
    }
@@ -31281,6 +31393,22 @@
     }
    }
   },
+  "No offers right now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई ऑफ़र नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सध्या ऑफर नाहीत"
+     }
+    }
+   }
+  },
   "No other contacts to recommend yet.": {
    "localizations": {
     "hi": {
@@ -33501,6 +33629,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "ऑफर"
+     }
+    }
+   }
+  },
+  "Offers · %lld": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़र · %lld"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफर · %lld"
+     }
+    }
+   }
+  },
+  "Offers, %lld": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफ़र, %lld"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऑफर, %lld"
      }
     }
    }
@@ -49825,6 +49985,22 @@
     }
    }
   },
+  "The %lld days start when you tap. Nothing to pay; the themes simply lock again after that.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld दिन आपके टैप से शुरू होते हैं। कोई भुगतान नहीं; बाद में थीम फिर से लॉक हो जाती हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld दिवस तुमच्या टॅपपासून सुरू होतात. पैसे नाहीत; नंतर थीम पुन्हा लॉक होतात."
+     }
+    }
+   }
+  },
   "The Module Store": {
    "localizations": {
     "hi": {
@@ -49965,6 +50141,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कंपनी Finance (स्वतःची बुक), CRM आणि Attendance सोबत शेअर आहे, त्यामुळे सर्व जोडलेले राहते."
+     }
+    }
+   }
+  },
+  "The days start when you tap. Nothing to pay; the themes simply lock again after that.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिन आपके टैप से शुरू होते हैं। कोई भुगतान नहीं; बाद में थीम फिर से लॉक हो जाती हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिवस तुमच्या टॅपपासून सुरू होतात. पैसे नाहीत; नंतर थीम पुन्हा लॉक होतात."
      }
     }
    }
@@ -51917,6 +52109,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुन्हा प्रयत्न करा"
+     }
+    }
+   }
+  },
+  "Try free for %d days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d दिन मुफ़्त आज़माएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d दिवस मोफत वापरून पहा"
+     }
+    }
+   }
+  },
+  "Try free for %lld days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld दिन मुफ़्त आज़माएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld दिवस मोफत वापरून पहा"
      }
     }
    }
@@ -54621,6 +54845,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "धुणे आणि इस्त्री"
+     }
+    }
+   }
+  },
+  "Watch the video": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वीडियो देखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हिडिओ पहा"
      }
     }
    }

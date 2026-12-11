@@ -45,7 +45,7 @@ object PaidThemes {
     const val selling = false
     fun owns(store: Store, th: RewardTheme): Boolean =
         // Not on sale yet: "Coming soon" for everyone except the owner's people.
-        Rewards.allUnlocked(store) || (selling && store.pref("theme.owned", "").split(',').contains(th.slug))
+        Rewards.allUnlocked(store) || OfferTrial.on(store, th.slug) || (selling && store.pref("theme.owned", "").split(',').contains(th.slug))
     val gold = listOf(0xFFB8862B, 0xFFF5D78C, 0xFFC99A3E, 0xFFFFF0B8, 0xFFB8862B).map { Color(it) }
 }
 

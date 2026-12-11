@@ -82,6 +82,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     var naming by remember { mutableStateOf<Conv?>(null) }
     LaunchedEffect(pastedInvite.value) { if (pastedInvite.value != null) adding = true }
     InvitePopupHost(app)
+    OffersHost(app)        // Latest offers: 3-second pop-up, then the curved Offers tab at the top
     TipsHost(app, open)
     val convs = remember(app.tick) { app.store.convList() }
     val lastMsgs = remember(app.tick) { app.store.lastMessages() }

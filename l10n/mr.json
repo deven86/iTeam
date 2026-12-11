@@ -3746,5 +3746,20 @@
 "Registration & pedigree": "नोंदणी व वंशावळ",
 "Vet reports & prescriptions": "पशुवैद्य अहवाल व प्रिस्क्रिप्शन",
 "Purchase or adoption papers": "खरेदी किंवा दत्तक कागदपत्रे",
-"A person ": "एक व्यक्ती"
+"A person ": "एक व्यक्ती",
+"Latest offers": "नवीन ऑफर",
+"Ends today": "आज संपते",
+"Ends in %d days": "%d दिवसांत संपते",
+"Ends in %lld days": "%lld दिवसांत संपते",
+"Try free for %d days": "%d दिवस मोफत वापरून पहा",
+"Try free for %lld days": "%lld दिवस मोफत वापरून पहा",
+"Free themes are on — try them in Settings → Chat box": "मोफत थीम सुरू — Settings → Chat box मध्ये वापरून पहा",
+"The days start when you tap. Nothing to pay; the themes simply lock again after that.": "दिवस तुमच्या टॅपपासून सुरू होतात. पैसे नाहीत; नंतर थीम पुन्हा लॉक होतात.",
+"The %lld days start when you tap. Nothing to pay; the themes simply lock again after that.": "%lld दिवस तुमच्या टॅपपासून सुरू होतात. पैसे नाहीत; नंतर थीम पुन्हा लॉक होतात.",
+"Watch the video": "व्हिडिओ पहा",
+"Code": "कोड",
+"Couldn't send your vote. Check the internet and try again.": "तुमचे मत पाठवता आले नाही. इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.",
+"No offers right now": "सध्या ऑफर नाहीत",
+"Offers, %lld": "ऑफर, %lld",
+"Offers · %lld": "ऑफर · %lld"
 }

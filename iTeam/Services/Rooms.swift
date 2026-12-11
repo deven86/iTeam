@@ -390,7 +390,9 @@ final class Rooms: ObservableObject {
 
     /// Owner only: copies room chats that exist only in iCloud to the relay, keeping their time. Returns how many.
     func copyOldToServer(progress: @escaping (Int) -> Void) async -> Int {
-        guard RelayClient.shared.isOn || ((try? await RelayClient.shared.join(me: SyncEngine.shared.me)) != nil) else { return 0 }
+        if !RelayClient.shared.isOn {
+            do { try await RelayClient.shared.join(me: SyncEngine.shared.me) } catch { return 0 }
+        }
         var copied = 0
         var cursor: CKQueryOperation.Cursor?
         let q = CKQuery(recordType: "RoomMsg", predicate: NSPredicate(value: true))

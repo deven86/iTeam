@@ -19,6 +19,11 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
+### A31. Asked 11 Dec 2026 (18:03) — Roster → Add work: any start/end time, not only half-hour steps — PIPELINE, not started
+- His words: "in add work we set time from and to there the gap is of half hour it has to be free to set any hours or minute."
+- Today the From/To time in Add work moves in 30-minute steps, and the roster day grid is drawn in half-hour rows (iPhone `RosterViews.swift` stride by 30, duty start/end rounded to 30; Android `Roster*.kt` dutyStart/dutyEnd rounded to 30).
+- To build: From/To pickers take any hour and minute (e.g. 9:10 to 13:45) on iPhone and Android; the day grid keeps half-hour rows for display but shows the exact times on the work block; hours totals, clashes and "nobody on work" checks use exact minutes; duty start/end in roster settings also take any minute.
+
 ### A30. Asked 11 Dec 2026 (17:27) — Salary module linked to Attendance, performance-based promotion, salary-day follow-up — PIPELINE, not started
 - His words: "To add salary module connected to attendance and also to add performance based promotion model where promotion to be done they why and not be done then why. Its should be completely Based on total performance of All The module get together. Add this to pipeline. Also salaries on time - a date is fixed for each company to do salaries on time. Or accounts is followed up and alerted to the owner as well."
 - Salary: per company, per employee pay (monthly / daily / hourly), worked out from Attendance (present, half day, leave, late, overtime); deductions and advances; payslip PDF; paid entry goes to core Finance (bridge rule).

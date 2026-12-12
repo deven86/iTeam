@@ -2,6 +2,12 @@ name: Game Center setup
 # Turns on Game Center in App Store Connect and creates the Fluffy Fight leaderboard.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        default: "1.0.3"
+      enable_on_version:
+        description: "Game Center on the App Store version: show / yes / no"
+        default: "show"
 
 permissions:
   contents: read
@@ -25,7 +31,8 @@ jobs:
       - name: Game Center
         run: |
           pip install --quiet pyjwt cryptography requests
-          python3 ci/gamecenter_setup.py || echo "::warning::Game Center setup needs attention"
+          if [ "${{ inputs.enable_on_version }}" = "show" ] || [ -z "${{ inputs.enable_on_version }}" ]; then python3 ci/gamecenter_setup.py || echo "::warning::Game Center setup needs attention"; fi
+          VERSION="${{ inputs.version }}" GC_ENABLE="${{ inputs.enable_on_version }}" python3 ci/gc_version.py
       - name: Remove key
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"

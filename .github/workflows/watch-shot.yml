@@ -1,0 +1,57 @@
+name: Apple Watch screenshot
+
+# Builds the watch app for the watchOS simulator, opens it with the screenshot-only sample day (-uiScreenshots)
+# and saves App Store screenshots (Ultra and Series sizes) as an artifact.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  shot:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$X/Contents/Developer"
+      - name: Generate project
+        run: brew install xcodegen && xcodegen generate
+      - name: Build watch app
+        run: |
+          set +e
+          xcodebuild build -project iTeam.xcodeproj -scheme iTeamWatch -configuration Debug -sdk watchsimulator \
+            -destination 'generic/platform=watchOS Simulator' -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_REQUIRED=NO > "$RUNNER_TEMP/b.log" 2>&1
+          s=$?; set -e
+          if [ $s -ne 0 ]; then grep -E "error:" "$RUNNER_TEMP/b.log" | sort -u | head -20 | while IFS= read -r l; do echo "::error title=compile::$l"; done; tail -30 "$RUNNER_TEMP/b.log"; exit $s; fi
+          find dd/Build/Products -name "*.app" -maxdepth 3
+      - name: Capture
+        run: |
+          APP=$(find dd/Build/Products -path "*watchsimulator*" -name "*.app" -maxdepth 3 | head -1)
+          echo "::notice title=app::$APP"
+          mkdir -p shots
+          xcrun simctl list devices available | grep -i watch | head -20
+          for PAT in 'Apple Watch Ultra' 'Apple Watch Series 1[01]'; do
+            U=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          d=json.load(sys.stdin)['devices']
+          c=[(rt,x) for rt,v in d.items() if 'watchOS' in rt for x in v if re.search(sys.argv[1], x['name'])]
+          c.sort(key=lambda t:(t[0],t[1]['name']))
+          print(c[-1][1]['udid'] if c else '')" "$PAT")
+            [ -n "$U" ] || { echo "::warning title=device::no $PAT"; continue; }
+            xcrun simctl boot "$U" || true
+            xcrun simctl bootstatus "$U" -b
+            xcrun simctl install "$U" "$APP"
+            xcrun simctl launch "$U" com.jondhale.iteam.watchkitapp -uiScreenshots; sleep 25
+            N=$(echo "$PAT" | tr -cd 'A-Za-z' | tr 'A-Z' 'a-z')
+            xcrun simctl io "$U" screenshot "shots/watch_${N}.png"
+            sips -g pixelWidth -g pixelHeight "shots/watch_${N}.png" | tail -2
+            xcrun simctl shutdown "$U" || true
+          done
+          ls -la shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: watch-shots
+          path: shots

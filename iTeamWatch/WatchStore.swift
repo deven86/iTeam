@@ -17,6 +17,21 @@ final class WatchStore: NSObject, ObservableObject {
     private let cacheKey = "watch.snap"
 
     func start() {
+        // App Store screenshots only (launched with -uiScreenshots): a sample day, nothing is sent anywhere.
+        if ProcessInfo.processInfo.arguments.contains("-uiScreenshots") {
+            let now = Date.now
+            var x = WSnapshot()
+            x.name = "Devendra"
+            x.approvals = [WApproval(id: "a1", module: "finance", title: "Cement — 40 bags", detail: "Stock · Site office", amount: "₹ 16,400", company: "Jondhale Builders"),
+                           WApproval(id: "a2", module: "leave", title: "Leave — Asha K.", detail: "2 days · 15–16 Dec", company: "Jondhale Builders")]
+            x.tasks = [WTask(id: "t1", title: "Site visit — Dombivli", due: now.addingTimeInterval(7200)), WTask(id: "t2", title: "Send BOQ to client", due: now.addingTimeInterval(-3600), overdue: true)]
+            x.meetings = [WMeeting(id: "m1", title: "Team review", start: now.addingTimeInterval(5400), end: now.addingTimeInterval(9000))]
+            x.chats = [WChat(id: "c1", title: "Asha Kulkarni", preview: "Marked it done — “Site visit”", at: now, unread: 2),
+                       WChat(id: "c2", title: "Site team", preview: "Delivery reached the gate", at: now, unread: 1, group: true)]
+            x.punches = [WPunch(id: "p1", company: "Jondhale Builders", state: "in", inAt: Calendar.current.date(bySettingHour: 9, minute: 12, second: 0, of: now))]
+            snap = x; hasData = true; phoneNear = true
+            return
+        }
         if let d = UserDefaults.standard.data(forKey: cacheKey), let s = WCodec.decode(WSnapshot.self, d) { snap = s; hasData = true }
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self

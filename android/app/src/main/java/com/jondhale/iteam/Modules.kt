@@ -220,7 +220,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                     }
                 }
             }
-            if (words != null && role.isEmpty()) item {
+            if (words != null && role.isEmpty() && mine.isEmpty()) item {
                 // "Who are you here?" — both-sides modules (advocate / client, landlord / tenant…). Change any time.
                 Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.padding(14.dp)) {
@@ -358,6 +358,15 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                     }
                 }
             }
+            // "Who are you here?" once the module has records: a small row at the end, not a big card on top.
+            if (words != null && role.isEmpty() && mine.isNotEmpty()) item {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    Text(tr("Who are you here?"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("pro" to words.first, "client" to words.second, "self" to "Just me").forEach { (tag, label) -> FilterChip(false, { setRole(tag) }, { Text(tr(label)) }) }
+                    }
+                }
+            }
             item { Spacer(Modifier.height(90.dp)) }
         }
     }
@@ -433,6 +442,14 @@ fun kindLook(module: String, kind: String): Pair<androidx.compose.ui.graphics.ve
     "fee", "payment", "paid", "received" -> Icons.Default.CurrencyRupee to Color(0xFF16A34A)
     "expense", "bill" -> Icons.Default.ReceiptLong to Color(0xFFDC2626)
     "comment", "note" -> Icons.Default.ChatBubble to Color(0xFF64748B)
+    // Procurement and Vendors (13 Dec redesign)
+    "quote", "rate" -> Icons.Default.RequestQuote to Color(0xFF2563EB)
+    "approval" -> Icons.Default.Verified to Color(0xFF7C3AED)
+    "po", "wo" -> Icons.Default.ShoppingCart to Color(0xFF0891B2)
+    "delivery", "challan" -> Icons.Default.LocalShipping to Color(0xFFD97706)
+    "contract" -> Icons.Default.Handshake to Color(0xFF4F46E5)
+    "rating" -> Icons.Default.Star to Color(0xFFEAB308)
+    "request" -> Icons.Default.Assignment to Color(0xFF0D9488)
     "doc", "document" -> Icons.Default.AttachFile to Color(0xFF7C3AED)
     else -> null
 }

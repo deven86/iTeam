@@ -367,7 +367,6 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
                     if (app.sync.reqCanAct(r)) Button({ act = true }, Modifier.padding(end = 8.dp)) { Text(tr(ReqFlow.actions[ReqFlow.index(r.status)])) }
                     OutlinedButton({ app.bg { app.sync.reqFollowUp(r) }; app.toast = tr("Follow-up sent") }) { Text(tr("Follow up") + (r.f("fu").takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: "")) }
                 }
-                if (app.sync.bIsAdmin(app.store.buildRec(r.projectID)) || r.f("a_r") == app.sync.me) TextButton({ cancel = true }) { Text(tr("Cancel requirement"), color = MaterialTheme.colorScheme.error) }
             }
             item { Text(tr("Progress"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)) }
             items(listOf("r" to "Raised") + ReqFlow.stages.mapIndexed { i, s -> "$i" to s }) { (k, s) ->
@@ -405,6 +404,10 @@ fun ReqScreen(app: AppState, id: String, onBack: () -> Unit) {
                     }
                     ctxA.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), tr("Audit trail")))
                 }) { Text("📄 " + tr("Share audit trail")) }
+            }
+            // 13 Dec redesign: cancelling sits at the end, quiet, not next to the main action.
+            if (ReqFlow.isOpen(r) && (app.sync.bIsAdmin(app.store.buildRec(r.projectID)) || r.f("a_r") == app.sync.me)) item {
+                TextButton({ cancel = true }, Modifier.padding(top = 4.dp, bottom = 24.dp)) { Text(tr("Cancel this requirement…"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) }
             }
         }
     }

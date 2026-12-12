@@ -629,12 +629,6 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
                 }
                 StatRow(Triple("Net this month", money(income - expense), null), Triple("Income", money(income), null), Triple("Spent", money(expense), null))
             }
-            item {
-                val days = lastDays(7)
-                val spent = days.map { (_, start) -> all.filter { !it.isIn && it.status == "paid" && it.finDate >= start && it.finDate < start + 86_400_000 }.sumOf { it.amount }.toFloat() }
-                BarChartCard("Spending · last 7 days", money(spent.sum().toDouble()), days.map { it.first }, spent)
-            }
-            items(ModuleCharts.finance(app, book), key = { "ch" + it.title }) { ChartCard(it) }
             if (attention.isNotEmpty()) {
                 item { SectionHeader(tr("Due & waiting approval")) }
                 items(attention, key = { "a" + it.id }) { r ->
@@ -648,10 +642,21 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
                     }
                 }
             }
-            item { SectionHeader(tr("Entries")) }
+            // 13 Dec redesign: what is due and the latest entries come first; the charts follow, then every entry.
             val list = all.filter { it.status == "paid" || it.status == "rejected" }.sortedByDescending { it.finDate }
+            item { SectionHeader(tr("Latest entries")) }
             if (list.isEmpty()) item { Empty(tr("No entries yet. Add income or an expense.")) }
-            items(list.take(200), key = { it.id }) { r -> FinRow(r) { editing = r } }
+            items(list.take(5), key = { "l" + it.id }) { r -> FinRow(r) { editing = r } }
+            item {
+                val days = lastDays(7)
+                val spent = days.map { (_, start) -> all.filter { !it.isIn && it.status == "paid" && it.finDate >= start && it.finDate < start + 86_400_000 }.sumOf { it.amount }.toFloat() }
+                BarChartCard("Spending · last 7 days", money(spent.sum().toDouble()), days.map { it.first }, spent)
+            }
+            items(ModuleCharts.finance(app, book), key = { "ch" + it.title }) { ChartCard(it) }
+            if (list.size > 5) {
+                item { SectionHeader(tr("All entries") + " (${list.size})") }
+                items(list.drop(5).take(200), key = { it.id }) { r -> FinRow(r) { editing = r } }
+            }
             if (book == "personal") {
                 val lines = moduleLines
                 if (lines.isNotEmpty()) {

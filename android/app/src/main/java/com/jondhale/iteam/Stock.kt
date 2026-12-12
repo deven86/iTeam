@@ -20,6 +20,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 
 /** 📦 Stock & Inventory — same data as iPhone and Builder: a store is a Builder record of kind "store", items are "material"
@@ -128,10 +130,33 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     if (newItem && place != null) BuildEditor(app, "material", null, place.companyID, place.id, "") { newItem = false }
 }
 
+/** 13 Dec 2026 redesign: a card per item — coloured box icon, name, rate, the quantity big on the right and a level bar
+ *  against the reorder point (green fine, orange about to finish, red finished), with the reason under it. */
 @Composable
 private fun StockRow(app: AppState, r: Rec, onClick: () -> Unit) {
     val q = app.sync.bStock(r); val reorder = r.fnum("reorder")
-    ListItem(modifier = Modifier.clickable(onClick = onClick), headlineContent = { Text(r.btitle, fontWeight = FontWeight.SemiBold) },
-        supportingContent = { Text(listOf(r.f("category"), if (r.fnum("rate") > 0) money(r.fnum("rate")) + "/" + r.f("unit") else "").filter { it.isNotEmpty() }.joinToString(" · ")) },
-        trailingContent = { Text("${fmtQty(q)} ${r.f("unit")}", fontWeight = FontWeight.Bold, color = if (reorder > 0 && q <= reorder) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) })
+    val risk = runCatching { app.sync.stockRisk(r) }.getOrDefault(0)
+    val c = when (risk) { 2 -> Color(0xFFDC2626); 1 -> Color(0xFFEA580C); else -> Color(0xFF16A34A) }
+    val why = runCatching { app.sync.stockRiskText(r) }.getOrDefault("")
+    RowCard(onClick) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.Inventory2, null, tint = c, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(r.btitle, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(listOf(r.f("category"), if (r.fnum("rate") > 0) money(r.fnum("rate")) + "/" + r.f("unit") else "").filter { it.isNotEmpty() }.joinToString(" · "),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            if (reorder > 0) {
+                val f = (q / (reorder * 3)).toFloat().coerceIn(0.03f, 1f)
+                Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                    Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(50)).background(c))
+                }
+            }
+            if (risk > 0 && why.isNotEmpty()) Text(why, style = MaterialTheme.typography.labelSmall, color = c, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+        }
+        Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 10.dp)) {
+            Text(fmtQty(q), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = if (risk > 0) c else MaterialTheme.colorScheme.onSurface)
+            Text(r.f("unit"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

@@ -2321,6 +2321,22 @@
     }
    }
   },
+  "Add next date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली तारीख़ जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील तारीख जोडा"
+     }
+    }
+   }
+  },
   "Add option": {
    "localizations": {
     "hi": {
@@ -13613,6 +13629,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तारीख आणि वेळ"
+     }
+    }
+   }
+  },
+  "Date passed — add the next date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तारीख़ निकल गई — अगली तारीख़ जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तारीख उलटली — पुढील तारीख जोडा"
      }
     }
    }
@@ -25057,6 +25089,22 @@
     }
    }
   },
+  "Last date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछली तारीख़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागील तारीख"
+     }
+    }
+   }
+  },
   "Last day": {
    "localizations": {
     "hi": {
@@ -25181,6 +25229,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नंतर"
+     }
+    }
+   }
+  },
+  "Later this week": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस हफ़्ते बाद में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या आठवड्यात नंतर"
      }
     }
    }
@@ -31885,6 +31949,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "या महिन्यात पैसे नोंदवलेले नाहीत. उत्पन्न किंवा खर्च जोडण्यासाठी + दाबा."
+     }
+    }
+   }
+  },
+  "No next date set": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली तारीख़ तय नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील तारीख ठरलेली नाही"
      }
     }
    }
@@ -50337,6 +50417,22 @@
     }
    }
   },
+  "Tap to add the first hearing": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहली सुनवाई जोड़ने के लिए टैप करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहिली सुनावणी जोडण्यासाठी टॅप करा"
+     }
+    }
+   }
+  },
   "Tap to download — your chats stay.": {
    "localizations": {
     "hi": {
@@ -59777,6 +59873,22 @@
     }
    }
   },
+  "day ago": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिन पहले"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिवसापूर्वी"
+     }
+    }
+   }
+  },
   "days": {
    "localizations": {
     "hi": {
@@ -59789,6 +59901,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दिवस"
+     }
+    }
+   }
+  },
+  "days ago": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिन पहले"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिवसांपूर्वी"
      }
     }
    }
@@ -61005,6 +61133,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पगार दिवस"
+     }
+    }
+   }
+  },
+  "tap to add the next date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली तारीख़ जोड़ने के लिए टैप करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील तारीख जोडण्यासाठी टॅप करा"
      }
     }
    }

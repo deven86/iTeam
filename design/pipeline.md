@@ -19,6 +19,13 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
+### A35. 13 Dec 2026 — Android redesign, module by module: 1) Law Pro — BUILT 13 Dec, seen in the emulator (probe r: module_legal, law_matter, law_diary), not uploaded
+- Rows: each kind has its own icon and colour (hearing indigo gavel, deadline orange hourglass, order teal paper, fees green ₹, expenses red, notes grey), a Today / Tomorrow / in N days / N days ago chip, and a hearing whose date has passed shows "Add next date" in red instead of "Upcoming".
+- Law home: attention grouped like a diary — Date passed (add the next date) · Today · Tomorrow · Later this week.
+- Matter page: sheet details as a two-column grid inside the hero; a "Next date" strip under it (or "No next date set — tap to add"), tapping opens the hearing / adds one.
+- Cause list & diary: diary cards with the date as a block on the left (red when passed, orange for deadlines) and the day chip.
+- Next modules: Attendance → Stock → Procurement → Vendors → Finance. (Also seen: "Who are you here?" card still sits high on the Law home when no role is chosen.)
+
 ### A34. 12 Dec 2026 — App Store 1.0.3 (build 167) submitted, WAITING FOR REVIEW. Game Center was switched OFF on 1.0.3 because builds 166/167 arrive without the game-center entitlement even after the App ID capability + forced profiles. TO DO: find why the entitlement is stripped (print codesign entitlements of the exported app), then turn Game Center back on (gamecenter.yml enable_on_version=yes) for the next version. Watch screenshots now made by watch-shot.yml. Two other items in the old draft submission were removed when unlocking the version — check in App Store Connect whether they need adding back.
 
 ### A33. Reported 12 Dec 2026 (20:09) — iPhone Rooms: message box and Send hidden behind the "Connected to" strip — FIXED + UPLOADED 12 Dec (iPhone build 167, Android 1.0.345)

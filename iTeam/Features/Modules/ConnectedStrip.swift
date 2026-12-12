@@ -52,7 +52,7 @@ struct ConnectedStrip: View {
     @Environment(\.look) private var look
     var body: some View {
         let ls = ModuleLinks.links(tab).filter { router.availableTabs.contains($0) && $0 != tab }
-        if !ls.isEmpty || back {
+        if (!ls.isEmpty || back) && router.chatOpen == 0 {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     if back {

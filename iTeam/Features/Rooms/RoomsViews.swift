@@ -305,6 +305,7 @@ struct RoomChatView: View {
             }
             .padding(10).background(.bar)
         }
+        .hidesModuleStrip()
         .lookScreen()
         .navigationTitle(room.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -400,6 +401,7 @@ struct RoomDMView: View {
                 rooms.markRead(thread)
             }
         }
+        .hidesModuleStrip()
         .safeAreaInset(edge: .bottom) {
             HStack {
                 TextField("Private message", text: $text, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(1...4)
@@ -478,3 +480,15 @@ struct RoomDMView: View {
         }
     }
 }
+
+
+/// While a room chat is on screen, the module's "Connected to" strip steps aside so the message box and Send stay visible.
+private struct HidesModuleStrip: ViewModifier {
+    @EnvironmentObject var router: Router
+    func body(content: Content) -> some View {
+        content
+            .onAppear { router.chatOpen += 1 }
+            .onDisappear { router.chatOpen = max(0, router.chatOpen - 1) }
+    }
+}
+extension View { func hidesModuleStrip() -> some View { modifier(HidesModuleStrip()) } }

@@ -132,6 +132,8 @@ final class Router: ObservableObject {
     /// The module shown inside the Modules hub, if any.
     @Published var hubOpen: TabID? { didSet { if let m = hubOpen { BarUsage.record(m) } } }
     /// A module that isn't in the bottom bar, opened in place inside the Settings tab (from Settings → Modules or a notification).
+    /// A chat is open inside a module (Rooms): hide the "Connected to" strip so it can't cover the message box (12 Dec 2026).
+    @Published var chatOpen = 0
     @Published var moduleSheet: TabID? {
         didSet {
             guard let m = moduleSheet else { return }

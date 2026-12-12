@@ -30,11 +30,15 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
 const (
-	vaultMaxFile      = 2 << 30 // one encrypted file (a full phone backup)
+	// One encrypted file (a full phone backup). 13 Dec 2026: was 2 GB and refused the owner's backup ("file too big");
+	// the space (quota) and the free disk now decide, so a big phone backup fits when there is room.
+	vaultMaxFile      = 64 << 30
+	vaultDiskReserve  = 3 << 30 // always leave this much free on the server's disk
 	vaultDefaultQuota = 10        // GB, unless the maker asks for another size
 	vaultMaxQuota     = 500
 )
@@ -179,6 +183,24 @@ func (s *Server) vaultPut(w http.ResponseWriter, r *http.Request) {
 		fail(w, 413, "file too big")
 		return
 	}
+	// Refuse early (before receiving gigabytes) when it cannot fit in this space or on the disk.
+	if r.ContentLength > 0 {
+		vaultMu.Lock()
+		used, _, _ := s.vaultUsed(m.ID)
+		vaultMu.Unlock()
+		var old int64
+		if fi, err := os.Stat(filepath.Join(s.vaultDir(m.ID), "f", name)); err == nil {
+			old = fi.Size()
+		}
+		if used-old+r.ContentLength > int64(m.QuotaGB)<<30 {
+			writeJSON(w, 507, map[string]any{"error": "the vault is full", "used": used, "quota": int64(m.QuotaGB) << 30, "need": r.ContentLength})
+			return
+		}
+		if free := diskFree(s.vaultDir(m.ID)); free > 0 && free-vaultDiskReserve < r.ContentLength {
+			fail(w, 507, "the server's disk is full")
+			return
+		}
+	}
 	dir := filepath.Join(s.vaultDir(m.ID), "f")
 	tmp := filepath.Join(dir, name+".part"+randID(4))
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
@@ -281,4 +303,13 @@ func (s *Server) vaultSweep() {
 			}
 		}
 	}
+}
+
+// diskFree: bytes free on the disk holding dir (0 when unknown).
+func diskFree(dir string) int64 {
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(dir, &st); err != nil {
+		return 0
+	}
+	return int64(st.Bavail) * int64(st.Bsize)
 }

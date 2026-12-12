@@ -129,6 +129,23 @@ final class PrivateServer: ObservableObject {
         let stamp = Date.now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false)).replacingOccurrences(of: ":", with: "")
         let name = "\(Backup.deviceKind)-\(SyncEngine.shared.me.prefix(8))-\(stamp).itbackup".replacingOccurrences(of: "[^A-Za-z0-9._-]", with: "", options: .regularExpression)
         do {
+            // 13 Dec 2026: make room first. A big phone backup (over 2 GB) did not fit beside 6 older copies; older copies
+            // of this phone are removed, oldest first, until the new one fits — the newest one is always kept until the
+            // new upload has arrived. If even then it can't fit, say plainly how big it is and how big the space is.
+            let size = ((try? FileManager.default.attributesOfItem(atPath: Backup.exportURL.path)[.size]) as? NSNumber)?.int64Value ?? 0
+            await refresh()
+            if quota > 0 && size > 0 {
+                let mineOld = files.filter { $0.name.hasPrefix("\(Backup.deviceKind)-\(SyncEngine.shared.me.prefix(8))-") }.sorted { $0.at > $1.at }
+                var free = quota - used
+                for old in mineOld.dropFirst().reversed() where free < size {
+                    if (try? await json(try request("DELETE", "/f/\(old.name)"))) != nil { free += old.size }
+                }
+                if free < size {
+                    let f = ByteCountFormatter()
+                    throw NSError(domain: "vault", code: 3, userInfo: [NSLocalizedDescriptionKey:
+                        String(localized: "This backup is \(f.string(fromByteCount: size)), but the server space has \(f.string(fromByteCount: max(0, free))) free of \(f.string(fromByteCount: quota)). Ask for a bigger space, or keep fewer backups.")])
+                }
+            }
             var r = try request("PUT", "/f/\(name)")
             r.timeoutInterval = 1800
             r.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")

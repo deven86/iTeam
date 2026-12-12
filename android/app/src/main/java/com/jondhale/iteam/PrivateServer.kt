@@ -74,6 +74,15 @@ object PrivateServer {
         val prefix = "android-" + store.me.take(8).replace(Regex("[^A-Za-z0-9_-]"), "") + "-"
         val name = prefix + java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(java.util.Date()) + ".itbackup"
         try {
+            // 13 Dec 2026 (same as iPhone): make room first — remove this phone's older copies, oldest first, keeping the newest.
+            val (used, quota, files) = info(l)
+            if (quota > 0) {
+                var free = quota - used
+                files.filter { it.name.startsWith(prefix) }.drop(1).reversed().forEach { old ->
+                    if (free < tmp.length() && runCatching { read(open(l, "DELETE", "/f/${old.name}")) }.isSuccess) free += old.size
+                }
+                if (free < tmp.length()) throw Exception("This backup is ${tmp.length() / 1_048_576} MB, but the server space has ${maxOf(0, free) / 1_048_576} MB free of ${quota / 1_048_576} MB. Ask for a bigger space, or keep fewer backups.")
+            }
             val c = open(l, "PUT", "/f/$name").apply { doOutput = true; setFixedLengthStreamingMode(tmp.length()); readTimeout = 1_800_000; setRequestProperty("Content-Type", "application/octet-stream") }
             c.outputStream.use { out -> tmp.inputStream().use { it.copyTo(out) } }
             read(c)

@@ -565,3 +565,44 @@ func TestRoomHistoryAndVault(t *testing.T) {
 		t.Fatalf("delete %d", c)
 	}
 }
+
+func TestAdminStats(t *testing.T) {
+	s, srv, _ := newTestServer(t, t.TempDir())
+	own := login(t, srv.URL, "owner", "o1", "ios", "")
+	a := login(t, srv.URL, "asha", "a1", "android", "")
+	login(t, srv.URL, "ravi", "r1", "android", "")
+	get := func(tok string, hdr map[string]string) (int, map[string]any) {
+		req, _ := http.NewRequest("GET", srv.URL+"/v1/admin/stats", nil)
+		req.Header.Set("authorization", "Bearer "+tok)
+		for k, v := range hdr {
+			req.Header.Set(k, v)
+		}
+		r, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		var out map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&out)
+		return r.StatusCode, out
+	}
+	if c, _ := get(a.token, map[string]string{"X-iTeam-Version": "1.0.336", "X-iTeam-Region": "in"}); c != 403 {
+		t.Fatal("non-owner saw stats", c)
+	}
+	s.st.mu.Lock()
+	s.st.write("ident", identOp{Key: "owner:" + own.user, User: own.user})
+	s.st.mu.Unlock()
+	c, out := get(own.token, nil)
+	if c != 200 {
+		t.Fatal("owner stats", c)
+	}
+	if out["total"].(float64) != 3 || out["android"].(float64) != 2 || out["ios"].(float64) != 1 || out["new7"].(float64) != 3 {
+		t.Fatalf("counts: %v", out)
+	}
+	if out["byRegion"].(map[string]any)["IN"].(float64) != 1 {
+		t.Fatalf("region: %v", out["byRegion"])
+	}
+	if out["androidVersions"].(map[string]any)["1.0.336"].(float64) != 1 {
+		t.Fatalf("versions: %v", out["androidVersions"])
+	}
+}

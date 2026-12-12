@@ -1281,6 +1281,22 @@
     }
    }
   },
+  "Accounts on the server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वर पर खाते"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हरवरील खाती"
+     }
+    }
+   }
+  },
   "Active": {
    "localizations": {
     "hi": {
@@ -4193,6 +4209,38 @@
     }
    }
   },
+  "Android (contacts)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android (संपर्क)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android (संपर्क)"
+     }
+    }
+   }
+  },
+  "Android app versions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android ऐप संस्करण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android ॲप आवृत्त्या"
+     }
+    }
+   }
+  },
   "Android users": {
    "localizations": {
     "hi": {
@@ -4205,6 +4253,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "Android युजर्स"
+     }
+    }
+   }
+  },
+  "Android, iPhone, new, active, regions, versions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android, iPhone, नए, सक्रिय, क्षेत्र, संस्करण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android, iPhone, नवे, सक्रिय, प्रदेश, आवृत्त्या"
      }
     }
    }
@@ -29889,6 +29953,22 @@
     }
    }
   },
+  "New 30 days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नए 30 दिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवे 30 दिवस"
+     }
+    }
+   }
+  },
   "New CRM team group": {
    "localizations": {
     "hi": {
@@ -30193,6 +30273,22 @@
     }
    }
   },
+  "New in 30 days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "30 दिनों में नए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "30 दिवसांत नवे"
+     }
+    }
+   }
+  },
   "New lead": {
    "localizations": {
     "hi": {
@@ -30397,6 +30493,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नवीन रूम"
+     }
+    }
+   }
+  },
+  "New sign-ups, last 30 days": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नए साइन-अप, पिछले 30 दिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवे साइन-अप, मागील 30 दिवस"
      }
     }
    }
@@ -32353,6 +32465,22 @@
     }
    }
   },
+  "Not known yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी पता नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून माहीत नाही"
+     }
+    }
+   }
+  },
   "Not linked": {
    "localizations": {
     "hi": {
@@ -32637,6 +32765,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वसूल नाही"
+     }
+    }
+   }
+  },
+  "Not reported yet (older app)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी नहीं बताया (पुराना ऐप)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून कळवले नाही (जुने ॲप)"
      }
     }
    }
@@ -36689,6 +36833,22 @@
     }
    }
   },
+  "People on the server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वर पर लोग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हरवरील लोक"
+     }
+    }
+   }
+  },
   "People on this task": {
    "localizations": {
     "hi": {
@@ -37197,6 +37357,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फोन (पर्यायी)"
+     }
+    }
+   }
+  },
+  "Phone region": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोन का क्षेत्र"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोनचा प्रदेश"
      }
     }
    }
@@ -40189,6 +40365,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रब्बी"
+     }
+    }
+   }
+  },
+  "Raise Updates → Android minimum to make older versions update.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुराने संस्करण अपडेट करवाने के लिए Updates → Android minimum बढ़ाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुन्या आवृत्त्या अपडेट करवण्यासाठी Updates → Android minimum वाढवा."
      }
     }
    }
@@ -50705,6 +50897,38 @@
     }
    }
   },
+  "The region set on each phone (Settings → General → Language & Region). It is not nationality. People who haven't updated yet show as not known.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर फ़ोन में सेट क्षेत्र (Settings → General → Language & Region)। यह राष्ट्रीयता नहीं है। जिन्होंने अभी अपडेट नहीं किया वे अज्ञात दिखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक फोनमध्ये सेट केलेला प्रदेश (Settings → General → Language & Region). हे राष्ट्रीयत्व नाही. ज्यांनी अजून अपडेट केले नाही ते अज्ञात दिसतात."
+     }
+    }
+   }
+  },
+  "The region set on each phone. It is not nationality. People who haven't updated yet show as not known.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर फ़ोन में सेट क्षेत्र। यह राष्ट्रीयता नहीं है। जिन्होंने अभी अपडेट नहीं किया वे अज्ञात दिखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक फोनमध्ये सेट केलेला प्रदेश. हे राष्ट्रीयत्व नाही. ज्यांनी अजून अपडेट केले नाही ते अज्ञात दिसतात."
+     }
+    }
+   }
+  },
   "The regular iOS look: solid backgrounds, no wallpapers, soft pastel bubbles.": {
    "localizations": {
     "hi": {
@@ -52045,6 +52269,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "क्लायंटकडून एकूण बाकी"
+     }
+    }
+   }
+  },
+  "Total on server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वर पर कुल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हरवर एकूण"
      }
     }
    }
@@ -53805,6 +54045,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "युजर"
+     }
+    }
+   }
+  },
+  "Users": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपयोगकर्ता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापरकर्ते"
+     }
+    }
+   }
+  },
+  "Users (owner)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपयोगकर्ता (मालिक)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापरकर्ते (मालक)"
+     }
+    }
+   }
+  },
+  "Users in detail": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपयोगकर्ता विस्तार से"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापरकर्ते तपशीलात"
+     }
+    }
+   }
+  },
+  "Users in detail: sign-ups, regions, versions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपयोगकर्ता विस्तार से: नए, क्षेत्र, संस्करण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापरकर्ते तपशीलात: नवे, प्रदेश, आवृत्त्या"
      }
     }
    }
@@ -59265,6 +59569,22 @@
     }
    }
   },
+  "iPhone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iPhone"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iPhone"
+     }
+    }
+   }
+  },
   "iPhone backups open only on an iPhone with the same Apple ID; Android backups need their password.": {
    "localizations": {
     "hi": {
@@ -59281,6 +59601,22 @@
     }
    }
   },
+  "iPhone on server": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वर पर iPhone"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हरवर iPhone"
+     }
+    }
+   }
+  },
   "iPhone shows five tabs: Chats, three modules you pick, and Settings. Every other module opens from Settings → Modules, so adding more modules never crowds the bar. On iPad every module is listed in the sidebar.": {
    "localizations": {
     "hi": {
@@ -59293,6 +59629,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "iPhone पाच टॅब दाखवतो: Chats, तुम्ही निवडलेले तीन मॉड्यूल, आणि Settings. इतर प्रत्येक मॉड्यूल Settings → Modules मधून उघडते, त्यामुळे अधिक मॉड्यूल जोडल्याने बारमध्ये गर्दी होत नाही. iPad वर प्रत्येक मॉड्यूल साइडबारमध्ये दिसते."
+     }
+    }
+   }
+  },
+  "iPhone users who only use iCloud are counted on the Admin page, not here.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जो iPhone उपयोगकर्ता केवल iCloud इस्तेमाल करते हैं, वे Admin पेज पर गिने जाते हैं, यहाँ नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त iCloud वापरणारे iPhone वापरकर्ते Admin पानावर मोजले जातात, इथे नाही."
+     }
+    }
+   }
+  },
+  "iPhone users who only use iCloud are counted on the iPhone Admin page.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जो iPhone उपयोगकर्ता केवल iCloud इस्तेमाल करते हैं, वे iPhone के Admin पेज पर गिने जाते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त iCloud वापरणारे iPhone वापरकर्ते iPhone च्या Admin पानावर मोजले जातात."
      }
     }
    }

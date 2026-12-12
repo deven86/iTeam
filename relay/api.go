@@ -99,6 +99,7 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("POST /v1/send", s.auth(s.send))
 	m.HandleFunc("POST /v1/pub/save", s.optAuth(s.pubSave))
 	m.HandleFunc("POST /v1/me/owner", s.auth(s.meOwner))
+	m.HandleFunc("GET /v1/admin/stats", s.auth(s.adminStats))
 	m.HandleFunc("POST /v1/pub/query", s.optAuth(s.pubQuery))
 	m.HandleFunc("POST /v1/vault/new", s.optAuth(s.vaultNew))
 	m.HandleFunc("GET /v1/vault/{id}", s.vaultInfo)
@@ -149,8 +150,11 @@ func (s *Server) auth(f authedFunc) http.HandlerFunc {
 		var a ctxAuth
 		if ses != nil {
 			a = ctxAuth{user: ses.UserID, device: ses.DeviceID, hash: h}
-			if d := s.st.devices[ses.DeviceID]; d != nil && time.Since(d.LastActive) > time.Hour {
-				s.st.write("ack", ackOp{Device: d.ID, Cursor: d.Cursor, At: time.Now().UTC()})
+			if d := s.st.devices[ses.DeviceID]; d != nil {
+				ver, reg := clientMeta(r)
+				if time.Since(d.LastActive) > time.Hour || (ver != "" && ver != d.Ver) || (reg != "" && reg != d.Region) {
+					s.st.write("ack", ackOp{Device: d.ID, Cursor: d.Cursor, At: time.Now().UTC(), Ver: ver, Region: reg})
+				}
 			}
 		}
 		s.st.mu.Unlock()
@@ -217,7 +221,8 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		key = in.Provider + ":" + id.Sub
-		ownerLogin = in.Provider == "apple" && ownerEmails[strings.ToLower(id.Email)]
+		em := strings.ToLower(id.Email)
+		ownerLogin = (in.Provider == "apple" && ownerEmails[em]) || (in.Provider == "google" && ownerGoogle[em])
 	case "dev":
 		if !s.dev || in.IDToken == "" {
 			fail(w, 400, "unknown provider")

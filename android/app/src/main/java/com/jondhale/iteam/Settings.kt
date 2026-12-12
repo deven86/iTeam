@@ -190,6 +190,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 Row1(Icons.Default.GroupAdd, "New group") { open(Page.NewGroup) }
                 Row1(Icons.Default.CloudUpload, "Backup & restore", "Google Drive, OneDrive, phone — encrypted") { open(Page.BackupPage) }
                 Row1(Icons.Default.Storage, "Private server & vault phone", "Your company's own server · a spare phone as vault") { open(Page.PrivateServerPage) }
+                OwnerStatsRow(app) { open(Page.UserStatsPage) }
                 Row1(Icons.Default.Hub, "Deven's Web Network", "Get my data back from my team's phones · daily self-check") { webOpen = true }
                 // Version control: what's installed, what's newest, one tap to update.
                 var latest by remember { mutableStateOf<String?>(null) }
@@ -252,7 +253,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
 }
 
 @Composable
-private fun Row1(icon: ImageVector, title: String, sub: String? = null, onClick: () -> Unit) =
+internal fun Row1(icon: ImageVector, title: String, sub: String? = null, onClick: () -> Unit) =
     ListItem(modifier = Modifier.clickable(onClick = onClick), leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
         headlineContent = { Text(title) }, supportingContent = sub?.let { { Text(it) } }, trailingContent = { Icon(Icons.Default.ChevronRight, null) })
 

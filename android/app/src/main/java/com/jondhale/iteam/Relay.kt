@@ -51,8 +51,14 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
     /** Delete my account on the relay (and everything it holds). */
     fun deleteMe() { runCatching { call("DELETE", "v1/me") } }
 
+    /** Owner only: every account on the server, with counts by phone, region and app version. */
+    fun adminStats(): JSONObject = call("GET", "v1/admin/stats")
+
     private fun call(method: String, path: String, body: Any? = null, auth: Boolean = true): JSONObject {
         val b = Request.Builder().url(base + path)
+        // App version and the phone's region setting (IN, US…), for the owner's user counts. Nothing personal.
+        b.header("X-iTeam-Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+        java.util.Locale.getDefault().country.takeIf { it.length == 2 }?.let { b.header("X-iTeam-Region", it.uppercase()) }
         if (auth) {
             if (store.webToken.isEmpty()) throw AuthNeeded("")
             b.header("Authorization", "Bearer " + store.webToken)

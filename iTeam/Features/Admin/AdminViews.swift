@@ -244,17 +244,14 @@ struct AdminPanelView: View {
     }
 
     @ViewBuilder private var adminList: some View {
-        let week = Date.now.addingTimeInterval(-7 * 86400)
         List {
             Section {
-                HStack(spacing: 8) {
-                    AttTile(value: "\(admin.users.count)", label: "Users", icon: "person.3.fill", color: 0x6366F1)
-                    AttTile(value: "\(admin.users.filter { ($0.seen ?? .distantPast) > week }.count)", label: "Active 7 days", icon: "bolt.fill", color: 0x10B981)
-                    AttTile(value: "\(admin.users.filter { ($0.joined ?? .distantPast) > week }.count)", label: "New 7 days", icon: "sparkles", color: 0xF59E0B)
-                }
+                // 12 Dec 2026: iPhone from iCloud, Android from iTeam's server (every account, not only my contacts).
+                UserCountTiles()
             }
             .listRowBackground(Color.clear)
             Section {
+                NavigationLink { UserStatsView() } label: { Label("Users in detail: sign-ups, regions, versions", systemImage: "chart.bar.xaxis") }
                 Button {
                     Task { copiedCrashes = await CrashCopy.copyNew(); showCopied = true }
                 } label: { Label("Copy crash reports (to send to Claude)", systemImage: "doc.on.doc") }
@@ -403,6 +400,7 @@ struct AdminPanelView: View {
         }
         .refreshable {
             await admin.loadUsers()
+            await StatsCenter.shared.load()
             // Refresh used to drop the Android users (68 → 15 on 12 Dec): add them back.
             admin.mergeAndroid(contacts.filter { $0.userID.hasPrefix("u_") }.map { ($0.userID, $0.name, $0.lastSeen) })
             await admin.loadComplaints(me: engine.me, all: true)

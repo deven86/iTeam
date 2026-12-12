@@ -60,11 +60,23 @@ final class RelayClient {
 
     // MARK: HTTP
 
+    /// App version and the phone's region setting (IN, US…), for the owner's user counts. Nothing personal.
+    static func addMeta(_ req: inout URLRequest) {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        req.setValue(b.isEmpty ? v : "\(v) (\(b))", forHTTPHeaderField: "X-iTeam-Version")
+        if let r = Locale.current.region?.identifier, r.count == 2 { req.setValue(r, forHTTPHeaderField: "X-iTeam-Region") }
+    }
+
+    /// Owner only: every account on the server, with counts by phone, region and app version.
+    func adminStats() async throws -> [String: Any] { try await call("GET", "v1/admin/stats") }
+
     private func call(_ method: String, _ path: String, json: Any? = nil, raw: Data? = nil, auth: Bool = true) async throws -> [String: Any] {
         var req = URLRequest(url: Self.base.appendingPathComponent(path))
         req.httpMethod = method
         req.timeoutInterval = 60
         if auth && !token.isEmpty { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
+        Self.addMeta(&req)
         if let json {
             req.httpBody = try JSONSerialization.data(withJSONObject: json)
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")

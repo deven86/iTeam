@@ -39,6 +39,8 @@ type Device struct {
 	Sandbox    bool      `json:"sandbox,omitempty"`
 	Cursor     int64     `json:"cursor"`
 	LastActive time.Time `json:"active"`
+	Ver        string    `json:"ver,omitempty"`    // app version, for the owner's counts (12 Dec 2026)
+	Region     string    `json:"region,omitempty"` // the phone's region setting (IN, US…), not nationality
 }
 
 type Session struct {
@@ -228,6 +230,8 @@ type ackOp struct {
 	Device string    `json:"device"`
 	Cursor int64     `json:"cursor"`
 	At     time.Time `json:"at"`
+	Ver    string    `json:"ver,omitempty"`
+	Region string    `json:"region,omitempty"`
 }
 
 type seenOp struct {
@@ -272,6 +276,12 @@ func (s *Store) apply(o op) {
 					d.Cursor = x.Cursor
 				}
 				d.LastActive = x.At
+				if x.Ver != "" {
+					d.Ver = x.Ver
+				}
+				if x.Region != "" {
+					d.Region = x.Region
+				}
 			}
 		}
 	case "session":

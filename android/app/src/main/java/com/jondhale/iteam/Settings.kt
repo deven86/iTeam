@@ -205,6 +205,9 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                 }
                 var langOpen by remember { mutableStateOf(false) }
                 val actL = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+                var curOpen by remember { mutableStateOf(false) }
+                Row1(Icons.Default.Payments, tr("Country & currency"), (Currency.places.firstOrNull { it.id == Currency.region }?.let { it.flag + " " + it.country + " · " } ?: "") + Currency.code) { curOpen = true }
+                if (curOpen) AlertDialog({ curOpen = false }, confirmButton = { TextButton({ curOpen = false }) { Text(tr("Done")) } }, text = { CurrencyPicker(app.store) })
                 Row1(Icons.Default.Language, tr("Language"), L10n.languages.first { it.first == L10n.lang }.second + " · Hindi/Marathi partial — full in next update") { langOpen = true }
                 if (langOpen) AlertDialog({ langOpen = false }, confirmButton = { PlainButton({ langOpen = false }) { Text(tr("Close")) } }, title = { Text(tr("Language")) }, text = {
                     Column { Text(tr("Hindi and Marathi are fully translated."), style = MaterialTheme.typography.bodySmall)

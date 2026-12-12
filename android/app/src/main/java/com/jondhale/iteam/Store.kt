@@ -98,7 +98,7 @@ data class Rec(val id: String, var conv: String, var owner: String, var by: Stri
 class Store private constructor(private val ctx: Context) {
     companion object {
         @Volatile private var inst: Store? = null
-        fun get(ctx: Context) = inst ?: synchronized(this) { inst ?: Store(ctx.applicationContext).also { inst = it } }
+        fun get(ctx: Context) = inst ?: synchronized(this) { inst ?: Store(ctx.applicationContext).also { inst = it; runCatching { Currency.load(it) } } }
         /** The store if it is already open (never opens it). */
         fun opened(): Store? = inst
     }

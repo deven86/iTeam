@@ -140,7 +140,7 @@ private fun LeadEditor(app: AppState, ex: Rec?, groups: List<Rec>, onDone: () ->
         app.run(scope) { app.sync.crmSaveLead(p) }
     }) {
         Field(name, "Name") { name = it }; Field(company, "Company") { company = it }; Field(phone, "Phone") { phone = it }; Field(email, "Email") { email = it }
-        Field(value, "Deal value (₹)", true) { value = it }
+        Field(value, Currency.label("Deal value"), true) { value = it }
         FormLabel("Source")
         Chips(listOf("Walk-in", "Referral", "Website", "Phone", "WhatsApp", "Social", "Builder", "Other"), source) { source = it }
         Field(notes, "Notes") { notes = it }
@@ -206,7 +206,7 @@ fun LeadScreen(app: AppState, id: String, onBack: () -> Unit) {
         var title by remember { mutableStateOf("") }; var detail by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }
         Form(k.replaceFirstChar { it.uppercase() }, enabled = title.isNotBlank() || detail.isNotBlank(), onDone = { act = null }, onOk = { app.run(scope) { app.sync.crmSaveActivity(l, k, title.trim(), detail.trim(), num(amount)) } }) {
             Field(title, "Title") { title = it }; Field(detail, "Details") { detail = it }
-            if (k == "quote") Field(amount, "Amount (₹)", true) { amount = it }
+            if (k == "quote") Field(amount, Currency.label("Amount"), true) { amount = it }
         }
     }
 }
@@ -238,7 +238,7 @@ fun SocietyHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             val id = app.sync.socCreate(name.trim(), address.trim(), picked.toList(), num(maint), personal)
             if (personal) app.sync.misc("soc", id)?.let { app.sync.socSaveUnit(it, null, unitData("", "My flat", me, app.store.myName, "", num(maint))) }
         } }) {
-            Field(name, "Society name") { name = it }; Field(address, "Address") { address = it }; Field(maint, "Monthly maintenance (₹)", true) { maint = it }
+            Field(name, "Society name") { name = it }; Field(address, "Address") { address = it }; Field(maint, Currency.label("Monthly maintenance"), true) { maint = it }
             SwitchRow("Just my own flat (personal)", personal) { personal = it }
             if (!personal) { Text(tr("Committee members (get the committee chat)"), style = MaterialTheme.typography.labelMedium)
                 app.store.contactList().filter { it.userID != me }.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(c.userID in picked, { if (it) picked.add(c.userID) else picked.remove(c.userID) }); Text(c.name) } } }
@@ -355,7 +355,7 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         Form(tr("Add person"), "Add", name.isNotBlank() && chat.isNotEmpty(), { adding = false }, { app.run(scope) { app.sync.gymSaveMember(chat, null, name.trim(), relation, "", goal.trim(), if (trainer.isEmpty()) "" else app.store.name(trainer), num(fee), trainer.ifEmpty { null }) } }) {
             Field(name, "Name") { name = it }
             Chips(listOf("Self", "Client", "Family", "Friend"), relation) { relation = it }
-            Field(goal, "Goal (e.g. lose 5 kg)") { goal = it }; Field(fee, "Fee per session (₹)", true) { fee = it }
+            Field(goal, "Goal (e.g. lose 5 kg)") { goal = it }; Field(fee, Currency.label("Fee per session"), true) { fee = it }
             PickRow("Share in the chat with (required)", if (chat.isEmpty()) tr("Choose a person") else app.store.name(app.sync.peerOf(chat) ?: ""), icon = Icons.Default.Forum) { pickChat = true }
             PickRow("Trainer (optional)", if (trainer.isEmpty()) tr("No trainer") else app.store.name(trainer), icon = Icons.Default.FitnessCenter) { pickTrainer = true }
         }
@@ -405,13 +405,13 @@ fun GymMemberScreen(app: AppState, id: String, onBack: () -> Unit) {
             Form(tr("Training session (today)"), onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.gymSession(m, System.currentTimeMillis(), w.trim(), n.trim()) } }) { Field(w, "Workout (e.g. Legs, cardio)") { w = it }; Field(n, "Notes") { n = it } } }
         "pay" -> { var kind by remember { mutableStateOf("training") }; var amt by remember { mutableStateOf("") }; var method by remember { mutableStateOf("UPI") }
             Form(tr("Payment"), enabled = num(amt) > 0, onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.gymPayment(m, kind, num(amt), method, 0, "") } }) {
-                Chips(gymPayKinds.map { it.first }, kind, { k -> gymPayKinds.first { it.first == k }.second }) { kind = it }; Field(amt, "Amount (₹)", true) { amt = it }; Chips(Fin.modes, method) { method = it } } }
+                Chips(gymPayKinds.map { it.first }, kind, { k -> gymPayKinds.first { it.first == k }.second }) { kind = it }; Field(amt, Currency.label("Amount"), true) { amt = it }; Chips(Fin.modes, method) { method = it } } }
         "plan" -> { var gym by remember { mutableStateOf("") }; var plan by remember { mutableStateOf("Monthly") }; var fee by remember { mutableStateOf("") }
             val months = mapOf("Monthly" to 1, "Quarterly" to 3, "Half-yearly" to 6, "Yearly" to 12)
             Form(tr("Gym membership"), enabled = gym.isNotBlank(), onDone = { dialog = "" }, onOk = {
                 val end = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MONTH, months[plan] ?: 1) }.timeInMillis
                 app.run(scope) { app.sync.gymPlan(m, gym.trim(), plan, System.currentTimeMillis(), end, num(fee)) } }) {
-                Field(gym, "Gym name") { gym = it }; Chips(months.keys.toList(), plan) { plan = it }; Field(fee, "Fee (₹)", true) { fee = it } } }
+                Field(gym, "Gym name") { gym = it }; Chips(months.keys.toList(), plan) { plan = it }; Field(fee, Currency.label("Fee"), true) { fee = it } } }
     }
 }
 

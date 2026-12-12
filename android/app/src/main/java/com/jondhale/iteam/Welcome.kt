@@ -91,7 +91,8 @@ private fun grad(c: List<Long>) = Brush.linearGradient(c.map { Color(it) })
 
 @Composable
 fun WelcomeIntro(store: Store, onDone: () -> Unit) {
-    var page by remember { mutableStateOf("kind") }
+    // A36: first, where the person is based (sets the currency), unless chosen already.
+    var page by remember { mutableStateOf(if (store.pref("app.currency").isEmpty()) "region" else "kind") }
     var mode by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf(setOf<String>()) }
     var step by remember { mutableIntStateOf(0) }
@@ -103,6 +104,7 @@ fun WelcomeIntro(store: Store, onDone: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth()) { Spacer(Modifier.weight(1f)); TextButton({ finish() }) { Text(tr("Skip")) } }
         when (page) {
+            "region" -> Box(Modifier.weight(1f)) { CurrencyPicker(store) { page = "kind" } }
             "kind" -> {
                 Spacer(Modifier.weight(1f))
                 Text(tr("How will you use iTeam?"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)

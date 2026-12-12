@@ -72,7 +72,7 @@ fun VoucherDialog(app: AppState, book: String, from: Rec?, onDone: () -> Unit) {
             }
             OutlinedTextField(number, { number = it }, label = { Text(tr("Number")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(party, { party = it }, label = { Text(tr(if (receipt) "Received from" else "Paid to")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(amount, { amount = it }, label = { Text(tr("Amount (₹)")) }, singleLine = true,
+            OutlinedTextField(amount, { amount = it }, label = { Text(Currency.label("Amount")) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
             if (num(amount) > 0) Text(Vouchers.words(num(amount)), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow { Fin.modes.forEach { c -> FilterChip(mode == c, { mode = c }, label = { Text(c) }, modifier = Modifier.padding(end = 4.dp)) } }

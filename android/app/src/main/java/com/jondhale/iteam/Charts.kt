@@ -273,7 +273,7 @@ object GymReport {
         }
         out += "Paid: ${money(pays.sumOf { it.amount })}" + pays.groupBy { it.s("kind") }.map { (k, l) -> " · ${gymPayKinds.firstOrNull { it.first == k }?.second ?: k} ${money(l.sumOf { it.amount })}" }.joinToString("")
         val fee = m.p.optDouble("fee", 0.0)
-        if (fee > 0) out += "Training balance: ${money(sessions.size * fee - pays.filter { it.s("kind") == "training" }.sumOf { it.amount })} (₹${fee.toLong()} per session)"
+        if (fee > 0) out += "Training balance: ${money(sessions.size * fee - pays.filter { it.s("kind") == "training" }.sumOf { it.amount })} (${money(fee)} per session)"
         if (weights.size >= 2) out += "Weight: ${weights.first().p.optDouble("weight")} kg → ${weights.last().p.optDouble("weight")} kg"
         if (plans.isNotEmpty()) {
             out += "## Memberships"

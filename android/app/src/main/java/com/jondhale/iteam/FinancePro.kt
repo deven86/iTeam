@@ -102,7 +102,7 @@ fun FinanceProTools(app: AppState, book: String, bookName: String, isOwner: Bool
                                     Column(Modifier.padding(12.dp)) {
                                         Text(tr("New goal"), fontWeight = FontWeight.SemiBold)
                                         OutlinedTextField(goalName, { goalName = it }, label = { Text(tr("Goal (e.g. New car)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                        OutlinedTextField(goalTarget, { goalTarget = it }, label = { Text(tr("Target ₹")) }, singleLine = true,
+                                        OutlinedTextField(goalTarget, { goalTarget = it }, label = { Text(Currency.label("Target")) }, singleLine = true,
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
                                         Button({
                                             app.run(scope) { app.sync.finSave(null, book, System.currentTimeMillis(), 0.0, "out", "paid", "Savings",
@@ -140,7 +140,7 @@ fun FinanceProTools(app: AppState, book: String, bookName: String, isOwner: Bool
     }
     addTo?.let { g ->
         AlertDialog(onDismissRequest = { addTo = null }, title = { Text(tr("Add savings") + " — " + g.d.optString("title")) },
-            text = { OutlinedTextField(addAmt, { addAmt = it }, label = { Text(tr("Amount ₹")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
+            text = { OutlinedTextField(addAmt, { addAmt = it }, label = { Text(Currency.label("Amount")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) },
             confirmButton = { TextButton({
                 app.run(scope) { app.sync.finSave(null, book, System.currentTimeMillis(), num(addAmt), "out", "paid", "Savings",
                     Fin.data(title = "Savings — " + g.d.optString("title")).put("goalID", g.id)) }
@@ -184,7 +184,7 @@ $v</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>"""
             val cols = line.split(',', ';', '\t').map { it.trim().trim('"') }
             if (cols.size < 3) continue
             val d = cols.firstNotNullOfOrNull { date(it) } ?: continue
-            val amt = cols.reversed().firstNotNullOfOrNull { it.replace(",", "").replace("₹", "").toDoubleOrNull()?.takeIf { v -> v != 0.0 } } ?: continue
+            val amt = cols.reversed().firstNotNullOfOrNull { Currency.strip(it).toDoubleOrNull()?.takeIf { v -> v != 0.0 } } ?: continue
             val desc = cols.firstOrNull { c -> date(c) == null && c.replace(",", "").toDoubleOrNull() == null && c.isNotBlank() } ?: "Bank entry"
             val inFlow = amt > 0
             val hit = all.firstOrNull { r -> r.id !in used && r.s("kind") == "entry" && kotlin.math.abs(r.amount - kotlin.math.abs(amt)) < 0.01 &&

@@ -3878,5 +3878,18 @@
 "late": "देर से",
 "Latest entries": "हाल की एंट्री",
 "All entries": "सभी एंट्री",
-"Cancel this requirement…": "यह ज़रूरत रद्द करें…"
+"Cancel this requirement…": "यह ज़रूरत रद्द करें…",
+"Where are you based?": "आप कहाँ से हैं?",
+"Money in iTeam is shown in your currency. You can change it later in Settings.": "iTeam में पैसा आपकी मुद्रा में दिखता है। आप इसे बाद में सेटिंग्स में बदल सकते हैं।",
+"Search country": "देश खोजें",
+"Country & currency": "देश और मुद्रा",
+"Target": "लक्ष्य",
+"Medical bills": "मेडिकल बिल",
+"(optional)": "(वैकल्पिक)",
+"Rate per hour": "प्रति घंटा दर",
+"Pay per day": "प्रति दिन वेतन",
+"Monthly salary": "मासिक वेतन",
+"Bonus / overtime": "बोनस / ओवरटाइम",
+"Deductions": "कटौती",
+"Advance taken": "लिया गया अग्रिम"
 }

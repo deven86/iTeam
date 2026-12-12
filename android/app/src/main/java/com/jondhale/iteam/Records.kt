@@ -7,7 +7,7 @@ import java.util.Locale
 
 // Business modules (shared record engine) and Builder & Infra — same events and rules as the iPhone.
 
-fun money(v: Double): String = NumberFormat.getCurrencyInstance(Locale("en", "IN")).apply { maximumFractionDigits = 0 }.format(v)
+fun money(v: Double): String = Currency.money(v)
 fun num(s: String): Double = s.replace(",", "").trim().toDoubleOrNull() ?: 0.0
 
 // MARK: - Biz records

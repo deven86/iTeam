@@ -725,9 +725,9 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
     val scope = rememberCoroutineScope()
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + if (isIn) "income" else "expense") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(amount, { amount = it }, label = { Text(tr("Amount (₹)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+            OutlinedTextField(amount, { amount = it }, label = { Text(Currency.label("Amount")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
                 textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, color = if (isIn) Color(0xFF0E9F6E) else Color(0xFFD64545)),
-                prefix = { Text("₹ ", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) })
+                prefix = { Text(Currency.symbol.trim() + " ", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) })
             OutlinedTextField(title, { title = it }, label = { Text(tr("What for")) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
             OutlinedTextField(party, { party = it }, label = { Text(if (isIn) "From" else "Paid to") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
             FormLabel("Category")
@@ -879,7 +879,7 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                             Switch(vis, { vis = it; app.bg { app.sync.attSaveMember(comp, m, JSONObject(m.d.toString()).apply { if (it) put("visiting", true) else remove("visiting") }) } })
                         }
                         if (vis) Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(rate, { rate = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.weight(1f), label = { Text(tr("Rate per hour (₹)")) }, singleLine = true)
+                            OutlinedTextField(rate, { rate = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.weight(1f), label = { Text(Currency.label("Rate per hour")) }, singleLine = true)
                             TextButton({ val v = rate.toDoubleOrNull() ?: 0.0; app.bg { app.sync.attSaveMember(comp, m, JSONObject(m.d.toString()).apply { if (v > 0) put("hourlyRate", v) else remove("hourlyRate") }) }; app.toast = tr("Saved") }) { Text(tr("Save")) }
                         }
                         Text(tr("Visiting staff are kept apart from regular employees: own list, own hours and payout, not in late marks, leave or payable days. They punch in and out with a selfie, as many times a day as needed."),

@@ -97,6 +97,22 @@
     }
    }
   },
+  "(optional)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "(वैकल्पिक)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "(ऐच्छिक)"
+     }
+    }
+   }
+  },
   "*Note: Finance Pro is a professional module — free for your first year. Finance stays free for life.": {
    "localizations": {
     "hi": {
@@ -3325,6 +3341,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रवेश झाला"
+     }
+    }
+   }
+  },
+  "Advance taken": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लिया गया अग्रिम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "घेतलेली उचल"
      }
     }
    }
@@ -7197,6 +7229,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "बोनस / प्रोत्साहन % (पर्यायी)"
+     }
+    }
+   }
+  },
+  "Bonus / overtime": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बोनस / ओवरटाइम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बोनस / ओव्हरटाइम"
      }
     }
    }
@@ -12561,6 +12609,22 @@
     }
    }
   },
+  "Country & currency": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देश और मुद्रा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देश आणि चलन"
+     }
+    }
+   }
+  },
   "Country / region": {
    "localizations": {
     "hi": {
@@ -14061,6 +14125,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नाकारले"
+     }
+    }
+   }
+  },
+  "Deductions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कटौती"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कपात"
      }
     }
    }
@@ -27697,6 +27777,22 @@
     }
    }
   },
+  "Medical bills": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेडिकल बिल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वैद्यकीय बिले"
+     }
+    }
+   }
+  },
   "Medical bills ₹ (optional)": {
    "localizations": {
     "hi": {
@@ -28753,6 +28849,22 @@
     }
    }
   },
+  "Money in iTeam is shown in your currency. You can change it later in Settings.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam में पैसा आपकी मुद्रा में दिखता है। आप इसे बाद में सेटिंग्स में बदल सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam मध्ये पैसे तुमच्या चलनात दिसतात. तुम्ही नंतर सेटिंग्जमध्ये बदलू शकता."
+     }
+    }
+   }
+  },
   "Money in vs out": {
    "localizations": {
     "hi": {
@@ -28925,6 +29037,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मासिक अहवाल PDF मध्ये"
+     }
+    }
+   }
+  },
+  "Monthly salary": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मासिक वेतन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मासिक पगार"
      }
     }
    }
@@ -36881,6 +37009,22 @@
     }
    }
   },
+  "Pay per day": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रति दिन वेतन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दररोजचा पगार"
+     }
+    }
+   }
+  },
   "Pay per day (₹)": {
    "localizations": {
     "hi": {
@@ -41117,6 +41261,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "App Store वर रेटिंग द्या"
+     }
+    }
+   }
+  },
+  "Rate per hour": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रति घंटा दर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तासाचा दर"
      }
     }
    }
@@ -45789,6 +45949,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ठिकाण किंवा पत्ता शोधा"
+     }
+    }
+   }
+  },
+  "Search country": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देश खोजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देश शोधा"
      }
     }
    }
@@ -50621,6 +50797,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "“New matter” दाबा आणि केसचे नाव, न्यायालय आणि क्लायंट भरा."
+     }
+    }
+   }
+  },
+  "Target": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लक्ष्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लक्ष्य"
      }
     }
    }
@@ -57581,6 +57773,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "AI कुठे वापरता येईल"
+     }
+    }
+   }
+  },
+  "Where are you based?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप कहाँ से हैं?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही कुठे असता?"
      }
     }
    }

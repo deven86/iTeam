@@ -163,7 +163,7 @@ fun TaskExtras(app: AppState, t: TaskRec) {
     when (dialog) {
         "exp" -> { var title by remember { mutableStateOf("") }; var amt by remember { mutableStateOf("") }; var cat by remember { mutableStateOf("Travel") }
             Dlg(tr("Expense"), enabled = num(amt) > 0 && title.isNotBlank(), onDone = { dialog = "" }, onOk = { app.run(scope) { app.sync.expenseSave(t.id, conv, title.trim(), num(amt), cat) } }) {
-                Fld(title, "What for") { title = it }; Fld(amt, "Amount (₹)", true) { amt = it }
+                Fld(title, "What for") { title = it }; Fld(amt, Currency.label("Amount"), true) { amt = it }
                 Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("Travel", "Food", "Materials", "Fuel", "Printing", "Other").forEach { c -> FilterChip(cat == c, { cat = c }, { Text(c) }, Modifier.padding(end = 4.dp)) } }
             } }
         "link" -> { var url by remember { mutableStateOf("") }; var title by remember { mutableStateOf("") }

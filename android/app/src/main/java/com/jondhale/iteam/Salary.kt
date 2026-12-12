@@ -264,13 +264,13 @@ private fun SalarySlipDialog(app: AppState, company: Rec, m: Rec, month: String,
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Text(tr("How they are paid"), fontWeight = FontWeight.SemiBold)
             Row { Pay.types.forEach { (k, l) -> FilterChip(payType == k, { payType = k }, { Text(tr(l)) }, Modifier.padding(end = 6.dp)) } }
-            OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text(tr(if (payType == "hour") "Rate per hour (₹)" else if (payType == "day") "Pay per day (₹)" else "Monthly salary (₹)")) },
+            OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text(if (payType == "hour") Currency.label("Rate per hour") else if (payType == "day") Currency.label("Pay per day") else Currency.label("Monthly salary")) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
             TextButton({ app.bg { app.sync.paySave(company, m, "attpay_setup_${m.id}", setup) } }, enabled = (amount.toDoubleOrNull() ?: 0.0) > 0) { Text(tr("Save pay")) }
             HorizontalDivider()
             Text("${tr(if (payType == "hour") "Hours worked" else "Payable days")}: $units · ${tr("Gross")} ${money(gross)}", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
-            listOf(Triple(tr("Bonus / overtime (₹)"), bonus) { v: String -> bonus = v }, Triple(tr("Deductions (₹)"), deduct) { v: String -> deduct = v },
-                Triple(tr("Advance taken (₹)"), advance) { v: String -> advance = v }).forEach { (l, v, set) ->
+            listOf(Triple(Currency.label("Bonus / overtime"), bonus) { v: String -> bonus = v }, Triple(Currency.label("Deductions"), deduct) { v: String -> deduct = v },
+                Triple(Currency.label("Advance taken"), advance) { v: String -> advance = v }).forEach { (l, v, set) ->
                 OutlinedTextField(v, { set(it.filter { c -> c.isDigit() || c == '.' }) }, label = { Text(l) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
             }
             Row { listOf("Bank", "UPI", "Cash", "Cheque").forEach { k -> FilterChip(mode == k, { mode = k }, { Text(k) }, Modifier.padding(end = 6.dp)) } }

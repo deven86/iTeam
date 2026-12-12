@@ -19,6 +19,9 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
+### A33. Reported 12 Dec 2026 (20:09) — iPhone Rooms: message box and Send hidden behind the "Connected to" strip — FIXED in code, NOT uploaded
+- Fix committed (Rooms chat and room private messages hide the module strip while open). Waiting for the next build/upload; repo is private, so GitHub builds are blocked until it is public again or billing is added.
+
 ### A32. Asked 11 Dec 2026 (19:36) — Task invitations also shown in the Approvals module — PIPELINE, not started
 - His words: "Task invitation also to showing approvals module, add to pipeline."
 - To build: a task waiting for my Accept/Decline (needsAcceptance, not yet answered) also appears in Approvals under "Waiting for you", with Accept / Decline (with reason) right there; answering in either place updates both and logs in the chat as today. iPhone and Android.

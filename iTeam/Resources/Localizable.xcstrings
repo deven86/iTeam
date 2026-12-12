@@ -3809,6 +3809,22 @@
     }
    }
   },
+  "All entries": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सभी एंट्री"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व नोंदी"
+     }
+    }
+   }
+  },
   "All good — sending photos 👍": {
    "localizations": {
     "hi": {
@@ -8461,6 +8477,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रिस्क्रिप्शन रद्द करा"
+     }
+    }
+   }
+  },
+  "Cancel this requirement…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह ज़रूरत रद्द करें…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ही गरज रद्द करा…"
      }
     }
    }
@@ -25245,6 +25277,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "या आठवड्यात नंतर"
+     }
+    }
+   }
+  },
+  "Latest entries": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हाल की एंट्री"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अलीकडील नोंदी"
      }
     }
    }

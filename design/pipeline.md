@@ -19,19 +19,21 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
-### A33. Reported 12 Dec 2026 (20:09) — iPhone Rooms: message box and Send hidden behind the "Connected to" strip — FIXED in code (compile checked), NOT uploaded
+### A34. 12 Dec 2026 — App Store 1.0.3 (build 167) submitted, WAITING FOR REVIEW. Game Center was switched OFF on 1.0.3 because builds 166/167 arrive without the game-center entitlement even after the App ID capability + forced profiles. TO DO: find why the entitlement is stripped (print codesign entitlements of the exported app), then turn Game Center back on (gamecenter.yml enable_on_version=yes) for the next version. Watch screenshots now made by watch-shot.yml. Two other items in the old draft submission were removed when unlocking the version — check in App Store Connect whether they need adding back.
+
+### A33. Reported 12 Dec 2026 (20:09) — iPhone Rooms: message box and Send hidden behind the "Connected to" strip — FIXED + UPLOADED 12 Dec (iPhone build 167, Android 1.0.345)
 - Fix committed (Rooms chat and room private messages hide the module strip while open). Waiting for the next build/upload; repo is private, so GitHub builds are blocked until it is public again or billing is added.
 
 ### A32. Asked 11 Dec 2026 (19:36) — Task invitations also shown in the Approvals module — ALREADY BUILT (iPhone + Android inbox show Accept / Decline for tasks); checked 12 Dec
 - His words: "Task invitation also to showing approvals module, add to pipeline."
 - To build: a task waiting for my Accept/Decline (needsAcceptance, not yet answered) also appears in Approvals under "Waiting for you", with Accept / Decline (with reason) right there; answering in either place updates both and logs in the chat as today. iPhone and Android.
 
-### A31. Asked 11 Dec 2026 (18:03) — Roster → Add work: any start/end time, not only half-hour steps — BUILT 12 Dec (iPhone + Android), not uploaded
+### A31. Asked 11 Dec 2026 (18:03) — Roster → Add work: any start/end time, not only half-hour steps — BUILT + UPLOADED 12 Dec (build 167 / Android 1.0.345)
 - His words: "in add work we set time from and to there the gap is of half hour it has to be free to set any hours or minute."
 - Today the From/To time in Add work moves in 30-minute steps, and the roster day grid is drawn in half-hour rows (iPhone `RosterViews.swift` stride by 30, duty start/end rounded to 30; Android `Roster*.kt` dutyStart/dutyEnd rounded to 30).
 - To build: From/To pickers take any hour and minute (e.g. 9:10 to 13:45) on iPhone and Android; the day grid keeps half-hour rows for display but shows the exact times on the work block; hours totals, clashes and "nobody on work" checks use exact minutes; duty start/end in roster settings also take any minute.
 
-### A30. Asked 11 Dec 2026 (17:27) — Salary module linked to Attendance, performance-based promotion, salary-day follow-up — BUILT 12 Dec v1 (iPhone + Android: HR → Salaries, salary day reminders/owner alerts, promotion review), not uploaded
+### A30. Asked 11 Dec 2026 (17:27) — Salary module linked to Attendance, performance-based promotion, salary-day follow-up — BUILT 12 Dec v1 (iPhone + Android: HR → Salaries, salary day reminders/owner alerts, promotion review), UPLOADED 12 Dec (build 167 / Android 1.0.345)
 - His words: "To add salary module connected to attendance and also to add performance based promotion model where promotion to be done they why and not be done then why. Its should be completely Based on total performance of All The module get together. Add this to pipeline. Also salaries on time - a date is fixed for each company to do salaries on time. Or accounts is followed up and alerted to the owner as well."
 - Salary: per company, per employee pay (monthly / daily / hourly), worked out from Attendance (present, half day, leave, late, overtime); deductions and advances; payslip PDF; paid entry goes to core Finance (bridge rule).
 - Salary day: each company sets a fixed salary date. Before it, Accounts gets a task/reminder; if not marked paid on the date, Accounts is followed up and the owner is alerted (escalation).
@@ -64,7 +66,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Our server, measured 11 Dec (`relay-space.yml`, read only): relay.iteamchat.in, AWS Lightsail Mumbai, 2 CPUs, 412 MB memory, disk 19 GB with 14 GB free, relay data 1.1 GB. One iPhone backup seen on 10 Dec was 2.17 GB, so this disk cannot hold company archives with photos; it needs added storage first.
 - Also asked in the same message (his list): linked devices on one account, app lock / sign out a device, automatic Android backup, a health screen, a real two-phone recovery test. Not built.
 
-### A26. Asked 11 Dec 2026 (13:33) — Stock: attach photos or papers while raising a requirement — ANDROID BUILT 11 Dec; iPhone BUILT 12 Dec (Photos / Camera / Files, up to 10), not uploaded
+### A26. Asked 11 Dec 2026 (13:33) — Stock: attach photos or papers while raising a requirement — ANDROID BUILT 11 Dec; iPhone BUILT + UPLOADED 12 Dec (build 167)
 - His words: "Add stock Module android - in stock when user raise a requirement there is no provision to attach. Do that upload android".
 - Android (`StockPro.kt`, `ReqRaiseDialog`): "Attach photos or papers" with Take photo and Choose files (up to 10); after the requirement is made they are filed in its Documents (photos → "Photos", other files → "Quotations"), so everyone in the flow sees them. Also works from the kiosk's raise form.
 - iPhone: the raise form (`ReqRaiseView`) has no attachment either; papers can be added on the requirement page after raising. TO DO for iPhone (the both-platforms rule): the same attach row in `ReqRaiseView`, with the next iPhone build.

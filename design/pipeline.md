@@ -19,6 +19,10 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 17. "CAN SHOW OFFICE QR" PERMISSION (iPhone + Android) — owner/admin ticks it on a trusted member who arrives first (security guard, peon). That member gets "Show office QR" (live 30 s / today's) on their own phone, and nothing else an admin has (no approvals, no reports, no rules). Needs: flag on the member record, the QR key sent to that member's phone, removed when the tick is cleared; change-log line; guide.
    Other options explained, not chosen: 1) QR off + location + blink selfie (works today), 2) kiosk tablet, 3) fixed wall QR, 4) early-punch rule (no QR before a set time).
 
+### A36. Asked 13 Dec 2026 (00:46) — Currency by region, asked at onboarding — PIPELINE, not started
+- His words: "At start onboarding ask the region for currency - if Indian the ₹ if American then $ and so on for other nations."
+- To do (iPhone + Android): one onboarding step "Where are you based?" (country list, pre-picked from the phone's region) → sets the app currency (₹, $, AED, £, €, …); changeable later in Settings. Every money label in all modules uses it (today most screens hard-code ₹ via Fin.money / Pay.money / money()). Per-company currency later if needed. Existing users: default from the phone's region, ₹ kept for India.
+
 ### A35. 13 Dec 2026 — Android redesign, module by module: 1) Law Pro — BUILT 13 Dec, seen in the emulator (probe r: module_legal, law_matter, law_diary), not uploaded
 - Rows: each kind has its own icon and colour (hearing indigo gavel, deadline orange hourglass, order teal paper, fees green ₹, expenses red, notes grey), a Today / Tomorrow / in N days / N days ago chip, and a hearing whose date has passed shows "Add next date" in red instead of "Upcoming".
 - Law home: attention grouped like a diary — Date passed (add the next date) · Today · Tomorrow · Later this week.

@@ -33041,6 +33041,22 @@
     }
    }
   },
+  "Not punched yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी पंच नहीं किया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून पंच केलेले नाही"
+     }
+    }
+   }
+  },
   "Not really": {
    "localizations": {
     "hi": {
@@ -43773,6 +43789,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "या कंपनीतून राजीनामा द्या"
+     }
+    }
+   }
+  },
+  "Resign from this company…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस कंपनी से इस्तीफ़ा…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या कंपनीतून राजीनामा…"
      }
     }
    }
@@ -60813,6 +60845,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "kg"
+     }
+    }
+   }
+  },
+  "late": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देर से"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उशिरा"
      }
     }
    }

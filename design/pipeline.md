@@ -28,7 +28,8 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Law home: attention grouped like a diary — Date passed (add the next date) · Today · Tomorrow · Later this week.
 - Matter page: sheet details as a two-column grid inside the hero; a "Next date" strip under it (or "No next date set — tap to add"), tapping opens the hearing / adds one.
 - Cause list & diary: diary cards with the date as a block on the left (red when passed, orange for deadlines) and the day chip.
-- Next modules: Attendance → Stock → Procurement → Vendors → Finance. (Also seen: "Who are you here?" card still sits high on the Law home when no role is chosen.)
+- 2) Attendance — BUILT 13 Dec, seen in the emulator, not uploaded: "My attendance" month is now a small calendar (S–S columns, each day coloured by status, today ringed, legend with counts) instead of a sideways strip that hid today; "Resign from this company…" moved to a quiet grey link at the end of the card; the company row opens on a tap anywhere with a chevron (no "tap to manage"); people rows on the company page show role, In / Out times, minutes late, or "Not punched yet".
+- Next modules: Stock → Procurement → Vendors → Finance. (Also seen: "Who are you here?" card still sits high on the Law home when no role is chosen.)
 
 ### A34. 12 Dec 2026 — App Store 1.0.3 (build 167) submitted, WAITING FOR REVIEW. Game Center was switched OFF on 1.0.3 because builds 166/167 arrive without the game-center entitlement even after the App ID capability + forced profiles. TO DO: find why the entitlement is stripped (print codesign entitlements of the exported app), then turn Game Center back on (gamecenter.yml enable_on_version=yes) for the next version. Watch screenshots now made by watch-shot.yml. Two other items in the old draft submission were removed when unlocking the version — check in App Store Connect whether they need adding back.
 

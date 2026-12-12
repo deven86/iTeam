@@ -208,6 +208,15 @@ P.append('''<section class="page"><div class="head"><span class="num">18b</span>
 <div class="tip"><b>Good to know</b> A reference code in an offer is only for copying (for a shop or an event). Apple doesn't allow codes that unlock themes inside the app.</div></div>
 <div class="foot">iTeam Chat · User guide</div></section>''')
 
+P.append('''<section class="page"><div class="head"><span class="num">18c</span><h1>What's new: salaries, promotion, roster times</h1></div>
+<p class="lead">Salaries worked out from Attendance, a salary day that is followed up, a fair promotion review, and roster work at any minute. On iPhone and Android.</p>
+<div class="text wide"><h3>Salaries (HR → Salaries)</h3><ul><li>Open a person and set how they are paid: <b>monthly</b>, <b>daily</b> or <b>hourly</b>, and the amount.</li><li>Each month iTeam works out the pay from Attendance: monthly pay × payable days ÷ days in the month; daily pay × payable days; hourly rate × hours worked.</li><li>Add bonus or overtime, deductions and any advance, choose how it was paid, then <b>Mark paid</b>. It goes into <b>Finance → Salary &amp; wages</b> for that company, and the person sees the slip in <b>My portfolio</b>. Share the slip as a PDF.</li></ul>
+<h3>Salary day</h3><ul><li>HR → Salaries → <b>Salary day</b>: pick the date (1–28) and who in Accounts pays.</li><li>Accounts is reminded 2 days before and on the day. If salaries are not marked paid, Accounts is followed up and the <b>owner is alerted every day for a week</b>.</li></ul>
+<h3>Promotion review</h3><ul><li>On a person's HR file: a score out of 100 for the last 3 months from attendance, being on time, tasks done (and done on time) and HR warnings, with Stock badge points shown.</li><li>Each line says why. You add a note and choose <b>Promote</b> or <b>Not yet</b>; the decision is logged for the owner and admins only.</li></ul>
+<h3>Roster and Stock</h3><ul><li>Roster → Add work: pick <b>any hour and minute</b> (for example 9:10 to 13:45), or “Until midnight”.</li><li>Stock → Raise requirement: <b>attach photos or papers</b> (up to 10). They are filed in the requirement's Documents.</li><li>Rooms on iPhone: the message box is no longer hidden behind the “Connected to” bar.</li></ul>
+<div class="tip"><b>Good to know</b> The promotion score explains; the owner decides. It never promotes anyone by itself.</div></div>
+<div class="foot">iTeam Chat · User guide</div></section>''')
+
 # ---- 18 company desk & marketing
 P.append(page(18, "Company desk and Marketing", "A company iPad on the counter that outsiders chat with, and a module for campaigns, leads, posts and ad money.",
  "<h3>Company desk (kiosk)</h3>" + steps("Settings → <b>Company desk</b> on the company iPad or phone. Turn it on and choose the company.",

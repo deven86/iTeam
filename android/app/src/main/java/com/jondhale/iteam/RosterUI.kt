@@ -38,7 +38,8 @@ private val RLeaveC = Color(0xFF8E44AD)
 
 data class RSlot(val id: String, val memberID: String, val userID: String, val name: String, val day: String, val start: Int, val end: Int,
                  val title: String, val tag: String, val notes: String, val status: String, val by: String, val byName: String, val reason: String,
-                 val doneBy: String, val linkTitle: String, val link: String = "", val spot: String = "") {
+                 val doneBy: String, val linkTitle: String, val link: String = "", val spot: String = "",
+                 val hasInPhoto: Boolean = false, val hasOutPhoto: Boolean = false) {
     val minutes: Int get() = if (status == "declined") 0 else maxOf(end - start, 0)
     /** "Title @ spot" */
     val label: String get() = if (spot.isEmpty()) title else "$title @ $spot"
@@ -82,6 +83,8 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
     val me: String = app.store.me
     val c: JSONObject = company.d
     val isStaff: Boolean = isStaff(c, me)
+    /** A25: owner/admin rule — a photo at the start and end of each work. */
+    val photoRule: Boolean = c.optBoolean("rosterPhotos")
     val dutyStart: Int = c.optInt("dutyStart", 570) / 30 * 30
     val dutyEnd: Int = (c.optInt("dutyEnd", 1110) + 29) / 30 * 30
     private val weeklyOff: List<Int> = c.optJSONArray("weeklyOff")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: listOf(1)
@@ -123,7 +126,8 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
                     r.s("day"), d.optString("toDay"), r.status, d.optString("reason"), d.optString("notes")))
                 else -> if (isStaff || d.optString("userID") == me) sl.add(RSlot(r.id, r.s("memberID"), d.optString("userID"), d.optString("name"), r.s("day"),
                     d.optInt("start"), d.optInt("end"), d.optString("title"), d.optString("tag", "Work"), d.optString("notes"), r.status,
-                    r.s("by").ifEmpty { r.owner }, d.optString("byName"), d.optString("reason"), d.optString("doneBy"), d.optString("linkTitle"), d.optString("link"), d.optString("spot")))
+                    r.s("by").ifEmpty { r.owner }, d.optString("byName"), d.optString("reason"), d.optString("doneBy"), d.optString("linkTitle"), d.optString("link"), d.optString("spot"),
+                    (d.optJSONArray("photosIn")?.length() ?: 0) > 0, (d.optJSONArray("photosOut")?.length() ?: 0) > 0))
             }
         }
         slots = sl.sortedWith(compareBy({ it.day }, { it.start })); covers = cv; closed = cl
@@ -236,6 +240,13 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
             if (!(s.day < today || (s.day == today && s.end <= now)) || late >= 4) continue
             late++
             out.add(RNote("d" + s.id, "☑️", "Mark done: ${s.title} — ${rShort(s.day)}", 1, RAct.Slot(s.id)))
+        }
+        // A25: managers see works missing the start or end photo when the rule is on.
+        if (photoRule && isStaff) {
+            val miss = slots.filter { it.day <= today && it.status != "declined" && it.tag != "Break" &&
+                ((!it.hasInPhoto && (it.day < today || it.start <= now)) || (it.status == "done" && !it.hasOutPhoto)) && it.day >= weekAgo }
+            if (miss.isNotEmpty()) out.add(RNote("ph", "📷", "${miss.size} work${if (miss.size == 1) "" else "s"} without the start or end photo (${miss.map { it.name }.distinct().take(3).joinToString(", ")})",
+                1, RAct.Slot(miss.first().id)))
         }
         for (l in leaves) {
             if (l.to < today || !(isStaff || l.memberID == myMember)) continue
@@ -997,8 +1008,10 @@ private fun RosterSlotDialog(app: AppState, b: RBoard, company: Rec, id: String,
                     if (punchNote.isNotEmpty()) Text(punchNote, fontSize = 12.sp, color = RWarn)
                     Text(tr("Photos are taken with the camera now (not from the gallery) and stamped with the place, date and time. Up to 6 photos. Punch out also marks the work done."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if ((mine || b.isStaff) && s.status == "accepted")
+                // A25: with the photo rule on, the person finishes their own work only by punching out with a photo.
+                if ((b.isStaff || (mine && !b.photoRule)) && s.status == "accepted")
                     Button({ update { it.put("done", true).put("doneAt", SwiftDate.now()).put("doneBy", app.store.myName) } }, Modifier.padding(top = 8.dp)) { Text("✔️ " + tr("Mark done")) }
+                if (b.photoRule && s.status == "accepted") Text(tr("Company rule: a photo is needed at the start and the end of each work."), fontSize = 11.sp, color = RWarn)
                 if ((mine || b.isStaff) && s.status == "done")
                     TextButton({ update { it.put("done", false).put("doneBy", ""); it.remove("doneAt") } }) { Text(tr("Mark as not done")) }
                 if (b.isStaff && (s.status == "declined" || s.status == "waiting")) {

@@ -388,6 +388,22 @@ object Reminders {
         // Magic moments arriving.
         store.msgs.filter { it.showAt != null && it.showAt > now && it.from != me }.forEach { out += Triple(it.showAt!!, "✨ ${store.name(it.from)}", it.text.ifEmpty { "Sent you a Magic moment" }) }
 
+        // A25: roster photo rule — remind me at the start and end of my accepted works today and tomorrow.
+        runCatching {
+            val rules = store.attList().filter { it.ak == "company" && !it.deleted && it.d.optBoolean("rosterPhotos") }.map { it.id to it.d.optString("name") }.toMap()
+            if (rules.isNotEmpty()) {
+                val days = listOf(AttData.key(now), AttData.key(now + 86_400_000L))
+                store.attList().filter { it.ak == "roster" && !it.deleted && it.status == "accepted" && it.s("companyID") in rules && it.s("day") in days }.forEach { r ->
+                    val d = r.d
+                    if (d.optString("userID") != me || d.optString("tag") == "Break" || d.optString("type", "work").let { it.isNotEmpty() && it != "work" }) return@forEach
+                    val base = AttData.date(r.s("day")).let { Calendar.getInstance().apply { timeInMillis = it; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis }
+                    val what = d.optString("title").ifEmpty { d.optString("tag") } + " · " + rules[r.s("companyID")]
+                    if (!d.has("inAt")) (base + d.optInt("start") * 60_000L).let { if (it > now) out += Triple(it, "Punch in with a photo", what) }
+                    if (!d.has("outAt")) (base + minOf(d.optInt("end"), 1439) * 60_000L).let { if (it > now) out += Triple(it, "Punch out with a photo", what) }
+                }
+            }
+        }
+
         // Salary day (12 Dec 2026): Accounts is reminded 2 days before and on the day; after it, Accounts is followed up
         // and the owner alerted daily for a week while salaries are not marked paid. Same as iPhone.
         runCatching {

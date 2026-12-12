@@ -149,14 +149,15 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             "daily" -> if (!isDaily) { app.toast = "Scan today's printed QR"; pending = null; return@rememberLauncherForActivityResult }
         }
         scanned = code
-        if (attRules(comp.d, pending?.first?.d ?: JSONObject()).optBoolean("needPhoto") || pending?.first?.isVisiting == true) takeSelfie() else finish("")
+        if (attRules(comp.d, pending?.first?.d ?: JSONObject()).optBoolean("needPhoto") || (pending?.first?.isVisiting == true && comp.d.optBoolean("visitingSelfie", true))) takeSelfie() else finish("")
     }
     fun startPunch(m: Rec, comp: Rec) {
         if (punching) return
         pending = m to comp; scanned = ""
         // Geo-fence needs precise location (approximate is ~2 km off, so the office check always failed): ask first, then continue.
         val rules = attRules(comp.d, m.d)
-        val needLoc = rules.optBoolean("needGeo") || rules.optBoolean("needPhoto") || m.isVisiting
+        val visSelfie = m.isVisiting && comp.d.optBoolean("visitingSelfie", true)   // A25: owner/admin rule, on by default
+        val needLoc = rules.optBoolean("needGeo") || rules.optBoolean("needPhoto") || visSelfie
         val hasFine = androidx.core.content.ContextCompat.checkSelfPermission(ctxP, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (needLoc && !hasFine && afterPerm == null) {
             afterPerm = { startPunch(m, comp) }
@@ -165,7 +166,7 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         }
         when {
             rules.optBoolean("needQR") -> scanQR.launch(com.journeyapps.barcodescanner.ScanOptions().setPrompt("Scan the office attendance QR").setBeepEnabled(false).setOrientationLocked(false))
-            rules.optBoolean("needPhoto") || m.isVisiting -> takeSelfie()   // visiting staff always punch with a selfie
+            rules.optBoolean("needPhoto") || visSelfie -> takeSelfie()   // visiting staff punch with a selfie unless the rule is off
             else -> finish("")
         }
     }

@@ -43,6 +43,8 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
     var lon by remember { mutableDoubleStateOf(c.optDouble("lon", 0.0)) }
     var radius by remember { mutableDoubleStateOf(c.optDouble("radius", 200.0).takeIf { it > 0 } ?: 200.0) }
     var kiosk by remember { mutableStateOf(c.optBoolean("kiosk", true)) }
+    var rosterPhotos by remember { mutableStateOf(c.optBoolean("rosterPhotos")) }
+    var visitingSelfie by remember { mutableStateOf(c.optBoolean("visitingSelfie", true)) }
     var types by remember { mutableStateOf((c.optJSONArray("leaveTypes")?.strings() ?: listOf("Casual", "Sick", "Earned")).joinToString(", ")) }
     var newKey by remember { mutableStateOf(false) }
     var locating by remember { mutableStateOf(false) }
@@ -56,6 +58,8 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
             .put("photoDays", photoDays).put("needGeo", needGeo).put("lat", lat).put("lon", lon).put("radius", radius).put("kiosk", kiosk)
             .put("leaveTypes", JSONArray(types.split(",").map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("Casual") }))
         if (qrMode.isEmpty()) d.remove("qrMode") else d.put("qrMode", qrMode)
+        if (rosterPhotos) d.put("rosterPhotos", true) else d.remove("rosterPhotos")
+        if (visitingSelfie) d.remove("visitingSelfie") else d.put("visitingSelfie", false)
         if (newKey) d.put("qrSecret", E2E.b64(E2E.newKey()))
         app.run(scope) { app.sync.attSaveCompany(comp, d, deleted) }
         app.toast = if (deleted) tr("Company closed — kept in the archive") else tr("Rules saved")
@@ -117,6 +121,8 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
                             Sw("Require location (geo-fence)", needGeo) { needGeo = it }
                         }
                         Sw("Kiosk on owner/admin phone", kiosk) { kiosk = it }
+                        Sw("Roster: photo at the start and end of each work", rosterPhotos) { rosterPhotos = it }
+                        Sw("Visiting staff: selfie at punch in and out", visitingSelfie) { visitingSelfie = it }
                     }
                     Box("Office location", "Punches farther than the allowed distance are blocked when location is required, and flagged ⚠️ otherwise.") {
                         Text(if (lat == 0.0 && lon == 0.0) tr("Not set") else String.format(java.util.Locale.US, "%.5f, %.5f", lat, lon), style = MaterialTheme.typography.bodyMedium)

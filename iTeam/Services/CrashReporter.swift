@@ -237,7 +237,8 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
                 let counts = RenderCount.drain().filter { $0.value >= 40 }.sorted { $0.value > $1.value }
                 if !counts.isEmpty {
                     let text = counts.prefix(4).map { "\($0.key) \($0.value)/s" }.joined(separator: ", ")
-                    UserDefaults.standard.set("🔁 redraw storm: " + text, forKey: "crash.storm")
+                    let stamp = DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .short)
+                    UserDefaults.standard.set("🔁 redraw storm (\(stamp)): " + text, forKey: "crash.storm")
                     DispatchQueue.main.async { CrashReporter.shared.crumb("🔁 redraw storm: " + text) }
                 }
                 // Memory climbing fast? Leave a crumb so the next report shows what was running.
@@ -268,10 +269,14 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
                     Self.frozenSince = nil
                     UserDefaults.standard.set(0, forKey: "crash.frozenFor")
                     let secs = Int(Date().timeIntervalSince(f))
+                    // 12 Dec 2026 (iPad reports: "froze" 385 s … 343,811 s with 0 chats): a gap of minutes or days is iOS pausing
+                    // the whole app (screen locked, iPad asleep, app left open in the background), not a frozen screen.
+                    // Our own beat stops too, so it looks like a freeze. Note it, don't report it.
+                    let paused = secs > 120
                     DispatchQueue.main.async {
                         let me = CrashReporter.shared
-                        me.crumb("⚠️ screen froze for \(secs)s")
-                        if secs >= 5 {
+                        me.crumb(paused ? "⏸ paused by iOS for \(secs)s" : "⚠️ screen froze for \(secs)s")
+                        if secs >= 5 && !paused {
                             me.send(grade: "Medium", kind: "Screen froze", summary: "The screen stopped responding for \(secs)s, then recovered.",
                                     detail: "Where the screen thread was stuck:\n" + (UserDefaults.standard.string(forKey: "crash.frozenStack") ?? ""))
                         }

@@ -401,7 +401,12 @@ struct AdminPanelView: View {
             admin.mergeAndroid(contacts.filter { $0.userID.hasPrefix("u_") }.map { ($0.userID, $0.name, $0.lastSeen) })
             await admin.loadComplaints(me: engine.me, all: true)
         }
-        .refreshable { await admin.loadUsers(); await admin.loadComplaints(me: engine.me, all: true) }
+        .refreshable {
+            await admin.loadUsers()
+            // Refresh used to drop the Android users (68 → 15 on 12 Dec): add them back.
+            admin.mergeAndroid(contacts.filter { $0.userID.hasPrefix("u_") }.map { ($0.userID, $0.name, $0.lastSeen) })
+            await admin.loadComplaints(me: engine.me, all: true)
+        }
         .sheet(isPresented: $adding) { NavigationStack { AddAccessView(contacts: contacts) } }
         .sheet(item: $banTarget) { u in NavigationStack { BanUserView(user: u) } }
         .confirmationDialog("Remove their access?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {

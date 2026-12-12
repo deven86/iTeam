@@ -505,10 +505,16 @@ struct AppUpdateBanner: View {
                 .listRowSeparator(.hidden)
             }
         }
-        .task { newer = await Self.check() }
+        .task { newer = await Self.checkOnce() }
     }
 
     static var appID = "0"
+    /// One App Store lookup per launch: a redrawing list re-ran this task and asked Apple again and again.
+    @MainActor private static var cached: (done: Bool, value: String?) = (false, nil)
+    @MainActor static func checkOnce() async -> String? {
+        if cached.done { return cached.value }
+        let v = await check(); cached = (true, v); return v
+    }
 
     static func check() async -> String? {
         let mine = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"

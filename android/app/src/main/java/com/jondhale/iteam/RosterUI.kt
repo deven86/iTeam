@@ -697,7 +697,6 @@ private fun rosterCopyWeek(app: AppState, b: RBoard, company: Rec, date: Long, w
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 private fun RTimePick(label: String, value: Int, midnight: Boolean = false, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     TextButton({ open = true }) { Text("$label: " + (if (value >= 1440) tr("Midnight") else Roster.time(value))) }

@@ -675,6 +675,11 @@ private fun Sync.attWrite(it: JSONObject, existing: Rec?, from: String, eventAt:
                 if (existing != null && existing.s("by").ifEmpty { existing.owner } != from) return null
             }
         }
+        "pay" -> {
+            // Salary, salary day and promotion reviews (12 Dec 2026): only the owner and admins write them.
+            c ?: return null
+            if (!isStaff(c, from)) return null
+        }
         "roster" -> {
             // Owner and admins write anything. A person adds their own work, answers and finishes work given to them
             // (without changing it), and hands over or takes charge. Same rules as iPhone.
@@ -737,6 +742,13 @@ private fun Sync.attLine(r: Rec, isNew: Boolean, oldStatus: String?, oldEntry: J
     }
     if (r.deleted) return ""
     return when (r.ak) {
+        "pay" -> { val p = r.d
+            when (p.optString("type")) {
+                "slip" -> if (r.status == "paid" && (isNew || oldStatus != "paid")) "💰 $who paid ${p.optString("name")}'s salary for ${Pay.monthName(p.optString("month"))} — ${money(p.optDouble("net"))}" else ""
+                "rules" -> if (p.optInt("salaryDay") > 0) "📅 $who set the salary day to the ${p.optInt("salaryDay")} of every month" else ""
+                "review" -> if (isStaff(c, me)) "⭐ $who reviewed ${p.optString("name")} for promotion — ${if (p.optString("decision") == "promote") "promote" else "not yet"} (score ${p.optInt("score")})" else ""
+                else -> ""
+            } }
         "roster" -> rosterLine(r, isNew, oldStatus, who, dayText, oldRoster)
         "hr" -> { val h = r.d; val nm = attName(r.s("memberID")); val t = h.optString("title")
             if (r.status == "revoked" && oldStatus != "revoked") "↩︎ $who revoked the ${HR.label(h.optString("type")).lowercase()} “$t” — $nm"

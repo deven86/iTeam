@@ -60,6 +60,7 @@ fun HRHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                     ActionRow("") {
                         ActionPill(Icons.Default.Description, tr("Company terms") + " (v${company.d.optInt("termsVer", 1)})") { terms = true }
                         ActionPill(Icons.Default.Badge, "My portfolio") { open(Page.Portfolio) }
+                        ActionPill(Icons.Default.Payments, "Salaries") { open(Page.Salaries(company.id)) }
                     }
                 }
                 val pendingTerms = members.count { !HR.termsOK(it, company.d) }
@@ -140,6 +141,7 @@ fun HRFileScreen(app: AppState, companyID: String, memberID: String, staff: Bool
                 tasks.take(12).forEach { t -> Text("• " + t.title, Modifier.clickable { open(Page.Task(t.id)) }.padding(vertical = 2.dp), fontSize = 13.sp) }
                 if (tasks.isEmpty()) Text(tr("No open tasks in the chats you share."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            item { PayFileSection(app, company, m, staff) }
             item { SectionHeader(tr("Warnings, memos & action")) }
             val disc = of("warning", "memo", "disciplinary")
             if (disc.isEmpty()) item { Text(tr(if (staff) "Nothing on record." else "No warnings. Keep it up."), color = MaterialTheme.colorScheme.onSurfaceVariant) }

@@ -388,6 +388,32 @@ object Reminders {
         // Magic moments arriving.
         store.msgs.filter { it.showAt != null && it.showAt > now && it.from != me }.forEach { out += Triple(it.showAt!!, "✨ ${store.name(it.from)}", it.text.ifEmpty { "Sent you a Magic moment" }) }
 
+        // Salary day (12 Dec 2026): Accounts is reminded 2 days before and on the day; after it, Accounts is followed up
+        // and the owner alerted daily for a week while salaries are not marked paid. Same as iPhone.
+        runCatching {
+            val sy = Sync(store)
+            store.attList().filter { it.ak == "company" && !it.deleted && isStaff(it.d, me) }.forEach { comp ->
+                val st = sy.payStatus(comp) ?: return@forEach
+                val (month, due, n) = st
+                if (n.first <= 0) return@forEach
+                val rules = sy.payRules(comp.id) ?: return@forEach
+                val owner = comp.d.optString("ownerID") == me
+                val accounts = if (rules.optString("accountsID").isEmpty()) owner else rules.optString("accountsID") == me
+                val what = "${n.first} salar${if (n.first == 1) "y" else "ies"} for ${Pay.monthName(month)} — ${comp.d.optString("name")}"
+                val dueDay = Calendar.getInstance().apply { timeInMillis = due; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+                if (accounts) {
+                    (dueDay - 2 * 86_400_000L + 10 * 3_600_000L).let { if (it > now) out += Triple(it, "Salary day in 2 days", what) }
+                    (dueDay + 10 * 3_600_000L).let { if (it > now) out += Triple(it, "Salary day today", "$what to pay") }
+                }
+                for (i in 1..7) {
+                    val at = dueDay + i * 86_400_000L + (if (owner) 11 else 10) * 3_600_000L
+                    if (at <= now) continue
+                    if (owner) out += Triple(at, "Salaries not paid yet", "$what · salary day was ${dateText(due)}")
+                    else if (accounts) out += Triple(at, "Salaries still due", what)
+                }
+            }
+        }
+
         // Daily digest at 8 am: what is stuck, pending or waiting for me (Settings → Daily digest).
         if (store.prefBool("digest", true)) runCatching {
             val att = store.attList().filter { !it.deleted }

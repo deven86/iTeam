@@ -292,6 +292,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
 sealed class Page {
     data class Chat(val id: String) : Page()
     data class Task(val id: String) : Page()
+    data class Salaries(val company: String) : Page()
     data class GroupInfo(val id: String) : Page()
     data class Room(val room: Rooms.Room) : Page()
     data class RoomDM(val room: String, val other: String) : Page()
@@ -480,6 +481,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             Page.LawDiary -> LawDiaryScreen(app, onBack = { pop() }, open = { push(it) })
             Page.Portfolio -> PortfolioScreen(app, onBack = { pop() }, open = { push(it) })
             is Page.HRFile -> HRFileScreen(app, top.company, top.member, top.staff, onBack = { pop() }, open = { push(it) })
+            is Page.Salaries -> SalaryScreen(app, top.company, onBack = { pop() })
             is Page.Req -> ReqScreen(app, top.id, onBack = { pop() })
             Page.Companies -> CompaniesScreen(app, onBack = { pop() }, open = { push(it) })
             is Page.CompanyProfile -> CompanyProfileScreen(app, top.id, onBack = { pop() }, open = { push(it) })

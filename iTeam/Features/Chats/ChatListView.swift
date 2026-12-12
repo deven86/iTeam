@@ -235,9 +235,10 @@ struct ChatListView: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .environment(\.defaultMinListRowHeight, 0)
-        .lookScreen()
-        .modifier(SkyBackground(on: skyOn && look.style == .classic && !(DayPart.now() == .night && scheme == .light),
-                                scene: look.style == .classic && !homeScene.isEmpty && themeStore.ownsWall(SceneSpecs.slug(homeScene)) ? homeScene : ""))
+        // A chosen, owned Home screen theme shows in every look (A24, 13 Dec 2026): the look's own wallpaper steps aside
+        // on this screen only. Without a theme each look keeps its wallpaper (Pastel Breeze: the time-of-day sky).
+        .modifier(HomeScreenBackground(scene: !homeScene.isEmpty && themeStore.ownsWall(SceneSpecs.slug(homeScene)) ? homeScene : "",
+                                       sky: skyOn && look.style == .classic && !(DayPart.now() == .night && scheme == .light)))
         .searchable(text: $search, prompt: "Search chats")
         .refreshable { await engine.sync(); await engine.refreshPresence(force: true) }
         // Latest offers: the small curved tab under the title (only on the chat list, never inside a chat).
@@ -581,6 +582,15 @@ struct Greeting: View {
 
 
 /// The time-of-day sky behind the chat list (classic look only; other looks have their own wallpaper).
+struct HomeScreenBackground: ViewModifier {
+    let scene: String
+    let sky: Bool
+    func body(content: Content) -> some View {
+        if !scene.isEmpty { content.scrollDismissesKeyboard(.interactively).modifier(SkyBackground(on: false, scene: scene)) }
+        else { content.lookScreen().modifier(SkyBackground(on: sky)) }
+    }
+}
+
 struct SkyBackground: ViewModifier {
     let on: Bool
     /// A premium Home screen theme, when one is chosen and owned.

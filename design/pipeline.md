@@ -80,7 +80,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Not built: the rule itself, refusing a start or end without a photo when the rule is on, the visiting-faculty side, a reminder at the work's start and end time, the photos in the roster PDFs, and a manager's list of works missing a photo.
 - Both platforms.
 
-### A24. Asked 10 Dec 2026 (22:35) — Home screen themes in all three iPhone looks — IN PIPELINE, not started
+### A24. Asked 10 Dec 2026 (22:35) — Home screen themes in all three iPhone looks — BUILT 13 Dec (theme shows in Prism Glass, Zen Calm and Pastel Breeze; picker card removed), not uploaded
 - His words: "In all 3 iPhone looks. add this in pipeline" (answer to: should Wonders of the World show in all three looks, or stay with Pastel Breeze only).
 - Today `SkyBackground` / `SceneHomeBackdrop` show a chosen Home screen theme only when `look.style == .classic` (Pastel Breeze); Prism Glass and Zen Calm paint their own wallpaper behind the chat list.
 - To do: when a Home screen theme is chosen and owned, show it behind the chat list in Prism Glass and Zen Calm too (their wallpaper steps aside on that screen only); check title, section headers and row text stay readable in each look by day and by night scene (veil by the scene's `tone`); then remove the "Use Pastel Breeze" card and the "Works with the Pastel Breeze look" line from the picker, and the guide sentence. Android already shows it in every look.

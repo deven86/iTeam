@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
@@ -220,8 +221,9 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                             }
                             MonthStrip(app, m, c, all)
                             var confirmResign by remember { mutableStateOf(false) }
-                            Text(tr("Resign from this company"), Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).clickable { confirmResign = true }.padding(horizontal = 6.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
+                            // Kept out of the way (it sat right under the punch button): a quiet link at the end of the card.
+                            Text(tr("Resign from this company…"), Modifier.padding(top = 10.dp).align(Alignment.End).clip(RoundedCornerShape(50)).clickable { confirmResign = true }.padding(horizontal = 6.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (confirmResign) AlertDialog({ confirmResign = false }, title = { Text("Resign from ${c.optString("name")}?") },
                                 text = { Text(tr("You stop punching here and leave the company's chats. Your past records stay.")) },
                                 confirmButton = { DangerButton({ confirmResign = false; app.run(scope) { app.sync.attResign(m, comp) } }) { Text(tr("Resign")) } },
@@ -245,9 +247,12 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 val trend = days.map { (_, d) -> val k = AttData.key(d); entries.count { it.s("day") == k && it.d.has("inAt") }.toFloat() }
                 Column(Modifier.padding(vertical = 4.dp)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).clickable { open(Page.AttCompany(comp.id)) }) {
-                            Text(comp.d.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("${members.size} people · ${if (comp.d.optString("ownerID") == me) "Owner" else "Admin"} · tap to manage", style = MaterialTheme.typography.bodySmall)
+                        Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { open(Page.AttCompany(comp.id)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(comp.d.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text("${members.size} " + tr("people") + " · " + tr(if (comp.d.optString("ownerID") == me) "Owner" else "Admin"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(Icons.Default.ChevronRight, tr("Open"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         FilledTonalButton({ showQR = comp }) { Icon(Icons.Default.QrCode, null); Spacer(Modifier.width(6.dp)); Text(tr("QR")) }
                     }
@@ -264,27 +269,51 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     leaveFor?.let { m -> LeaveDialog(app, m) { leaveFor = null } }
 }
 
+/** 13 Dec 2026 redesign: the month as a small calendar (weeks in rows, Sun–Sat), each day coloured by its status,
+ *  today ringed, and a legend with this month's counts. The sideways strip hid today off-screen. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MonthStrip(app: AppState, m: Rec, c: JSONObject, all: List<Rec>) {
     val entries = all.filter { it.ak == "entry" && it.s("memberID") == m.id && !it.deleted }.associateBy { it.s("day") }
     val leaves = all.filter { it.ak == "leave" }; val hol = all.filter { it.ak == "holiday" }
     val today = AttData.key(System.currentTimeMillis())
-    val counts = mutableMapOf<String, Int>()
-    Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
-        monthDays().forEach { d ->
-            val k = AttData.key(d)
-            val st = if (k > today) "none" else attStatus(m, c, d, entries[k], leaves, hol)
-            counts[st] = (counts[st] ?: 0) + 1
-            val blank = st == "none" || st == "open"
-            Box(Modifier.padding(1.5.dp).size(28.dp).background(if (blank) MaterialTheme.colorScheme.surfaceContainerHighest else Color(AttData.color(st)).copy(alpha = 0.9f), RoundedCornerShape(8.dp))
-                .then(if (k == today) Modifier.border(2.dp, Brand, RoundedCornerShape(8.dp)) else Modifier),
-                contentAlignment = Alignment.Center) { Text(k.takeLast(2), style = MaterialTheme.typography.labelSmall, fontWeight = if (k == today) FontWeight.Bold else FontWeight.Normal,
-                    color = if (blank) MaterialTheme.colorScheme.onSurfaceVariant else Color.White) }
+    val days = monthDays()
+    val status = days.associateWith { d -> val k = AttData.key(d); if (k > today) "none" else attStatus(m, c, d, entries[k], leaves, hol) }
+    val counts = status.values.groupingBy { it }.eachCount()
+    val first = Calendar.getInstance().apply { timeInMillis = days.first() }.get(Calendar.DAY_OF_WEEK) - 1
+    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(10.dp)) {
+        Text(java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(days.first())), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.padding(top = 6.dp)) { listOf("S", "M", "T", "W", "T", "F", "S").forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        val cells: List<Long?> = List(first) { null } + days
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.padding(top = 3.dp)) {
+                (0 until 7).forEach { i ->
+                    val d = week.getOrNull(i)
+                    Box(Modifier.weight(1f).padding(1.5.dp).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                        if (d != null) {
+                            val k = AttData.key(d); val st = status[d] ?: "none"
+                            val blank = st == "none" || st == "open"
+                            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(9.dp)).background(if (blank) MaterialTheme.colorScheme.surfaceContainerHighest else Color(AttData.color(st)).copy(alpha = 0.88f))
+                                .then(if (k == today) Modifier.border(2.dp, Brand, RoundedCornerShape(9.dp)) else Modifier), contentAlignment = Alignment.Center) {
+                                Text(k.takeLast(2).trimStart('0'), style = MaterialTheme.typography.labelSmall, fontWeight = if (k == today) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (blank) MaterialTheme.colorScheme.onSurfaceVariant else Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val present = (counts["present"] ?: 0) + (counts["grace"] ?: 0) + (counts["late"] ?: 0)
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(Triple("present", tr("Present"), present), Triple("late", tr("Late"), counts["late"] ?: 0), Triple("halfday", tr("Half day"), counts["halfday"] ?: 0),
+                Triple("absent", tr("Absent"), counts["absent"] ?: 0), Triple("leave", tr("Leave"), (counts["leave"] ?: 0) + (counts["unpaid"] ?: 0))).forEach { (k, l, n) ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(AttData.color(k)).copy(alpha = 0.12f)).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                    Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(Color(AttData.color(k))))
+                    Text(" $l $n", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
     }
-    val present = (counts["present"] ?: 0) + (counts["grace"] ?: 0) + (counts["late"] ?: 0)
-    Text("This month: $present present · ${counts["halfday"] ?: 0} half · ${counts["absent"] ?: 0} absent · ${(counts["leave"] ?: 0) + (counts["unpaid"] ?: 0)} leave",
-        style = MaterialTheme.typography.labelSmall)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -483,7 +512,13 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                     leadingContent = { Avatar(m.memberName.ifEmpty { "?" }, 40, photo = app.store.photoOf(m.d.optString("userID"))) },
                     headlineContent = { Text(m.memberName + if (m.status == "admin") " ⭐" else "") },
                     supportingContent = { Text(when { waiting -> "Invitation sent"; m.d.has("accepted") && !m.d.optBoolean("accepted") && m.d.optString("userID").isNotEmpty() -> "Declined"
-                        else -> listOfNotNull(e?.optDoubleOrNull("inAt")?.let { "In ${time(SwiftDate.toMillis(it))}" }, e?.optDoubleOrNull("outAt")?.let { "Out ${time(SwiftDate.toMillis(it))}" }).joinToString(" · ") }) },
+                        // 13 Dec redesign: role, in/out times and how late, in one line ("Not punched yet" instead of an empty line).
+                        else -> listOfNotNull(m.d.optString("designation").ifEmpty { null },
+                            e?.optDoubleOrNull("inAt")?.let { val ms = SwiftDate.toMillis(it); val lateBy = AttData.minutes(ms) - m.dutyStart(comp.d)
+                                "In ${time(ms)}" + (if (st == "late" && lateBy > 0) " (" + tr("late") + " ${lateBy} min)" else "") },
+                            e?.optDoubleOrNull("outAt")?.let { "Out ${time(SwiftDate.toMillis(it))}" },
+                            if (e?.has("inAt") != true && (st == "none" || st == "open" || st == "absent")) tr("Not punched yet") else null).joinToString(" · ") },
+                        color = if (st == "late") Color(AttData.color("late")) else MaterialTheme.colorScheme.onSurfaceVariant) },
                     trailingContent = { StatusChip(if (st == "none" || st == "open") "Not marked" else AttData.label(st), Color(AttData.color(if (st == "none") "off" else st))) }) }
             }
             item { Spacer(Modifier.height(90.dp)) }

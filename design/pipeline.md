@@ -64,7 +64,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Our server, measured 11 Dec (`relay-space.yml`, read only): relay.iteamchat.in, AWS Lightsail Mumbai, 2 CPUs, 412 MB memory, disk 19 GB with 14 GB free, relay data 1.1 GB. One iPhone backup seen on 10 Dec was 2.17 GB, so this disk cannot hold company archives with photos; it needs added storage first.
 - Also asked in the same message (his list): linked devices on one account, app lock / sign out a device, automatic Android backup, a health screen, a real two-phone recovery test. Not built.
 
-### A26. Asked 11 Dec 2026 (13:33) — Stock: attach photos or papers while raising a requirement — ANDROID BUILT 11 Dec; iPhone NOT yet
+### A26. Asked 11 Dec 2026 (13:33) — Stock: attach photos or papers while raising a requirement — ANDROID BUILT 11 Dec; iPhone BUILT 12 Dec (Photos / Camera / Files, up to 10), not uploaded
 - His words: "Add stock Module android - in stock when user raise a requirement there is no provision to attach. Do that upload android".
 - Android (`StockPro.kt`, `ReqRaiseDialog`): "Attach photos or papers" with Take photo and Choose files (up to 10); after the requirement is made they are filed in its Documents (photos → "Photos", other files → "Quotations"), so everyone in the flow sees them. Also works from the kiosk's raise form.
 - iPhone: the raise form (`ReqRaiseView`) has no attachment either; papers can be added on the requirement page after raising. TO DO for iPhone (the both-platforms rule): the same attach row in `ReqRaiseView`, with the next iPhone build.

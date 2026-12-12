@@ -1,5 +1,7 @@
 import SwiftData
 import SwiftUI
+import PhotosUI
+import UniformTypeIdentifiers
 import UserNotifications
 
 // MARK: - 📦 Stock Pro: requirements with a full trail
@@ -270,6 +272,12 @@ struct ReqRaiseView: View {
     @State private var priority = "Normal"
     @State private var needBy = Date.now.addingTimeInterval(7 * 86400)
     @State private var notes = ""
+    // 12 Dec 2026 (A26): photos and papers attached while raising; filed in the requirement's Documents.
+    @State private var files: [AttachmentRef] = []
+    @State private var uploads: [String: String] = [:]
+    @State private var picks: [PhotosPickerItem] = []
+    @State private var importing = false
+    @State private var busy = false
 
     var body: some View {
         let items = materials.filter { $0.projectID == store.id }.sorted { $0.title < $1.title }
@@ -305,6 +313,7 @@ struct ReqRaiseView: View {
                     DatePicker("Needed by", selection: $needBy, displayedComponents: .date)
                     TextField("Notes (size, brand, spec…)", text: $notes, axis: .vertical)
                 }
+                attachSection
                 Section {
                     Text("A QR is created for this requirement. It then goes to Procurement → Vendor & supply → Accounts → Delivery → back to the stockist to check and add to stock. Everyone can see where it is waiting.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -312,6 +321,12 @@ struct ReqRaiseView: View {
             }
             .navigationTitle("Raise requirement")
             .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: picks) { _, sel in loadPicks(sel) }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { r in
+                if case .success(let urls) = r {
+                    for u in urls where files.count < 10 { if let p = try? Attachments.prepareFile(u) { files.append(p.ref); uploads[p.upload.0] = p.upload.1 } }
+                }
+            }
             .onAppear {
                 if let m = prefill, itemID.isEmpty, name.isEmpty {
                     itemID = m.id; unit = m.f("unit")
@@ -328,12 +343,68 @@ struct ReqRaiseView: View {
                         var d = BuildData()
                         d["name"] = name.trimmingCharacters(in: .whitespaces); d["qty"] = qty; d["unit"] = unit
                         d["priority"] = priority; d["needBy"] = BuildData.dateString(needBy); d["notes"] = notes
-                        engine.reqRaise(store: store, item: items.first { $0.id == itemID }, data: d, actor: actor, actorName: actorName)
+                        let id = engine.reqRaise(store: store, item: items.first { $0.id == itemID }, data: d, actor: actor, actorName: actorName)
+                        fileAttachments(id)
                         Haptics.big(); onDone?(); dismiss()
                     }
-                    .disabled(BuildData.number(qty) <= 0 || (itemID.isEmpty && name.trimmingCharacters(in: .whitespaces).isEmpty))
+                    .disabled(busy || BuildData.number(qty) <= 0 || (itemID.isEmpty && name.trimmingCharacters(in: .whitespaces).isEmpty))
                 }
             }
+    }
+}
+
+extension ReqRaiseView {
+    @ViewBuilder var attachSection: some View {
+        Section {
+            HStack {
+                PhotosPicker(selection: $picks, maxSelectionCount: max(1, 10 - files.count), matching: .images) { Label("Photos", systemImage: "photo.on.rectangle") }
+                    .buttonStyle(.bordered).disabled(files.count >= 10)
+                if Presenter.hasCamera {
+                    Button { Presenter.camera { img in
+                        if files.count < 10, let d = img.jpegData(compressionQuality: 0.85), let p = try? Attachments.prepareImage(d) { files.append(p.ref); uploads[p.upload.0] = p.upload.1 }
+                    } } label: { Label("Camera", systemImage: "camera") }.buttonStyle(.bordered).disabled(files.count >= 10)
+                }
+                Button { importing = true } label: { Label("Files", systemImage: "paperclip") }.buttonStyle(.bordered).disabled(files.count >= 10)
+            }
+            if busy { ProgressView() }
+            ForEach(Array(files.enumerated()), id: \.offset) { n, f in
+                HStack {
+                    Image(systemName: f.kind == "image" ? "photo" : "doc")
+                    Text(attachName(f, n)).lineLimit(1)
+                    Spacer()
+                    Button(role: .destructive) { files.remove(at: n) } label: { Image(systemName: "minus.circle.fill") }.buttonStyle(.borderless)
+                }
+            }
+        } header: { Text("Attach photos or papers") } footer: {
+            Text(files.isEmpty ? "A sample, the old part, a quotation… up to 10." : "They are filed in this requirement's Documents for everyone in the flow.")
+        }
+    }
+
+    func attachName(_ f: AttachmentRef, _ n: Int) -> String {
+        let base = (f.name as NSString).deletingPathExtension
+        return f.kind == "image" && (base.isEmpty || base.lowercased().hasPrefix("image") || base.lowercased().hasPrefix("photo")) ? "Photo \(n + 1)" : (base.isEmpty ? "File \(n + 1)" : base)
+    }
+
+    func loadPicks(_ sel: [PhotosPickerItem]) {
+        guard !sel.isEmpty else { return }
+        busy = true
+        Task { @MainActor in
+            for item in sel where files.count < 10 {
+                if let d = try? await item.loadTransferable(type: Data.self), let p = try? Attachments.prepareImage(d) { files.append(p.ref); uploads[p.upload.0] = p.upload.1 }
+            }
+            picks = []; busy = false
+        }
+    }
+
+    /// Photos → "Photos", other papers → "Quotations", in the new requirement's Documents (shared in the store's team chat).
+    func fileAttachments(_ reqID: String) {
+        guard !files.isEmpty, !reqID.isEmpty else { return }
+        let chat = store.d.convID
+        for (n, f) in files.enumerated() {
+            engine.docSave(nil, module: "stock", recordID: reqID, recordOwner: engine.me, convID: chat, title: attachName(f, n),
+                           folder: f.kind == "image" ? "Photos" : "Quotations", date: .now, notes: "", ref: f,
+                           uploads: uploads.filter { $0.key == f.blob })
+        }
     }
 }
 

@@ -27985,6 +27985,22 @@
     }
    }
   },
+  "Midnight": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आधी रात"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मध्यरात्र"
+     }
+    }
+   }
+  },
   "Milestone": {
    "localizations": {
     "hi": {
@@ -53549,6 +53565,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पर्यंत"
+     }
+    }
+   }
+  },
+  "Until midnight": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आधी रात तक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मध्यरात्रीपर्यंत"
      }
     }
    }

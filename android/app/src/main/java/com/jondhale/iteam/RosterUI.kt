@@ -185,7 +185,7 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
         val live = slots(member, day).filter { it.status != "declined" }
         val a = live.minOfOrNull { it.start } ?: return 0
         val b = live.maxOfOrNull { it.end } ?: return 0
-        return (a until b step 30).count { t -> live.none { it.start <= t && t < it.end } }
+        return (a / 30 * 30 until b step 30).count { t -> live.none { it.start < t + 30 && t < it.end } }
     }
     fun overlaps(member: String, day: String): Boolean {
         val live = slots(member, day).filter { it.status != "declined" }.sortedBy { it.start }
@@ -290,7 +290,7 @@ class RBoard(val app: AppState, val company: Rec, dateMs: Long) {
                 RAct.Goto(hi.first.id, AttData.key(week[0]))))
         val k = AttData.key(dateMs)
         if (people.size > 1 && people.any { slots(it.id, k).isNotEmpty() }) {
-            val empty = (dutyStart until dutyEnd step 30).filter { t -> people.none { p -> slots(p.id, k).any { it.status != "declined" && it.tag != "Break" && it.start <= t && t < it.end } } }
+            val empty = (dutyStart until dutyEnd step 30).filter { t -> people.none { p -> slots(p.id, k).any { it.status != "declined" && it.tag != "Break" && it.start < t + 30 && t < it.end } } }
             if (empty.isNotEmpty()) out.add(RNote("cv$k", "❓", "Nobody is on work for ${empty.size} half-hour${if (empty.size == 1) "" else "s"} on ${rShort(k)} (between ${Roster.time(empty.first())} and ${Roster.time(empty.last() + 30)})",
                 1, RAct.Goto("", k)))
         }
@@ -587,7 +587,8 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                         }
                     }
                     items((w.first until w.second step 30).toList(), key = { "t$it" }) { t ->
-                        val s = list.firstOrNull { it.status != "declined" && it.start <= t && t < it.end } ?: list.firstOrNull { it.start <= t && t < it.end }
+                        // 12 Dec 2026: work can start and end at any minute; it fills every half-hour row it touches.
+                        val s = list.firstOrNull { it.status != "declined" && it.start < t + 30 && t < it.end } ?: list.firstOrNull { it.start < t + 30 && t < it.end }
                         val color = if (s == null) Color.Gray.copy(alpha = 0.3f) else when (s.status) { "done" -> ROk; "waiting" -> RWarn; "declined" -> RBad; else -> if (s.tag == "Break") Color.Gray else primary }
                         Row(Modifier.fillMaxWidth().clickable(enabled = s != null || !closed) { dialog = if (s != null) RDialog.Slot(s.id) else RDialog.Edit("", sel, date, t) }
                             .padding(horizontal = 16.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -595,11 +596,11 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                             Box(Modifier.width(4.dp).height(30.dp).clip(RoundedCornerShape(2.dp)).background(color))
                             Spacer(Modifier.width(10.dp))
                             if (s == null) Text(tr("Not set"), Modifier.weight(1f), fontSize = 12.sp, color = Color.Gray)
-                            else if (t == s.start) Column(Modifier.weight(1f)) {
+                            else if (t == s.start / 30 * 30) Column(Modifier.weight(1f)) {
                                 Text(s.title.ifEmpty { s.tag }, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("${s.tag} · until ${Roster.time(s.end)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${s.tag} · ${Roster.time(s.start)} – ${if (s.end >= 1440) tr("Midnight") else Roster.time(s.end)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else Text(s.title.ifEmpty { s.tag }, Modifier.weight(1f), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(if (s == null) "＋" else if (t != s.start) "" else when (s.status) { "done" -> "✔️"; "waiting" -> "⏳"; "declined" -> "✖️"; else -> "○" }, color = color)
+                            Text(if (s == null) "＋" else if (t != s.start / 30 * 30) "" else when (s.status) { "done" -> "✔️"; "waiting" -> "⏳"; "declined" -> "✖️"; else -> "○" }, color = color)
                         }
                     }
                     item {
@@ -696,6 +697,22 @@ private fun rosterCopyWeek(app: AppState, b: RBoard, company: Rec, date: Long, w
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun RTimePick(label: String, value: Int, midnight: Boolean = false, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    TextButton({ open = true }) { Text("$label: " + (if (value >= 1440) tr("Midnight") else Roster.time(value))) }
+    if (open) {
+        val st = rememberTimePickerState(minOf(value, 1439) / 60, minOf(value, 1439) % 60)
+        AlertDialog({ open = false }, title = { Text(label) }, text = { TimePicker(st) },
+            confirmButton = { TextButton({ onPick(st.hour * 60 + st.minute); open = false }) { Text(tr("OK")) } },
+            dismissButton = { Row {
+                if (midnight) TextButton({ onPick(1440); open = false }) { Text(tr("Midnight")) }
+                TextButton({ open = false }) { Text(tr("Cancel")) }
+            } })
+    }
+}
+
+@Composable
 private fun RTimeMenu(label: String, value: Int, options: List<Int>, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -768,8 +785,9 @@ private fun RosterEditDialog(app: AppState, b: RBoard, company: Rec, e: RDialog.
                 TextButton({ day = rAdd(day, Calendar.DAY_OF_YEAR, 1) }) { Text("›") }
             }
             Row {
-                RTimeMenu(tr("From"), start, (0 until 1440 step 30).toList()) { start = it; if (end <= it) end = minOf(it + 30, 1440) }
-                RTimeMenu(tr("To"), end, ((start + 30)..1440 step 30).toList()) { end = it }
+                // 12 Dec 2026 (his ask): any hour and minute, not only half-hours.
+                RTimePick(tr("From"), start) { start = it; if (end <= it) end = minOf(it + 30, 1440) }
+                RTimePick(tr("To"), end, midnight = true) { end = if (it <= start) minOf(start + 30, 1440) else it }
             }
             if (!isEdit) Box { TextButton({ repOpen = true }) { Text(tr("Repeat") + ": " + tr(repeats[repeat])) }
                 DropdownMenu(repOpen, { repOpen = false }) { repeats.forEachIndexed { i, r -> DropdownMenuItem({ Text(tr(r)) }, { repeat = i; repOpen = false }) } } }

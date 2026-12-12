@@ -129,7 +129,7 @@ struct RosterBoard {
         let live = slots(member, day).filter { $0.status != "declined" }
         guard let a = live.map(\.start).min(), let b = live.map(\.end).max(), b > a else { return 0 }
         var n = 0
-        for t in stride(from: a, to: b, by: 30) where !live.contains(where: { $0.start <= t && t < $0.end }) { n += 1 }
+        for t in stride(from: a / 30 * 30, to: b, by: 30) where !live.contains(where: { $0.start < t + 30 && t < $0.end }) { n += 1 }
         return n
     }
     func overlaps(_ member: String, _ day: String) -> Bool {
@@ -374,7 +374,7 @@ enum RosterSheet: Identifiable {
         if b.people.count > 1, b.people.contains(where: { !b.slots($0.id, k).isEmpty }) {
             var empty: [Int] = []
             for t in stride(from: b.dutyStart, to: b.dutyEnd, by: 30) {
-                let someone = b.people.contains { p in b.slots(p.id, k).contains { $0.status != "declined" && $0.tag != "Break" && $0.start <= t && t < $0.end } }
+                let someone = b.people.contains { p in b.slots(p.id, k).contains { $0.status != "declined" && $0.tag != "Break" && $0.start < t + 30 && t < $0.end } }
                 if !someone { empty.append(t) }
             }
             if let a = empty.first, let z = empty.last {
@@ -828,22 +828,23 @@ struct RosterHomeView: View {
     }
 
     @ViewBuilder private func halfRow(_ member: String, _ list: [RSlot], _ t: Int) -> some View {
-        let hit = list.first { $0.status != "declined" && $0.start <= t && t < $0.end } ?? list.first { $0.start <= t && t < $0.end }
+        // 12 Dec 2026: work can start and end at any minute; it fills every half-hour row it touches.
+        let hit = list.first { $0.status != "declined" && $0.start < t + 30 && t < $0.end } ?? list.first { $0.start < t + 30 && t < $0.end }
         if let s = hit {
             Button { sheet = .slot(s.id) } label: {
                 HStack(spacing: 10) {
                     Text(Roster.time(t)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 66, alignment: .leading)
                     RoundedRectangle(cornerRadius: 2).fill(slotColor(s)).frame(width: 4, height: 30)
-                    if t == s.start {
+                    if t == s.start / 30 * 30 {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(s.title.isEmpty ? s.tag : s.label).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                            Text("\(s.tag) · until \(Roster.time(s.end))").font(.caption2).foregroundStyle(.secondary)
+                            Text("\(s.tag) · \(Roster.time(s.start)) – \(s.end >= 1440 ? String(localized: "Midnight") : Roster.time(s.end))").font(.caption2).foregroundStyle(.secondary)
                         }
                     } else {
                         Text(s.title.isEmpty ? s.tag : s.label).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
-                    if t == s.start { Image(systemName: slotIcon(s)).foregroundStyle(slotColor(s)) }
+                    if t == s.start / 30 * 30 { Image(systemName: slotIcon(s)).foregroundStyle(slotColor(s)) }
                 }
             }
         } else {
@@ -1137,7 +1138,11 @@ struct RosterEditView: View {
     private var holidayName: String? { (isEdit || draft.repeatMode == 0) ? board.holiday(Att.key(draft.day)) : nil }
 
     private static let repeats = ["Only this day", "Every working day this week", "Every working day this month", "Every working day for 3 months", "Every working day until the end of the year"]
-    private var times: [Int] { Array(stride(from: 0, through: 1440, by: 30)) }
+    /// Minutes after midnight ↔ a time of day.
+    private func minutes(_ m: Binding<Int>, max top: Int) -> Binding<Date> {
+        Binding(get: { Calendar.current.startOfDay(for: .now).addingTimeInterval(Double(min(m.wrappedValue, top)) * 60) },
+                set: { d in let c = Calendar.current.dateComponents([.hour, .minute], from: d); m.wrappedValue = min(top, (c.hour ?? 0) * 60 + (c.minute ?? 0)) })
+    }
     private var isEdit: Bool { !draft.existingID.isEmpty }
 
     private func days() -> [Date] {
@@ -1177,13 +1182,15 @@ struct RosterEditView: View {
                 }
                 Section {
                     DatePicker("Day", selection: $draft.day, displayedComponents: .date)
-                    Picker("From", selection: $draft.start) { ForEach(times.filter { $0 < 1440 }, id: \.self) { Text(Roster.time($0)).tag($0) } }
-                    Picker("To", selection: $draft.end) { ForEach(times.filter { $0 > draft.start }, id: \.self) { Text($0 == 1440 ? "Midnight" : Roster.time($0)).tag($0) } }
+                    // 12 Dec 2026 (his ask): any hour and minute, not only half-hours.
+                    DatePicker("From", selection: minutes($draft.start, max: 1439), displayedComponents: .hourAndMinute)
+                    if draft.end < 1440 { DatePicker("To", selection: minutes($draft.end, max: 1439), displayedComponents: .hourAndMinute) }
+                    Toggle("Until midnight", isOn: Binding(get: { draft.end >= 1440 }, set: { draft.end = $0 ? 1440 : min(draft.start + 60, 1439) }))
                     if !isEdit {
                         Picker("Repeat", selection: $draft.repeatMode) { ForEach(Self.repeats.indices, id: \.self) { Text(Self.repeats[$0]).tag($0) } }
                     }
                 } header: { Text("When") } footer: {
-                    Text(clash > 0 ? "⚠️ Clashes with other work at this time for \(clash) \(clash == 1 ? "person" : "people")." : "Time is entered in half-hours. \(Roster.hours(max(draft.end - draft.start, 0))) per day × \(days().count) day\(days().count == 1 ? "" : "s").")
+                    Text(clash > 0 ? "⚠️ Clashes with other work at this time for \(clash) \(clash == 1 ? "person" : "people")." : "\(Roster.hours(max(draft.end - draft.start, 0))) per day × \(days().count) day\(days().count == 1 ? "" : "s").")
                 }
                 if board.isStaff && !isEdit {
                     Section {
@@ -1210,6 +1217,7 @@ struct RosterEditView: View {
                 } footer: { Text("Linking a task shows the task on this roster entry.") }
             }
             .onChange(of: draft.start) { _, v in if draft.end <= v { draft.end = min(v + 30, 1440) } }
+            .onChange(of: draft.end) { _, v in if v <= draft.start { draft.end = min(draft.start + 30, 1440) } }
             .navigationTitle(isEdit ? "Change work" : "Add work")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

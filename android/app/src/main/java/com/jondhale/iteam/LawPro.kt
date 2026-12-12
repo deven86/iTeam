@@ -10,6 +10,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -93,13 +97,25 @@ fun LawDiaryScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
                 item { Text(tr(LawRead.buckets[b]), Modifier.padding(top = 8.dp), fontWeight = FontWeight.Bold, color = if (b == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
                 items(part.size) { i ->
                     val l = part[i]
-                    Card(Modifier.fillMaxWidth().clickable { open(Page.BizParent("legal", l.matterID)) }, shape = RoundedCornerShape(16.dp)) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(dateText(l.ms) + "  ·  " + l.matter, fontWeight = FontWeight.SemiBold)
-                            Text((if (l.deadline) "⏰ " + tr("Deadline") + " · " else "") + l.purpose, fontSize = 13.sp,
-                                color = if (l.deadline) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
-                            val foot = listOf(l.court, l.caseNo, l.advocate).filter { it.isNotEmpty() }.joinToString(" · ")
-                            if (foot.isNotEmpty()) Text(foot, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // 13 Dec 2026 redesign: a diary card — the date as a block on the left (red when gone by), matter and purpose,
+                    // court · case no. · advocate underneath, and "Today / Tomorrow / in 3 days".
+                    val accent = if (l.deadline) Color(0xFFEA580C) else if (b == 0) Color(0xFFDC2626) else Color(0xFF4F46E5)
+                    Card(Modifier.fillMaxWidth().clickable { open(Page.BizParent("legal", l.matterID)) }, shape = RoundedCornerShape(18.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.width(54.dp).clip(RoundedCornerShape(14.dp)).background(accent.copy(alpha = 0.12f)).padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(java.text.SimpleDateFormat("d", java.util.Locale.getDefault()).format(java.util.Date(l.ms)), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = accent)
+                                Text(java.text.SimpleDateFormat("MMM", java.util.Locale.getDefault()).format(java.util.Date(l.ms)), fontSize = 11.sp, color = accent)
+                            }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(l.matter, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text((if (l.deadline) "⏰ " + tr("Deadline") + " · " else "") + l.purpose, fontSize = 13.sp,
+                                    color = if (l.deadline) accent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                                val foot = listOf(l.court, l.caseNo, l.advocate).filter { it.isNotEmpty() }.joinToString(" · ")
+                                if (foot.isNotEmpty()) Text(foot, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                Row(Modifier.padding(top = 4.dp)) { DayChip(l.ms) }
+                            }
                         }
                     }
                 }

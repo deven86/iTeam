@@ -264,7 +264,20 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
             }
             if (module == "procurement") item { ReqInbox(app, listOf(0), "Stock requirements to approve", open, companyID) }
             if (module == "vendors") item { ReqInbox(app, listOf(1, 3), "Stock requirements: vendor & delivery", open, companyID) }
-            if (upcoming.isNotEmpty()) {
+            if (upcoming.isNotEmpty() && module == "legal") {
+                // Law: grouped like a diary — dates gone by (need the next date), today, tomorrow, later this week.
+                val groups = upcoming.groupBy { r -> r.whenMs()?.let { dayDiff(it) }?.let { d -> when { d < 0 -> 0; d == 0 -> 1; d == 1 -> 2; else -> 3 } } ?: 3 }
+                listOf(0 to "Date passed — add the next date", 1 to "Today", 2 to "Tomorrow", 3 to "Later this week").forEach { (g, label) ->
+                    val list = groups[g].orEmpty()
+                    if (list.isNotEmpty()) {
+                        item(key = "lg$g") { SectionHeader(tr(label) + " (${list.size})") }
+                        items(list.take(8), key = { "u" + it.id }) { r ->
+                            val parent = mine.firstOrNull { it.id == r.parentID }
+                            BizRow(spec, r, parent?.title) { if (parent != null) open(Page.BizParent(module, parent.id)) else editing = r }
+                        }
+                    }
+                }
+            } else if (upcoming.isNotEmpty()) {
                 item { SectionHeader(tr("Needs attention")) }
                 items(upcoming.take(8), key = { "u" + it.id }) { r ->
                     val parent = mine.firstOrNull { it.id == r.parentID }
@@ -372,9 +385,13 @@ private fun BizRow(spec: BizSpec, r: Rec, parentTitle: String?, onClick: () -> U
     val whenMs = r.due ?: r.date
     val done = isDone(spec, r)
     val overdue = !done && whenMs != null && whenMs < System.currentTimeMillis() && r.due != null
+    // 13 Dec 2026 (Android redesign, Law Pro first): each kind has its own icon and colour, like the iPhone.
+    val kc = kindLook(spec.module, r.kind)
+    // A hearing whose date has gone by but is still "Upcoming": it needs its next date.
+    val passed = !done && whenMs != null && r.due == null && dayDiff(whenMs) < 0 && spec.module == "legal" && r.kind == "hearing"
     RowCard(onClick) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(specColors(spec).map { it.copy(alpha = 0.9f) })), contentAlignment = Alignment.Center) {
-            Icon(moduleIcon(spec.module), null, Modifier.size(20.dp), tint = Color.White)
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(kc?.let { listOf(it.second, it.second.copy(alpha = 0.75f)) } ?: specColors(spec).map { it.copy(alpha = 0.9f) })), contentAlignment = Alignment.Center) {
+            Icon(kc?.first ?: moduleIcon(spec.module), null, Modifier.size(20.dp), tint = Color.White)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -383,9 +400,11 @@ private fun BizRow(spec: BizSpec, r: Rec, parentTitle: String?, onClick: () -> U
             if (r.kind == "comment") Text(Store.opened()?.name(r.owner).orEmpty() + (if (r.s("subtitle") == LegalMoney.TEAM_ONLY) " · " + tr("Team only") else ""),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                whenMs?.let { Text((if (overdue) "⚠️ " else "📅 ") + dateText(it), style = MaterialTheme.typography.labelSmall,
-                    color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.width(6.dp)) }
-                if (r.status.isNotEmpty()) StatusPill(tr(r.status), done)
+                whenMs?.let { Text((if (overdue || passed) "⚠️ " else "📅 ") + dateText(it), style = MaterialTheme.typography.labelSmall,
+                    color = if (overdue || passed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.width(6.dp))
+                    if (!done) { DayChip(it); Spacer(Modifier.width(6.dp)) } }
+                if (passed) StatusPill(tr("Add next date"), false, warn = true)
+                else if (r.status.isNotEmpty()) StatusPill(tr(r.status), done)
             }
         }
         if (r.amount != 0.0) Text(money(r.amount), fontWeight = FontWeight.Bold, color = if (r.amount < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
@@ -406,9 +425,43 @@ fun RowCard(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     }
 }
 
+/** Icon and colour for a kind of entry (hearing, deadline, order, fee…). Null = the module's own. */
+fun kindLook(module: String, kind: String): Pair<androidx.compose.ui.graphics.vector.ImageVector, Color>? = when (kind) {
+    "hearing" -> Icons.Default.Gavel to Color(0xFF4F46E5)
+    "deadline" -> Icons.Default.HourglassTop to Color(0xFFEA580C)
+    "order" -> Icons.Default.Description to Color(0xFF0D9488)
+    "fee", "payment", "paid", "received" -> Icons.Default.CurrencyRupee to Color(0xFF16A34A)
+    "expense", "bill" -> Icons.Default.ReceiptLong to Color(0xFFDC2626)
+    "comment", "note" -> Icons.Default.ChatBubble to Color(0xFF64748B)
+    "doc", "document" -> Icons.Default.AttachFile to Color(0xFF7C3AED)
+    else -> null
+}
+
+/** Whole days from today to that date (negative = gone by). */
+fun dayDiff(ms: Long): Int {
+    val c = java.util.Calendar.getInstance()
+    fun start(t: Long) = c.apply { timeInMillis = t; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
+    return Math.round((start(ms) - start(System.currentTimeMillis())) / 86_400_000.0).toInt()
+}
+
+/** "Today", "Tomorrow", "In 3 days", "2 days ago", coloured by how near it is. */
 @Composable
-fun StatusPill(text: String, done: Boolean) {
-    val c = if (done) Color(0xFF22C55E) else Brand
+fun DayChip(ms: Long) {
+    val d = dayDiff(ms)
+    val (t, c) = when {
+        d == 0 -> tr("Today") to Color(0xFFDC2626)
+        d == 1 -> tr("Tomorrow") to Color(0xFFEA580C)
+        d in 2..6 -> tr("In") + " $d " + tr("days") to Color(0xFF2563EB)
+        d < 0 -> "${-d} " + tr(if (d == -1) "day ago" else "days ago") to Color(0xFF64748B)
+        else -> return
+    }
+    Text(t, Modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = 0.12f)).padding(horizontal = 7.dp, vertical = 1.dp),
+        color = c, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+}
+
+@Composable
+fun StatusPill(text: String, done: Boolean, warn: Boolean = false) {
+    val c = if (warn) Color(0xFFDC2626) else if (done) Color(0xFF22C55E) else Brand
     Text(text, Modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = 0.13f)).padding(horizontal = 8.dp, vertical = 2.dp),
         color = c, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }
@@ -459,10 +512,34 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                             if (bal != 0.0) { Spacer(Modifier.width(6.dp)); HeroPill("${spec.balanceLabel}: ${money(bal)}") }
                         }
                         if (parent.s("notes").isNotEmpty()) Text(parent.s("notes"), Modifier.padding(top = 8.dp), color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall)
-                        spec.parent?.extras?.forEach { x -> parent.extra(x).takeIf { it.isNotEmpty() }?.let { Text("$x: $it", color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall) } }
+                        // Sheet details as a tidy two-column grid (label · value), not loose "Label: value" lines.
+                        val facts = spec.parent?.extras.orEmpty().mapNotNull { x -> parent.extra(x).takeIf { it.isNotEmpty() }?.let { x to it } }
+                        if (facts.isNotEmpty()) Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.12f)).padding(10.dp)) {
+                            facts.forEach { (k, v) -> Row(Modifier.padding(vertical = 2.dp)) {
+                                Text(tr(k), Modifier.weight(0.42f), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
+                                Text(v, Modifier.weight(0.58f), color = Color.White, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                            } }
+                        }
                         if (!owner) Text(tr("Managed by") + " " + app.store.name(parent.owner), color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
                         else if (parent.subjectID.isNotEmpty()) Text("🔗 " + tr("Shared with") + " ${app.store.name(parent.subjectID)} — " + tr("they see only their own records"), color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
                     }
+                }
+            }
+            // Law: the next date in court, or a clear nudge when there is none (13 Dec 2026 redesign).
+            if (parent != null && module == "legal" && !parent.deleted) item(key = "nextdate") {
+                val hearings = kids.filter { it.kind == "hearing" && !it.deleted }
+                val next = hearings.filter { (it.whenMs() ?: 0L) >= System.currentTimeMillis() - 86_400_000L && dayDiff(it.whenMs() ?: 0L) >= 0 }.minByOrNull { it.whenMs() ?: Long.MAX_VALUE }
+                val last = hearings.filter { (it.whenMs() ?: 0L) > 0 && dayDiff(it.whenMs()!!) < 0 }.maxByOrNull { it.whenMs() ?: 0L }
+                val c = if (next != null) Color(0xFF4F46E5) else Color(0xFFDC2626)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(c.copy(alpha = 0.10f))
+                    .clickable { if (next != null) editing = next else adding = spec.children.firstOrNull { it.id == "hearing" } }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Gavel, null, tint = c)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(if (next != null) tr("Next date") + ": " + dateText(next.whenMs()!!) else tr("No next date set"), fontWeight = FontWeight.Bold, color = c)
+                        Text(if (next != null) next.title.ifEmpty { tr("Hearing") } else last?.let { tr("Last date") + " " + dateText(it.whenMs()!!) + " — " + tr("tap to add the next date") } ?: tr("Tap to add the first hearing"),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    next?.whenMs()?.let { DayChip(it) }
                 }
             }
             // Order (9 Dec redesign): the entries of the record first; money, sharing, team, papers and links after them.

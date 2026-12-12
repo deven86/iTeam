@@ -22,8 +22,8 @@ jobs:
       - name: Build watch app
         run: |
           set +e
-          xcodebuild build -project iTeam.xcodeproj -scheme iTeamWatch -configuration Debug -sdk watchsimulator \
-            -destination 'generic/platform=watchOS Simulator' -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_REQUIRED=NO > "$RUNNER_TEMP/b.log" 2>&1
+          xcodebuild build -project iTeam.xcodeproj -target iTeamWatch -configuration Debug -sdk watchsimulator \
+            SYMROOT=dd/Build/Products CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_REQUIRED=NO > "$RUNNER_TEMP/b.log" 2>&1
           s=$?; set -e
           if [ $s -ne 0 ]; then grep -E "error:" "$RUNNER_TEMP/b.log" | sort -u | head -20 | while IFS= read -r l; do echo "::error title=compile::$l"; done; tail -30 "$RUNNER_TEMP/b.log"; exit $s; fi
           find dd/Build/Products -name "*.app" -maxdepth 3

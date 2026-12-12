@@ -15,6 +15,10 @@ TYPES = {(410, 502): "APP_WATCH_ULTRA", (422, 514): "APP_WATCH_ULTRA", (416, 496
          (396, 484): "APP_WATCH_SERIES_7", (352, 430): "APP_WATCH_SERIES_7", (368, 448): "APP_WATCH_SERIES_4", (324, 394): "APP_WATCH_SERIES_4",
          (312, 390): "APP_WATCH_SERIES_3", (272, 340): "APP_WATCH_SERIES_3"}
 aid = call("GET", "/apps?filter[bundleId]=com.jondhale.iteam")["data"][0]["id"]
+# A draft review submission (not sent) locks the version's screenshots: take the version out of the draft first.
+for d in (call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW") or {}).get("data", []):
+    for it in (call("GET", f"/reviewSubmissions/{d['id']}/items") or {}).get("data", []):
+        if call("DELETE", f"/reviewSubmissionItems/{it['id']}") is not None: print(f"::notice title=draft::removed item {it['id']} from draft submission {d['id']}")
 v = next(x for x in call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=20")["data"] if x["attributes"]["versionString"] == E["VERSION"])
 locs = call("GET", f"/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]
 for loc in locs:

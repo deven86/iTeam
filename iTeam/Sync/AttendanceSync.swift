@@ -87,6 +87,7 @@ extension EventApplier {
             }
         }
         if count > 0 { AttReminders.update(engine) }
+        if count > 0, p.items.contains(where: { $0.kind == "pay" }) { let eng = engine; Task { @MainActor in PayFollow.update(eng) } }
         return count > 0 ? .applied : .ignored
     }
 
@@ -180,6 +181,10 @@ extension EventApplier {
                 if let existing { guard existing.by == from else { return nil } }
             }
 
+        case "pay":
+            // Salary, salary day and promotion reviews (12 Dec 2026): only the owner and admins write them.
+            guard let c, c.isStaff(from) else { return nil }
+
         case "roster":
             // Owner and admins write anything. A person adds their own work, answers and finishes work given to them
             // (without changing it), and hands over or takes charge.
@@ -252,11 +257,20 @@ extension EventApplier {
                 let d = r.roster
                 if d.quiet || d.type == "close" { return "" }
                 return d.type == "cover" ? "🤝 \(who) cancelled the handover of \(d.name)'s charge" : "🗑 \(who) removed “\(d.title)” from \(d.name)'s roster (\(dayText))"
+            case "pay": return ""
             case "hr": return r.hr.type == "history" ? "" : "🗑 \(who) removed the \(HR.label(r.hr.type).lowercased()) “\(r.hr.title)” from \(attName(r.memberID))'s file"
             default: return ""
             }
         }
         switch r.kind {
+        case "pay":
+            let p = r.pay
+            switch p.type {
+            case "slip": return r.status == "paid" && (isNew || oldStatus != "paid") ? "💰 \(who) paid \(p.name)'s salary for \(Pay.monthName(p.month)) — \(Pay.money(p.net))" : ""
+            case "rules": return p.salaryDay > 0 ? "📅 \(who) set the salary day to the \(p.salaryDay) of every month" : ""
+            case "review": return c.isStaff(me) ? "⭐ \(who) reviewed \(p.name) for promotion — \(p.decision == "promote" ? "promote" : "not yet") (score \(p.score))" : ""
+            default: return ""
+            }
         case "roster":
             return rosterLine(r, isNew: isNew, oldStatus: oldStatus, who: who, dayText: dayText, old: oldRoster)
         case "hr":
@@ -387,6 +401,7 @@ extension EventApplier {
             if d.type == "cover" { kind = d.toUser == me && r.status == "waiting" ? .approval : ((d.userID == me || c.isStaff(me)) ? .taskUpdated : nil) }
             else if d.type == "work" { kind = d.userID == me ? (isNew ? .taskAssigned : .taskUpdated) : (c.isStaff(me) ? .taskUpdated : nil) }
             else { kind = nil }
+        case "pay": kind = line.isEmpty ? nil : (mineUser && r.pay.type == "slip" ? .taskUpdated : nil)
         case "hr": kind = line.isEmpty ? nil : ((mineUser && c.isStaff(from)) || (c.isStaff(me) && !c.isStaff(from)) ? .taskUpdated : nil)
         default: kind = nil
         }

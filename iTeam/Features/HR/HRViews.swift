@@ -149,6 +149,7 @@ struct HRHomeView: View {
             }
             .lookRows()
             Section {
+                NavigationLink { SalaryView(companyID: board.companyID) } label: { Label("Salaries & salary day", systemImage: "indianrupeesign.circle") }
                 NavigationLink { HRTermsEditor(companyID: board.companyID) } label: { Label("Company terms (version \(board.termsVer))", systemImage: "doc.plaintext") }
                 NavigationLink { PortfolioView() } label: { Label("My portfolio", systemImage: "person.text.rectangle") }
             }
@@ -230,6 +231,8 @@ struct HREmployeeView: View {
         List {
             header(c, m)
             if staff { work(c, m) }
+            PaySection(company: c, member: m, staff: staff)
+            if staff { PromotionSection(company: c, member: m) }
             discipline(c, m)
             suggestions(c, m)
             requests(c, m)

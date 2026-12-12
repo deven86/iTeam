@@ -27,9 +27,11 @@ fun OwnerStatsRow(app: AppState, open: () -> Unit) {
     if (!BuildConfig.RELAY) return
     var owner by remember { mutableStateOf(app.store.prefBool("owner.stats", false)) }
     LaunchedEffect(Unit) {
-        if (app.store.prefBool("owner.stats.checked", false)) return@LaunchedEffect
+        // Asks at most once a day while the answer is "no" (signing in again with the owner's Google account turns it on).
+        val last = app.store.pref("owner.stats.at", "0").toLongOrNull() ?: 0L
+        if (owner || System.currentTimeMillis() - last < 86_400_000L) return@LaunchedEffect
         val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { RelayCloud(app.store).adminStats() }.isSuccess }
-        app.store.setPref("owner.stats.checked", true); app.store.setPref("owner.stats", ok); owner = ok
+        app.store.setPref("owner.stats.at", System.currentTimeMillis().toString()); app.store.setPref("owner.stats", ok); owner = ok
     }
     if (owner) Row1(Icons.Default.BarChart, "Users (owner)", "Android, iPhone, new, active, regions, versions") { open() }
 }

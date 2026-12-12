@@ -11505,6 +11505,22 @@
     }
    }
   },
+  "Company rule: a photo is needed at the start and the end of each work.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी नियम: हर काम की शुरुआत और अंत में फ़ोटो ज़रूरी है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी नियम: प्रत्येक कामाच्या सुरुवातीला आणि शेवटी फोटो आवश्यक आहे."
+     }
+    }
+   }
+  },
   "Compare": {
    "localizations": {
     "hi": {
@@ -40129,6 +40145,22 @@
     }
    }
   },
+  "Punch in with a photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो के साथ पंच इन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटोसह पंच इन करा"
+     }
+    }
+   }
+  },
   "Punch in, leave, roster and salary days for your team.": {
    "localizations": {
     "hi": {
@@ -40189,6 +40221,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आत्ता पंच आउट करा"
+     }
+    }
+   }
+  },
+  "Punch out with a photo": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोटो के साथ पंच आउट करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोटोसह पंच आउट करा"
      }
     }
    }
@@ -44305,6 +44353,22 @@
     }
    }
   },
+  "Roster: photo at the start and end of each work": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोस्टर: हर काम की शुरुआत और अंत में फ़ोटो"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोस्टर: प्रत्येक कामाच्या सुरुवातीला आणि शेवटी फोटो"
+     }
+    }
+   }
+  },
   "Rules": {
    "localizations": {
     "hi": {
@@ -47677,6 +47741,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सुमारे 15 km मधील iTeam युजर्सना दिसते: हे नाव, वरची ओळ आणि सुमारे 1 km पर्यंत पूर्णांक केलेले तुमचे अंतर — तुमचे नेमके ठिकाण, फोन किंवा ईमेल कधीच नाही. तुम्हाला शोधणारे तुम्हाला जोडून मेसेज करू शकतात; तुम्ही कोणालाही ब्लॉक करू शकता. वेळ संपल्यावर हे आपोआप बंद होते."
+     }
+    }
+   }
+  },
+  "Shows behind your chats in every look: Prism Glass, Zen Calm and Pastel Breeze.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर लुक में आपकी चैट के पीछे दिखता है: Prism Glass, Zen Calm और Pastel Breeze।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रत्येक लुकमध्ये तुमच्या चॅटमागे दिसते: Prism Glass, Zen Calm आणि Pastel Breeze."
      }
     }
    }
@@ -55565,6 +55645,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आजचा व्हिजिटिंग स्टाफ"
+     }
+    }
+   }
+  },
+  "Visiting staff: selfie at punch in and out": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विज़िटिंग स्टाफ़: पंच इन और आउट पर सेल्फ़ी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हिजिटिंग स्टाफ: पंच इन आणि आउटला सेल्फी"
      }
     }
    }

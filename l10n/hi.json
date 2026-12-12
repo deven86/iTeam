@@ -3857,5 +3857,11 @@
 "Worked out from Attendance: monthly pay × payable days ÷ days in the month; daily pay × payable days; hourly pay × hours worked. Paid salaries go into Finance under “Salary & wages”.": "हाज़िरी से गणना: मासिक वेतन × देय दिन ÷ महीने के दिन; दैनिक वेतन × देय दिन; प्रति घंटा दर × काम के घंटे। दिया गया वेतन फ़ाइनेंस में “Salary & wages” में जाता है।",
 "On the salary day, last month's salaries are due. Accounts is reminded 2 days before and on the day. If they are not marked paid, Accounts is followed up and the owner is alerted every day for a week.": "वेतन दिवस पर पिछले महीने का वेतन देय होता है। अकाउंट्स को 2 दिन पहले और उसी दिन याद दिलाया जाता है। भुगतान दर्ज न होने पर अकाउंट्स से फॉलो-अप होता है और मालिक को एक हफ़्ते तक रोज़ सूचना जाती है।",
 "Marking paid adds it to Finance (Salary & wages) and sends the slip to the person.": "भुगतान दर्ज करने पर यह फ़ाइनेंस (Salary & wages) में जुड़ता है और पर्ची उस व्यक्ति को जाती है।",
-"Worked out from Attendance, punctuality, Tasks and HR conduct (with Stock badge points shown). The score explains; you decide. Decisions stay with the owner and admins.": "हाज़िरी, समय-पालन, टास्क और HR आचरण से गणना (स्टॉक बैज पॉइंट भी दिखते हैं)। अंक कारण बताते हैं; निर्णय आपका। निर्णय मालिक और एडमिन तक ही रहते हैं।"
+"Worked out from Attendance, punctuality, Tasks and HR conduct (with Stock badge points shown). The score explains; you decide. Decisions stay with the owner and admins.": "हाज़िरी, समय-पालन, टास्क और HR आचरण से गणना (स्टॉक बैज पॉइंट भी दिखते हैं)। अंक कारण बताते हैं; निर्णय आपका। निर्णय मालिक और एडमिन तक ही रहते हैं।",
+"Roster: photo at the start and end of each work": "रोस्टर: हर काम की शुरुआत और अंत में फ़ोटो",
+"Visiting staff: selfie at punch in and out": "विज़िटिंग स्टाफ़: पंच इन और आउट पर सेल्फ़ी",
+"Company rule: a photo is needed at the start and the end of each work.": "कंपनी नियम: हर काम की शुरुआत और अंत में फ़ोटो ज़रूरी है।",
+"Punch in with a photo": "फ़ोटो के साथ पंच इन करें",
+"Punch out with a photo": "फ़ोटो के साथ पंच आउट करें",
+"Shows behind your chats in every look: Prism Glass, Zen Calm and Pastel Breeze.": "हर लुक में आपकी चैट के पीछे दिखता है: Prism Glass, Zen Calm और Pastel Breeze।"
 }

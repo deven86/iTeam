@@ -150,7 +150,7 @@ struct CRMHomeView: View {
         let due = mine.filter(\.followUpDue).count
         return HStack(spacing: 10) {
             GymStat(value: "\(open.count)", label: "Open leads", icon: "person.2.fill")
-            GymStat(value: Money.format(pipeline), label: "Pipeline", icon: "indianrupeesign.circle")
+            GymStat(value: Money.format(pipeline), label: "Pipeline", icon: Currency.icon(".circle"))
             GymStat(value: "\(due)", label: "Due today", icon: "bell.fill", warn: due > 0)
         }
         .padding(.vertical, 4)

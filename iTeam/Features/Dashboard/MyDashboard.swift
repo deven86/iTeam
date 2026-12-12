@@ -33,7 +33,7 @@ struct DashSource: Identifiable {
         .init(id: "myHours", title: "My working hours", icon: "clock.fill", styles: ["gauge", "number"], company: true),
         .init(id: "tasks", title: "My tasks by status", icon: "checklist", styles: ["donut", "pie", "bar", "number"], company: false),
         .init(id: "tasksDone", title: "Tasks finished per day", icon: "checkmark.circle", styles: ["bar", "line", "area"], company: false),
-        .init(id: "finance", title: "Money in vs out", icon: "indianrupeesign.circle.fill", styles: ["bar", "line"], company: true),
+        .init(id: "finance", title: "Money in vs out", icon: Currency.icon(".circle.fill"), styles: ["bar", "line"], company: true),
         .init(id: "finCats", title: "Spending by category", icon: "chart.pie.fill", styles: ["donut", "pie", "bar"], company: true),
         .init(id: "due", title: "Money due & waiting", icon: "exclamationmark.circle.fill", styles: ["number", "list"], company: true),
         .init(id: "stock", title: "Requirements by stage", icon: "cart.fill", styles: ["bar", "donut", "pie"], company: true),

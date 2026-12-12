@@ -299,7 +299,7 @@ enum ScanFill {
     // MARK: Parsing helpers
 
     nonisolated static func number(_ s: String) -> Double? {
-        let t = s.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "₹", with: "")
+        let t = s.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: Currency.symbol.trimmingCharacters(in: .whitespaces), with: "").replacingOccurrences(of: "₹", with: "")
             .replacingOccurrences(of: "Rs.", with: "").replacingOccurrences(of: "Rs", with: "").replacingOccurrences(of: "INR", with: "")
             .trimmingCharacters(in: .whitespaces)
         if let d = Double(t) { return d }

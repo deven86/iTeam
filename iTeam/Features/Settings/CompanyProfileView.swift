@@ -218,7 +218,7 @@ struct CompanyProfileView: View {
             let members = att.filter { $0.kind == "member" && !$0.deleted }.count
             line("person.badge.clock", "Attendance", "\(members) people")
             line("shippingbox.fill", "Stock Pro", "\(stores.count) stores · \(reqs.filter(ReqFlow.isOpen).count) open requirements")
-            line("indianrupeesign.circle", "Finance", "\(monthFin.count) entries this month")
+            line(Currency.icon(".circle"), "Finance", "\(monthFin.count) entries this month")
             line("building.columns", "Builder & Infra", "\(build.filter { $0.kind == "project" && $0.companyID == companyID }.count) projects")
             if canEdit {
                 Toggle(isOn: Binding(get: { (c.links ?? []).contains("admissions") }, set: { on in

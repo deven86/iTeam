@@ -234,13 +234,13 @@ enum Inbox {
             let cname = comp?.company.name ?? "Personal"
             let what = r.d.title.isEmpty ? (r.direction == "in" ? "Money in" : "Payment") : r.d.title
             if r.by != me && r.book != "personal" && comp?.company.ownerID == me {
-                forMe.append(InboxItem(id: "fin:" + r.id, module: "Finance", icon: "indianrupeesign.circle.fill", color: 0x30B0C7,
+                forMe.append(InboxItem(id: "fin:" + r.id, module: "Finance", icon: Currency.icon(".circle.fill"), color: 0x30B0C7,
                                        title: what, detail: "Asked by \(e.name(of: r.by))" + (r.d.party.isEmpty ? "" : " · " + r.d.party),
                                        amount: r.amount, since: r.createdAt, company: cname,
                                        approve: { e.finDecide(r, approve: true, note: "") },
                                        reject: { n in e.finDecide(r, approve: false, note: n) }, open: .fin(r)))
             } else if r.by == me {
-                mine.append(InboxItem(id: "fin:" + r.id, module: "Finance", icon: "indianrupeesign.circle.fill", color: 0x30B0C7,
+                mine.append(InboxItem(id: "fin:" + r.id, module: "Finance", icon: Currency.icon(".circle.fill"), color: 0x30B0C7,
                                       title: what, detail: "Waiting for the owner", amount: r.amount, since: r.createdAt, company: cname, open: .fin(r)))
             }
         }
@@ -305,7 +305,7 @@ enum Inbox {
                                        reject: { n in e.socAnswerVisitor(r, status: "denied", note: n) }))
             } else if r.kind == "bill", r.status == "verifying", s.society.committee.contains(me) {
                 let flat = e.socRecord(r.unitID)?.unit.label ?? ""
-                forMe.append(InboxItem(id: "soc:" + r.id, module: "Society", icon: "indianrupeesign.square.fill", color: 0x5AC8FA,
+                forMe.append(InboxItem(id: "soc:" + r.id, module: "Society", icon: Currency.icon(".square.fill"), color: 0x5AC8FA,
                                        title: "Check payment — flat \(flat)", detail: s.society.name, since: r.updatedAt, company: s.society.name,
                                        approveTitle: "Received", rejectTitle: "Not received",
                                        approve: { e.socVerifyBill(r, ok: true) }, reject: { _ in e.socVerifyBill(r, ok: false) }))

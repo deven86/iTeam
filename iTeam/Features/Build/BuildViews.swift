@@ -204,7 +204,7 @@ struct BuildDashboard: View {
         return Section {
             HStack(spacing: 10) {
                 GymStat(value: "\(sold)/\(units.count)", label: "Units sold", icon: "house.fill")
-                GymStat(value: Money.format(collected), label: "Collected", icon: "indianrupeesign.circle")
+                GymStat(value: Money.format(collected), label: "Collected", icon: Currency.icon(".circle"))
                 GymStat(value: "\(dueSoon.count)", label: "Due in 7 days", icon: "calendar.badge.exclamationmark", warn: !dueSoon.isEmpty)
             }
             .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
@@ -302,7 +302,7 @@ struct BuildDashboard: View {
             Button { UserDefaults.standard.set(project.companyID, forKey: "att.current"); router.go(.attendance) } label: {
                 Label("Staff & labour attendance", systemImage: "person.badge.clock.fill")
             }
-            Button { router.go(.finance) } label: { Label("Company finance", systemImage: "indianrupeesign.circle.fill") }
+            Button { router.go(.finance) } label: { Label("Company finance", systemImage: Currency.icon(".circle.fill")) }
             if isAdmin { Button { sheet = .bill } label: { Label("Add a bill (electricity, water, insurance)", systemImage: "calendar.badge.exclamationmark") } }
             Button { router.go(.survey) } label: { Label("Surveys (site, buyer feedback)", systemImage: "list.clipboard.fill") }
             Button { router.go(.crm) } label: { Label("CRM pipeline", systemImage: "person.crop.circle.badge.checkmark") }

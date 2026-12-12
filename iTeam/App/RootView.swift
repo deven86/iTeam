@@ -271,7 +271,7 @@ struct RootView: View {
         .hidden(!now.bar.contains(.survey))
 
 
-        Tab("Finance", systemImage: "indianrupeesign.circle.fill", value: Router.TabID.finance) {
+        Tab("Finance", systemImage: Currency.icon(".circle.fill"), value: Router.TabID.finance) {
             FinanceHomeView()
                 .safeAreaInset(edge: .bottom, spacing: 0) { ConnectedStrip(tab: .finance) }
         }

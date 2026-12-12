@@ -518,7 +518,7 @@ enum ActivityKind: String {
         case .sync: "arrow.triangle.2.circlepath"
         case .contact: "person.badge.plus"
         case .approval: "checkmark.seal"
-        case .expense: "indianrupeesign.circle"
+        case .expense: Currency.icon(".circle")
         case .care: "heart.text.square"
         case .gym: "dumbbell.fill"
         case .views: "play.rectangle.on.rectangle.fill"
@@ -743,7 +743,7 @@ enum ExpenseCategory: String, CaseIterable {
         case .fees: "building.columns.fill"
         case .supplies: "shippingbox.fill"
         case .printing: "printer.fill"
-        case .other: "indianrupeesign.circle.fill"
+        case .other: Currency.icon(".circle.fill")
         }
     }
 }
@@ -1115,7 +1115,7 @@ enum VaultCategory: String, CaseIterable {
         case .prescription: "pills.fill"
         case .scan: "xray"
         case .insurance: "shield.lefthalf.filled"
-        case .bill: "indianrupeesign.square"
+        case .bill: Currency.icon(".square")
         case .other: "folder.fill"
         }
     }

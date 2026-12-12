@@ -473,7 +473,7 @@ struct BizHomeView: View {
         HStack(spacing: 10) {
             tile("\(tops.count)", spec.parent?.plural ?? spec.children.first?.plural ?? "", "person.2.fill")
             // A module without money (Lost & Found, Grievances, Research) showed a bare "₹0" with no label.
-            if !spec.balanceLabel.isEmpty { tile(BizSpecs.money(max(balance, 0)), spec.balanceLabel, "indianrupeesign") }
+            if !spec.balanceLabel.isEmpty { tile(BizSpecs.money(max(balance, 0)), spec.balanceLabel, Currency.icon("")) }
             if spec.module == "legal" {
                 tile(BizSpecs.money(mine.filter { $0.kind == "expense" && $0.status == "To recover" && !$0.deleted }.reduce(0) { $0 + $1.amount }), "Expenses to recover", "receipt")
             }
@@ -788,7 +788,7 @@ struct BizParentView: View {
     private func actions(_ r: BizRecord, balance: Double) -> some View {
         Section {
             if balance > 0 && ["khata", "tuition", "rent", "legal", "clinic"].contains(spec.module) {
-                Button("Ask for payment", systemImage: "indianrupeesign.circle") { askPayment(r, balance) }
+                Button("Ask for payment", systemImage: Currency.icon(".circle")) { askPayment(r, balance) }
                 TextField("Your UPI ID (for payment links)", text: $upi).textInputAutocapitalization(.never).font(.caption)
             }
             Button("Share statement (PDF)", systemImage: "doc.richtext") {
@@ -1034,7 +1034,7 @@ struct BizEditor: View {
             if f.options.isEmpty { TextField(f.label, text: $subtitle) }
             else { Picker(f.label, selection: $subtitle) { ForEach(f.options, id: \.self) { Text(LocalizedStringKey($0)).tag($0) } } }
         case .phone: TextField(f.label, text: $phone).keyboardType(.phonePad)
-        case .amount: TextField(f.label + " (₹)", text: $amount).keyboardType(.decimalPad)
+        case .amount: TextField(f.label + " (" + Currency.symbol.trimmingCharacters(in: .whitespaces) + ")", text: $amount).keyboardType(.decimalPad)
         case .date:
             DatePicker(f.label, selection: $date, displayedComponents: f.label.lowercased().contains("time") ? [.hourAndMinute] : (kind.statuses.isEmpty ? [.date] : [.date, .hourAndMinute]))
             if checksHolidays { HolidayWarning(date: date) }

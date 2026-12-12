@@ -115,20 +115,20 @@ enum PDFCharts {
         let perMatter = matters.map { m in (m.title, Double(hearings.filter { $0.parentID == m.id }.count)) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
         if !perMatter.isEmpty { out.append(PDFChart(kind: .bar, title: "Hearings per matter", labels: perMatter.prefix(10).map(\.0), values: perMatter.prefix(10).map(\.1))) }
         if !fees.isEmpty {
-            out.append(pie("Fees: received vs due (₹)", [("Received", fees.filter { $0.status == "Paid" }.reduce(0) { $0 + $1.amount }),
+            out.append(pie("Fees: received vs due (\(Currency.symbol.trimmingCharacters(in: .whitespaces)))", [("Received", fees.filter { $0.status == "Paid" }.reduce(0) { $0 + $1.amount }),
                                                      ("Due", fees.filter { $0.status != "Paid" }.reduce(0) { $0 + $1.amount })], colors: [0x34C759, 0xFF9500]))
             let dueBy = matters.map { m in (m.title, fees.filter { $0.parentID == m.id && $0.status != "Paid" }.reduce(0) { $0 + $1.amount }) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
-            if !dueBy.isEmpty { out.append(PDFChart(kind: .bar, title: "Fees due by matter (₹)", labels: dueBy.prefix(10).map(\.0), values: dueBy.prefix(10).map(\.1))) }
+            if !dueBy.isEmpty { out.append(PDFChart(kind: .bar, title: "Fees due by matter (\(Currency.symbol.trimmingCharacters(in: .whitespaces)))", labels: dueBy.prefix(10).map(\.0), values: dueBy.prefix(10).map(\.1))) }
             let mon = (-5...0).compactMap { cal.date(byAdding: .month, value: $0, to: start) }
-            out.append(PDFChart(kind: .line, title: "Fees received per month (₹)", labels: mon.map(monthKey),
+            out.append(PDFChart(kind: .line, title: "Fees received per month (\(Currency.symbol.trimmingCharacters(in: .whitespaces)))", labels: mon.map(monthKey),
                                 values: mon.map { m in fees.filter { $0.status == "Paid" && cal.isDate($0.updatedAt, equalTo: m, toGranularity: .month) }.reduce(0) { $0 + $1.amount } }))
         }
         // Case expenses, separate from fees: what kind, and how much is still to recover.
         let expenses = records.filter { $0.kind == "expense" && !$0.deleted }
         if !expenses.isEmpty {
             let byType = Dictionary(grouping: expenses, by: { $0.subtitle.isEmpty ? "Other" : $0.subtitle }).map { ($0.key, $0.value.reduce(0) { $0 + $1.amount }) }
-            out.append(pie("Case expenses by type (₹)", byType.sorted { $0.1 > $1.1 }))
-            out.append(pie("Expenses: recovered vs to recover (₹)", [("Recovered", expenses.filter { $0.status == "Recovered" }.reduce(0) { $0 + $1.amount }),
+            out.append(pie("Case expenses by type (\(Currency.symbol.trimmingCharacters(in: .whitespaces)))", byType.sorted { $0.1 > $1.1 }))
+            out.append(pie("Expenses: recovered vs to recover (\(Currency.symbol.trimmingCharacters(in: .whitespaces)))", [("Recovered", expenses.filter { $0.status == "Recovered" }.reduce(0) { $0 + $1.amount }),
                                                                     ("To recover", expenses.filter { $0.status == "To recover" }.reduce(0) { $0 + $1.amount }),
                                                                     ("Not recoverable", expenses.filter { $0.status == "Not recoverable" }.reduce(0) { $0 + $1.amount })],
                            colors: [0x34C759, 0xFF9500, 0x8E8E93]))
@@ -210,7 +210,7 @@ enum PDFCharts {
         let starts = (0..<6).reversed().compactMap { cal.date(byAdding: .month, value: -$0, to: cal.dateInterval(of: .month, for: .now)?.start ?? .now) }
         let spend = starts.map { s in payments.filter { cal.isDate($0.date, equalTo: s, toGranularity: .month) }.reduce(0) { $0 + $1.amount } }
         let byKind = Dictionary(grouping: payments, by: \.kind).map { ($0.key.capitalized, $0.value.reduce(0) { $0 + $1.amount }) }
-        return [PDFChart(kind: .bar, title: "Spend per month (₹)", labels: starts.map(monthKey), values: spend),
+        return [PDFChart(kind: .bar, title: "Spend per month (\(Currency.symbol.trimmingCharacters(in: .whitespaces)))", labels: starts.map(monthKey), values: spend),
                 pie("Spend by type", byKind), perMonth(sessions.map(\.date), title: "Training sessions per month")]
     }
     static func task(checklist: [ChecklistItem]) -> [PDFChart] {
@@ -231,7 +231,7 @@ extension PDFCharts {
         let spend = starts.map { s in ls.filter { $0.status == "paid" && !$0.isIn && cal.isDate($0.date, equalTo: s, toGranularity: .month) }.reduce(0) { $0 + $1.amount } }
         let labels = starts.map { $0.formatted(.dateTime.month(.abbreviated)) }
         return [pie("Expenses by category", Array(byCat.prefix(9))),
-                PDFChart(kind: .bar, title: "Expenses per month (₹)", labels: labels, values: spend, colors: Array(repeating: 0xFF3B30, count: 6)),
+                PDFChart(kind: .bar, title: "Expenses per month (\(Currency.symbol.trimmingCharacters(in: .whitespaces)))", labels: labels, values: spend, colors: Array(repeating: 0xFF3B30, count: 6)),
                 PDFChart(kind: .line, title: "Net (income − expenses) per month", labels: labels, values: net, colors: [0x0BA360])]
     }
 }

@@ -146,7 +146,7 @@ struct CommissionCalculatorView: View {
     var body: some View {
         Form {
             Section("Deal") {
-                TextField("Deal value / rent (₹)", text: $deal).keyboardType(.decimalPad)
+                TextField(Currency.label("Deal value / rent"), text: $deal).keyboardType(.decimalPad)
                 TextField("Commission %", text: $rate).keyboardType(.decimalPad)
                 TextField("My share of commission % (co-broker split)", text: $share).keyboardType(.decimalPad)
                 Toggle("Add GST 18%", isOn: $gst)

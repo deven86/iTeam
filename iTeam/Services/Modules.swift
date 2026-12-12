@@ -282,7 +282,7 @@ final class ModuleRegistry: ObservableObject {
     static let finance = ModuleInfo(
         id: "finance", title: "Finance",
         tagline: "Income and expenses — personal or per company — with money from every module in one place.",
-        icon: "indianrupeesign.circle.fill", colors: [0x0BA360, 0x3CBA92], availability: .included,
+        icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92], availability: .included,
         productID: nil, fallbackPrice: "Free",
         problems: ["Money scattered across notebooks, UPI apps and modules", "No idea where the month's money went"],
         benefits: ["Add income, expenses and refunds with receipt photos in seconds",

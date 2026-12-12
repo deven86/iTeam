@@ -504,7 +504,7 @@ struct BuildDetail: View {
         let pays = kids.filter { $0.kind == "payment" }.sorted { (BuildData.date($0.f("date")) ?? $0.createdAt) > (BuildData.date($1.f("date")) ?? $1.createdAt) }
         return Section {
             ForEach(pays) { p in NavigationLink { BuildDetail(r: p) } label: { BuildRow(r: p) } }
-            if isAdmin { Button("Record payment", systemImage: "indianrupeesign.circle") { adding = BuildAdd(kind: "payment", preset: ["_status": "Received"]) } }
+            if isAdmin { Button("Record payment", systemImage: Currency.icon(".circle")) { adding = BuildAdd(kind: "payment", preset: ["_status": "Received"]) } }
         } header: { Text(title) } footer: {
             if isAdmin { Text("Payments are added to the company's Finance book automatically.") }
         }

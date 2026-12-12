@@ -598,7 +598,7 @@ struct LedgerSection: View {
                     }
                 }
             }
-            Button { adding = true } label: { Label("Advance, payment, refund or cancellation…", systemImage: "indianrupeesign.circle") }
+            Button { adding = true } label: { Label("Advance, payment, refund or cancellation…", systemImage: Currency.icon(".circle")) }
                 .sheet(isPresented: $adding) { LedgerAdd(key: key, title: title, convID: convID, company: company) }
                 .sheet(item: $confirming) { r in LedgerDecide(r: r) }
         } header: { Text("Money") } footer: {

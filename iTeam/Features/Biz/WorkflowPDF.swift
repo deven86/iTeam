@@ -13,7 +13,7 @@ enum WorkflowPDF {
     private static func esc(_ s: String) -> String { PDFMaker.esc(s) }
     private static func row(_ k: String, _ v: String) -> String { v.isEmpty ? "" : "<tr><td class='muted'>\(esc(k))</td><td>\(esc(v))</td></tr>" }
     private static func day(_ d: Date?) -> String { d.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "" }
-    private static func money(_ v: Double) -> String { v == 0 ? "" : "₹" + v.formatted(.number.precision(.fractionLength(0...2))) }
+    private static func money(_ v: Double) -> String { v == 0 ? "" : Currency.money(v) }
 
     /// Builds the PDF; attachments that are not on this phone are downloaded first (and listed if they can't be).
     static func make(nodes: [TrailNode], title: String, engine: SyncEngine) async -> URL? {

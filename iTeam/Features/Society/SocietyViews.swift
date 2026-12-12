@@ -105,7 +105,7 @@ struct SocCommitteeView: View {
             Section {
                 HStack(spacing: 10) {
                     GymStat(value: "\(units.count)", label: "Flats", icon: "house.fill")
-                    GymStat(value: Money.format(dues), label: "Dues pending", icon: "indianrupeesign.circle", warn: dues > 0)
+                    GymStat(value: Money.format(dues), label: "Dues pending", icon: Currency.icon(".circle"), warn: dues > 0)
                     GymStat(value: "\(open.count)", label: "Open complaints", icon: "wrench.and.screwdriver.fill", warn: !open.isEmpty)
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets())

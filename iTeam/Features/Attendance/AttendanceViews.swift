@@ -553,7 +553,7 @@ struct AttSummaryTiles: View {
             HStack(spacing: 8) {
                 AttTile(value: "\(s.n("absent"))", label: "Absent", icon: "xmark.circle.fill", color: 0xFF3B30)
                 AttTile(value: "\(s.n("leave") + s.n("unpaid"))", label: "Leave", icon: "beach.umbrella.fill", color: 0x5856D6)
-                AttTile(value: s.payable.formatted(), label: "Payable days", icon: "indianrupeesign.circle.fill", color: 0x007AFF)
+                AttTile(value: s.payable.formatted(), label: "Payable days", icon: Currency.icon(".circle.fill"), color: 0x007AFF)
             }
         }
     }
@@ -1050,7 +1050,7 @@ struct AttMemberEditor: View {
             Section {
                 Toggle("Visiting staff (paid by the hour)", isOn: Binding(get: { d.visiting == true }, set: { d.visiting = $0 ? true : nil }))
                 if d.visiting == true {
-                    TextField("Rate per hour (₹)", value: Binding(get: { d.hourlyRate ?? 0 }, set: { d.hourlyRate = $0 > 0 ? $0 : nil }), format: .number).keyboardType(.decimalPad)
+                    TextField(Currency.label("Rate per hour"), value: Binding(get: { d.hourlyRate ?? 0 }, set: { d.hourlyRate = $0 > 0 ? $0 : nil }), format: .number).keyboardType(.decimalPad)
                 }
             } header: { Text("Visiting") } footer: {
                 Text("Visiting staff are kept apart from regular employees: own list, own hours and payout, not in late marks, leave or payable days. They punch in and out with a selfie, as many times a day as needed.")

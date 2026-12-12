@@ -71,7 +71,7 @@ struct QuickBillView: View {
                 Section("Saved") {
                     Text(saved).font(.footnote.monospaced())
                     ShareMenu(title: "Bill", text: { saved }, html: { "<pre style='font-size:13px'>" + saved.replacingOccurrences(of: "<", with: "&lt;") + "</pre>" },
-                              label: "Share receipt / PDF", module: "Shop & Khata", icon: "indianrupeesign.circle.fill", colors: [0xF7971E, 0xFFD200])
+                              label: "Share receipt / PDF", module: "Shop & Khata", icon: Currency.icon(".circle.fill"), colors: [0xF7971E, 0xFFD200])
                     Button("New bill") { lines = [Line()]; discountText = ""; self.saved = nil }
                 }
             }

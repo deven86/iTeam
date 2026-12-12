@@ -97,7 +97,7 @@ enum Fin {
     static let modes = ["Cash", "UPI", "Bank", "Cheque", "Card", "RTGS", "NEFT"]
     static let repeats = ["none", "weekly", "monthly", "quarterly", "yearly"]
 
-    static func money(_ v: Double) -> String { "₹" + abs(v).formatted(.number.precision(.fractionLength(0...2))) }
+    static func money(_ v: Double) -> String { Currency.symbol + Currency.number(v) }
 
     static func next(_ d: Date, _ rule: String) -> Date {
         let cal = Calendar.current

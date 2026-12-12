@@ -149,7 +149,7 @@ struct HRHomeView: View {
             }
             .lookRows()
             Section {
-                NavigationLink { SalaryView(companyID: board.companyID) } label: { Label("Salaries & salary day", systemImage: "indianrupeesign.circle") }
+                NavigationLink { SalaryView(companyID: board.companyID) } label: { Label("Salaries & salary day", systemImage: Currency.icon(".circle")) }
                 NavigationLink { HRTermsEditor(companyID: board.companyID) } label: { Label("Company terms (version \(board.termsVer))", systemImage: "doc.plaintext") }
                 NavigationLink { PortfolioView() } label: { Label("My portfolio", systemImage: "person.text.rectangle") }
             }

@@ -90,7 +90,7 @@ struct StockHomeView: View {
             HStack(spacing: 10) {
                 GymStat(value: "\(allItems.count)", label: "Items", icon: "shippingbox")
                 GymStat(value: "\(lows.count)", label: "Finishing / finished", icon: "exclamationmark.triangle", warn: !lows.isEmpty)
-                GymStat(value: Money.format(allItems.reduce(0) { $0 + value($1) }), label: "Stock value", icon: "indianrupeesign.circle")
+                GymStat(value: Money.format(allItems.reduce(0) { $0 + value($1) }), label: "Stock value", icon: Currency.icon(".circle"))
             }
             .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
         }

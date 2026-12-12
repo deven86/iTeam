@@ -79,7 +79,7 @@ struct ModuleIcon: View {
     }
 }
 
-/// "Included", "Active", "₹99 / month" or "Coming soon".
+/// "Included", "Active", "\(Currency.symbol)99 / month" or "Coming soon".
 struct ModuleBadge: View {
     let module: ModuleInfo
     @ObservedObject private var store = Store.shared
@@ -436,7 +436,7 @@ struct ModulePreviewScreen: View {
             row("person.fill", "Rahul · Client · Fat loss")
         case .gymForm:
             field("For", "Personal training", "figure.strengthtraining.traditional")
-            field("Amount", "₹6,000")
+            field("Amount", "\(Currency.symbol)6,000")
             field("Sessions in package", "12", "number")
             field("Paid by", "UPI", "creditcard")
             field("Receipt", "Photo attached", "doc.viewfinder")
@@ -463,18 +463,18 @@ struct ModulePreviewScreen: View {
             card {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("🟡 Travel to Pune").font(.caption.bold())
-                    Text("Requested ₹5,000").font(.caption2)
-                    Text("✅ Asha approved ₹2,000").font(.caption2)
+                    Text("Requested \(Currency.symbol)5,000").font(.caption2)
+                    Text("✅ Asha approved \(Currency.symbol)2,000").font(.caption2)
                     Text("“For 3 days only”").font(.caption2).italic()
                 }
             }
             HStack { Text("Approve").font(.caption2.bold()); Spacer(); Text("Reject").font(.caption2) }.padding(.horizontal, 6)
         case .expenses:
-            card { HStack { Text("Spent").font(.caption2); Text("₹1,850").font(.caption.bold()); Spacer(); Text("of ₹2,000").font(.caption2) } }
-            bar("₹150 left", 0.92)
-            row("car.fill", "Taxi to court", "₹450")
-            row("building.columns.fill", "Court fee + 🧾", "₹1,200")
-            row("printer.fill", "Printing", "₹200")
+            card { HStack { Text("Spent").font(.caption2); Text("\(Currency.symbol)1,850").font(.caption.bold()); Spacer(); Text("of \(Currency.symbol)2,000").font(.caption2) } }
+            bar("\(Currency.symbol)150 left", 0.92)
+            row("car.fill", "Taxi to court", "\(Currency.symbol)450")
+            row("building.columns.fill", "Court fee + 🧾", "\(Currency.symbol)1,200")
+            row("printer.fill", "Printing", "\(Currency.symbol)200")
         case .poll:
             card { Text("Meeting day?").font(.caption.bold()) }
             bar("Friday · 4", 0.8)
@@ -510,7 +510,7 @@ struct ModulePreviewScreen: View {
         case .bizDashboard(let m):
             let spec = BizSpecs.spec(m)
             row("person.2.fill", "\(spec?.parent?.plural ?? "Items") · 24", "")
-            row("indianrupeesign", spec?.balanceLabel ?? "Due", "₹12,450")
+            row(Currency.icon(""), spec?.balanceLabel ?? "Due", "\(Currency.symbol)12,450")
             row("calendar", "Next 7 days", "5")
         case .bizForm(let m):
             let k = BizSpecs.spec(m).flatMap { $0.parent ?? $0.children.first }
@@ -555,25 +555,25 @@ struct ModulePreviewScreen: View {
             row("map", "Plot survey Gat 112", "12 resp.")
             bar("Leakage seen · 34%", 0.34)
         case .crmDashboard:
-            HStack(spacing: 6) { stat("14", "Leads"); stat("₹8.9L", "Pipeline"); stat("3", "Due today") }
+            HStack(spacing: 6) { stat("14", "Leads"); stat("\(Currency.symbol)8.9L", "Pipeline"); stat("3", "Due today") }
             row("building.2", "SAS Enterprises · Dombivli Sales Pod", "▾")
-            row("arrow.left.arrow.right", "Acme Retail · ₹4.5L", "Negotiation")
-            row("doc.text.fill", "Patil Constructions · ₹2.8L", "Proposal")
+            row("arrow.left.arrow.right", "Acme Retail · \(Currency.symbol)4.5L", "Negotiation")
+            row("doc.text.fill", "Patil Constructions · \(Currency.symbol)2.8L", "Proposal")
             bar("Won this month · 38%", 0.38)
         case .socDashboard:
-            HStack(spacing: 6) { stat("48", "Flats"); stat("₹36k", "Dues"); stat("3", "Complaints") }
+            HStack(spacing: 6) { stat("48", "Flats"); stat("\(Currency.symbol)36k", "Dues"); stat("3", "Complaints") }
             row("person.badge.clock.fill", "Delivery for A-101", "Waiting")
             row("doc.text.fill", "Maintenance Nov · 41 of 48 paid")
             row("megaphone.fill", "Water tank cleaning Sunday")
         case .buildDashboard:
-            HStack(spacing: 6) { stat("168", "Units"); stat("₹4.2Cr", "Collected"); stat("2", "Approvals") }
+            HStack(spacing: 6) { stat("168", "Units"); stat("\(Currency.symbol)4.2Cr", "Collected"); stat("2", "Approvals") }
             row("building.fill", "Sai Residency · Wing A, B · 7 floors")
-            row("indianrupeesign.circle.fill", "A-101 Rahul · Plinth demand", "Due")
+            row(Currency.icon(".circle.fill"), "A-101 Rahul · Plinth demand", "Due")
             row("testtube.2", "Cube test 28 days · 27.4", "Pass")
         case .buildForm:
             row("person.text.rectangle", "Buyer: Rahul Shinde · PAN ✓")
-            row("doc.text", "Agreement ₹75,00,000 · Reg. no. 4512/2026")
-            row("building.columns", "SBI loan ₹60L", "Sanctioned")
+            row("doc.text", "Agreement \(Currency.symbol)75,00,000 · Reg. no. 4512/2026")
+            row("building.columns", "SBI loan \(Currency.symbol)60L", "Sanctioned")
             row("calendar", "Construction-linked plan · 11 stages")
         case .buildStock:
             row("qrcode", "OPC 53 cement · 612 bags", "Scan")
@@ -592,7 +592,7 @@ struct ModulePreviewScreen: View {
             row("lock.fill", "Exit needs Face ID")
         case .crmForm:
             row("person.fill", "Lead: Acme Retail")
-            row("indianrupeesign", "Deal value: ₹4,50,000 · 70%")
+            row(Currency.icon(""), "Deal value: \(Currency.symbol)4,50,000 · 70%")
             row("person.3.fill", "Team group: Dombivli Sales Pod")
             row("calendar", "Follow up: tomorrow 11:00")
             row("checkmark.seal", "Quote sent · client accepted")
@@ -602,17 +602,17 @@ struct ModulePreviewScreen: View {
             row("camera.fill", "Site photos · 4")
             row("checkmark.circle", "Encroachment: No")
         case .finDashboard:
-            HStack(spacing: 6) { stat("₹82k", "Income"); stat("₹47k", "Expenses"); stat("₹35k", "Net") }
-            row("arrow.down.left.circle.fill", "Fees — Rahul (Tuition)", "+₹3,000")
-            row("arrow.up.right.circle.fill", "Electricity", "−₹2,140")
+            HStack(spacing: 6) { stat("\(Currency.symbol)82k", "Income"); stat("\(Currency.symbol)47k", "Expenses"); stat("\(Currency.symbol)35k", "Net") }
+            row("arrow.down.left.circle.fill", "Fees — Rahul (Tuition)", "+\(Currency.symbol)3,000")
+            row("arrow.up.right.circle.fill", "Electricity", "−\(Currency.symbol)2,140")
             row("calendar", "Office rent due 1 Dec", "To pay")
         case .finForm:
-            row("indianrupeesign", "Amount: ₹2,140")
+            row(Currency.icon(""), "Amount: \(Currency.symbol)2,140")
             row("tag", "Category: Electricity")
             row("creditcard", "Mode: UPI · ref 4471…")
             row("paperclip", "Receipt photo attached")
         case .finPro:
-            row("checkmark.seal.fill", "RTGS ₹1,20,000 — approve?", "Decide")
+            row("checkmark.seal.fill", "RTGS \(Currency.symbol)1,20,000 — approve?", "Decide")
             row("exclamationmark.triangle.fill", "Cheque 004512 bounced", "Follow up")
             row("building.columns", "Bank statement: 42 matched")
         case .attDashboard:
@@ -656,7 +656,7 @@ struct ModulePreviewScreen: View {
             row("folder.fill", "Agreements · 11")
             row("pin.fill", "Trust deed")
         case .assistant:
-            card { Text("3 things you missed: the hearing moved to Friday, Rahul needs the draft, fee approved ₹2,000.").font(.caption2) }
+            card { Text("3 things you missed: the hearing moved to Friday, Rahul needs the draft, fee approved \(Currency.symbol)2,000.").font(.caption2) }
             row("checklist", "Suggested task: Send draft to Rahul")
         }
     }

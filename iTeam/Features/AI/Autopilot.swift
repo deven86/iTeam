@@ -21,7 +21,7 @@ final class Autopilot: ObservableObject {
         ("gym", "Gym & Training", "dumbbell.fill"), ("society", "Society", "building.2.crop.circle.fill"),
         ("build", "Builder & Infra", "building.columns"), ("clinic", "Clinic Desk (non-medical only)", "cross.case.fill"),
         ("tuition", "Tuition & Classes", "graduationcap.fill"), ("rent", "Property & Rent", "house.and.flag.fill"),
-        ("khata", "Shop & Khata", "indianrupeesign.circle.fill"), ("petcare", "Pet Care", "pawprint.fill"),
+        ("khata", "Shop & Khata", Currency.icon(".circle.fill")), ("petcare", "Pet Care", "pawprint.fill"),
     ]
 
     @Published var on: Bool { didSet { d.set(on, forKey: "ap.on"); if on && !oldValue { d.set(Date.now, forKey: "ap.since") }; applyStation() } }
@@ -234,7 +234,7 @@ final class Autopilot: ObservableObject {
                 let comps = soc.filter { $0.kind == "complaint" && $0.by == sender }.prefix(6)
                 let notes = soc.filter { $0.kind == "notice" && $0.societyID == s.id }.sorted { $0.createdAt > $1.createdAt }.prefix(5)
                 var t = "Society: \(s.society.name)\nFlat: \(unit.unit.wing) \(unit.unit.flat)\nBills:\n"
-                t += bills.map { "- \($0.bill.title) \($0.bill.month) ₹\($0.bill.amount.wholeText) due \($0.bill.due.formatted(date: .abbreviated, time: .omitted)) · \($0.status)" }.joined(separator: "\n")
+                t += bills.map { "- \($0.bill.title) \($0.bill.month) \(Currency.symbol)\($0.bill.amount.wholeText) due \($0.bill.due.formatted(date: .abbreviated, time: .omitted)) · \($0.status)" }.joined(separator: "\n")
                 t += "\nTheir complaints:\n" + comps.map { "- \($0.complaint.title) · \($0.status)\($0.complaint.reply.isEmpty ? "" : " · reply: \($0.complaint.reply)")" }.joined(separator: "\n")
                 t += "\nRecent notices:\n" + notes.map { "- \($0.notice.title): \(String($0.notice.body.prefix(200)))" }.joined(separator: "\n")
                 return ChatContext(module: "society", company: "personal", title: "Society · \(s.society.name)", text: t)

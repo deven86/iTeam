@@ -23,7 +23,7 @@ struct WelcomeTour: View {
         Profession(id: "teacher", title: "Teacher / tutor", icon: "graduationcap.fill", modules: [ModuleRegistry.tuition]),
         Profession(id: "trainer", title: "Gym / fitness trainer", icon: "dumbbell.fill", modules: [ModuleRegistry.gymTraining]),
         Profession(id: "doctor", title: "Doctor / clinic", icon: "cross.case.fill", modules: [ModuleRegistry.clinic, ModuleRegistry.doctorPatient]),
-        Profession(id: "shop", title: "Shop owner / trader", icon: "indianrupeesign.circle.fill", modules: [ModuleRegistry.khata, ModuleRegistry.financePro]),
+        Profession(id: "shop", title: "Shop owner / trader", icon: Currency.icon(".circle.fill"), modules: [ModuleRegistry.khata, ModuleRegistry.financePro]),
         Profession(id: "landlord", title: "Landlord / property", icon: "house.and.flag.fill", modules: [ModuleRegistry.rent]),
         Profession(id: "business", title: "Business owner / employer", icon: "briefcase.fill", modules: [ModuleRegistry.businessPro, ModuleRegistry.financePro]),
         Profession(id: "wellness", title: "Wellness / meditation coach", icon: "leaf.fill", modules: [ModuleRegistry.mindfulness]),

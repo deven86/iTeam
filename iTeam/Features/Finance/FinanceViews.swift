@@ -192,7 +192,7 @@ struct FinanceHomeView: View {
         ToolbarItem(placement: .secondaryAction) {
             Button("Export report (PDF)", systemImage: "doc.richtext") {
                 if let u = PDFMaker.make(title: "\(bookName) — \(month.formatted(.dateTime.month(.wide).year()))", bodyHTML: FinExport.html(ls, month: month),
-                                         fileName: "Finance \(bookName)", module: "Finance", icon: "indianrupeesign.circle.fill", colors: [0x0BA360, 0x3CBA92],
+                                         fileName: "Finance \(bookName)", module: "Finance", icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92],
                                          charts: PDFCharts.finance(ls, month: month)) { shareItems = ShareItems(items: [u]) }
             }
         }
@@ -276,7 +276,7 @@ struct FinEntryEditor: View {
                     Text("Income").tag("in"); Text("Expense").tag("out"); Text("Refund in").tag("refundIn"); Text("Refund out").tag("refundOut")
                 }
                 .pickerStyle(.segmented)
-                TextField("Amount (₹)", text: $amountText).keyboardType(.decimalPad).font(.title2.bold())
+                TextField(Currency.label("Amount"), text: $amountText).keyboardType(.decimalPad).font(.title2.bold())
                 TextField("What for", text: $d.title)
                 Picker("Category", selection: $category) {
                     ForEach(cats + (cats.contains(category) || category.isEmpty ? [] : [category]), id: \.self) { Text($0).tag($0) }
@@ -528,7 +528,7 @@ enum BankCSV {
         return out
     }
     static func number(_ s: String) -> Double? {
-        let t = s.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "₹", with: "").replacingOccurrences(of: "Cr", with: "").replacingOccurrences(of: "Dr", with: "").trimmingCharacters(in: .whitespaces)
+        let t = s.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: Currency.symbol.trimmingCharacters(in: .whitespaces), with: "").replacingOccurrences(of: "₹", with: "").replacingOccurrences(of: "Cr", with: "").replacingOccurrences(of: "Dr", with: "").trimmingCharacters(in: .whitespaces)
         return t.isEmpty ? nil : Double(t)
     }
     static func date(_ s: String) -> Date? {
@@ -585,7 +585,7 @@ struct FinGoalsView: View {
             }
             Section("New goal") {
                 TextField("Goal (e.g. Office laptop)", text: $name)
-                TextField("Target ₹", text: $target).keyboardType(.decimalPad)
+                TextField(Currency.label("Target"), text: $target).keyboardType(.decimalPad)
                 Button("Create goal") {
                     var d = FinData(); d.title = name; d.target = Double(target) ?? 0
                     engine.finSave(nil, kind: "goal", book: book, date: .now, amount: 0, direction: "out", status: "paid", category: "Savings", data: d)
@@ -597,7 +597,7 @@ struct FinGoalsView: View {
         .navigationTitle("Savings goals")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         .alert("Add to “\(addTo?.d.title ?? "")”", isPresented: Binding(get: { addTo != nil }, set: { if !$0 { addTo = nil } })) {
-            TextField("Amount ₹", text: $addAmount).keyboardType(.decimalPad)
+            TextField(Currency.label("Amount"), text: $addAmount).keyboardType(.decimalPad)
             Button("Add") {
                 if let g = addTo, let a = Double(addAmount), a > 0 {
                     var d = FinData(); d.title = "Savings — \(g.d.title)"; d.goalID = g.id
@@ -744,7 +744,7 @@ struct FinProList: View {
         if isCompany { UserDefaults.standard.set(book, forKey: "activeCompanyID") }
         defer { if isCompany { UserDefaults.standard.set(old, forKey: "activeCompanyID") } }
         if let u = PDFMaker.make(title: "\(listTitle) — \(bookName)", bodyHTML: h, fileName: "Finance Pro \(listTitle)", module: "Finance Pro",
-                                 icon: "indianrupeesign.circle.fill", colors: [0x0BA360, 0x3CBA92], charts: list.isEmpty ? [] : [chart]) {
+                                 icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92], charts: list.isEmpty ? [] : [chart]) {
             share = ShareItems(items: [u]); Haptics.success()
         }
     }

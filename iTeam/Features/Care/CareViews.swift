@@ -439,7 +439,7 @@ struct CareProfileView: View {
             HStack {
                 Text("Medical").font(.title3.bold())
                 Spacer()
-                if billsTotal > 0 { Text("Bills ₹\(billsTotal.formatted(.number.precision(.fractionLength(0))))").font(.subheadline).foregroundStyle(look.textSecondary) }
+                if billsTotal > 0 { Text("Bills \(Currency.money(billsTotal, decimals: false))").font(.subheadline).foregroundStyle(look.textSecondary) }
             }
             medRow("cross.case.fill", [.red.opacity(0.8), .pink], "Medicines", "\(current) current")
             medRow("bandage.fill", [.orange, .orange.opacity(0.7)], "Injuries", "\(healing) healing")
@@ -730,7 +730,7 @@ struct MedicineEditor: View {
                     Text("Nothing").tag("")
                     ForEach(events) { e in Text(e.title).tag(e.id) }
                 }
-                TextField("Cost ₹ (optional)", text: $billText).keyboardType(.decimalPad)
+                TextField(Currency.label("Cost") + " " + String(localized: "(optional)"), text: $billText).keyboardType(.decimalPad)
             } header: { Text("Prescribed for") }
             .lookRows()
             Section {
@@ -938,7 +938,7 @@ struct HealthEventEditor: View {
                 .lookRows()
             }
             Section {
-                TextField("Medical bills ₹ (optional)", text: $billText).keyboardType(.decimalPad)
+                TextField(Currency.label("Medical bills") + " " + String(localized: "(optional)"), text: $billText).keyboardType(.decimalPad)
             } footer: { Text("Bills add up in the Medical card on the profile.") }
             .lookRows()
             Section {

@@ -20,7 +20,7 @@ enum ReqFlow {
     static let pointsPerStage = 1
     /// The company role that normally handles each stage.
     static let roleFor = ["Procurement officer", "Vendor & supply manager", "Accounts officer", "Vendor & supply manager", "Stockist"]
-    static let icons = ["cart", "shippingbox.and.arrow.backward", "indianrupeesign.circle", "truck.box", "checkmark.seal"]
+    static let icons = ["cart", "shippingbox.and.arrow.backward", Currency.icon(".circle"), "truck.box", "checkmark.seal"]
     static func index(_ status: String) -> Int {
         if status == done { return stages.count }
         return stages.firstIndex(of: status) ?? 0

@@ -107,7 +107,7 @@ struct EMICalculatorView: View {
         .navigationTitle("Loan & EMI")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                ShareMenu(title: "\(title) — EMI schedule", text: { text(c, rows) }, html: { html(c, rows) }, module: "Loan & EMI", icon: "indianrupeesign.circle.fill",
+                ShareMenu(title: "\(title) — EMI schedule", text: { text(c, rows) }, html: { html(c, rows) }, module: "Loan & EMI", icon: Currency.icon(".circle.fill"),
                           colors: [0x0BA360, 0x3CBA92], charts: { [PDFCharts.pie("Principal vs interest", [("Principal", amount), ("Interest", c.totalInterest)], colors: [0x1D9E75, 0xEF9F27])] })
             }
         }

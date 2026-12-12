@@ -14,7 +14,7 @@ enum NotifyRoute {
         Kind(id: "gym", title: "Gym & Training", icon: "dumbbell.fill"),
         Kind(id: "biz", title: "Legal, Khata, Rent, Tuition, Clinic…", icon: "briefcase.fill"),
         Kind(id: "attendance", title: "Attendance", icon: "person.badge.clock.fill"),
-        Kind(id: "finance", title: "Finance (approvals, dues)", icon: "indianrupeesign.circle.fill"),
+        Kind(id: "finance", title: "Finance (approvals, dues)", icon: Currency.icon(".circle.fill")),
         Kind(id: "minis", title: "Minis & posts", icon: "play.rectangle.fill"),
         Kind(id: "safety", title: "Check In & safety", icon: "location.circle.fill"),
         Kind(id: "games", title: "Games", icon: "gamecontroller.fill"),

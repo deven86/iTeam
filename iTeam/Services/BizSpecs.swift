@@ -79,7 +79,7 @@ func bizL(_ en: String) -> String { String(localized: String.LocalizationValue(e
 
 enum BizSpecs {
     static let khata = BizSpec(
-        module: "khata", tab: .khata, title: bizL("Shop & Khata"), icon: "indianrupeesign.circle.fill", colors: [0xF7971E, 0xFFD200],
+        module: "khata", tab: .khata, title: bizL("Shop & Khata"), icon: Currency.icon(".circle.fill"), colors: [0xF7971E, 0xFFD200],
         parent: BizKind(id: "customer", label: bizL("Customer"), plural: bizL("Customers"), icon: "person.crop.circle",
                         fields: [.init(key: .title, label: bizL("Name")), .init(key: .phone, label: bizL("Phone")), .init(key: .notes, label: bizL("Notes"))],
                         linkable: true),
@@ -99,7 +99,7 @@ enum BizSpecs {
         children: [
             BizKind(id: "attendance", label: bizL("Attendance"), plural: bizL("Attendance"), icon: "checkmark.circle",
                     fields: [.init(key: .date, label: bizL("Date")), .init(key: .status, label: bizL("Status"))], statuses: ["Present", "Absent", "Late"]),
-            BizKind(id: "fee", label: bizL("Fee"), plural: bizL("Fees"), icon: "indianrupeesign.circle",
+            BizKind(id: "fee", label: bizL("Fee"), plural: bizL("Fees"), icon: Currency.icon(".circle"),
                     fields: [.init(key: .title, label: bizL("For (e.g. November)")), .init(key: .amount, label: bizL("Amount")), .init(key: .due, label: bizL("Due date")), .init(key: .status, label: bizL("Status"))],
                     statuses: ["Due", "Paid"], doneStatuses: ["Paid"], sign: 1, countWhen: "Due"),
             BizKind(id: "homework", label: bizL("Homework"), plural: bizL("Homework"), icon: "book.closed",
@@ -154,7 +154,7 @@ enum BizSpecs {
             BizKind(id: "vakalat", label: bizL("e-Vakalatnama"), plural: bizL("e-Vakalatnama"), icon: "signature",
                     fields: [.init(key: .title, label: bizL("Court & matter")), .init(key: .date, label: bizL("Requested")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Advocate(s) / terms"))],
                     statuses: ["Waiting for client", "Signed", "Declined"], doneStatuses: ["Signed", "Declined"], clientAnswers: true),
-            BizKind(id: "fee", label: bizL("Fee"), plural: bizL("Fees"), icon: "indianrupeesign.circle",
+            BizKind(id: "fee", label: bizL("Fee"), plural: bizL("Fees"), icon: Currency.icon(".circle"),
                     fields: [.init(key: .title, label: bizL("For")), .init(key: .amount, label: bizL("Amount")), .init(key: .due, label: bizL("Due")), .init(key: .status, label: bizL("Status"))],
                     statuses: ["Due", "Paid"], doneStatuses: ["Paid"], sign: 1, countWhen: "Due"),
             // Case expenses — separate from fees. "To recover" counts in what the client owes; written into Finance.
@@ -204,7 +204,7 @@ enum BizSpecs {
                     statuses: ["Booked", "Arrived", "Done", "Missed", "Cancelled"], doneStatuses: ["Done", "Missed", "Cancelled"]),
             BizKind(id: "visit", label: bizL("Visit note"), plural: bizL("Visit notes"), icon: "note.text",
                     fields: [.init(key: .date, label: bizL("Date")), .init(key: .title, label: bizL("Complaint")), .init(key: .notes, label: bizL("Findings & advice"))]),
-            BizKind(id: "bill", label: bizL("Bill"), plural: bizL("Bills"), icon: "indianrupeesign.circle",
+            BizKind(id: "bill", label: bizL("Bill"), plural: bizL("Bills"), icon: Currency.icon(".circle"),
                     fields: [.init(key: .title, label: bizL("For")), .init(key: .amount, label: bizL("Amount")), .init(key: .status, label: bizL("Status"))],
                     statuses: ["Due", "Paid"], doneStatuses: ["Paid"], sign: 1, countWhen: "Due"),
         ],
@@ -234,7 +234,7 @@ enum BizSpecs {
             BizKind(id: "event", label: bizL("School event"), plural: bizL("School events"), icon: "calendar",
                     fields: [.init(key: .title, label: bizL("What (PTM, exam, trip…)")), .init(key: .date, label: bizL("Date & time")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Notes"))],
                     statuses: ["Upcoming", "Done"], doneStatuses: ["Done"]),
-            BizKind(id: "fee", label: bizL("School fee"), plural: bizL("Fees"), icon: "indianrupeesign.circle",
+            BizKind(id: "fee", label: bizL("School fee"), plural: bizL("Fees"), icon: Currency.icon(".circle"),
                     fields: [.init(key: .title, label: bizL("For")), .init(key: .amount, label: bizL("Amount")), .init(key: .due, label: bizL("Due")), .init(key: .status, label: bizL("Status"))],
                     statuses: ["Due", "Paid"], doneStatuses: ["Paid"], sign: 1, countWhen: "Due"),
             BizKind(id: "timetable", label: bizL("Timetable / class"), plural: bizL("Timetable"), icon: "clock",
@@ -259,7 +259,7 @@ enum BizSpecs {
             BizKind(id: "packing", label: bizL("Packing item"), plural: bizL("Packing list"), icon: "checklist",
                     fields: [.init(key: .title, label: bizL("Item")), .init(key: .subtitle, label: bizL("Who packs it")), .init(key: .status, label: bizL("Status"))],
                     statuses: ["To pack", "Packed"], doneStatuses: ["Packed"]),
-            BizKind(id: "expense", label: bizL("Expense"), plural: bizL("Expenses"), icon: "indianrupeesign.circle",
+            BizKind(id: "expense", label: bizL("Expense"), plural: bizL("Expenses"), icon: Currency.icon(".circle"),
                     fields: [.init(key: .title, label: bizL("For")), .init(key: .amount, label: bizL("Amount")), .init(key: .subtitle, label: bizL("Paid by")), .init(key: .date, label: bizL("Date"))], sign: 1),
         ],
         balanceLabel: bizL("Spent"), clientWord: bizL("travel group"), paid: false)
@@ -311,7 +311,7 @@ enum BizSpecs {
             BizKind(id: "document", label: bizL("Document"), plural: bizL("Documents checklist"), icon: "doc.badge.ellipsis",
                     fields: [.init(key: .title, label: bizL("Document (LC, marksheet, Aadhaar…)")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Notes"))],
                     statuses: ["Pending", "Received", "Verified"], doneStatuses: ["Verified"], clientCanAdd: true),
-            BizKind(id: "fee", label: bizL("Admission fee"), plural: bizL("Fees"), icon: "indianrupeesign.circle",
+            BizKind(id: "fee", label: bizL("Admission fee"), plural: bizL("Fees"), icon: Currency.icon(".circle"),
                     fields: [.init(key: .title, label: bizL("For (form, admission, term 1…)")), .init(key: .amount, label: bizL("Amount")), .init(key: .due, label: bizL("Due")), .init(key: .status, label: bizL("Status"))],
                     statuses: ["Due", "Paid"], doneStatuses: ["Paid"], sign: 1, countWhen: "Due"),
             BizKind(id: "payment", label: bizL("Payment received"), plural: bizL("Payments"), icon: "arrow.down.circle.fill",
@@ -485,7 +485,7 @@ enum BizSpecs {
             BizKind(id: "harvest", label: bizL("Harvest / output"), plural: bizL("Harvests"), icon: "scalemass.fill",
                     fields: [.init(key: .title, label: bizL("Output (e.g. 12 quintal wheat)")), .init(key: .subtitle, label: bizL("Unit"), options: ["kg", "quintal", "ton", "litre", "dozen", "piece", "bag"]),
                              .init(key: .date, label: bizL("Date")), .init(key: .amount, label: bizL("Value")), .init(key: .notes, label: bizL("Grade, moisture, weights"))], clientCanAdd: true),
-            BizKind(id: "sale", label: bizL("Sale"), plural: bizL("Sales"), icon: "indianrupeesign.circle.fill",
+            BizKind(id: "sale", label: bizL("Sale"), plural: bizL("Sales"), icon: Currency.icon(".circle.fill"),
                     fields: [.init(key: .title, label: bizL("What & how much (e.g. 50 kg tomatoes, 2 goats)")), .init(key: .subtitle, label: bizL("Unit"), options: ["kg", "quintal", "ton", "litre", "dozen", "piece", "animal", "bag"]),
                              .init(key: .date, label: bizL("Sold on")), .init(key: .amount, label: bizL("Price received")), .init(key: .status, label: bizL("Payment")),
                              .init(key: .notes, label: bizL("Buyer, sold by (employee), rate per unit"))],
@@ -529,7 +529,7 @@ enum BizSpecs {
                              .init(key: .subtitle, label: bizL("Platform"), options: ["Instagram", "Facebook", "WhatsApp status", "YouTube", "LinkedIn", "X / Twitter", "Google Business"]),
                              .init(key: .due, label: bizL("Post on")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Hashtags, design notes, who makes it"))],
                     statuses: ["Idea", "Designing", "Scheduled", "Posted"], doneStatuses: ["Posted"], clientCanAdd: true),
-            BizKind(id: "spend", label: bizL("Spend"), plural: bizL("Spend"), icon: "indianrupeesign.circle",
+            BizKind(id: "spend", label: bizL("Spend"), plural: bizL("Spend"), icon: Currency.icon(".circle"),
                     fields: [.init(key: .title, label: bizL("What (ads, printing, influencer…)")), .init(key: .amount, label: bizL("Amount")), .init(key: .date, label: bizL("Date")),
                              .init(key: .subtitle, label: bizL("Paid by"), options: ["UPI", "Card", "Bank", "Cash"]), .init(key: .notes, label: bizL("Bill / invoice no."))], sign: 1),
             BizKind(id: "result", label: bizL("Result"), plural: bizL("Results"), icon: "chart.line.uptrend.xyaxis",
@@ -552,7 +552,7 @@ enum BizSpecs {
                     fields: [.init(key: .title, label: bizL("Issued to (name)")), .init(key: .phone, label: bizL("Phone")), .init(key: .subtitle, label: bizL("Class / department / ID")),
                              .init(key: .date, label: bizL("Issued on")), .init(key: .due, label: bizL("Return by")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Condition, remarks"))],
                     statuses: ["Issued", "Returned", "Lost"], doneStatuses: ["Returned", "Lost"]),
-            BizKind(id: "fine", label: bizL("Fine"), plural: bizL("Fines"), icon: "indianrupeesign.circle",
+            BizKind(id: "fine", label: bizL("Fine"), plural: bizL("Fines"), icon: Currency.icon(".circle"),
                     fields: [.init(key: .title, label: bizL("Who")), .init(key: .amount, label: bizL("Amount")), .init(key: .date, label: bizL("Date")),
                              .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Reason (late, lost, damaged)"))],
                     statuses: ["Due", "Paid", "Waived"], doneStatuses: ["Paid", "Waived"], sign: 1, countWhen: "Due"),
@@ -570,8 +570,7 @@ enum BizSpecs {
     static func money(_ v: Double) -> String {
         // Thousands separated (₹1,25,000), and safe: an amount that is not a number, or has more digits than a whole
         // number can hold (a slip of the finger, a long number read by the scanner), used to crash every screen that showed it.
-        guard v.isFinite else { return "₹0" }
-        return (v < 0 ? "-₹" : "₹") + abs(v).formatted(.number.precision(.fractionLength(0...2)))
+        Currency.money(v)
     }
 
     /// The change-log line written into the chat.

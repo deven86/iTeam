@@ -118,7 +118,7 @@ enum GymPaymentKind: String, CaseIterable, Identifiable {
         case .shoes: "shoe.fill"
         case .equipment: "dumbbell.fill"
         case .medical: "stethoscope"
-        case .other: "indianrupeesign.circle.fill"
+        case .other: Currency.icon(".circle.fill")
         }
     }
 }

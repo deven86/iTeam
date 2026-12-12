@@ -88,7 +88,7 @@ enum DocFolders {
         let f = folder.lowercased()
         if f.contains("order") || f.contains("judg") { return "building.columns" }
         if f.contains("photo") { return "photo.on.rectangle" }
-        if f.contains("receipt") || f.contains("bill") || f.contains("fee") || f.contains("invoice") { return "indianrupeesign.circle" }
+        if f.contains("receipt") || f.contains("bill") || f.contains("fee") || f.contains("invoice") { return Currency.icon(".circle") }
         if f.contains("draft") { return "pencil.and.scribble" }
         if f.contains("evidence") || f.contains("exhibit") { return "magnifyingglass" }
         if f.contains("fir") || f.contains("charge") { return "exclamationmark.shield" }

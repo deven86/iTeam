@@ -279,7 +279,7 @@ struct GymMemberView: View {
                     GymStat(value: "\(monthDays)", label: "Sessions this month", icon: "calendar")
                     GymStat(value: paidSessions == 0 ? "–" : "\(balance)", label: balance < 0 ? "Sessions unpaid" : "Sessions left",
                             icon: "creditcard", warn: balance < 0)
-                    GymStat(value: Money.format(spentYear), label: "Spent this year", icon: "indianrupeesign.circle")
+                    GymStat(value: Money.format(spentYear), label: "Spent this year", icon: Currency.icon(".circle"))
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 Button {

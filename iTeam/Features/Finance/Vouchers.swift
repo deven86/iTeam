@@ -95,7 +95,7 @@ enum VoucherPDF {
         defer { UserDefaults.standard.set(keep, forKey: "activeCompanyID") }
         return PDFMaker.make(title: "\(v.kind == .receipt ? "Receipt" : "Payment voucher") \(v.number)", bodyHTML: html(v, companyName: company),
                              fileName: "\(v.kind == .receipt ? "Receipt" : "Voucher") \(v.number)", module: "Finance",
-                             icon: "indianrupeesign.circle.fill", colors: [0x0BA360, 0x3CBA92])
+                             icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92])
     }
 }
 
@@ -118,7 +118,7 @@ struct VoucherEditor: View {
                 TextField("Number", text: $v.number)
                 DatePicker("Date", selection: $v.date, displayedComponents: .date)
                 TextField(v.kind == .receipt ? "Received from" : "Paid to", text: $v.party)
-                TextField("Amount (₹)", text: $amountText).keyboardType(.decimalPad)
+                TextField(Currency.label("Amount"), text: $amountText).keyboardType(.decimalPad)
                     .onChange(of: amountText) { _, t in v.amount = Double(t.replacingOccurrences(of: ",", with: "")) ?? 0 }
                 if v.amount > 0 { Text(AmountWords.rupees(v.amount)).font(.footnote).foregroundStyle(.secondary) }
                 Picker("Mode", selection: $v.mode) { ForEach(Fin.modes, id: \.self) { Text($0).tag($0) } }

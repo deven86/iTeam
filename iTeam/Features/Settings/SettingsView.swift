@@ -75,6 +75,11 @@ struct SettingsView: View {
                             } } icon: { Image(systemName: "globe") }
                         }
                     }
+                    NavigationLink { CurrencyPicker().padding().navigationTitle("Country & currency").navigationBarTitleDisplayMode(.inline) } label: {
+                        LabeledContent { Text("\(Currency.places.first { $0.id == Currency.region }?.flag ?? "") \(Currency.code)") } label: {
+                            Label("Country & currency", systemImage: Currency.icon(".circle"))
+                        }
+                    }
                     NavigationLink { BusinessCardView() } label: { Label("My business card", systemImage: "person.text.rectangle") }
                     NavigationLink { EmailDraftsView() } label: { Label("Email drafts (Gmail)", systemImage: "envelope.badge") }
                     NavigationLink { CompanyDeskSettingsView() } label: { Label("Company desk (kiosk iPad)", systemImage: "bell.badge.fill") }

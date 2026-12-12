@@ -64,7 +64,7 @@ enum Pay {
     static func monthDate(_ k: String) -> Date { Att.date(k + "-01") }
     static func monthName(_ k: String) -> String { monthDate(k).formatted(.dateTime.month(.wide).year()) }
     static func previousMonth(_ d: Date = .now) -> Date { Calendar.current.date(byAdding: .month, value: -1, to: d) ?? d }
-    static func money(_ v: Double) -> String { "₹" + v.rounded().formatted(.number.grouping(.automatic)) }
+    static func money(_ v: Double) -> String { Currency.money(v.rounded(), decimals: false) }
 
     /// Gross pay for a month from attendance: monthly × payable days ÷ days in month; daily × payable days; hourly × hours worked.
     static func gross(_ setup: AttPayData, _ s: Att.Summary, daysInMonth: Int) -> (units: Double, gross: Double) {
@@ -241,7 +241,7 @@ struct SalaryView: View {
             Section {
                 HStack(spacing: 8) {
                     AttTile(value: Pay.money(paid.reduce(0) { $0 + ($1.slip?.pay.net ?? 0) }), label: "Paid", icon: "checkmark.seal.fill", color: 0x34C759)
-                    AttTile(value: Pay.money(due.reduce(0) { $0 + $1.gross }), label: "To pay", icon: "indianrupeesign.circle.fill", color: 0xFF9500)
+                    AttTile(value: Pay.money(due.reduce(0) { $0 + $1.gross }), label: "To pay", icon: Currency.icon(".circle.fill"), color: 0xFF9500)
                     AttTile(value: "\(list.filter { $0.setup == nil }.count)", label: "Pay not set", icon: "person.crop.circle.badge.questionmark", color: 0x8E8E93)
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
@@ -280,7 +280,7 @@ struct SalaryView: View {
         .toolbar {
             ToolbarItem(placement: .secondaryAction) {
                 ShareMenu(title: "Salaries \(Pay.monthName(Pay.monthKey(month)))", text: { sheetText(list) }, html: { sheetHTML(list) }, label: "Export (PDF)",
-                          module: "HR · Salaries", icon: "indianrupeesign.circle.fill", colors: [0x34C759, 0x0A84FF],
+                          module: "HR · Salaries", icon: Currency.icon(".circle.fill"), colors: [0x34C759, 0x0A84FF],
                           charts: { [PDFChart(kind: .bar, title: "Pay this month", labels: list.prefix(20).map(\.name), values: list.prefix(20).map { $0.slip?.pay.net ?? $0.gross })] })
             }
         }
@@ -371,7 +371,7 @@ struct SalarySlipSheet: View {
             Form {
                 Section("How \(name) is paid") {
                     Picker("Pay", selection: $setup.payType) { ForEach(Pay.types, id: \.0) { Text($0.1).tag($0.0) } }
-                    TextField(setup.payType == "hour" ? "Rate per hour (₹)" : setup.payType == "day" ? "Pay per day (₹)" : "Monthly salary (₹)",
+                    TextField(setup.payType == "hour" ? Currency.label("Rate per hour") : setup.payType == "day" ? Currency.label("Pay per day") : Currency.label("Monthly salary"),
                               value: $setup.amount, format: .number).keyboardType(.decimalPad)
                     Button("Save pay") {
                         var d = setup; d.type = "setup"
@@ -383,9 +383,9 @@ struct SalarySlipSheet: View {
                     Section(Pay.monthName(monthKey)) {
                         LabeledContent(setup.payType == "hour" ? "Hours worked" : "Payable days", value: slip.payable.formatted())
                         LabeledContent("Gross", value: Pay.money(slip.gross))
-                        TextField("Bonus / overtime (₹)", value: $slip.bonus, format: .number).keyboardType(.decimalPad)
-                        TextField("Deductions (₹)", value: $slip.deduct, format: .number).keyboardType(.decimalPad)
-                        TextField("Advance taken (₹)", value: $slip.advance, format: .number).keyboardType(.decimalPad)
+                        TextField(Currency.label("Bonus / overtime"), value: $slip.bonus, format: .number).keyboardType(.decimalPad)
+                        TextField(Currency.label("Deductions"), value: $slip.deduct, format: .number).keyboardType(.decimalPad)
+                        TextField(Currency.label("Advance taken"), value: $slip.advance, format: .number).keyboardType(.decimalPad)
                         LabeledContent("Net pay", value: Pay.money(net)).font(.headline)
                         Picker("Paid by", selection: $slip.mode) { ForEach(["Bank", "UPI", "Cash", "Cheque", "NEFT", "RTGS"], id: \.self) { Text($0) } }
                         TextField("Notes", text: $slip.notes, axis: .vertical)
@@ -398,7 +398,7 @@ struct SalarySlipSheet: View {
                         }.disabled(net <= 0)
                         if paid {
                             ShareMenu(title: "Salary slip — \(name) — \(Pay.monthName(monthKey))", text: { slipText() }, html: { slipHTML() }, label: "Salary slip (PDF)",
-                                      module: "HR · Salaries", icon: "indianrupeesign.circle.fill", colors: [0x34C759, 0x0A84FF])
+                                      module: "HR · Salaries", icon: Currency.icon(".circle.fill"), colors: [0x34C759, 0x0A84FF])
                         }
                     } footer: { Text(paid ? "Paid on \((slip.paidOn ?? .now).formatted(date: .abbreviated, time: .omitted)). \(name) sees this slip in their portfolio." : "Marking paid adds it to Finance (Salary & wages) and sends the slip to \(name).") }
                 }
@@ -459,7 +459,7 @@ struct PaySection: View {
                 }
             }
             if staff {
-                Button { slip = SalaryRowID(id: Pay.monthKey(Pay.previousMonth())) } label: { Label("Salary for \(Pay.monthName(Pay.monthKey(Pay.previousMonth())))", systemImage: "indianrupeesign.circle") }
+                Button { slip = SalaryRowID(id: Pay.monthKey(Pay.previousMonth())) } label: { Label("Salary for \(Pay.monthName(Pay.monthKey(Pay.previousMonth())))", systemImage: Currency.icon(".circle")) }
             }
         } header: { Text("Salary") }
         .lookRows()

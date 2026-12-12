@@ -217,7 +217,7 @@ enum BuildKinds {
         .init(key: "notes", label: "Notes", type: .long, section: "Possession"),
     ], statuses: ["Booked", "Agreement done", "Registered", "Possession given", "Cancelled"])
 
-    static let payment = BKind(id: "payment", label: "Payment", plural: "Payments", icon: "indianrupeesign.circle.fill", fields: [
+    static let payment = BKind(id: "payment", label: "Payment", plural: "Payments", icon: Currency.icon(".circle.fill"), fields: [
         .init(key: "title", label: "For (stage / milestone)"),
         .init(key: "amount", label: "Amount", type: .money),
         .init(key: "date", label: "Date", type: .date),

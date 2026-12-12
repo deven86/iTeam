@@ -688,10 +688,20 @@ private fun moduleMoney(app: AppState): List<Pair<Rec, Boolean>> = app.store.biz
 
 @Composable
 private fun FinRow(r: Rec, onClick: () -> Unit) {
-    ListItem(modifier = Modifier.clickable(onClick = onClick),
-        headlineContent = { Text(r.d.optString("title").ifEmpty { r.s("category") }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { Text(listOf(dateText(r.finDate), r.s("category"), r.d.optString("party"), if (r.status != "paid") r.status else "").filter { it.isNotEmpty() }.joinToString(" · ")) },
-        trailingContent = { Text((if (r.isIn) "+" else "−") + money(r.amount), fontWeight = FontWeight.SemiBold, color = if (r.isIn) Color(0xFF2E7D32) else Color(0xFFC62828)) })
+    // 13 Dec redesign: money in / out at a glance — a green ↓ or red ↑ tile, the amount large on the right.
+    val c = if (r.isIn) Color(0xFF16A34A) else Color(0xFFDC2626)
+    RowCard(onClick) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
+            Icon(if (r.isIn) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward, null, tint = c, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(r.d.optString("title").ifEmpty { r.s("category") }, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOf(dateText(r.finDate), r.s("category"), r.d.optString("party")).filter { it.isNotEmpty() }.joinToString(" · "),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            if (r.status != "paid") Row(Modifier.padding(top = 3.dp)) { StatusPill(tr(r.status), false, warn = r.status == "rejected") }
+        }
+        Text((if (r.isIn) "+" else "−") + money(r.amount), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = c, modifier = Modifier.padding(start = 8.dp))
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

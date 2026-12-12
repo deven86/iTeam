@@ -228,7 +228,7 @@ struct SalaryView: View {
         let key = Pay.monthKey(month), dim = Att.monthDays(month).count
         return d.members.filter { $0.member.active }.map { m in
             let setup = engine.paySetup(m.id)
-            let g = setup.map { Pay.gross($0, d.summary(m, month: month), daysInMonth: dim) } ?? (d.summary(m, month: month).payable, 0)
+            let g = setup.map { Pay.gross($0, d.summary(m, month: month), daysInMonth: dim) } ?? (units: d.summary(m, month: month).payable, gross: 0.0)
             return Row(id: m.id, m: m, name: d.name(m, engine), setup: setup, units: g.units, gross: g.gross, slip: engine.paySlip(m.id, key))
         }
     }

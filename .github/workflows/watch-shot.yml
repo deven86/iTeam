@@ -2,7 +2,11 @@ name: Apple Watch screenshot
 
 # Builds the watch app for the watchOS simulator, opens it with the screenshot-only sample day (-uiScreenshots)
 # and saves App Store screenshots (Ultra and Series sizes) as an artifact.
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        default: "1.0.3"
 
 permissions:
   contents: read
@@ -51,7 +55,16 @@ jobs:
             xcrun simctl shutdown "$U" || true
           done
           ls -la shots
-      - uses: actions/upload-artifact@v4
-        with:
-          name: watch-shots
-          path: shots
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "${{ secrets.ASC_KEY_P8_BASE64 }}" > "$RUNNER_TEMP/keys/raw"
+          if grep -q "BEGIN PRIVATE KEY" "$RUNNER_TEMP/keys/raw"; then cp "$RUNNER_TEMP/keys/raw" "$RUNNER_TEMP/keys/AuthKey.p8"; else tr -d ' \r\n' < "$RUNNER_TEMP/keys/raw" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey.p8"; fi
+          export ASC_KEY_PATH="$RUNNER_TEMP/keys/AuthKey.p8"
+          pip3 install --quiet --break-system-packages pyjwt cryptography requests 2>/dev/null || pip3 install --quiet pyjwt cryptography requests
+          python3 ci/watch_shots_upload.py; s=$?
+          rm -rf "$RUNNER_TEMP/keys"; exit $s

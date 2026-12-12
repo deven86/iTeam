@@ -147,8 +147,8 @@ struct AttPunchModifier: ViewModifier {
     }
 
     private func stepPhoto() {
-        // Visiting staff always punch with a selfie.
-        guard c.needPhoto || member.member.isVisiting else { stepGeo(); return }
+        // Visiting staff punch with a selfie unless the owner or an admin turned that rule off (A25).
+        guard c.needPhoto || (member.member.isVisiting && company.company.needsVisitingSelfie) else { stepGeo(); return }
         guard Presenter.hasCamera else { flow.message = "A selfie is required, but no camera is available."; return }
         Presenter.selfie(blink: c.faceCheck == "blink") { img, live in
             Task { @MainActor in
@@ -182,7 +182,7 @@ struct AttPunchModifier: ViewModifier {
     }
 
     private func finish() {
-        let method = c.needQR ? "qr" : (c.needPhoto || member.member.isVisiting) ? "photo" : c.needGeo ? "geo" : "manual"
+        let method = c.needQR ? "qr" : (c.needPhoto || (member.member.isVisiting && company.company.needsVisitingSelfie)) ? "photo" : c.needGeo ? "geo" : "manual"
         let r = engine.attPunch(member, company: company, method: method, photo: flow.photo,
                                 lat: flow.lat, lon: flow.lon, distance: flow.distance, qr: flow.qr)
         Haptics.success()
@@ -999,6 +999,8 @@ struct AttSettingsView: View {
                     Toggle("Require location", isOn: $d.needGeo)
                 }
                 Toggle("Kiosk on owner/admin phone or iPad", isOn: $d.kiosk)
+                Toggle("Roster: photo at the start and end of each work", isOn: Binding(get: { d.rosterPhotos == true }, set: { d.rosterPhotos = $0 ? true : nil }))
+                Toggle("Visiting staff: selfie at punch in and out", isOn: Binding(get: { d.visitingSelfie != false }, set: { d.visitingSelfie = $0 ? nil : false }))
             } header: { Text("How attendance is marked") } footer: {
                 Text("Without any requirement, a tap is enough (direct input). The owner and admins can always mark anyone. Kiosk asks for the person's PIN and takes a selfie when “Require selfie” is on.")
             }

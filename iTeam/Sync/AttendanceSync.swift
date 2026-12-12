@@ -1064,6 +1064,38 @@ enum AttReminders {
             try? await Task.sleep(for: .seconds(2))
             if Task.isCancelled { return }
             apply(engine)
+            rosterPhotos(engine)
+        }
+    }
+
+    /// A25: with the company's roster photo rule on, a reminder at the start and end of each of my accepted works
+    /// (today and tomorrow) to punch in / out with a photo.
+    private static func rosterPhotos(_ engine: SyncEngine) {
+        guard engine.context != nil else { return }
+        let me = engine.me
+        let today = Att.key(.now), tomorrow = Att.key(.now.addingTimeInterval(86_400))
+        var list: [(String, String, String, Date)] = []
+        let comps = ((try? engine.context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? [])
+            .filter { $0.company.needsRosterPhotos }
+        for comp in comps {
+            for r in engine.attAll("roster", company: comp.id) where !r.deleted && (r.day == today || r.day == tomorrow) && r.status == "accepted" {
+                let d = r.roster
+                guard d.type == "work" || d.type.isEmpty, d.userID == me, d.tag != "Break" else { continue }
+                let base = Calendar.current.startOfDay(for: Att.date(r.day))
+                if d.inAt == nil { list.append(("rp.in.\(r.id)", "Punch in with a photo", "\(d.title.isEmpty ? d.tag : d.title) · \(comp.company.name)", base.addingTimeInterval(Double(d.start) * 60))) }
+                if d.outAt == nil { list.append(("rp.out.\(r.id)", "Punch out with a photo", "\(d.title.isEmpty ? d.tag : d.title) · \(comp.company.name)", base.addingTimeInterval(Double(min(d.end, 1439)) * 60))) }
+            }
+        }
+        let upcoming = list.filter { $0.3 > .now }.prefix(20)
+        Task.detached(priority: .utility) {
+            let center = UNUserNotificationCenter.current()
+            let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("rp.") }
+            center.removePendingNotificationRequests(withIdentifiers: old)
+            for (id, title, body, at) in upcoming {
+                let c = UNMutableNotificationContent(); c.title = title; c.body = body; c.sound = .default; c.userInfo = ["tab": "attendance"]
+                let dc = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at)
+                try? await center.add(UNNotificationRequest(identifier: id, content: c, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: false)))
+            }
         }
     }
 

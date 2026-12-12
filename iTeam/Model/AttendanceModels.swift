@@ -131,6 +131,12 @@ struct AttCompanyData: Codable, Equatable {
     var archived: Bool? = nil
     /// Allow punching from an Apple Watch when a selfie is required (the watch has no camera).
     var watchPunch: Bool? = nil
+    /// A25 (13 Dec 2026): set only by the owner or an admin. Roster works need a photo at the start and the end
+    /// (default off); visiting staff punch with a selfie (default on, as before; the owner can turn it off).
+    var rosterPhotos: Bool? = nil
+    var visitingSelfie: Bool? = nil
+    var needsRosterPhotos: Bool { rosterPhotos == true }
+    var needsVisitingSelfie: Bool { visitingSelfie != false }
     /// Selfie face check on the phone: nil = on (one clear face needed), "off" = any photo is accepted.
     var faceCheck: String? = nil
     /// Company profile: who does what (CEO, accounts officer, stockist, librarian…), on iTeam or not.

@@ -28,6 +28,9 @@ struct RSlot: Identifiable, Hashable {
     let link: String
     let linkTitle: String
     var spot = ""
+    /// A25: the work has punch photos at the start / at the end.
+    var hasInPhoto = false
+    var hasOutPhoto = false
     var minutes: Int { status == "declined" ? 0 : max(end - start, 0) }
     /// "Title @ spot"
     var label: String { spot.isEmpty ? title : title + " @ " + spot }
@@ -96,6 +99,7 @@ struct RosterBoard {
     var companyID = ""
     var companyName = ""
     var isStaff = false
+    var photoRule = false
     var dutyStart = 570
     var dutyEnd = 1110
     var weeklyOff: [Int] = [1]
@@ -233,7 +237,7 @@ enum RosterSheet: Identifiable {
         b.companies = comps.map { ($0.0.id, $0.1.name) }
         guard let c = comps.first(where: { $0.0.id == companyID }) ?? comps.first else { return b }
         let cid = c.0.id
-        b.companyID = cid; b.companyName = c.1.name; b.isStaff = c.1.isStaff(me)
+        b.companyID = cid; b.companyName = c.1.name; b.isStaff = c.1.isStaff(me); b.photoRule = c.1.needsRosterPhotos
         b.dutyStart = c.1.dutyStart / 30 * 30; b.dutyEnd = (c.1.dutyEnd + 29) / 30 * 30; b.weeklyOff = c.1.weeklyOff
         var people: [RPerson] = []
         for m in members where m.companyID == cid {
@@ -255,7 +259,8 @@ enum RosterSheet: Identifiable {
             default:
                 let s = RSlot(id: r.id, memberID: r.memberID, userID: d.userID, name: d.name, day: r.day, start: d.start, end: d.end,
                               title: d.title, tag: d.tag, notes: d.notes, status: r.status, by: r.by, byName: d.byName, reason: d.reason,
-                              doneBy: d.doneBy, link: d.link, linkTitle: d.linkTitle, spot: d.spot ?? "")
+                              doneBy: d.doneBy, link: d.link, linkTitle: d.linkTitle, spot: d.spot ?? "",
+                              hasInPhoto: !(d.photosIn ?? []).isEmpty, hasOutPhoto: !(d.photosOut ?? []).isEmpty)
                 guard b.isStaff || d.userID == me else { continue }
                 b.slots.append(s)
             }
@@ -371,6 +376,18 @@ enum RosterSheet: Identifiable {
                              tint: 0, act: .goto(member: hi.0.id, day: Att.key(week[0]))))
         }
         let k = Att.key(date)
+        // A25: with the photo rule on, managers see works of this day missing a start or end photo.
+        if b.photoRule && b.isStaff {
+            let started = Att.key(.now) >= k
+            let miss = b.slots.filter { $0.day == k && $0.status != "declined" && $0.tag != "Break" && started
+                && ((!$0.hasInPhoto && ($0.day < Att.key(.now) || $0.start <= Calendar.current.component(.hour, from: .now) * 60 + Calendar.current.component(.minute, from: .now)))
+                    || ($0.status == "done" && !$0.hasOutPhoto)) }
+            if !miss.isEmpty {
+                let names = Array(Set(miss.map(\.name))).sorted().prefix(3).joined(separator: ", ")
+                out.append(RNote(id: "ph" + k, icon: "camera.badge.ellipsis", text: "\(miss.count) work\(miss.count == 1 ? "" : "s") on \(RosterCal.short(k)) without the start or end photo (\(names))",
+                                 tint: 1, act: .goto(member: miss.first?.memberID ?? "", day: k)))
+            }
+        }
         if b.people.count > 1, b.people.contains(where: { !b.slots($0.id, k).isEmpty }) {
             var empty: [Int] = []
             for t in stride(from: b.dutyStart, to: b.dutyEnd, by: 30) {
@@ -1387,7 +1404,8 @@ struct RosterSlotView: View {
                 }
                 if !punchNote.isEmpty { Text(LocalizedStringKey(punchNote)).font(.caption).foregroundStyle(.orange) }
             } header: { Text(LocalizedStringKey(kind == "in" ? "Punch in" : "Punch out")) } footer: {
-                Text("Photos are taken with the camera now (not from the gallery) and stamped with the place, date and time. Up to 6 photos. Punch out also marks the work done.")
+                Text((engine.attRecord(board.companyID)?.company.needsRosterPhotos == true ? "Company rule: a photo is needed at the start and the end of each work. " : "")
+                     + "Photos are taken with the camera now (not from the gallery) and stamped with the place, date and time. Up to 6 photos. Punch out also marks the work done.")
             }
         }
     }
@@ -1477,8 +1495,15 @@ struct RosterSlotView: View {
                 } footer: { Text("The work starts on your roster only after you accept.") }
             }
             if mine && s.status == "accepted" { punchSection(s) }
-            if (mine || board.isStaff) && s.status == "accepted" {
-                Section { Button("Mark done", systemImage: "checkmark.circle.fill") { update({ $0.done = true; $0.doneAt = .now; $0.doneBy = engine.myName }) } }
+            // A25: with the company's photo rule on, the person finishes their own work only by punching out with a photo;
+            // the owner and admins can still mark it done.
+            let photoRule = engine.attRecord(board.companyID)?.company.needsRosterPhotos == true
+            if (board.isStaff || (mine && !photoRule)) && s.status == "accepted" {
+                Section {
+                    Button("Mark done", systemImage: "checkmark.circle.fill") { update({ $0.done = true; $0.doneAt = .now; $0.doneBy = engine.myName }) }
+                } footer: {
+                    if photoRule { Text(engine.attRecord(slotID)?.roster.outAt == nil ? "Company rule: a photo is needed at the end of each work. Marking it done here skips the punch-out photo." : "") }
+                }
             }
             if (mine || board.isStaff) && s.status == "done" {
                 Section { Button("Mark as not done", systemImage: "arrow.uturn.backward") { update({ $0.done = false; $0.doneAt = nil; $0.doneBy = "" }) } }

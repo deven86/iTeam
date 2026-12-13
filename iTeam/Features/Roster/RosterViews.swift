@@ -1102,7 +1102,41 @@ struct RosterHomeView: View {
             for c in row.1 { h += "<td>\(c.replacingOccurrences(of: "; ", with: "<br>"))</td>" }
             h += "<td>\(Roster.hours(row.2))</td></tr>"
         }
-        return h + "</table>"
+        return h + "</table>" + photosHTML(week)
+    }
+
+    /// A25 (13 Dec 2026): the punch photos of this week's works — start and end, with the time and place — after the
+    /// table. Uses the copies already on this phone (or the small preview inside the record); nothing is downloaded here.
+    private func photosHTML(_ week: [Date]) -> String {
+        let keys = Set(week.map { Att.key($0) })
+        let who = sel.isEmpty ? Set(board.people.map(\.id)) : [sel]
+        let recs = engine.attAll("roster", company: board.companyID)
+            .filter { !$0.deleted && keys.contains($0.day) && who.contains($0.memberID) && $0.status != "declined" }
+            .sorted { ($0.day, $0.roster.start) < ($1.day, $1.roster.start) }
+        func img(_ r: AttachmentRef) -> String? {
+            let ui = Attachments.cachedImage(r) ?? r.thumb.flatMap { UIImage(data: $0) }
+            guard let ui else { return nil }
+            let w: CGFloat = 220, sc = w / max(ui.size.width, 1)
+            let small = UIGraphicsImageRenderer(size: CGSize(width: w, height: ui.size.height * sc)).image { _ in ui.draw(in: CGRect(x: 0, y: 0, width: w, height: ui.size.height * sc)) }
+            guard let d = small.jpegData(compressionQuality: 0.6) else { return nil }
+            return "<img src='data:image/jpeg;base64,\(d.base64EncodedString())' style='width:110px;border-radius:6px;margin:2px'>"
+        }
+        var rows = "", missing = 0
+        for r in recs {
+            let d = r.roster
+            let ins = (d.photosIn ?? []).compactMap(img), outs = (d.photosOut ?? []).compactMap(img)
+            if (d.photosIn ?? []).isEmpty && (d.photosOut ?? []).isEmpty { if board.photoRule && Att.key(.now) >= r.day { missing += 1 }; continue }
+            let name = board.people.first { $0.id == r.memberID }?.name ?? ""
+            func place(_ lat: Double?, _ lon: Double?) -> String { lat.flatMap { a in lon.map { String(format: "%.4f, %.4f", a, $0) } } ?? "" }
+            rows += "<tr><td><b>\(name)</b><br>\(RosterCal.short(r.day)) · \(Roster.span(d.start, d.end))<br>\(d.title)</td>"
+            rows += "<td>\(d.inAt.map { $0.formatted(date: .omitted, time: .shortened) } ?? "—")<br><small>\(place(d.inLat, d.inLon))</small><br>\(ins.joined())\(ins.isEmpty && !(d.photosIn ?? []).isEmpty ? "<small>(photo not on this phone)</small>" : "")</td>"
+            rows += "<td>\(d.outAt.map { $0.formatted(date: .omitted, time: .shortened) } ?? "—")<br><small>\(place(d.outLat, d.outLon))</small><br>\(outs.joined())\(outs.isEmpty && !(d.photosOut ?? []).isEmpty ? "<small>(photo not on this phone)</small>" : "")</td></tr>"
+        }
+        guard !rows.isEmpty || missing > 0 else { return "" }
+        var h = "<h3 style='page-break-before:always'>Punch photos</h3>"
+        if missing > 0 { h += "<p style='color:#C62828'>\(missing) work\(missing == 1 ? "" : "s") this week without a photo (company rule).</p>" }
+        if !rows.isEmpty { h += "<table border='1' cellspacing='0' cellpadding='4' style='border-collapse:collapse;font-size:10px;width:100%'><tr><th>Work</th><th>Start</th><th>End</th></tr>\(rows)</table>" }
+        return h
     }
     private func weekCharts() -> [PDFChart] {
         let rows = weekRows().filter { $0.2 > 0 }

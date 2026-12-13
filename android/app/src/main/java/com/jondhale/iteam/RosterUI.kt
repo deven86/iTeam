@@ -351,7 +351,31 @@ fun RosterHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         if (company != null) IconButton({ runCatching {
             val bb = RBoard(app, company, date); val week = rWeek(date)
             val who = if (!bb.isStaff) bb.people.filter { it.id == bb.myMember } else if (person.isEmpty()) bb.people else bb.people.filter { it.id == person }
-            Reports.share(ctx, "Roster", company.d.optString("name") + " — " + rFmt(week[0], "d MMM") + " – " + rFmt(week[6], "d MMM yyyy"), rosterWeekLines(bb, week, who))
+            // A25 (13 Dec 2026): the week's punch photos follow the table, one per page with who, when and where
+            // (from the picture that travels with each photo; at most 24), and a line for works missing a photo.
+            val keys = week.map { AttData.key(it) }.toSet(); val ids = who.map { it.id }.toSet()
+            val recs = app.store.attList().filter { it.ak == "roster" && !it.deleted && it.s("companyID") == company.id && it.s("day") in keys && it.s("memberID") in ids && it.status != "declined" }
+                .sortedWith(compareBy({ it.s("day") }, { it.d.optInt("start") }))
+            val extras = mutableListOf<Pair<java.io.File, String>>(); var missing = 0
+            recs.forEach { r ->
+                val d = r.d; val name = bb.people.firstOrNull { it.id == r.s("memberID") }?.name.orEmpty()
+                val ins = d.optJSONArray("photosIn"); val outs = d.optJSONArray("photosOut")
+                if ((ins?.length() ?: 0) == 0 && (outs?.length() ?: 0) == 0) { if (bb.photoRule && r.s("day") <= AttData.key(System.currentTimeMillis())) missing++; return@forEach }
+                listOf(Triple(ins, "Start", "in"), Triple(outs, "End", "out")).forEach { (arr, label, k) ->
+                    for (i in 0 until (arr?.length() ?: 0)) {
+                        if (extras.size >= 24) break
+                        val th = arr!!.optJSONObject(i)?.optString("thumb").orEmpty(); if (th.isEmpty()) continue
+                        val f = java.io.File(ctx.cacheDir, "punch_${r.id}_${k}_$i.jpg")
+                        runCatching { f.writeBytes(android.util.Base64.decode(th, android.util.Base64.DEFAULT)) }.onSuccess {
+                            val at = d.optDoubleOrNull("${k}At")?.let { rFmt(SwiftDate.toMillis(it), "d MMM h:mm a") }.orEmpty()
+                            val place = if (d.has("${k}Lat")) " · %.4f, %.4f".format(d.optDouble("${k}Lat"), d.optDouble("${k}Lon")) else ""
+                            extras += f to "$name · ${d.optString("title")} · $label $at$place"
+                        }
+                    }
+                }
+            }
+            val lines = rosterWeekLines(bb, week, who) + (if (missing > 0) listOf("", "⚠️ $missing work(s) this week without a photo (company rule).") else emptyList())
+            Reports.share(ctx, "Roster", company.d.optString("name") + " — " + rFmt(week[0], "d MMM") + " – " + rFmt(week[6], "d MMM yyyy"), lines, extras = extras)
         } }) { Text("PDF", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
     } }) { pad ->
         if (company == null) {

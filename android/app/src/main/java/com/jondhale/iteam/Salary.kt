@@ -142,6 +142,39 @@ fun Sync.promotionScore(company: Rec, m: Rec, months: Int = 3): Pair<Int, List<S
             why += "${if (doneRate >= 0.8 && timeRate >= 0.8) "✅" else if (doneRate >= 0.6) "➖" else "⚠️"} Tasks: ${done.size} of ${tasks.size} done, $onTime of ${withDue.size} on time${if (overdue > 0) ", $overdue overdue" else ""}"
         } else why += "➖ No tasks given in this period"
     }
+    // 13 Dec 2026 (fuller score, same as iPhone): meetings attended, approvals answered in time, CRM work.
+    if (uid.isNotEmpty()) {
+        val since = Calendar.getInstance().apply { add(Calendar.MONTH, -months) }.timeInMillis
+        val nowMs = System.currentTimeMillis()
+        val meets = store.miscList("meet").filter { !it.deleted && it.p.optString("status") != "cancelled" && SwiftDate.toMillis(it.p.optDouble("start")) >= since &&
+            SwiftDate.toMillis(it.p.optDouble("end", it.p.optDouble("start"))) < nowMs && (it.p.optJSONArray("expected")?.strings() ?: emptyList()).contains(uid) }
+        if (meets.isNotEmpty()) {
+            val went = meets.count { (it.p.optJSONArray("attended")?.strings() ?: emptyList()).contains(uid) }; val r = went.toDouble() / meets.size
+            got += 10 * r; out += 10
+            why += "${if (r >= 0.85) "✅" else if (r >= 0.6) "➖" else "⚠️"} Meetings: attended $went of ${meets.size}"
+        }
+        val appr = store.miscList("appr").filter { !it.deleted && (it.p.optJSONArray("approvers")?.strings() ?: emptyList()).contains(uid) &&
+            (it.p.optDoubleOrNull("createdAt")?.let { c -> SwiftDate.toMillis(c) } ?: 0L) >= since }
+        if (appr.isNotEmpty()) {
+            fun created(a: Rec) = a.p.optDoubleOrNull("createdAt")?.let { SwiftDate.toMillis(it) } ?: 0L
+            val answered = appr.filter { it.p.optJSONObject("decisions")?.optJSONObject(uid) != null }
+            val quick = answered.count { a -> (a.p.optJSONObject("decisions")!!.getJSONObject(uid).optDoubleOrNull("at")?.let { SwiftDate.toMillis(it) } ?: Long.MAX_VALUE) - created(a) <= 2 * 86_400_000L }
+            val waiting = appr.count { it.p.optJSONObject("decisions")?.optJSONObject(uid) == null && nowMs - created(it) > 2 * 86_400_000L }
+            val r = answered.size.toDouble() / appr.size * 0.5 + (if (answered.isEmpty()) 0.0 else quick.toDouble() / answered.size) * 0.5
+            got += 10 * r; out += 10
+            why += "${if (r >= 0.8) "✅" else if (r >= 0.5) "➖" else "⚠️"} Approvals: answered ${answered.size} of ${appr.size}, $quick within 2 days${if (waiting > 0) ", $waiting waiting over 2 days" else ""}"
+        }
+        val leads = store.miscList("crml").filter { !it.deleted && (it.s("ownerID") == uid || it.owner == uid || (it.p.optJSONArray("assignees")?.strings() ?: emptyList()).contains(uid)) &&
+            (it.s("companyID").isEmpty() || it.s("companyID") == company.id) }
+        if (leads.isNotEmpty()) {
+            val won = leads.count { it.s("stage") == "won" }; val lost = leads.count { it.s("stage") == "lost" }
+            val open = leads.filter { it.s("stage") != "won" && it.s("stage") != "lost" }
+            val late = open.count { l -> l.p.optDoubleOrNull("nextFollowUp")?.let { SwiftDate.toMillis(it) < nowMs - 86_400_000L } == true }
+            val r = (if (won + lost == 0) 0.5 else won.toDouble() / (won + lost)) * 0.5 + (if (open.isEmpty()) 1.0 else 1 - late.toDouble() / open.size) * 0.5
+            got += 10 * r; out += 10
+            why += "${if (r >= 0.7) "✅" else if (r >= 0.45) "➖" else "⚠️"} CRM: $won won, $lost lost, ${open.size} open${if (late > 0) ", $late follow-up(s) overdue" else ""}"
+        }
+    }
     val year = System.currentTimeMillis() - 365L * 86_400_000L
     val hr = attAll("hr", company.id).filter { !it.deleted && it.s("memberID") == m.id && it.status != "revoked" && it.created >= year }
     val w = hr.count { it.d.optString("type") == "warning" }; val memo = hr.count { it.d.optString("type") == "memo" }; val disc = hr.count { it.d.optString("type") == "disciplinary" }
@@ -348,6 +381,6 @@ private fun PromotionBlock(app: AppState, company: Rec, m: Rec) {
         Text("${if (p.d.optString("decision") == "promote") "⬆️ " + tr("Promoted") else "⏸ " + tr("Not yet")} · ${p.d.optInt("score")} · ${dateText(p.created)} · ${p.d.optString("byName")}" +
             p.d.optString("notes").let { if (it.isEmpty()) "" else " — $it" }, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
     }
-    Text(tr("Worked out from Attendance, punctuality, Tasks and HR conduct (with Stock badge points shown). The score explains; you decide. Decisions stay with the owner and admins."),
+    Text(tr("Worked out from Attendance, punctuality, Tasks, Meetings, Approvals, CRM and HR conduct (with Stock badge points shown). Only the parts with data count. The score explains; you decide. Decisions stay with the owner and admins."),
         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
 }

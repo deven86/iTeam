@@ -143,6 +143,40 @@ extension SyncEngine {
                 why.append("\(doneRate >= 0.8 && timeRate >= 0.8 ? "✅" : doneRate >= 0.6 ? "➖" : "⚠️") Tasks: \(done.count) of \(tasks.count) done, \(onTime) of \(withDue.count) on time\(overdueOpen > 0 ? ", \(overdueOpen) overdue" : "")")
             } else { why.append("➖ No tasks given in this period") }
         }
+        // 13 Dec 2026 (fuller score, his "all the modules together"): meetings attended, approvals answered in time, CRM work.
+        if !uid.isEmpty, let ctx = context {
+            let since = Calendar.current.date(byAdding: .month, value: -months, to: .now) ?? .now
+            // Meetings (10): of the meetings they were expected at, how many they attended.
+            let meets = ((try? ctx.fetch(FetchDescriptor<Meeting>(predicate: #Predicate { !$0.deleted }))) ?? [])
+                .filter { $0.start >= since && $0.end < .now && $0.status != "cancelled" && $0.expected.contains(uid) }
+            if !meets.isEmpty {
+                let went = meets.filter { $0.attended.contains(uid) }.count, r = Double(went) / Double(meets.count)
+                got += 10 * r; out += 10
+                why.append("\(r >= 0.85 ? "✅" : r >= 0.6 ? "➖" : "⚠️") Meetings: attended \(went) of \(meets.count)")
+            }
+            // Approvals (10): requests they had to approve — answered, and answered within 2 days.
+            let appr = ((try? ctx.fetch(FetchDescriptor<Approval>())) ?? []).filter { $0.createdAt >= since && $0.approvers.contains(uid) }
+            if !appr.isEmpty {
+                let answered = appr.filter { $0.decisions[uid] != nil }
+                let quick = answered.filter { ($0.decisions[uid]?.at ?? .distantFuture).timeIntervalSince($0.createdAt) <= 2 * 86_400 }.count
+                let waiting = appr.filter { $0.decisions[uid] == nil && Date.now.timeIntervalSince($0.createdAt) > 2 * 86_400 }.count
+                let r = (Double(answered.count) / Double(appr.count)) * 0.5 + (answered.isEmpty ? 0 : Double(quick) / Double(answered.count)) * 0.5
+                got += 10 * r; out += 10
+                why.append("\(r >= 0.8 ? "✅" : r >= 0.5 ? "➖" : "⚠️") Approvals: answered \(answered.count) of \(appr.count), \(quick) within 2 days\(waiting > 0 ? ", \(waiting) waiting over 2 days" : "")")
+            }
+            // CRM (10): leads in their hands — won, lost, and follow-ups kept up.
+            let leads = ((try? ctx.fetch(FetchDescriptor<CRMLead>(predicate: #Predicate { !$0.deleted }))) ?? [])
+                .filter { ($0.ownerID == uid || $0.assignees.contains(uid)) && ($0.updatedAt >= since || $0.createdAt >= since) && ($0.companyID.isEmpty || $0.companyID == cid) }
+            if !leads.isEmpty {
+                let won = leads.filter { $0.stage == "won" }.count, lost = leads.filter { $0.stage == "lost" }.count
+                let open = leads.filter(\.isOpen), late = open.filter(\.followUpDue).count
+                let closeRate = won + lost == 0 ? 0.5 : Double(won) / Double(won + lost)
+                let followRate = open.isEmpty ? 1 : 1 - Double(late) / Double(open.count)
+                let r = closeRate * 0.5 + followRate * 0.5
+                got += 10 * r; out += 10
+                why.append("\(r >= 0.7 ? "✅" : r >= 0.45 ? "➖" : "⚠️") CRM: \(won) won, \(lost) lost, \(open.count) open\(late > 0 ? ", \(late) follow-up\(late == 1 ? "" : "s") overdue" : "")")
+            }
+        }
         // Conduct (15): warnings, memos, disciplinary in force this year
         let year = Calendar.current.date(byAdding: .year, value: -1, to: .now) ?? .now
         let hr = attAll("hr", company: cid).filter { $0.memberID == m.id && !$0.deleted && $0.status != "revoked" && $0.createdAt >= year }
@@ -529,7 +563,7 @@ struct PromotionSection: View {
                 }
             }
         } header: { Text("Promotion review") } footer: {
-            Text("Worked out from Attendance, punctuality, Tasks and HR conduct (with Stock badge points shown). The score explains; you decide. Decisions stay with the owner and admins.")
+            Text("Worked out from Attendance, punctuality, Tasks, Meetings, Approvals, CRM and HR conduct (with Stock badge points shown). Only the parts with data count. The score explains; you decide. Decisions stay with the owner and admins.")
         }
         .lookRows()
         .task { if result == nil { result = engine.promotionScore(company: company, member: member) } }

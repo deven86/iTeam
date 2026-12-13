@@ -23393,6 +23393,22 @@
     }
    }
   },
+  "I am 18 or older": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी उम्र 18 या उससे ज़्यादा है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे वय 18 किंवा जास्त आहे"
+     }
+    }
+   }
+  },
   "I cannot": {
    "localizations": {
     "hi": {
@@ -26545,6 +26561,22 @@
     }
    }
   },
+  "Long-press someone's message in a room and tap “Secret heart”.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसी रूम में किसी का मैसेज दबाकर रखें और “Secret heart” दबाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूममध्ये कुणाचा मेसेज दाबून ठेवा आणि “Secret heart” दाबा."
+     }
+    }
+   }
+  },
   "Look": {
    "localizations": {
     "hi": {
@@ -27645,6 +27677,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "गुण, शेरा"
+     }
+    }
+   }
+  },
+  "Matches": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मैच"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॅच"
      }
     }
    }
@@ -29709,6 +29757,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "माझे जिम"
+     }
+    }
+   }
+  },
+  "My hearts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे हार्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे हार्ट"
      }
     }
    }
@@ -32145,6 +32209,22 @@
     }
    }
   },
+  "No matches yet.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई मैच नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून मॅच नाही."
+     }
+    }
+   }
+  },
   "No membership yet.": {
    "localizations": {
     "hi": {
@@ -32429,6 +32509,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून पगाराची माहिती नाही."
+     }
+    }
+   }
+  },
+  "No secret hearts yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी कोई सीक्रेट हार्ट नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून सीक्रेट हार्ट नाही"
      }
     }
    }
@@ -35521,6 +35617,22 @@
     }
    }
   },
+  "Open Rooms → 💗 and confirm you are 18 or older first.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहले रूम्स → 💗 खोलें और पुष्टि करें कि आपकी उम्र 18+ है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आधी रूम्स → 💗 उघडा आणि तुमचे वय 18+ असल्याची खात्री द्या."
+     }
+    }
+   }
+  },
   "Open Settings": {
    "localizations": {
     "hi": {
@@ -38381,6 +38493,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "एक किंवा अधिक लोक निवडा. त्यांना संपूर्ण प्रकरण मिळेल आणि ते तुमच्यासोबत काम करतील."
+     }
+    }
+   }
+  },
+  "Pick someone too — if it's mutual, you'll both know.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप भी किसी को चुनें — दोनों तरफ़ से हो तो दोनों को पता चलेगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्हीही कुणाला निवडा — दोन्हीकडून असेल तर दोघांना कळेल."
      }
     }
    }
@@ -46161,6 +46289,38 @@
     }
    }
   },
+  "Secret heart sent 💗": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सीक्रेट हार्ट भेजा 💗"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सीक्रेट हार्ट पाठवले 💗"
+     }
+    }
+   }
+  },
+  "Secret heart withdrawn": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सीक्रेट हार्ट वापस लिया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सीक्रेट हार्ट मागे घेतले"
+     }
+    }
+   }
+  },
   "Section": {
    "localizations": {
     "hi": {
@@ -48637,6 +48797,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विक्री तारीख"
+     }
+    }
+   }
+  },
+  "Someone from Rooms": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूम्स से कोई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूम्समधील कुणीतरी"
      }
     }
    }
@@ -52193,6 +52369,22 @@
     }
    }
   },
+  "They picked you": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उन्होंने आपको चुना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांनी तुम्हाला निवडले"
+     }
+    }
+   }
+  },
   "They revealed": {
    "localizations": {
     "hi": {
@@ -53997,6 +54189,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "Back up automatically (daily) सुरू करा."
+     }
+    }
+   }
+  },
+  "Turn on Crush": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रश चालू करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रश सुरू करा"
      }
     }
    }
@@ -58401,6 +58609,38 @@
     }
    }
   },
+  "Withdraw": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागे घ्या"
+     }
+    }
+   }
+  },
+  "Withdrawing leaves no trace. Nobody can see who you picked.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस लेने पर कोई निशान नहीं रहता। कोई नहीं देख सकता कि आपने किसे चुना।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागे घेतल्यावर काहीच मागमूस राहत नाही. तुम्ही कुणाला निवडले ते कुणालाही दिसत नाही."
+     }
+    }
+   }
+  },
   "Withdrawn": {
    "localizations": {
     "hi": {
@@ -59245,6 +59485,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रूम वापरण्यासाठी तुमचे वय 18 किंवा अधिक असणे आवश्यक आहे."
+     }
+    }
+   }
+  },
+  "You picked them": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपने उन्हें चुना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही त्यांना निवडले"
      }
     }
    }
@@ -61393,6 +61649,22 @@
     }
    }
   },
+  "of": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "में से"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैकी"
+     }
+    }
+   }
+  },
   "of every month": {
    "localizations": {
     "hi": {
@@ -61473,6 +61745,38 @@
     }
    }
   },
+  "people have a crush on you": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लोगों का आप पर क्रश है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जणांना तुमच्यावर क्रश आहे"
+     }
+    }
+   }
+  },
+  "person has a crush on you": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यक्ति का आप पर क्रश है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यक्तीला तुमच्यावर क्रश आहे"
+     }
+    }
+   }
+  },
   "pet parent": {
    "localizations": {
     "hi": {
@@ -61485,6 +61789,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पाळीव प्राण्याचे पालक"
+     }
+    }
+   }
+  },
+  "picked you too.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ने भी आपको चुना।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यांनीही तुम्हाला निवडले."
      }
     }
    }
@@ -62269,6 +62589,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "👁 त्यांनी ओळख दाखवली"
+     }
+    }
+   }
+  },
+  "💗 Crush is for adults": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "💗 क्रश सिर्फ़ वयस्कों के लिए है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "💗 क्रश फक्त प्रौढांसाठी आहे"
      }
     }
    }

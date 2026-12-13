@@ -69,8 +69,8 @@ class WonderLayer(line: String) {
     val op: String = a[0]
     val d: DoubleArray = DoubleArray(a.size) { a[it].toDoubleOrNull() ?: 0.0 }
     val col: List<Color> = a.map { if (it.length == 6) hex(it) else Color.Transparent }
-    val cols: List<Color> = (if (op == "flock") a.getOrNull(3) else if (op == "motes") a.getOrNull(2) else null)?.split(",")?.map { hex(it) } ?: emptyList()
-    val path: Path? = if (op == "mon" || op == "shape" || op == "line") parsePath(a.last()) else null
+    val cols: List<Color> = (if (op == "motes") a.getOrNull(2) else if (op == "flock" || op == "fall" || op == "fire" || op == "flags" || op == "koi") a.getOrNull(3) else null)?.split(",")?.map { hex(it) } ?: emptyList()
+    val path: Path? = if (op == "mon" || op == "shape" || op == "line" || op == "drift") parsePath(a.last()) else null
     val stroke: Stroke? = if (op == "line") Stroke(width = d[3].toFloat(), cap = StrokeCap.Round, join = StrokeJoin.Round) else null
 
     companion object {
@@ -106,10 +106,23 @@ class WonderLayer(line: String) {
     }
 }
 
+/** One theme: a set of scenes that follows the clock. "Wonders of the World" is the first; the rest are in WonderPacks.kt. */
+class WonderPack(val slug: String, val name: String, val blurb: String, val scenes: List<WonderScene>) {
+    /** Every scene, read once when first needed. */
+    val layers: List<List<WonderLayer>> by lazy { scenes.map { sc -> sc.parts.joinToString("\n").split("\n").filter { it.isNotEmpty() }.map { WonderLayer(it) } } }
+    val count get() = scenes.size
+}
+
 object Wonders {
     const val SLUG = "wonders"
-    /** Every scene, read once. */
-    val all: List<List<WonderLayer>> by lazy { WonderSpecs.scenes.map { sc -> sc.parts.joinToString("\n").split("\n").filter { it.isNotEmpty() }.map { WonderLayer(it) } } }
+    val packs: List<WonderPack> by lazy {
+        listOf(WonderPack(SLUG, "Wonders of the World", "Ten wonders, from dawn at the Great Wall to night at the Taj Mahal. The scene follows your clock.", WonderSpecs.scenes)) +
+            WonderPackSpecs.packs.map { WonderPack(it.slug, it.name, it.blurb, it.scenes) }
+    }
+    fun pack(slug: String): WonderPack = packs.firstOrNull { it.slug == slug } ?: packs[0]
+    fun isPack(slug: String): Boolean = packs.any { it.slug == slug }
+    /** The first theme's scenes, read once. */
+    val all: List<List<WonderLayer>> get() = packs[0].layers
     val count get() = WonderSpecs.scenes.size
 
     /** The hour of the day on this phone's clock, 0 ..< 24. */
@@ -120,8 +133,8 @@ object Wonders {
     }
 
     /** Which scene this hour shows, how far through its part of the day (0…1), and the seconds left in it. */
-    fun state(hour: Double): Triple<Int, Double, Double> {
-        val sc = WonderSpecs.scenes; val n = sc.size
+    fun state(hour: Double, pack: String = SLUG): Triple<Int, Double, Double> {
+        val sc = pack(pack).scenes; val n = sc.size
         var i = n - 1
         for (k in 0 until n) if (hour >= sc[k].start) i = k
         val s0 = sc[i].start; val s1 = if (i + 1 < n) sc[i + 1].start else sc[0].start + 24
@@ -130,17 +143,18 @@ object Wonders {
     }
 
     /** How light the scene on show is behind the title (0 dark … 1 light), to keep the title readable. */
-    fun tone(): Double = WonderSpecs.scenes[state(hour()).first].tone
+    fun tone(pack: String = SLUG): Double = pack(pack).scenes[state(hour(), pack).first].tone
 
     /** "5 am – 6:30 am" for a scene. */
-    fun hours(i: Int): String {
+    fun hours(i: Int, pack: String = SLUG): String {
+        val sc = pack(pack).scenes
         fun label(h: Double): String {
             val m = Math.round(h * 60).toInt() % (24 * 60); val hh = m / 60; val mm = m % 60
             val h12 = if (hh % 12 == 0) 12 else hh % 12
             val ap = if (hh < 12) "am" else "pm"
             return if (mm == 0) "$h12 $ap" else "$h12:${mm.toString().padStart(2, '0')} $ap"
         }
-        return label(WonderSpecs.scenes[i].start) + " – " + label(WonderSpecs.scenes[(i + 1) % count].start)
+        return label(sc[i].start) + " – " + label(sc[(i + 1) % sc.size].start)
     }
 }
 
@@ -149,22 +163,24 @@ private fun wFrac(v: Double) = v - floor(v)
 private fun wMod(v: Double, m: Double): Double { val r = v % m; return if (r < 0) r + m else r }
 
 /** The scene for the clock right now; in its last seconds the next scene fades in over it. */
-fun DrawScope.paintWondersNow(w: Double, h: Double, t: Double) {
-    val st = Wonders.state(Wonders.hour())
+fun DrawScope.paintWondersNow(w: Double, h: Double, t: Double, pack: String = Wonders.SLUG) {
+    val all = Wonders.pack(pack).layers
+    val st = Wonders.state(Wonders.hour(), pack)
     val horizon = if (h / density < 300) 0.64 else 0.30
-    paintWonder(Wonders.all[st.first], w, h, t, st.second, horizon)
-    if (st.third < 24) fadeIn(w, h, (1 - st.third / 24).coerceIn(0.0, 1.0)) { paintWonder(Wonders.all[(st.first + 1) % Wonders.count], w, h, t, 0.0, horizon) }
+    paintWonder(all[st.first], w, h, t, st.second, horizon)
+    if (st.third < 24) fadeIn(w, h, (1 - st.third / 24).coerceIn(0.0, 1.0)) { paintWonder(all[(st.first + 1) % all.size], w, h, t, 0.0, horizon) }
 }
 
 /** The whole day in a minute: each scene gets `each` seconds, with a one-second dissolve into the next. Returns the scene on show. */
-fun DrawScope.paintWonderTour(w: Double, h: Double, t: Double, each: Double = 6.0, horizon: Double = 0.46): Int {
-    val n = Wonders.count
+fun DrawScope.paintWonderTour(w: Double, h: Double, t: Double, each: Double = 6.0, horizon: Double = 0.46, pack: String = Wonders.SLUG): Int {
+    val all = Wonders.pack(pack).layers
+    val n = all.size
     val pos = t / each
     val i = pos.toInt() % n
     val f = pos - floor(pos)
-    paintWonder(Wonders.all[i], w, h, t, f, horizon)
+    paintWonder(all[i], w, h, t, f, horizon)
     val fade = 1.0 / each
-    if (f > 1 - fade) fadeIn(w, h, (f - (1 - fade)) / fade) { paintWonder(Wonders.all[(i + 1) % n], w, h, t, 0.0, horizon) }
+    if (f > 1 - fade) fadeIn(w, h, (f - (1 - fade)) / fade) { paintWonder(all[(i + 1) % n], w, h, t, 0.0, horizon) }
     return i
 }
 
@@ -425,6 +441,118 @@ fun DrawScope.paintWonder(layers: List<WonderLayer>, W: Double, H: Double, t: Do
                     oval(c.a(al), x, y, r, r)
                 }
             }
+            "fall" -> {
+                val n = d[2].toInt(); val y0 = d[5]; val y1 = d[6]; val sz = d[8] * u; val sl = d[9]; val kind = L.a[1]
+                if (L.cols.isNotEmpty() && y1 != y0) for (i in 0 until n) {
+                    val q = wFrac(wRnd(i, 112) + t * d[7] * (0.6 + 0.8 * wRnd(i, 113)) / (y1 - y0))
+                    var x = wFrac(wRnd(i, 111) + sl * q * 0.25) * (W + 20 * u) - 10 * u
+                    val y = Y(y0 + (y1 - y0) * q)
+                    val c = L.cols[i % L.cols.size].a(d[4] * (0.4 + 0.6 * wRnd(i, 114)))
+                    if (kind == "rain") seg(c, x, y, x + sl * sz * 0.25, y + sz, max(0.5 * dp, 0.1 * u))
+                    else {
+                        x += sin(t * 0.8 + i * 1.3) * 1.6 * u
+                        val r = sz * (0.5 + 0.7 * wRnd(i, 115))
+                        oval(c, x, y, r, if (kind == "snow") r else r * (0.35 + 0.3 * abs(sin(t * 1.4 + i))))
+                    }
+                }
+            }
+            "fire" -> {
+                val per = d[1]; val n = d[2].toInt(); val sz = d[8] * u
+                if (L.cols.isNotEmpty() && per > 0 && n > 0) for (k in 0 until n) {
+                    val tt = t + k * per / n + 3.0; val tau = tt % per; val c = floor(tt / per).toInt() * 7 + k
+                    if (tau < 1.9) {
+                        val q = tau / 1.9
+                        val cx = X(d[4] + (d[5] - d[4]) * wRnd(c, 121)); val cy = Y(d[6] + (d[7] - d[6]) * wRnd(c, 122))
+                        val R = sz * (0.6 + 0.6 * wRnd(c, 123)) * (1 - (1 - q).pow(3)); val al = (1 - q).pow(1.3)
+                        val hue = L.cols[c % L.cols.size]; val drop = q * q * sz
+                        if (q < 0.3) glow(cx, cy, R * 1.6, Color.White, 0.5 * (1 - q / 0.3))
+                        glow(cx, cy, R * 1.5, hue, 0.22 * al)
+                        val dot = max(0.6 * dp, 0.14 * u); val turn = wRnd(c, 124) * 3
+                        for (j in 0 until 16) {
+                            val an = 6.2832 * j / 16 + turn; val rr = R * (0.75 + 0.25 * wRnd(c * 3 + j, 125))
+                            val px = cx + cos(an) * rr; val py = cy + sin(an) * rr + drop * 0.3
+                            seg(hue.a(al), cx + cos(an) * rr * 0.72, cy + sin(an) * rr * 0.72 + drop * 0.2, px, py, max(0.6 * dp, 0.16 * u))
+                            oval(Color.White.a(al), px, py, dot, dot)
+                        }
+                    }
+                }
+            }
+            "flash" -> {
+                val per = d[1]
+                if (per > 0) {
+                    val tau = t % per; val c = floor(t / per).toInt()
+                    if (tau < 0.6) {
+                        val amp = d[3] * abs(sin(tau * 3.1416 / 0.6)) * (0.65 + 0.35 * sin(tau * 42))
+                        rect(L.col[2].a(amp * 0.45), 0.0, 0.0, W, H)
+                        var x = (0.15 + 0.7 * wRnd(c, 131)) * W; var y = 0.0
+                        scratch.reset(); scratch.moveTo(f(x), f(y))
+                        for (j in 0 until 7) { x += (wRnd(c * 5 + j, 132) - 0.5) * 9 * u; y += hy * 0.9 / 7; scratch.lineTo(f(x), f(y)) }
+                        drawPath(scratch, Color.White.a(amp * 1.6), style = Stroke(f(max(0.8 * dp, 0.3 * u)), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
+                }
+            }
+            "drift" -> {
+                val pth = L.path
+                if (pth != null) {
+                    val vx = d[3]; val px = if (vx == 0.0) 0.0 else -60 + wFrac(d[5] + t * vx / 220) * 220; val py = d[4] * sin(t * 0.6 + d[5] * 6.2832)
+                    withTransform({ translate(f(ox + px * u), f(hy + py * u)); scale(f(u), f(u), Offset.Zero) }) { drawPath(pth, L.col[1], f(d[2]).coerceIn(0f, 1f)) }
+                }
+            }
+            "flags" -> {
+                val n = d[2].toInt(); val s = d[9] * u; val kind = L.a[1]
+                if (n > 0 && L.cols.isNotEmpty()) {
+                    fun ax(fr: Double) = X(d[4] + (d[6] - d[4]) * fr) + shift
+                    fun ay(fr: Double) = Y(d[5] + (d[7] - d[5]) * fr + d[8] * 4 * fr * (1 - fr))
+                    scratch.reset()
+                    for (j in 0..n) { val fr = j.toDouble() / n; if (j == 0) scratch.moveTo(f(ax(fr)), f(ay(fr))) else scratch.lineTo(f(ax(fr)), f(ay(fr))) }
+                    drawPath(scratch, Color(0xFF2A2A33).a(0.55), style = Stroke(f(max(0.5 * dp, 0.08 * u))))
+                    for (j in 0 until n) {
+                        val fr = (j + 0.5) / n; val x = ax(fr); val y = ay(fr); val c = L.cols[j % L.cols.size]
+                        if (kind == "bulb") {
+                            val tw = 0.55 + 0.45 * sin(t * (1.5 + wRnd(j, 141)) + j * 1.7)
+                            glow(x, y + s * 0.5, s * 3.2, c, 0.5 * tw); oval(c.a(0.6 + 0.4 * tw), x, y + s * 0.5, s * 0.5, s * 0.5)
+                        } else {
+                            val wv = s * 0.35 * sin(t * 2.2 + j * 0.9)
+                            scratch.reset(); scratch.moveTo(f(x - s * 0.5), f(y)); scratch.lineTo(f(x + s * 0.5), f(y))
+                            if (kind == "tri") scratch.lineTo(f(x + wv), f(y + s * 1.3))
+                            else { scratch.lineTo(f(x + s * 0.5 + wv), f(y + s * 1.2)); scratch.lineTo(f(x - s * 0.5 + wv), f(y + s * 1.2)) }
+                            scratch.close(); drawPath(scratch, c)
+                        }
+                    }
+                }
+            }
+            "jets" -> {
+                val n = d[1].toInt(); val c = L.col[6]; val al = d[7]
+                for (i in 0 until n) {
+                    val x = X(d[2] + (d[3] - d[2]) * (i + 0.5) / n); val y = Y(d[4])
+                    val hg = d[5] * u * (0.3 + 0.7 * (0.5 + 0.5 * sin(t * 1.1 - i * 0.5)))
+                    seg(c.a(al), x, y, x, y - hg, max(0.7 * dp, 0.34 * u))
+                    seg(c.a(al * 0.5), x, y, x, y - hg * 0.45, max(1.0 * dp, 0.8 * u))
+                    glow(x, y - hg, 1.1 * u, c, al * 0.5); glow(x, y, 2.6 * u, c, al * 0.4)
+                }
+            }
+            "koi" -> {
+                val n = d[1].toInt(); val Wd = W + 30 * u
+                if (L.cols.isNotEmpty()) for (i in 0 until n) {
+                    val dr = if (i % 2 == 0) 1.0 else -1.0
+                    val x = wMod(wRnd(i, 151) * Wd + dr * t * d[6] * u * (0.6 + 0.8 * wRnd(i, 152)), Wd) - 15 * u
+                    val y = Y(d[4] + (d[5] - d[4]) * wRnd(i, 153)) + sin(t * 0.5 + i * 2.1) * 1.5 * u
+                    val s = d[7] * u * (0.7 + 0.6 * wRnd(i, 154))
+                    val wag = sin(t * 5 + i * 1.9) * 0.3 * s; val c = L.cols[i % L.cols.size].a(0.92)
+                    oval(Color(0xFF0A2A33).a(0.18), x + s * 0.2, y + s * 0.5, s * 1.05, s * 0.3)
+                    tri(c, x - dr * s * 0.8, y, x - dr * s * 1.7, y - s * 0.42 + wag, x - dr * s * 1.7, y + s * 0.42 + wag)
+                    oval(c, x, y, s, s * 0.34)
+                    oval(Color.White.a(0.85), x + dr * s * 0.35, y - s * 0.04, s * 0.34, s * 0.2)
+                }
+            }
+            "smoke" -> {
+                val x0 = d[1]; val y0 = d[2]; val hg = d[3]; val wd = d[4]
+                for (k in 0 until 2) for (j in 0 until 10) {
+                    val fr = wFrac(j / 10.0 + t * 0.05 + k * 0.05)
+                    val x = X(x0 + (k - 0.5) * wd * 0.25 + sin(fr * 5 + t * 0.5 + k * 2.0) * wd * fr * 0.45) + shift
+                    glow(x, Y(y0 - hg * fr), (0.5 + 1.6 * fr) * wd * 0.42 * u, L.col[5], d[6] * sin(fr * 3.1416).pow(0.7))
+                }
+            }
         }
     }
 }
@@ -446,19 +574,20 @@ fun rememberWonderClock(): State<Double> {
 
 /** Plays the whole day: every scene for a few seconds, with its name and hours. */
 @Composable
-fun WonderTour(onClose: () -> Unit) {
+fun WonderTour(pack: String = Wonders.SLUG, onClose: () -> Unit) {
     val clock = rememberWonderClock()
     val each = 6.0
-    val shown by remember { derivedStateOf { (clock.value / each).toInt() % Wonders.count } }
+    val pk = Wonders.pack(pack)
+    val shown by remember { derivedStateOf { (clock.value / each).toInt() % pk.count } }
     val shade = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 2f), 10f))
     FullPage(onClose, look = null) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            Canvas(Modifier.fillMaxSize()) { paintWonderTour(size.width.toDouble(), size.height.toDouble(), clock.value, each) }
+            Canvas(Modifier.fillMaxSize()) { paintWonderTour(size.width.toDouble(), size.height.toDouble(), clock.value, each, pack = pack) }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(tr(WonderSpecs.scenes[shown].name), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, style = shade)
-                Text(Wonders.hours(shown), color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp, style = shade, modifier = Modifier.padding(top = 2.dp))
+                Text(tr(pk.scenes[shown].name), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, style = shade)
+                Text(Wonders.hours(shown, pack), color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp, style = shade, modifier = Modifier.padding(top = 2.dp))
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    for (i in 0 until Wonders.count) Box(Modifier.size(if (i == shown) 16.dp else 6.dp, 6.dp).clip(CircleShape).background(Color.White.copy(alpha = if (i == shown) 1f else 0.35f)))
+                    for (i in 0 until pk.count) Box(Modifier.size(if (i == shown) 16.dp else 6.dp, 6.dp).clip(CircleShape).background(Color.White.copy(alpha = if (i == shown) 1f else 0.35f)))
                 }
                 Button(onClose, colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.22f), contentColor = Color.White), modifier = Modifier.padding(top = 16.dp)) { Text(tr("Close")) }
             }
@@ -468,15 +597,16 @@ fun WonderTour(onClose: () -> Unit) {
 
 /** The ten scenes side by side with their hours (under the Home screen theme chips). */
 @Composable
-fun WonderStrip() {
+fun WonderStrip(pack: String = Wonders.SLUG) {
+    val pk = Wonders.pack(pack)
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (i in 0 until Wonders.count) {
+        for (i in 0 until pk.count) {
             Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Canvas(Modifier.width(96.dp).height(150.dp).clip(RoundedCornerShape(12.dp))) {
-                    paintWonder(Wonders.all[i], size.width.toDouble(), size.height.toDouble(), 3.0, 0.5, 0.64)
+                    paintWonder(pk.layers[i], size.width.toDouble(), size.height.toDouble(), 3.0, 0.5, 0.64)
                 }
-                Text(tr(WonderSpecs.scenes[i].name), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 4.dp))
-                Text(Wonders.hours(i), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(tr(pk.scenes[i].name), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 4.dp))
+                Text(Wonders.hours(i, pack), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
     }
@@ -486,6 +616,13 @@ fun WonderStrip() {
 @Composable
 fun WonderProbe(page: String) {
     if (page == "wondertour") { WonderTour {}; return }
+    if (page.startsWith("wonderpack")) {                      // "wonderpack2_3": theme 2 (1 = the first), scene 3, held as on the Home screen
+        val pr = page.removePrefix("wonderpack").split("_"); val pk = Wonders.packs.getOrNull((pr.getOrNull(0)?.toIntOrNull() ?: 1) - 1) ?: return
+        val si = ((pr.getOrNull(1)?.toIntOrNull() ?: 1) - 1).coerceIn(0, pk.count - 1)
+        val ck = rememberWonderClock()
+        FullPage({}, look = null) { Canvas(Modifier.fillMaxSize()) { paintWonder(pk.layers[si], size.width.toDouble(), size.height.toDouble(), 20.0 + ck.value, 0.5, 0.30) } }
+        return
+    }
     val i = (page.removePrefix("wonder").toIntOrNull() ?: return).coerceIn(1, Wonders.count) - 1
     val clock = rememberWonderClock()
     FullPage({}, look = null) {

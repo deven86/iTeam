@@ -16,8 +16,8 @@ struct WonderLayer {
     init(_ line: Substring) {
         let a = line.split(separator: " ").map(String.init)
         let name = a.first ?? ""
-        let listAt = name == "flock" ? 3 : (name == "motes" ? 2 : -1)
-        let shaped = name == "mon" || name == "shape" || name == "line"
+        let listAt = name == "motes" ? 2 : (["flock", "fall", "fire", "flags", "koi"].contains(name) ? 3 : -1)
+        let shaped = name == "mon" || name == "shape" || name == "line" || name == "drift"
         self.a = a
         op = name
         d = a.map { Double($0) ?? 0 }
@@ -53,9 +53,30 @@ struct WonderLayer {
 
 enum Wonders {
     static let slug = "wonders"
-    /// Every scene, read once (thread-safe: the canvas paints off the main thread).
-    static let all: [[WonderLayer]] = WonderSpecs.scenes.map { $0.text.split(separator: "\n").map { WonderLayer($0) } }
-    static var count: Int { WonderSpecs.scenes.count }
+
+    /// One theme: a set of scenes that follows the clock. "Wonders of the World" is the first; the rest are in WonderPacks.swift.
+    final class Pack: @unchecked Sendable {
+        let slug: String, name: String, blurb: String
+        let scenes: [WonderSpecs.Scene]
+        private var read: [[WonderLayer]]?
+        private let lock = NSLock()
+        init(_ slug: String, _ name: String, _ blurb: String, _ scenes: [WonderSpecs.Scene]) { self.slug = slug; self.name = name; self.blurb = blurb; self.scenes = scenes }
+        /// Every scene, read once when first needed (thread-safe: the canvas paints off the main thread).
+        var layers: [[WonderLayer]] {
+            lock.lock(); defer { lock.unlock() }
+            if let read { return read }
+            let l = scenes.map { $0.text.split(separator: "\n").map { WonderLayer($0) } }
+            read = l
+            return l
+        }
+        var count: Int { scenes.count }
+    }
+    static let packs: [Pack] = [Pack(slug, "Wonders of the World", "Ten wonders, from dawn at the Great Wall to night at the Taj Mahal. The scene follows your clock.", WonderSpecs.scenes)]
+        + WonderPackSpecs.packs.map { Pack($0.slug, $0.name, $0.blurb, $0.scenes) }
+    private static let bySlug: [String: Pack] = Dictionary(uniqueKeysWithValues: packs.map { ($0.slug, $0) })
+    static func pack(_ slug: String) -> Pack { bySlug[slug] ?? packs[0] }
+    static func isPack(_ slug: String) -> Bool { bySlug[slug] != nil }
+    static var count: Int { packs[0].count }
 
     /// The hour of the day on this phone's clock, 0 ..< 24.
     static func hour(_ date: Date = .now) -> Double {
@@ -66,34 +87,35 @@ enum Wonders {
     }
 
     /// Which scene this hour shows, how far through its part of the day (0…1), and the seconds left in it.
-    static func state(hour: Double) -> (index: Int, progress: Double, left: Double) {
-        let n = WonderSpecs.scenes.count
+    static func state(hour: Double, pack: String = slug) -> (index: Int, progress: Double, left: Double) {
+        let sc = Wonders.pack(pack).scenes, n = sc.count
         var i = n - 1
-        for k in 0..<n where hour >= WonderSpecs.scenes[k].start { i = k }
-        let s0 = WonderSpecs.scenes[i].start
-        let s1 = i + 1 < n ? WonderSpecs.scenes[i + 1].start : WonderSpecs.scenes[0].start + 24
+        for k in 0..<n where hour >= sc[k].start { i = k }
+        let s0 = sc[i].start
+        let s1 = i + 1 < n ? sc[i + 1].start : sc[0].start + 24
         var hh = hour
         if hh < s0 { hh += 24 }
         return (i, min(1, max(0, (hh - s0) / (s1 - s0))), (s1 - hh) * 3600)
     }
 
     /// "5:00 am – 6:30 am" for a scene.
-    static func hours(_ i: Int) -> String {
-        let n = WonderSpecs.scenes.count
+    static func hours(_ i: Int, pack: String = slug) -> String {
+        let sc = Wonders.pack(pack).scenes, n = sc.count
         func label(_ h: Double) -> String {
             let m = Int((h * 60).rounded()) % (24 * 60), hh = m / 60, mm = m % 60
             let h12 = hh % 12 == 0 ? 12 : hh % 12
             return mm == 0 ? "\(h12) \(hh < 12 ? "am" : "pm")" : "\(h12):\(String(format: "%02d", mm)) \(hh < 12 ? "am" : "pm")"
         }
-        return label(WonderSpecs.scenes[i].start) + " – " + label(WonderSpecs.scenes[(i + 1) % n].start)
+        return label(sc[i].start) + " – " + label(sc[(i + 1) % n].start)
     }
 
     /// How light the scene on show is behind the title (0 dark … 1 light), to keep the title readable.
-    static func tone(_ date: Date = .now) -> Double { WonderSpecs.scenes[state(hour: hour(date)).index].tone }
+    static func tone(_ date: Date = .now, pack: String = slug) -> Double { Wonders.pack(pack).scenes[state(hour: hour(date), pack: pack).index].tone }
 
     /// The scene for the clock right now; in its last seconds the next scene fades in over it.
-    static func paintNow(_ g: inout GraphicsContext, _ w: Double, _ h: Double, _ t: Double) {
-        let st = state(hour: hour())
+    static func paintNow(_ g: inout GraphicsContext, _ w: Double, _ h: Double, _ t: Double, pack: String = slug) {
+        let all = Wonders.pack(pack).layers
+        let st = state(hour: hour(), pack: pack)
         let horizon = h < 300 ? 0.64 : 0.30
         WonderPainter.paint(&g, w, h, t, all[st.index], st.progress, horizon: horizon)
         if st.left < 24 {
@@ -106,12 +128,14 @@ enum Wonders {
     }
 
     /// One scene, still or moving (thumbnails and the preview).
-    static func paint(_ g: inout GraphicsContext, _ w: Double, _ h: Double, _ t: Double, scene: Int, progress: Double = 0.5, horizon: Double? = nil) {
+    static func paint(_ g: inout GraphicsContext, _ w: Double, _ h: Double, _ t: Double, scene: Int, progress: Double = 0.5, horizon: Double? = nil, pack: String = slug) {
+        let all = Wonders.pack(pack).layers
         WonderPainter.paint(&g, w, h, t, all[min(max(scene, 0), all.count - 1)], progress, horizon: horizon ?? (h < 300 ? 0.64 : 0.30))
     }
 
     /// The whole day in a minute: each scene gets `each` seconds, with a one-second dissolve into the next.
-    static func paintTour(_ g: inout GraphicsContext, _ w: Double, _ h: Double, _ t: Double, each: Double = 6, horizon: Double = 0.46) -> Int {
+    static func paintTour(_ g: inout GraphicsContext, _ w: Double, _ h: Double, _ t: Double, each: Double = 6, horizon: Double = 0.46, pack: String = slug) -> Int {
+        let all = Wonders.pack(pack).layers
         let n = all.count
         let pos = t / each
         let i = Int(pos) % n
@@ -396,6 +420,137 @@ enum WonderPainter {
                     glow(&g, x, y, r * 3, c, al * 0.4)
                     g.fill(oval(x, y, r, r), with: .color(c.opacity(clamp(al))))
                 }
+            case "fall":
+                let n = Int(d[2]), y0 = d[5], y1 = d[6], sz = d[8] * u, sl = d[9], kind = L.a[1]
+                guard !L.cols.isEmpty, y1 != y0 else { break }
+                for i in 0..<n {
+                    let q = frac(rnd(i, 112) + t * d[7] * (0.6 + 0.8 * rnd(i, 113)) / (y1 - y0))
+                    var x = frac(rnd(i, 111) + sl * q * 0.25) * (W + 20 * u) - 10 * u
+                    let y = Y(y0 + (y1 - y0) * q)
+                    let c = L.cols[i % L.cols.count].opacity(clamp(d[4] * (0.4 + 0.6 * rnd(i, 114))))
+                    if kind == "rain" {
+                        g.stroke(seg(pt(x, y), pt(x + sl * sz * 0.25, y + sz)), with: .color(c), style: round(max(0.5, 0.1 * u)))
+                    } else {
+                        x += sin(t * 0.8 + Double(i) * 1.3) * 1.6 * u
+                        let r = sz * (0.5 + 0.7 * rnd(i, 115))
+                        let ry = kind == "snow" ? r : r * (0.35 + 0.3 * abs(sin(t * 1.4 + Double(i))))
+                        g.fill(oval(x, y, r, ry), with: .color(c))
+                    }
+                }
+            case "fire":
+                let per = d[1], n = Int(d[2]), sz = d[8] * u
+                guard !L.cols.isEmpty, per > 0, n > 0 else { break }
+                for k in 0..<n {
+                    let tt = t + Double(k) * per / Double(n) + 3.0
+                    let tau = tt.truncatingRemainder(dividingBy: per)
+                    let c = Int((tt / per).rounded(.down)) * 7 + k
+                    guard tau < 1.9 else { continue }
+                    let q = tau / 1.9
+                    let cx = X(d[4] + (d[5] - d[4]) * rnd(c, 121)), cy = Y(d[6] + (d[7] - d[6]) * rnd(c, 122))
+                    let R = sz * (0.6 + 0.6 * rnd(c, 123)) * (1 - pow(1 - q, 3)), al = pow(1 - q, 1.3)
+                    let h = L.cols[c % L.cols.count], drop = q * q * sz
+                    if q < 0.3 { glow(&g, cx, cy, R * 1.6, .white, 0.5 * (1 - q / 0.3)) }
+                    glow(&g, cx, cy, R * 1.5, h, 0.22 * al)
+                    let dot = max(0.6, 0.14 * u), turn = rnd(c, 124) * 3
+                    for j in 0..<16 {
+                        let an = 6.2832 * Double(j) / 16 + turn, rr = R * (0.75 + 0.25 * rnd(c * 3 + j, 125))
+                        let px = cx + cos(an) * rr, py = cy + sin(an) * rr + drop * 0.3
+                        let from = pt(cx + cos(an) * rr * 0.72, cy + sin(an) * rr * 0.72 + drop * 0.2)
+                        g.stroke(seg(from, pt(px, py)), with: .color(h.opacity(clamp(al))), style: round(max(0.6, 0.16 * u)))
+                        g.fill(oval(px, py, dot, dot), with: .color(.white.opacity(clamp(al))))
+                    }
+                }
+            case "flash":
+                let per = d[1]
+                guard per > 0 else { break }
+                let tau = t.truncatingRemainder(dividingBy: per), c = Int((t / per).rounded(.down))
+                if tau < 0.6 {
+                    let a = d[3] * abs(sin(tau * 3.1416 / 0.6)) * (0.65 + 0.35 * sin(tau * 42))
+                    g.fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), with: .color(L.col[2].opacity(clamp(a * 0.45))))
+                    var x = (0.15 + 0.7 * rnd(c, 131)) * W, y = 0.0
+                    var bolt = Path()
+                    bolt.move(to: pt(x, y))
+                    for j in 0..<7 {
+                        x += (rnd(c * 5 + j, 132) - 0.5) * 9 * u
+                        y += hy * 0.9 / 7
+                        bolt.addLine(to: pt(x, y))
+                    }
+                    g.stroke(bolt, with: .color(.white.opacity(clamp(a * 1.6))), style: round(max(0.8, 0.3 * u)))
+                }
+            case "drift":
+                let vx = d[3]
+                let px = vx == 0 ? 0 : -60 + frac(d[5] + t * vx / 220) * 220
+                let py = d[4] * sin(t * 0.6 + d[5] * 6.2832)
+                var c = g
+                c.translateBy(x: ox + px * u, y: hy + py * u)
+                c.scaleBy(x: u, y: u)
+                c.fill(L.path, with: .color(L.col[1].opacity(clamp(d[2]))))
+            case "flags":
+                let n = Int(d[2]), s = d[9] * u, kind = L.a[1]
+                guard n > 0, !L.cols.isEmpty else { break }
+                func at(_ fr: Double) -> (Double, Double) {
+                    (X(d[4] + (d[6] - d[4]) * fr) + shift, Y(d[5] + (d[7] - d[5]) * fr + d[8] * 4 * fr * (1 - fr)))
+                }
+                var wire = Path()
+                for j in 0...n {
+                    let q = at(Double(j) / Double(n))
+                    if j == 0 { wire.move(to: pt(q.0, q.1)) } else { wire.addLine(to: pt(q.0, q.1)) }
+                }
+                g.stroke(wire, with: .color(Color(hex: 0x2A2A33).opacity(0.55)), lineWidth: max(0.5, 0.08 * u))
+                for j in 0..<n {
+                    let q = at((Double(j) + 0.5) / Double(n)), x = q.0, y = q.1, c = L.cols[j % L.cols.count]
+                    if kind == "bulb" {
+                        let tw = 0.55 + 0.45 * sin(t * (1.5 + rnd(j, 141)) + Double(j) * 1.7)
+                        glow(&g, x, y + s * 0.5, s * 3.2, c, 0.5 * tw)
+                        g.fill(oval(x, y + s * 0.5, s * 0.5, s * 0.5), with: .color(c.opacity(clamp(0.6 + 0.4 * tw))))
+                    } else {
+                        let w = s * 0.35 * sin(t * 2.2 + Double(j) * 0.9)
+                        var f = Path()
+                        f.move(to: pt(x - s * 0.5, y)); f.addLine(to: pt(x + s * 0.5, y))
+                        if kind == "tri" { f.addLine(to: pt(x + w, y + s * 1.3)) }
+                        else { f.addLine(to: pt(x + s * 0.5 + w, y + s * 1.2)); f.addLine(to: pt(x - s * 0.5 + w, y + s * 1.2)) }
+                        f.closeSubpath()
+                        g.fill(f, with: .color(c))
+                    }
+                }
+            case "jets":
+                let n = Int(d[1]), c = L.col[6], a = d[7]
+                guard n > 0 else { break }
+                for i in 0..<n {
+                    let x = X(d[2] + (d[3] - d[2]) * (Double(i) + 0.5) / Double(n)), y = Y(d[4])
+                    let hg = d[5] * u * (0.3 + 0.7 * (0.5 + 0.5 * sin(t * 1.1 - Double(i) * 0.5)))
+                    g.stroke(seg(pt(x, y), pt(x, y - hg)), with: .color(c.opacity(clamp(a))), style: round(max(0.7, 0.34 * u)))
+                    g.stroke(seg(pt(x, y), pt(x, y - hg * 0.45)), with: .color(c.opacity(clamp(a * 0.5))), style: round(max(1.0, 0.8 * u)))
+                    glow(&g, x, y - hg, 1.1 * u, c, a * 0.5)
+                    glow(&g, x, y, 2.6 * u, c, a * 0.4)
+                }
+            case "koi":
+                let n = Int(d[1]), Wd = W + 30 * u
+                guard !L.cols.isEmpty else { break }
+                for i in 0..<n {
+                    let dr: Double = i % 2 == 0 ? 1 : -1
+                    var x = (rnd(i, 151) * Wd + dr * t * d[6] * u * (0.6 + 0.8 * rnd(i, 152))).truncatingRemainder(dividingBy: Wd)
+                    if x < 0 { x += Wd }
+                    x -= 15 * u
+                    let y = Y(d[4] + (d[5] - d[4]) * rnd(i, 153)) + sin(t * 0.5 + Double(i) * 2.1) * 1.5 * u
+                    let s = d[7] * u * (0.7 + 0.6 * rnd(i, 154))
+                    let wag = sin(t * 5 + Double(i) * 1.9) * 0.3 * s, c = L.cols[i % L.cols.count].opacity(0.92)
+                    g.fill(oval(x + s * 0.2, y + s * 0.5, s * 1.05, s * 0.3), with: .color(Color(hex: 0x0A2A33).opacity(0.18)))
+                    g.fill(tri(pt(x - dr * s * 0.8, y), pt(x - dr * s * 1.7, y - s * 0.42 + wag), pt(x - dr * s * 1.7, y + s * 0.42 + wag)), with: .color(c))
+                    g.fill(oval(x, y, s, s * 0.34), with: .color(c))
+                    g.fill(oval(x + dr * s * 0.35, y - s * 0.04, s * 0.34, s * 0.2), with: .color(.white.opacity(0.85)))
+                }
+            case "smoke":
+                let x0 = d[1], y0 = d[2], hg = d[3], wd = d[4]
+                for k in 0..<2 {
+                    let kk = Double(k)
+                    for j in 0..<10 {
+                        let fr = frac(Double(j) / 10 + t * 0.05 + kk * 0.05)
+                        let sway = sin(fr * 5 + t * 0.5 + kk * 2.0) * wd * fr * 0.45
+                        let x = X(x0 + (kk - 0.5) * wd * 0.25 + sway) + shift
+                        glow(&g, x, Y(y0 - hg * fr), (0.5 + 1.6 * fr) * wd * 0.42 * u, L.col[5], d[6] * pow(sin(fr * 3.1416), 0.7))
+                    }
+                }
             default: break
             }
         }
@@ -406,6 +561,8 @@ enum WonderPainter {
 
 /// Plays the whole day: every scene for a few seconds, with its name and hours.
 struct WonderTour: View {
+    /// The theme it plays.
+    var pack = Wonders.slug
     /// The scene it opens on.
     var first = 0
     /// Holds one scene, laid out as on the Home screen (used by the simulator check).
@@ -419,19 +576,20 @@ struct WonderTour: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
             let raw = max(0, tl.date.timeIntervalSince(start)) + Double(first) * each
             let t = reduceMotion ? (raw / each).rounded(.down) * each + each / 2 : raw
-            let shown = only ?? Int(t / each) % Wonders.count
+            let p = Wonders.pack(pack)
+            let shown = only ?? Int(t / each) % p.count
             ZStack(alignment: .bottom) {
                 Canvas(rendersAsynchronously: true) { g, size in
                     var g = g
-                    if let only { Wonders.paint(&g, size.width, size.height, t + 20, scene: only, progress: 0.5, horizon: 0.30) }
-                    else { _ = Wonders.paintTour(&g, size.width, size.height, t, each: each) }
+                    if let only { Wonders.paint(&g, size.width, size.height, t + 20, scene: only, progress: 0.5, horizon: 0.30, pack: pack) }
+                    else { _ = Wonders.paintTour(&g, size.width, size.height, t, each: each, pack: pack) }
                 }
                 .ignoresSafeArea()
                 VStack(spacing: 6) {
-                    Text(LocalizedStringKey(WonderSpecs.scenes[shown].name)).font(.title2.weight(.bold))
-                    Text(Wonders.hours(shown)).font(.subheadline.weight(.medium)).opacity(0.9)
+                    Text(LocalizedStringKey(p.scenes[shown].name)).font(.title2.weight(.bold))
+                    Text(Wonders.hours(shown, pack: pack)).font(.subheadline.weight(.medium)).opacity(0.9)
                     HStack(spacing: 5) {
-                        ForEach(0..<Wonders.count, id: \.self) { i in
+                        ForEach(0..<p.count, id: \.self) { i in
                             Capsule().fill(.white.opacity(i == shown ? 1 : 0.35)).frame(width: i == shown ? 16 : 6, height: 6)
                         }
                     }
@@ -451,20 +609,21 @@ struct WonderTour: View {
 
 /// The ten scenes side by side with their hours (in the Home screen theme picker).
 struct WonderStrip: View {
+    var pack = Wonders.slug
     private struct Pick: Identifiable { let id: Int }
     @State private var tour: Pick?
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
-                    ForEach(0..<Wonders.count, id: \.self) { i in
+                    ForEach(0..<Wonders.pack(pack).count, id: \.self) { i in
                         Button { tour = Pick(id: i); Haptics.tap() } label: {
                             VStack(spacing: 4) {
-                                Canvas { g, size in var g = g; Wonders.paint(&g, size.width, size.height, 3, scene: i) }
+                                Canvas { g, size in var g = g; Wonders.paint(&g, size.width, size.height, 3, scene: i, pack: pack) }
                                     .frame(width: 96, height: 150).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                Text(LocalizedStringKey(WonderSpecs.scenes[i].name)).font(.caption2.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center)
+                                Text(LocalizedStringKey(Wonders.pack(pack).scenes[i].name)).font(.caption2.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center)
                                     .foregroundStyle(Color.primary)
-                                Text(Wonders.hours(i)).font(.caption2).foregroundStyle(.secondary)
+                                Text(Wonders.hours(i, pack: pack)).font(.caption2).foregroundStyle(.secondary)
                             }
                             .frame(width: 96)
                         }
@@ -475,6 +634,6 @@ struct WonderStrip: View {
             Button { tour = Pick(id: 0); Haptics.tap() } label: { Label("Play the whole day", systemImage: "play.circle.fill") }
                 .buttonStyle(.glassProminent)
         }
-        .fullScreenCover(item: $tour) { p in WonderTour(first: p.id) }
+        .fullScreenCover(item: $tour) { p in WonderTour(pack: pack, first: p.id) }
     }
 }

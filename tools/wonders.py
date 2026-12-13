@@ -870,6 +870,93 @@ def paint(cr, W, H, t, layers, p, horizon=0.30):
                 col('35506E'); cr.move_to(x - s * 0.9, y - s * 0.12); cr.line_to(x + s * 0.95, y - s * 0.12); cr.line_to(x + s * 0.65, y + s * 0.16); cr.line_to(x - s * 0.7, y + s * 0.16); cr.close_path(); cr.fill()
                 col(L[5]); cr.move_to(x - s * 0.06, y - s * 0.2); cr.line_to(x - s * 0.06, y - s * 1.9); cr.line_to(x + s * 0.8, y - s * 0.2); cr.close_path(); cr.fill()
                 col(L[5], 0.85); cr.move_to(x - s * 0.16, y - s * 0.2); cr.line_to(x - s * 0.16, y - s * 1.5); cr.line_to(x - s * 0.7, y - s * 0.2); cr.close_path(); cr.fill()
+        elif op == 'fall':                                # rain, snow or petals coming down over the whole picture
+            kind = L[1]; n = int(d(2)); cols = L[3].split(','); y0 = d(5); y1 = d(6); sz = d(8) * u; sl = d(9)
+            for i in range(n):
+                q = frac(rnd(i, 112) + t * d(7) * (0.6 + 0.8 * rnd(i, 113)) / (y1 - y0))
+                x = frac(rnd(i, 111) + sl * q * 0.25) * (W + 20 * u) - 10 * u; y = Y(y0 + (y1 - y0) * q)
+                al = d(4) * (0.4 + 0.6 * rnd(i, 114)); c = cols[i % len(cols)]
+                if kind == 'rain':
+                    col(c, al); cr.set_line_width(max(0.5, 0.1 * u)); cr.set_line_cap(cairo.LINE_CAP_ROUND)
+                    cr.move_to(x, y); cr.line_to(x + sl * sz * 0.25, y + sz); cr.stroke()
+                else:
+                    x += math.sin(t * 0.8 + i * 1.3) * 1.6 * u; r = sz * (0.5 + 0.7 * rnd(i, 115))
+                    col(c, al)
+                    if kind == 'snow': oval(x, y, r, r)
+                    else: oval(x, y, r, r * (0.35 + 0.3 * abs(math.sin(t * 1.4 + i))))
+                    cr.fill()
+        elif op == 'fire':                                # fireworks: bursts that open and fade
+            per = d(1); n = int(d(2)); cols = L[3].split(','); sz = d(8) * u
+            for k in range(n):
+                tt = t + k * per / n + 3.0; tau = tt % per; c = math.floor(tt / per) * 7 + k
+                if tau < 1.9:
+                    q = tau / 1.9; cx = X(d(4) + (d(5) - d(4)) * rnd(c, 121)); cy = Y(d(6) + (d(7) - d(6)) * rnd(c, 122))
+                    R = sz * (0.6 + 0.6 * rnd(c, 123)) * (1 - (1 - q) ** 3); al = (1 - q) ** 1.3; h = cols[int(c) % len(cols)]
+                    if q < 0.3: glow(cx, cy, R * 1.6, 'FFFFFF', 0.5 * (1 - q / 0.3))
+                    glow(cx, cy, R * 1.5, h, 0.22 * al)
+                    for j in range(16):
+                        an = 6.2832 * j / 16 + rnd(c, 124) * 3; rr = R * (0.75 + 0.25 * rnd(c * 3 + j, 125))
+                        px = cx + math.cos(an) * rr; py = cy + math.sin(an) * rr + q * q * sz * 0.3
+                        col(h, al); cr.set_line_width(max(0.6, 0.16 * u)); cr.set_line_cap(cairo.LINE_CAP_ROUND)
+                        cr.move_to(cx + math.cos(an) * rr * 0.72, cy + math.sin(an) * rr * 0.72 + q * q * sz * 0.2); cr.line_to(px, py); cr.stroke()
+                        col('FFFFFF', al); oval(px, py, max(0.6, 0.14 * u), max(0.6, 0.14 * u)); cr.fill()
+        elif op == 'flash':                               # lightning: the sky lights up and a bolt comes down
+            per = d(1); tau = t % per; c = math.floor(t / per)
+            if tau < 0.6:
+                a = d(3) * abs(math.sin(tau * 3.1416 / 0.6)) * (0.65 + 0.35 * math.sin(tau * 42))
+                col(L[2], a * 0.45); cr.rectangle(0, 0, W, H); cr.fill()
+                x = (0.15 + 0.7 * rnd(c, 131)) * W; y = 0.0; col('FFFFFF', min(1, a * 1.6)); cr.set_line_width(max(0.8, 0.3 * u)); cr.set_line_join(cairo.LINE_JOIN_ROUND)
+                cr.move_to(x, y)
+                for j in range(7):
+                    x += (rnd(c * 5 + j, 132) - 0.5) * 9 * u; y += hy * 0.9 / 7; cr.line_to(x, y)
+                cr.stroke()
+        elif op == 'drift':                               # a shape that sails across (or bobs where it is when vx is 0)
+            vx = d(3); px = 0.0 if vx == 0 else -60 + frac(d(5) + t * vx / 220.0) * 220
+            py = d(4) * math.sin(t * 0.6 + d(5) * 6.2832)
+            cr.save(); cr.translate(ox + px * u, hy + py * u); cr.scale(u, u); col(L[1], d(2)); parse_path(cr, L[6]); cr.fill(); cr.restore()
+        elif op == 'flags':                               # a hanging string of flags, pennants or bulbs
+            kind = L[1]; n = int(d(2)); cols = L[3].split(','); s = d(9) * u
+            def at(fr): return X(d(4) + (d(6) - d(4)) * fr) + 0.6 * drift * u, Y(d(5) + (d(7) - d(5)) * fr + d(8) * 4 * fr * (1 - fr))
+            col('2A2A33', 0.55); cr.set_line_width(max(0.5, 0.08 * u))
+            for j in range(n + 1):
+                x, y = at(j / n)
+                cr.move_to(x, y) if j == 0 else cr.line_to(x, y)
+            cr.stroke()
+            for j in range(n):
+                x, y = at((j + 0.5) / n); c = cols[j % len(cols)]
+                if kind == 'bulb':
+                    tw = 0.55 + 0.45 * math.sin(t * (1.5 + rnd(j, 141)) + j * 1.7)
+                    glow(x, y + s * 0.5, s * 3.2, c, 0.5 * tw); col(c, 0.6 + 0.4 * tw); oval(x, y + s * 0.5, s * 0.5, s * 0.5); cr.fill()
+                else:
+                    w = s * 0.35 * math.sin(t * 2.2 + j * 0.9); col(c)
+                    if kind == 'tri': cr.move_to(x - s * 0.5, y); cr.line_to(x + s * 0.5, y); cr.line_to(x + w, y + s * 1.3)
+                    else: cr.move_to(x - s * 0.5, y); cr.line_to(x + s * 0.5, y); cr.line_to(x + s * 0.5 + w, y + s * 1.2); cr.line_to(x - s * 0.5 + w, y + s * 1.2)
+                    cr.close_path(); cr.fill()
+        elif op == 'jets':                                # a dancing fountain
+            n = int(d(1))
+            for i in range(n):
+                x = X(d(2) + (d(3) - d(2)) * (i + 0.5) / n); y = Y(d(4)); hg = d(5) * u * (0.3 + 0.7 * (0.5 + 0.5 * math.sin(t * 1.1 - i * 0.5)))
+                col(L[6], d(7)); cr.set_line_width(max(0.7, 0.34 * u)); cr.set_line_cap(cairo.LINE_CAP_ROUND); cr.move_to(x, y); cr.line_to(x, y - hg); cr.stroke()
+                col(L[6], d(7) * 0.5); cr.set_line_width(max(1.0, 0.8 * u)); cr.move_to(x, y); cr.line_to(x, y - hg * 0.45); cr.stroke()
+                glow(x, y - hg, 1.1 * u, L[6], d(7) * 0.5); glow(x, y, 2.6 * u, L[6], d(7) * 0.4)
+        elif op == 'koi':                                 # fish under the water
+            n = int(d(1)); cols = L[3].split(','); Wd = W + 30 * u
+            for i in range(n):
+                dr = 1 if i % 2 == 0 else -1
+                x = (rnd(i, 151) * Wd + dr * t * d(6) * u * (0.6 + 0.8 * rnd(i, 152))) % Wd - 15 * u
+                y = Y(d(4) + (d(5) - d(4)) * rnd(i, 153)) + math.sin(t * 0.5 + i * 2.1) * 1.5 * u; s = d(7) * u * (0.7 + 0.6 * rnd(i, 154))
+                wag = math.sin(t * 5 + i * 1.9) * 0.3 * s; c = cols[i % len(cols)]
+                col('0A2A33', 0.18); oval(x + s * 0.2, y + s * 0.5, s * 1.05, s * 0.3); cr.fill()
+                col(c, 0.92); cr.move_to(x - dr * s * 0.8, y); cr.line_to(x - dr * s * 1.7, y - s * 0.42 + wag); cr.line_to(x - dr * s * 1.7, y + s * 0.42 + wag); cr.close_path(); cr.fill()
+                oval(x, y, s, s * 0.34); cr.fill()
+                col('FFFFFF', 0.85); oval(x + dr * s * 0.35, y - s * 0.04, s * 0.34, s * 0.2); cr.fill()
+        elif op == 'smoke':                               # soft wisps rising (steam, incense, a chimney)
+            x0 = d(1); y0 = d(2); hg = d(3); wd = d(4)
+            for k in range(2):
+                for j in range(10):
+                    fr = frac(j / 10.0 + t * 0.05 + k * 0.05)
+                    x = X(x0 + (k - 0.5) * wd * 0.25 + math.sin(fr * 5 + t * 0.5 + k * 2.0) * wd * fr * 0.45) + 0.6 * drift * u
+                    glow(x, Y(y0 - hg * fr), (0.5 + 1.6 * fr) * wd * 0.42 * u, L[5], d(6) * math.sin(fr * 3.1416) ** 0.7)
         elif op == 'motes':
             n = int(d(1)); cols = L[2].split(',')
             for i in range(n):

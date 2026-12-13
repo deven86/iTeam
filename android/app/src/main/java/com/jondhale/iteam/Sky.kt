@@ -75,13 +75,14 @@ private fun DrawScope.sky(part: Int, w: Double, h: Double, t: Double, d: Float) 
 /** A premium Home screen theme behind the chat list; its sky follows the time of day (same as iPhone). */
 @androidx.compose.runtime.Composable
 fun SceneHomeBackdrop(key: String, modifier: Modifier = Modifier) {
-    if (key.split("#")[0] == Wonders.SLUG) {                 // ten scenes by the clock, moving smoothly
+    val themeSlug = key.split("#")[0]
+    if (Wonders.isPack(themeSlug)) {                         // scenes by the clock, moving smoothly
         val clock = rememberWonderClock()
         val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.3f
         Canvas(modifier) {
-            paintWondersNow(size.width.toDouble(), size.height.toDouble(), clock.value)
+            paintWondersNow(size.width.toDouble(), size.height.toDouble(), clock.value, themeSlug)
             // Keep the title readable: soften a dark sky in the light look and a bright one in the dark look.
-            val bright = Wonders.tone()
+            val bright = Wonders.tone(themeSlug)
             // Only at the top, gone by the middle of the screen: the monument and the water keep their colours.
             if (!dark && bright < 0.42) drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.47f), 0.2f to Color.White.copy(alpha = 0.33f), 0.5f to Color.White.copy(alpha = 0f)))
             else if (dark && bright > 0.55) drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.42f), 0.2f to Color.Black.copy(alpha = 0.3f), 0.5f to Color.Black.copy(alpha = 0f)))

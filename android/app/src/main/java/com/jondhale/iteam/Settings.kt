@@ -430,9 +430,13 @@ fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
         }
         // Wonders of the World: ten scenes from dawn to night. The whole day can be played before choosing it.
         var wonderTour by remember { mutableStateOf(false) }
-        if (homeScene == Wonders.SLUG) WonderStrip()
-        TextButton({ wonderTour = true }) { Text("▶ " + tr("Wonders of the World") + " · " + tr("Play the whole day")) }
-        if (wonderTour) WonderTour { wonderTour = false }
+        val tourPack = if (Wonders.isPack(homeScene)) homeScene else Wonders.SLUG
+        if (Wonders.isPack(homeScene)) {
+            Text(tr(Wonders.pack(homeScene).blurb), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            WonderStrip(homeScene)
+        }
+        TextButton({ wonderTour = true }) { Text("▶ " + tr(Wonders.pack(tourPack).name) + " · " + tr("Play the whole day")) }
+        if (wonderTour) WonderTour(tourPack) { wonderTour = false }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text(tr("Dark mode at night"), fontWeight = FontWeight.SemiBold)
                 Text(tr("From 8 pm to 5 am."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

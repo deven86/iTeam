@@ -801,6 +801,22 @@
     }
    }
   },
+  "A zen garden, chai in the rain, a study desk and a rooftop at night.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज़ेन बाग़, बारिश में चाय, पढ़ाई की मेज़ और रात की छत।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "झेन बाग, पावसातला चहा, अभ्यासाचे टेबल आणि रात्रीची गच्ची."
+     }
+    }
+   }
+  },
   "A4 sheet, 21 stickers per page. Use label paper or print and laminate.": {
    "localizations": {
     "hi": {
@@ -4417,6 +4433,22 @@
     }
    }
   },
+  "Angkor Wat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंगकोर वाट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंगकोर वाट"
+     }
+    }
+   }
+  },
   "Animal": {
    "localizations": {
     "hi": {
@@ -6577,6 +6609,38 @@
     }
    }
   },
+  "Balloons at dawn, sunflowers, a koi pond, the monsoon and snowfall at night.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भोर में गुब्बारे, सूरजमुखी, कोई मछलियों का तालाब, मानसून और रात में बर्फ़बारी।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहाटे फुगे, सूर्यफुले, कोई माशांचे तळे, पावसाळा आणि रात्री बर्फवृष्टी."
+     }
+    }
+   }
+  },
+  "Balloons over Cappadocia": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कप्पाडोकिया के गुब्बारे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॅपाडोशियाचे फुगे"
+     }
+    }
+   }
+  },
   "Ban this user": {
    "localizations": {
     "hi": {
@@ -6797,6 +6861,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सर्वोत्तम दिवस"
+     }
+    }
+   }
+  },
+  "Big Ben": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिग बेन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिग बेन"
      }
     }
    }
@@ -7857,6 +7937,22 @@
     }
    }
   },
+  "Burj Khalifa": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुर्ज खलीफ़ा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बुर्ज खलिफा"
+     }
+    }
+   }
+  },
   "Bus": {
    "localizations": {
     "hi": {
@@ -8317,6 +8413,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कॉल, संगीत आणि संपर्क"
+     }
+    }
+   }
+  },
+  "Calm Corners": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुकून के कोने"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निवांत कोपरे"
      }
     }
    }
@@ -8989,6 +9101,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रमाणित प्रती"
+     }
+    }
+   }
+  },
+  "Chai and Rain": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चाय और बारिश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चहा आणि पाऊस"
      }
     }
    }
@@ -10525,6 +10653,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "निवडा…"
+     }
+    }
+   }
+  },
+  "Christmas": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रिसमस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नाताळ"
      }
     }
    }
@@ -15905,6 +16049,22 @@
     }
    }
   },
+  "Diwali Night": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिवाली की रात"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिवाळीची रात्र"
+     }
+    }
+   }
+  },
   "Doctor": {
    "localizations": {
     "hi": {
@@ -17069,6 +17229,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अंडी"
+     }
+    }
+   }
+  },
+  "Eid": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ईद"
      }
     }
    }
@@ -19217,6 +19393,22 @@
     }
    }
   },
+  "Festivals": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्योहार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सण"
+     }
+    }
+   }
+  },
   "Fight again": {
    "localizations": {
     "hi": {
@@ -20977,6 +21169,38 @@
     }
    }
   },
+  "Ganesh Chaturthi": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गणेश चतुर्थी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गणेश चतुर्थी"
+     }
+    }
+   }
+  },
+  "Ganga Aarti, Varanasi": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गंगा आरती, वाराणसी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गंगा आरती, वाराणसी"
+     }
+    }
+   }
+  },
   "Gas": {
    "localizations": {
     "hi": {
@@ -21597,6 +21821,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "Gold's Gym · दादर"
+     }
+    }
+   }
+  },
+  "Golden Gate Bridge": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गोल्डन गेट ब्रिज"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गोल्डन गेट ब्रिज"
+     }
+    }
+   }
+  },
+  "Golden Temple, Amritsar": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्वर्ण मंदिर, अमृतसर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुवर्ण मंदिर, अमृतसर"
      }
     }
    }
@@ -22705,6 +22961,22 @@
     }
    }
   },
+  "Hawa Mahal, Jaipur": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हवा महल, जयपुर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हवा महल, जयपूर"
+     }
+    }
+   }
+  },
   "Health": {
    "localizations": {
     "hi": {
@@ -23005,6 +23277,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "2 सेकंद दाबून ठेवा"
+     }
+    }
+   }
+  },
+  "Holi": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "होली"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "होळी"
+     }
+    }
+   }
+  },
+  "Holi in the morning, Diwali at night and fireworks at midnight: seven festivals through the day.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुबह होली, रात में दिवाली और आधी रात को आतिशबाज़ी: दिन भर में सात त्योहार।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सकाळी होळी, रात्री दिवाळी आणि मध्यरात्री आतषबाजी: दिवसभरात सात सण."
      }
     }
    }
@@ -24209,6 +24513,22 @@
     }
    }
   },
+  "Incredible India": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अतुल्य भारत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अतुल्य भारत"
+     }
+    }
+   }
+  },
   "Index of documents (PDF)": {
    "localizations": {
     "hi": {
@@ -25233,6 +25553,22 @@
     }
    }
   },
+  "Kerala Backwaters": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केरल के बैकवाटर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केरळचे बॅकवॉटर्स"
+     }
+    }
+   }
+  },
   "Key verified with iCloud": {
    "localizations": {
     "hi": {
@@ -25345,6 +25681,22 @@
     }
    }
   },
+  "Koi Pond": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई तालाब"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई तळे"
+     }
+    }
+   }
+  },
   "Label": {
    "localizations": {
     "hi": {
@@ -25357,6 +25709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "लेबल"
+     }
+    }
+   }
+  },
+  "Ladakh Monastery": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लद्दाख का मठ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लडाखचा मठ"
      }
     }
    }
@@ -26701,6 +27069,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फक्त लाइव्ह 30 सेकंद"
+     }
+    }
+   }
+  },
+  "Living Nature": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जीवंत प्रकृति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिवंत निसर्ग"
      }
     }
    }
@@ -29377,6 +29761,22 @@
     }
    }
   },
+  "Monsoon": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मानसून"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पावसाळा"
+     }
+    }
+   }
+  },
   "Month": {
    "localizations": {
     "hi": {
@@ -29697,6 +30097,22 @@
     }
    }
   },
+  "Mount Fuji": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माउंट फ़ूजी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माउंट फुजी"
+     }
+    }
+   }
+  },
   "Move back to Due?": {
    "localizations": {
     "hi": {
@@ -29757,6 +30173,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अपूर्ण टास्क आपोआप उद्यावर न्या"
+     }
+    }
+   }
+  },
+  "Munnar Tea Hills": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुन्नार के चाय बागान"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुन्नारचे चहाचे मळे"
      }
     }
    }
@@ -30705,6 +31137,22 @@
     }
    }
   },
+  "Navratri Garba": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवरात्रि गरबा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवरात्री गरबा"
+     }
+    }
+   }
+  },
   "Nearby": {
    "localizations": {
     "hi": {
@@ -30957,6 +31405,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नवीन प्लॅन"
+     }
+    }
+   }
+  },
+  "New Year": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नया साल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन वर्ष"
      }
     }
    }
@@ -45073,6 +45537,22 @@
     }
    }
   },
+  "Rooftop at Night": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रात की छत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रात्रीची गच्ची"
+     }
+    }
+   }
+  },
   "Room": {
    "localizations": {
     "hi": {
@@ -45581,6 +46061,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विक्री मूल्य"
+     }
+    }
+   }
+  },
+  "Santorini": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेंटोरिनी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सँटोरिनी"
      }
     }
    }
@@ -47585,6 +48081,22 @@
     }
    }
   },
+  "Seven more wonders, from sunrise at Angkor Wat to the fountains of Burj Khalifa at night.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सात और अजूबे, अंगकोर वाट के सूर्योदय से रात में बुर्ज खलीफ़ा के फव्वारों तक।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आणखी सात आश्चर्ये, अंगकोर वाटच्या सूर्योदयापासून रात्री बुर्ज खलिफाच्या कारंज्यांपर्यंत."
+     }
+    }
+   }
+  },
   "Severe": {
    "localizations": {
     "hi": {
@@ -49009,6 +49521,22 @@
     }
    }
   },
+  "Snowfall in the Pines": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चीड़ के जंगल में बर्फ़बारी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाइनच्या जंगलात बर्फवृष्टी"
+     }
+    }
+   }
+  },
   "So we can ask you questions": {
    "localizations": {
     "hi": {
@@ -50385,6 +50913,22 @@
     }
    }
   },
+  "Study Desk": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पढ़ाई की मेज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभ्यासाचे टेबल"
+     }
+    }
+   }
+  },
   "Style": {
    "localizations": {
     "hi": {
@@ -50493,6 +51037,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रविवार"
+     }
+    }
+   }
+  },
+  "Sunflower Field": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूरजमुखी का खेत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूर्यफुलांचे शेत"
      }
     }
    }
@@ -50797,6 +51357,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मॉड्यूल सुरू/बंद, AI आणि My Day"
+     }
+    }
+   }
+  },
+  "Sydney Opera House": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिडनी ओपेरा हाउस"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिडनी ऑपेरा हाऊस"
      }
     }
    }
@@ -51693,6 +52269,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कर पावती"
+     }
+    }
+   }
+  },
+  "Tea hills at dawn, the backwaters, Ladakh, Jaipur, the Ganga Aarti and the Golden Temple at night.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भोर में चाय के बागान, बैकवाटर, लद्दाख, जयपुर, गंगा आरती और रात में स्वर्ण मंदिर।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहाटे चहाचे मळे, बॅकवॉटर्स, लडाख, जयपूर, गंगा आरती आणि रात्री सुवर्ण मंदिर."
      }
     }
    }
@@ -59153,6 +59745,22 @@
     }
    }
   },
+  "Wonders of the World II": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दुनिया के अजूबे II"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जगातील आश्चर्ये II"
+     }
+    }
+   }
+  },
   "Wonders of the World, Mumbai skyline and more — changing through the day.": {
    "localizations": {
     "hi": {
@@ -60861,6 +61469,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "उन्हाळी"
+     }
+    }
+   }
+  },
+  "Zen Garden": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज़ेन बाग़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "झेन बाग"
      }
     }
    }

@@ -122,6 +122,26 @@ jobs:
             exit $status
           fi
 
+      - name: Check Game Center permission (archive, profile, exported app)
+        if: success()
+        continue-on-error: true
+        run: |
+          A=$(ls -d "$RUNNER_TEMP/iTeam.xcarchive/Products/Applications/"*.app | head -1)
+          g() { grep -q "com.apple.developer.game-center" && echo yes || echo no; }
+          echo "::notice title=game-center archive::$(codesign -d --entitlements :- "$A" 2>/dev/null | g)"
+          security cms -D -i "$A/embedded.mobileprovision" > "$RUNNER_TEMP/prof.plist" 2>/dev/null || true
+          echo "::notice title=game-center archive profile::$(cat "$RUNNER_TEMP/prof.plist" | g) ($(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/prof.plist" 2>/dev/null))"
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa 2>/dev/null | head -1)
+          if [ -n "$IPA" ]; then
+            D="$RUNNER_TEMP/gc"; rm -rf "$D"; mkdir -p "$D"; (cd "$D" && unzip -q "$IPA")
+            E=$(ls -d "$D"/Payload/*.app | head -1)
+            echo "::notice title=game-center exported::$(codesign -d --entitlements :- "$E" 2>/dev/null | g)"
+            security cms -D -i "$E/embedded.mobileprovision" 2>/dev/null > "$RUNNER_TEMP/prof2.plist" || true
+            echo "::notice title=game-center exported profile::$(cat "$RUNNER_TEMP/prof2.plist" | g) ($(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/prof2.plist" 2>/dev/null))"
+          else
+            echo "::notice title=game-center exported::uploaded directly by Xcode (no local .ipa)"
+          fi
+
       - name: Keep crash symbols (dSYMs) for reading crash reports
         if: success()
         continue-on-error: true

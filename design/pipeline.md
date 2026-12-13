@@ -36,7 +36,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - His words: "modules, themes chat box, themes homescreen, we can push to server, people will download only modules they want, themes they purchase or homescreen theme they purchase, that will decrease the application load."
 - Told him (honest limits): Apple does not allow an iPhone app to download program code after review (Guideline 2.5.2), so modules cannot be downloaded later on iPhone — they stay inside the app, hidden until added (as today). Module code is small; the weight is in pictures.
 - What CAN be done (both apps): chat-box themes and Home screen themes (the pictures, wonders photos, wallpapers) kept on our server and downloaded only when a person picks or buys one, kept on the phone after that; the app keeps small previews. iPhone can also use Apple's own On-Demand Resources for this. Android: same from our server (the sideloaded APK can't use Play asset packs).
-- To check first: how much of the app's size the theme pictures really are, so the gain is known before building.
+- Measured 13 Dec: pictures in the iPhone app ≈ 18 MB; Android pictures/sounds ≈ 7 MB of a 90 MB APK (most of the APK is libraries such as the face check and maps). So on-demand themes save roughly 15–18 MB on iPhone and ~6 MB on Android — worth doing for new themes, but it will not make the app dramatically smaller.
 
 ### A37. 13 Dec 2026 — Private server "file too big" (owner's screenshot) — FIXED in code, NOT deployed / NOT uploaded
 - Cause: the relay refused any file over 2 GB (vaultMaxFile), and the 10 GB space could not hold 7 copies of a large backup anyway.

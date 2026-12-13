@@ -3,7 +3,11 @@ import SwiftData
 import PhotosUI
 import UserNotifications
 
+/// 13 Dec 2026 (his ask: "very complicated and filled up… rearrange it to look clean and neat"): Settings opens on a short
+/// list — profile, then eight groups — and each group is its own page. Nothing was removed; rows only moved.
 struct SettingsView: View {
+    enum Page: String { case root, general, notifications, look, modules, company, privacy, data, help }
+    var page: Page = .root
     @AppStorage("crash.send") private var sendCrashes = true
     @AppStorage("digest.daily") private var dailyDigest = true
     @AppStorage("haptics.everyTap") private var tapHaptics = true
@@ -33,20 +37,80 @@ struct SettingsView: View {
     @State private var showOwnerVerify = false
     @ObservedObject private var store = Store.shared
 
+
     var body: some View {
         let _ = RenderCount.tick("Settings")
-        NavigationStack {
-            List {
-                Section {
-                    ShareLink(item: URL(string: "https://iteamchat.in/get.html")!,
-                              message: Text("Join me on iTeam — free, private chat and team work:")) {
-                        Label { VStack(alignment: .leading, spacing: 2) {
-                            Text("Invite friends to iTeam").font(.headline)
-                            Text("Send the download link by WhatsApp, SMS or email").font(.caption).foregroundStyle(.secondary)
-                        } } icon: { Image(systemName: "paperplane.fill").foregroundStyle(.tint) }
-                    }
+        if page == .root { NavigationStack { content } } else { content }
+    }
+
+    private var pageTitle: LocalizedStringKey {
+        switch page {
+        case .root: "Settings"
+        case .general: "General"
+        case .notifications: "Notifications"
+        case .look: "Look & feel"
+        case .modules: "Modules"
+        case .company: "Company & work"
+        case .privacy: "Privacy & people"
+        case .data: "Data & backup"
+        case .help: "Help & about"
+        }
+    }
+
+    private var content: some View {
+        List {
+            switch page {
+            case .root: rootRows
+            case .general: generalRows
+            case .notifications: notificationRows
+            case .look: lookRows1
+            case .modules: moduleRows
+            case .company: companyRows
+            case .privacy: privacyRows
+            case .data: dataRows
+            case .help: helpRows
+            }
+        }
+        .listStyle(.insetGrouped)
+        .lookScreen()
+        .navigationTitle(pageTitle)
+        .navigationBarTitleDisplayMode(page == .root ? .large : .inline)
+        .sheet(isPresented: $showQR) { AddContactView() }
+        .sheet(isPresented: $showOwnerVerify) { OwnerVerifyView() }
+        .sheet(isPresented: $editProfile) { NavigationStack { EditProfileView() } }
+        .sheet(isPresented: $showPaywall) { CarePaywall() }
+            .confirmationDialog("Delete your iTeam account?", isPresented: $confirmDeleteAccount, titleVisibility: .visible) {
+                Button("Delete account", role: .destructive) { Task { await engine.deleteAccount() } }
+            } message: {
+                Text("Your profile, Nearby listing and room memberships are removed from iCloud, and all iTeam data is erased from this device. Messages you already sent stay on the other person's phone. This can't be undone.")
+            }
+            .confirmationDialog("Erase everything on this device?", isPresented: $confirmErase, titleVisibility: .visible) {
+                Button("Erase", role: .destructive) { engine.eraseLocalData() }
+            } message: {
+                Text("Chats, tasks and contacts are removed from this iPhone/iPad. Your identity stays, so you can keep chatting.")
+            }
+        .task {
+            if page == .notifications || page == .root { await loadStatus() }
+            // Off the screen thread: a big download folder froze Settings for seconds.
+            if page == .data { cacheSize = await Task.detached(priority: .utility) { Attachments.cacheSize() }.value }
+        }
+    }
+
+    /// One group on the first page: coloured icon tile, title, a line saying what is inside.
+    private func group(_ p: Page, _ title: LocalizedStringKey, _ sub: LocalizedStringKey, _ icon: String, _ color: Color) -> some View {
+        NavigationLink { SettingsView(page: p) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: 32, height: 32).background(color.gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                    Text(sub).font(.caption).foregroundStyle(look.textSecondary).lineLimit(1)
                 }
-                Section("Updates") { UpdateStatusView() }
+            }
+        }
+    }
+
+    @ViewBuilder private var rootRows: some View {
                 Section {
                     Button { editProfile = true } label: {
                         HStack(spacing: 14) {
@@ -63,10 +127,40 @@ struct SettingsView: View {
                     Button { showQR = true } label: { Label("My QR code & invite link", systemImage: "qrcode") }
                 }
                 .lookRows()
+        Section {
+            group(.general, "General", "Language, country & currency, permissions", "gearshape.fill", .gray)
+            group(.notifications, "Notifications", "Alerts, daily digest, Lock Screen", "bell.badge.fill", .red)
+            group(.look, "Look & feel", "Appearance, themes, rewards, badges", "paintbrush.fill", .purple)
+        }
+        .lookRows()
+        Section {
+            group(.modules, "Modules", "Module Store, switch modules on or off, bottom bar", "square.grid.2x2.fill", .indigo)
+            group(.company, "Company & work", "Companies, roles, kiosk, portfolio, business card", "building.2.fill", .teal)
+        }
+        .lookRows()
+        Section {
+            group(.privacy, "Privacy & people", "App lock, contacts, blocked, iTeam Plus", "lock.fill", .blue)
+            group(.data, "Data & backup", "Backup, private server, storage, delete account", "externaldrive.fill", .green)
+            group(.help, "Help & about", "Guide, questions, grievances, version", "questionmark.circle.fill", .orange)
+            if Admin.shared.isAdmin(engine.me) {
+                NavigationLink { AdminPanelView() } label: { Label("Admin panel (owner)", systemImage: "crown.fill") }
+            }
+        }
+        .lookRows()
+                Section {
+                    ShareLink(item: URL(string: "https://iteamchat.in/get.html")!,
+                              message: Text("Join me on iTeam — free, private chat and team work:")) {
+                        Label { VStack(alignment: .leading, spacing: 2) {
+                            Text("Invite friends to iTeam").font(.headline)
+                            Text("Send the download link by WhatsApp, SMS or email").font(.caption).foregroundStyle(.secondary)
+                        } } icon: { Image(systemName: "paperplane.fill").foregroundStyle(.tint) }
+                    }
+                }
+        Section("Updates") { UpdateStatusView() }
+    }
 
-                Section("Notifications") {
-                    NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell.badge.fill") }
-                    NavigationLink { PermissionsView() } label: { Label("Permissions", systemImage: "hand.raised.fill") }
+    @ViewBuilder private var generalRows: some View {
+        Section {
                     NavigationLink { LanguagePickerView() } label: {
                         LabeledContent { Text(AppLanguage.options.first { $0.0 == (UserDefaults.standard.string(forKey: "app.lang") ?? "system") }?.1 ?? "") } label: {
                             Label { VStack(alignment: .leading, spacing: 2) {
@@ -80,49 +174,19 @@ struct SettingsView: View {
                             Label("Country & currency", systemImage: Currency.icon(".circle"))
                         }
                     }
-                    NavigationLink { BusinessCardView() } label: { Label("My business card", systemImage: "person.text.rectangle") }
-                    NavigationLink { EmailDraftsView() } label: { Label("Email drafts (Gmail)", systemImage: "envelope.badge") }
-                    NavigationLink { CompanyDeskSettingsView() } label: { Label("Company desk (kiosk iPad)", systemImage: "bell.badge.fill") }
-                    NavigationLink { BadgesView() } label: { Label("My badges", systemImage: "medal.fill") }
-                    NavigationLink { RewardsView() } label: {
-                        Label { HStack { Text("Rewards and themes"); Spacer(); RewardPill() } } icon: { Image(systemName: "gift.fill") }
-                    }
-                    NavigationLink { MomentsView() } label: { Label("iTeam Moments", systemImage: "sparkles") }
-                    NavigationLink { GuideView() } label: { Label("How to use iTeam", systemImage: "book.fill") }
-                    NavigationLink { FAQView() } label: { Label("Questions & answers", systemImage: "questionmark.bubble.fill") }
-                    NavigationLink { ComplaintsView(all: false) } label: { Label("Help & grievances", systemImage: "exclamationmark.bubble.fill") }
-                    if Admin.shared.isAdmin(engine.me) {
-                        NavigationLink { AdminPanelView() } label: { Label("Admin panel (owner)", systemImage: "crown.fill") }
-                    }
-                }
-                .lookRows()
-
-                Section("Look & feel") {
-                    NavigationLink { AppearanceView() } label: {
-                        Label { HStack { Text("Appearance"); Spacer(); Text(looks.style.title).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "paintbrush.fill") }
-                    }
-                    NavigationLink { BubbleColorView() } label: { Label("Chat bubble colour", systemImage: "bubble.left.and.text.bubble.right.fill") }
-                    Toggle(isOn: $tapHaptics) {
-                        Label("Haptic on every tap", systemImage: "hand.tap.fill")
-                    }
-                    Toggle(isOn: $tipsOn) {
-                        Label { VStack(alignment: .leading) { Text("Tips and suggestions"); Text("A small pop-up now and then: a game to play, or something iTeam can do. At most one a day.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "lightbulb.fill") }
-                    }
-                    Toggle(isOn: $skyOn) {
-                        Label { VStack(alignment: .leading) { Text("Chat list background"); Text("Sunrise, afternoon, sunset and night sky behind your chats.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sun.horizon.fill") }
-                    }
-                    if Store.shared.wallsLive { NavigationLink { HomeScenePicker() } label: {
-                        Label { VStack(alignment: .leading) { Text("Home screen theme"); Text("Wonders of the World, Mumbai skyline and more — changing through the day.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sparkles.rectangle.stack.fill") }
-                    } }
-                    Toggle(isOn: $nightDark) {
-                        Label { VStack(alignment: .leading) { Text("Dark mode at night"); Text("From 8 pm to 5 am.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "moon.stars.fill") }
-                    }
+                    NavigationLink { PermissionsView() } label: { Label("Permissions", systemImage: "hand.raised.fill") }
+        }
+        .lookRows()
+        Section {
                     Toggle(isOn: $sendCrashes) {
                         Label { VStack(alignment: .leading) { Text("Send crash reports"); Text("Helps us fix the app. No messages are included.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "ant.fill") }
                     }
-                }
-                .lookRows()
+                    NavigationLink { EmailDraftsView() } label: { Label("Email drafts (Gmail)", systemImage: "envelope.badge") }
+        }
+        .lookRows()
+    }
 
+    @ViewBuilder private var notificationRows: some View {
                 Section {
                     LabeledContent {
                         Text(notifLabel).foregroundStyle(notifStatus == .authorized ? look.success : look.warning)
@@ -157,7 +221,46 @@ struct SettingsView: View {
                     Text("Messages and task assignments arrive as Apple push notifications through iCloud, even when iTeam is closed. Deadline reminders are scheduled on this device and work offline.")
                 }
                 .lookRows()
+        Section {
+                    NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell.badge.fill") }
+        }
+        .lookRows()
+    }
 
+    @ViewBuilder private var lookRows1: some View {
+        Section("Look & feel") {
+                    NavigationLink { AppearanceView() } label: {
+                        Label { HStack { Text("Appearance"); Spacer(); Text(looks.style.title).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "paintbrush.fill") }
+                    }
+                    NavigationLink { BubbleColorView() } label: { Label("Chat bubble colour", systemImage: "bubble.left.and.text.bubble.right.fill") }
+                    Toggle(isOn: $tapHaptics) {
+                        Label("Haptic on every tap", systemImage: "hand.tap.fill")
+                    }
+                    Toggle(isOn: $tipsOn) {
+                        Label { VStack(alignment: .leading) { Text("Tips and suggestions"); Text("A small pop-up now and then: a game to play, or something iTeam can do. At most one a day.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "lightbulb.fill") }
+                    }
+                    Toggle(isOn: $skyOn) {
+                        Label { VStack(alignment: .leading) { Text("Chat list background"); Text("Sunrise, afternoon, sunset and night sky behind your chats.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sun.horizon.fill") }
+                    }
+                    if Store.shared.wallsLive { NavigationLink { HomeScenePicker() } label: {
+                        Label { VStack(alignment: .leading) { Text("Home screen theme"); Text("Wonders of the World, Mumbai skyline and more — changing through the day.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sparkles.rectangle.stack.fill") }
+                    } }
+                    Toggle(isOn: $nightDark) {
+                        Label { VStack(alignment: .leading) { Text("Dark mode at night"); Text("From 8 pm to 5 am.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "moon.stars.fill") }
+                    }
+        }
+        .lookRows()
+        Section("Rewards") {
+                    NavigationLink { RewardsView() } label: {
+                        Label { HStack { Text("Rewards and themes"); Spacer(); RewardPill() } } icon: { Image(systemName: "gift.fill") }
+                    }
+                    NavigationLink { BadgesView() } label: { Label("My badges", systemImage: "medal.fill") }
+                    NavigationLink { MomentsView() } label: { Label("iTeam Moments", systemImage: "sparkles") }
+        }
+        .lookRows()
+    }
+
+    @ViewBuilder private var moduleRows: some View {
                 Section {
                     ModuleTilesSection()
                     Button {
@@ -204,15 +307,24 @@ struct SettingsView: View {
                     }
                     .lookRows()
                 }
+    }
 
-                Section {
+    @ViewBuilder private var companyRows: some View {
+        Section {
                     NavigationLink { CompaniesView() } label: { Label("Companies, roles & kiosk", systemImage: "building.2.fill") }
                     NavigationLink { MyKioskPINView() } label: { Label("My kiosk PIN", systemImage: "lock.fill") }
                     NavigationLink { PortfolioView() } label: { Label("My portfolio", systemImage: "person.text.rectangle.fill") }
-                } footer: { Text("Company profile with logo, people and roles (CEO, accounts, stockist, librarian…), connected modules, combined report and Kiosk Pro.") }
+                    NavigationLink { BusinessCardView() } label: { Label("My business card", systemImage: "person.text.rectangle") }
+                    NavigationLink { CompanyDeskSettingsView() } label: { Label("Company desk (kiosk iPad)", systemImage: "bell.badge.fill") }
+        } footer: { Text("Company profile with logo, people and roles (CEO, accounts, stockist, librarian…), connected modules, combined report and Kiosk Pro.") }
+        .lookRows()
+    }
 
-                Section("Privacy & security") {
+    @ViewBuilder private var privacyRows: some View {
+        Section("Privacy & security") {
                     NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised.fingers.spread.fill") }
+                    Toggle(isOn: $lock.lockEnabled) { Label("Lock with \(lock.biometryName)", systemImage: "faceid") }
+                    LabeledContent("Your security code", value: E2E.fingerprint(engine.myPublicKey)).font(.callout)
                     if store.hasExtras || store.hasPlus {
                         Toggle(isOn: $attribution) { Label("Add “Made with iTeam” to PDFs & shares", systemImage: "seal") }
                         NavigationLink { CompanyLogoView() } label: { Label("Company logo on PDFs", systemImage: "building.2.crop.circle") }
@@ -225,8 +337,9 @@ struct SettingsView: View {
                     NavigationLink { PlusView() } label: {
                         Label { HStack(spacing: 4) { Text("iTeam Plus"); PlusBadge() } } icon: { Image(systemName: "star.circle.fill") }
                     }
-                    Toggle(isOn: $lock.lockEnabled) { Label("Lock with \(lock.biometryName)", systemImage: "faceid") }
-                    LabeledContent("Your security code", value: E2E.fingerprint(engine.myPublicKey)).font(.callout)
+        }
+        .lookRows()
+        Section("People") {
                     NavigationLink { ContactsListView() } label: { Label("Contacts (\(contacts.count))", systemImage: "person.2") }
                     NavigationLink { PeopleView() } label: { Label("People not on iTeam", systemImage: "person.crop.rectangle.stack") }
                     if engine.pendingUploads > 0 {
@@ -238,14 +351,12 @@ struct SettingsView: View {
                     if !blocked.isEmpty {
                         NavigationLink { BlockedView() } label: { Label("Blocked (\(blocked.count))", systemImage: "hand.raised") }
                     }
-                }
-                .lookRows()
+        }
+        .lookRows()
+    }
 
-                Section {
-                    NavigationLink { WalletView() } label: { Label("Personal Wallet", systemImage: "wallet.pass.fill") }
-                    NavigationLink { ArchiveView() } label: { Label("Archive (deleted items)", systemImage: "archivebox") }
-                    NavigationLink { HealthExchangeView() } label: { Label("iLife ⇄ iTeam (export / import)", systemImage: "arrow.left.arrow.right.circle") }
-                    NavigationLink { PrivateServerView() } label: { Label("Private server & vault phone", systemImage: "server.rack") }
+    @ViewBuilder private var dataRows: some View {
+        Section("Backup") {
                     NavigationLink { BackupView() } label: {
                         Label {
                             HStack {
@@ -260,6 +371,10 @@ struct SettingsView: View {
                         } icon: { Image(systemName: "icloud.and.arrow.up") }
                     }
                     NavigationLink { WebNetworkView() } label: { Label("Deven's Web Network (get my data back)", systemImage: "point.3.connected.trianglepath.dotted") }
+                    NavigationLink { PrivateServerView() } label: { Label("Private server & vault phone", systemImage: "server.rack") }
+        }
+        .lookRows()
+        Section {
                     SyncStatusCard().listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                     LabeledContent("Downloaded files", value: Fmt.bytes(cacheSize))
                     Button("Clear downloaded files") { confirmClear = true }
@@ -270,6 +385,16 @@ struct SettingsView: View {
                         }
                     DisclosureGroup("How long files are kept") { Text(FileKeep.full).font(.caption).foregroundStyle(.secondary) }
                     NavigationLink { StorageManageView() } label: { Label("Manage storage (free iCloud space)", systemImage: "internaldrive") }
+        } header: {
+            Text("Storage & sync")
+        } footer: {
+            Text("Your chats live on this device. Encrypted copies wait in iCloud for up to \(SyncEngine.retentionDays) days so your other devices and contacts can pick them up, then they are deleted.")
+        }
+        .lookRows()
+        Section("More") {
+                    NavigationLink { WalletView() } label: { Label("Personal Wallet", systemImage: "wallet.pass.fill") }
+                    NavigationLink { ArchiveView() } label: { Label("Archive (deleted items)", systemImage: "archivebox") }
+                    NavigationLink { HealthExchangeView() } label: { Label("iLife ⇄ iTeam (export / import)", systemImage: "arrow.left.arrow.right.circle") }
                     Button {
                         exportURL = DataExport.make(context: engine.context, me: engine.me)
                     } label: { Label("Export my chats and tasks (JSON)", systemImage: "square.and.arrow.up") }
@@ -277,15 +402,22 @@ struct SettingsView: View {
                         ShareLink(item: exportURL) { Label("Share export file", systemImage: "doc.badge.arrow.up") }
                     }
                     Button("Remove demo chats") { DemoChats.remove(engine) }
+        }
+        .lookRows()
+        Section {
                     Button("Erase all data on this device", role: .destructive) { confirmErase = true }
                     Button("Delete my account", role: .destructive) { confirmDeleteAccount = true }
-                } header: {
-                    Text("Storage & sync")
-                } footer: {
-                    Text("Your chats live on this device. Encrypted copies wait in iCloud for up to \(SyncEngine.retentionDays) days so your other devices and contacts can pick them up, then they are deleted.")
-                }
-                .lookRows()
+        }
+        .lookRows()
+    }
 
+    @ViewBuilder private var helpRows: some View {
+        Section {
+                    NavigationLink { GuideView() } label: { Label("How to use iTeam", systemImage: "book.fill") }
+                    NavigationLink { FAQView() } label: { Label("Questions & answers", systemImage: "questionmark.bubble.fill") }
+                    NavigationLink { ComplaintsView(all: false) } label: { Label("Help & grievances", systemImage: "exclamationmark.bubble.fill") }
+        }
+        .lookRows()
                 Section {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
                         .contentShape(Rectangle())
@@ -293,30 +425,6 @@ struct SettingsView: View {
                     NavigationLink { AboutView() } label: { Label("How iTeam keeps your data", systemImage: "lock.shield") }
                 }
                 .lookRows()
-            }
-            .listStyle(.insetGrouped)
-            .lookScreen()
-            .navigationTitle("Settings")
-            .sheet(isPresented: $showQR) { AddContactView() }
-            .sheet(isPresented: $showOwnerVerify) { OwnerVerifyView() }
-            .sheet(isPresented: $editProfile) { NavigationStack { EditProfileView() } }
-            .sheet(isPresented: $showPaywall) { CarePaywall() }
-            .confirmationDialog("Delete your iTeam account?", isPresented: $confirmDeleteAccount, titleVisibility: .visible) {
-                Button("Delete account", role: .destructive) { Task { await engine.deleteAccount() } }
-            } message: {
-                Text("Your profile, Nearby listing and room memberships are removed from iCloud, and all iTeam data is erased from this device. Messages you already sent stay on the other person's phone. This can't be undone.")
-            }
-            .confirmationDialog("Erase everything on this device?", isPresented: $confirmErase, titleVisibility: .visible) {
-                Button("Erase", role: .destructive) { engine.eraseLocalData() }
-            } message: {
-                Text("Chats, tasks and contacts are removed from this iPhone/iPad. Your identity stays, so you can keep chatting.")
-            }
-            .task {
-                await loadStatus()
-                // Off the screen thread: a big download folder froze Settings for seconds.
-                cacheSize = await Task.detached(priority: .utility) { Attachments.cacheSize() }.value
-            }
-        }
     }
 
     private var notifLabel: String {

@@ -3745,6 +3745,22 @@
     }
    }
   },
+  "Alerts, daily digest, Lock Screen": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अलर्ट, रोज़ का सार, लॉक स्क्रीन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अलर्ट, रोजचा सारांश, लॉक स्क्रीन"
+     }
+    }
+   }
+  },
   "All": {
    "localizations": {
     "hi": {
@@ -4561,6 +4577,22 @@
     }
    }
   },
+  "App lock, contacts, blocked, iTeam Plus": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऐप लॉक, संपर्क, ब्लॉक किए गए, iTeam Plus"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ॲप लॉक, संपर्क, ब्लॉक केलेले, iTeam Plus"
+     }
+    }
+   }
+  },
   "App look": {
    "localizations": {
     "hi": {
@@ -4589,6 +4621,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दिसणे"
+     }
+    }
+   }
+  },
+  "Appearance, themes, rewards, badges": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूप, थीम, इनाम, बैज"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रूप, थीम, बक्षिसे, बॅज"
      }
     }
    }
@@ -6461,6 +6509,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "बॅकअप पासवर्ड (6+ अक्षरे)"
+     }
+    }
+   }
+  },
+  "Backup, private server, storage, delete account": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बैकअप, प्राइवेट सर्वर, स्टोरेज, खाता हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बॅकअप, प्रायव्हेट सर्व्हर, स्टोरेज, खाते हटवा"
      }
     }
    }
@@ -11313,6 +11377,22 @@
     }
    }
   },
+  "Companies, roles, kiosk, portfolio, business card": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनियाँ, भूमिकाएँ, कियोस्क, पोर्टफ़ोलियो, बिज़नेस कार्ड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपन्या, भूमिका, किऑस्क, पोर्टफोलिओ, बिझनेस कार्ड"
+     }
+    }
+   }
+  },
   "Company": {
    "localizations": {
     "hi": {
@@ -11325,6 +11405,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कंपनी"
+     }
+    }
+   }
+  },
+  "Company & work": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी और काम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी आणि काम"
      }
     }
    }
@@ -13709,6 +13805,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "डेटा"
+     }
+    }
+   }
+  },
+  "Data & backup": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेटा और बैकअप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेटा आणि बॅकअप"
      }
     }
    }
@@ -20801,6 +20913,22 @@
     }
    }
   },
+  "General": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सामान्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सामान्य"
+     }
+    }
+   }
+  },
   "Generate": {
    "localizations": {
     "hi": {
@@ -22097,6 +22225,22 @@
     }
    }
   },
+  "Guide, questions, grievances, version": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गाइड, सवाल, शिकायतें, वर्शन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गाइड, प्रश्न, तक्रारी, आवृत्ती"
+     }
+    }
+   }
+  },
   "Guided voice and music sessions are on iPhone. Not medical advice.": {
    "localizations": {
     "hi": {
@@ -22509,6 +22653,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सुनावण्या"
+     }
+    }
+   }
+  },
+  "Help & about": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मदद और जानकारी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मदत आणि माहिती"
      }
     }
    }
@@ -25117,6 +25277,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "भाषा"
+     }
+    }
+   }
+  },
+  "Language, country & currency, permissions": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाषा, देश और मुद्रा, अनुमतियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाषा, देश आणि चलन, परवानग्या"
      }
     }
    }
@@ -28845,6 +29021,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मॉड्यूल स्टोअर"
+     }
+    }
+   }
+  },
+  "Module Store, switch modules on or off, bottom bar": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉड्यूल स्टोर, मॉड्यूल चालू/बंद, नीचे की पट्टी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉड्यूल स्टोअर, मॉड्यूल सुरू/बंद, खालची पट्टी"
      }
     }
    }
@@ -39869,6 +40061,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "गोपनीयता"
+     }
+    }
+   }
+  },
+  "Privacy & people": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गोपनीयता और लोग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गोपनीयता आणि लोक"
      }
     }
    }

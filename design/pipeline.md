@@ -32,6 +32,9 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - 3–6) Stock, Procurement, Vendors, Finance — BUILT 13 Dec, seen in the emulator, not uploaded: stock items as cards (coloured box icon, quantity large on the right, level bar against the reorder point green/orange/red with the reason); "Cancel this requirement…" moved to the end of the requirement page (quiet grey); own icons and colours for quotations, approvals, purchase/work orders, deliveries/challans, contracts, ratings, requisitions; "Who are you here?" only at the top while a module is empty (with records it is a small row at the end — also fixes Law Pro); Finance shows "Due & waiting approval" and the latest 5 entries before the charts, rows with a green ↓ / red ↑ tile and the amount large.
 - Android redesign of the six modules is complete. 7) 13 Dec: Society home opens on a dashboard (flats, dues, open complaints) with a card per society; Care: Add medicine / Add report / Health note as buttons; own icons for tuition attendance/homework and clinic appointments/visits/prescriptions/tests. Gym, CRM, Tuition, Clinic already matched the style (checked in the emulator).
 
+### A39. Asked 13 Dec 2026 (10:25) — iPhone Settings too crowded — BUILT 13 Dec (compile-checked), not uploaded
+- First page: profile + QR, then eight groups with coloured icons (General · Notifications · Look & feel · Modules · Company & work · Privacy & people · Data & backup · Help & about), Admin panel for the owner, invite, updates. Each group is its own page (SettingsView(page:)). No row removed; rows only moved.
+
 ### A38. Asked 13 Dec 2026 (09:37) — Download modules and themes only when wanted, to make the app smaller — PIPELINE, not started
 - His words: "modules, themes chat box, themes homescreen, we can push to server, people will download only modules they want, themes they purchase or homescreen theme they purchase, that will decrease the application load."
 - Told him (honest limits): Apple does not allow an iPhone app to download program code after review (Guideline 2.5.2), so modules cannot be downloaded later on iPhone — they stay inside the app, hidden until added (as today). Module code is small; the weight is in pictures.
@@ -285,7 +288,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
    Plan: (a) backup saved in parts (~20 MB each, one iCloud record per part + a small index); (b) restore downloads part by part into a kept folder, ticks each finished part, and on reopen continues from the next part; (c) real progress bar "Part 12 of 40 · 240 MB of 800 MB · 30%"; (d) screen stays awake while the restore screen is open; (e) iPhone gets ~30 s extra when you leave the app, then pauses safely — it cannot run a large restore fully in the background; (f) Android: copy the backup into the phone first with a progress bar and a foreground notification (Android allows this to keep running when locked), resumes from where it stopped; (g) old single-file backups still restore (without resume); (h) decrypt/unpack happens only after all parts are on the phone.
 2. DONE 8 Dec (batch 1) — Roster badges: one duty completed = one badge.
 3. DONE 8 Dec (batch 1) — BUG Attendance: "Request a visit" not working; people's requests are not seen on the iPhone.
-4. BUG Settings share link: he reports it is the old link and Android users cannot install from it. Code shares iteamchat.in/get.html (has the current APK) — need to know which screen/link he used (Android invite text shares plain iteamchat.in).
+4. CLOSED 13 Dec (rechecked: every share/invite on both apps uses iteamchat.in/get.html, whose Android steps say Continue with Google and point to the current APK). Was: BUG Settings share link: he reports it is the old link and Android users cannot install from it. Code shares iteamchat.in/get.html (has the current APK) — need to know which screen/link he used (Android invite text shares plain iteamchat.in).
 5. DONE 8 Dec (batch 1) — Leave swap: the "Employee" picker has no heading; label the swap part clearly ("Ask a colleague to swap").
 6. DONE 8 Dec (batch 1, Documents section on requirements; Procurement/Vendors already had it) — Stock: documents and attachments on raise requirement, procurement and vendor.
 7. DONE 8 Dec (batch 1) — Stock: scanning a requirement's QR code should open that requirement's details (now does nothing).
@@ -836,7 +839,7 @@ Afternoon batch plus:
 - Every sale, refund and charge lands in the company's Finance (Accounts); day-end closing and cashier-wise report; all under the company.
 - Bulk orders everywhere: one order with many items (requirement, procurement, vendor order, delivery, POS bill) = a bulk order with item lines; each line can be delivered / checked separately.
 
-### Advance payment, cancellation and refund in every flow — DISCUSS FIRST, not designed yet
+### Advance payment, cancellation and refund in every flow — BUILT (rechecked 13 Dec: Trail money ledger on both apps — advances, refunds both ways, cancellation charge, credit, owner approval above the company refund limit, confirmed money to Finance)
 - Can happen at any stage of any module's process (stock, procurement, POS, legal fees, builder, rent, tuition, clinic…).
 
 ### Paid for everyone except owner, family and friends

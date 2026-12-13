@@ -75,6 +75,7 @@ struct SettingsView: View {
         .lookScreen()
         .navigationTitle(pageTitle)
         .navigationBarTitleDisplayMode(page == .root ? .large : .inline)
+        .modifier(SettingsPages(on: page == .root))
         .sheet(isPresented: $showQR) { AddContactView() }
         .sheet(isPresented: $showOwnerVerify) { OwnerVerifyView() }
         .sheet(isPresented: $editProfile) { NavigationStack { EditProfileView() } }
@@ -98,7 +99,9 @@ struct SettingsView: View {
 
     /// One group on the first page: coloured icon tile, title, a line saying what is inside.
     private func group(_ p: Page, _ title: LocalizedStringKey, _ sub: LocalizedStringKey, _ icon: String, _ color: Color) -> some View {
-        NavigationLink { SettingsView(page: p) } label: {
+        // 13 Dec (build 170 crash): the group pages must be built only when opened. With a destination closure SwiftUI kept
+        // all eight pages alive and redrew every one on each sync tick (200–680 redraws a second) until iOS closed the app.
+        NavigationLink(value: p) {
             HStack(spacing: 12) {
                 Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                     .frame(width: 32, height: 32).background(color.gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -437,6 +440,14 @@ struct SettingsView: View {
 
     private func loadStatus() async {
         notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+}
+
+/// Opens a Settings group page only when its row is tapped (root page only).
+private struct SettingsPages: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.navigationDestination(for: SettingsView.Page.self) { SettingsView(page: $0) } } else { content }
     }
 }
 

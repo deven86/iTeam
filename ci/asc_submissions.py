@@ -32,6 +32,17 @@ for s in subs:
     for i in its: print("   ", i[1], {k: (v.get('type'), v.get('id')) for k, v in i[2].items()})
 vers = call("GET", f"/apps/{app}/appStoreVersions", **{"filter[versionString]": VERSION, "filter[platform]": "IOS"})["data"]
 print("VERSION", [(v["id"], v["attributes"]["appStoreState"]) for v in vers])
+if MODE == "withdraw":
+    # Takes the version out of Apple's queue (Waiting for Review) so its build and purchases can be changed. Never submits.
+    for s_, its in open_subs:
+        if s_["attributes"]["state"] in ("WAITING_FOR_REVIEW", "UNRESOLVED_ISSUES"):
+            print("withdraw", s_["id"], s_["attributes"]["state"])
+            call("PATCH", f"/reviewSubmissions/{s_['id']}", {"data": {"type": "reviewSubmissions", "id": s_["id"], "attributes": {"canceled": True}}})
+    time.sleep(25)
+    for s_ in call("GET", "/reviewSubmissions", **{"filter[app]": app, "filter[platform]": "IOS", "limit": 20})["data"]:
+        if s_["attributes"].get("state") != "COMPLETE": print("NOW", s_["id"], s_["attributes"].get("state"))
+    print("VERSION NOW", [(v["id"], v["attributes"]["appStoreState"]) for v in call("GET", f"/apps/{app}/appStoreVersions", **{"filter[versionString]": VERSION, "filter[platform]": "IOS"})["data"]])
+    raise SystemExit
 if MODE != "apply": raise SystemExit
 
 # ---- apply

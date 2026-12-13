@@ -294,6 +294,9 @@ struct ContactInfoView: View {
                 }
             }
 
+            // Crush 💗 (13 Dec 2026, his ask: "crush also for existing users where we chat"): a secret heart to a contact.
+            if let peer = conv.peerID, peer != engine.me { ContactCrushRow(peer: peer, name: engine.name(of: peer)) }
+
             Section {
                 Toggle(isOn: Binding(get: { conv.muted }, set: { engine.setMuted(conv, $0) })) {
                     Label("Mute notifications", systemImage: "bell.slash")

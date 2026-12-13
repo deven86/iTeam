@@ -72,6 +72,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Conv?>(null) }
     var actions by remember { mutableStateOf<Conv?>(null) }
+    val crushScope = rememberCoroutineScope()
     var pinTick by remember { mutableStateOf(0) }
     val pinned = remember(app.tick, pinTick) { app.store.pref("chats.pinned", "").split(',').filter { it.isNotBlank() } }
     var pinLimit by remember { mutableStateOf(false) }
@@ -381,6 +382,25 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                         Icon(if (isArch) Icons.Default.Unarchive else Icons.Default.Archive, null); Spacer(Modifier.width(10.dp)); Text(tr(if (isArch) "Unarchive" else "Archive")) }
                     if (!c.isGroup) TextButton({ actions = null; naming = c }) {
                         Icon(Icons.Default.Edit, null); Spacer(Modifier.width(10.dp)); Text(tr("Nickname & tags")) }
+                    // Crush 💗 (13 Dec 2026): a secret heart to someone you chat with — 18+, same rules as Rooms.
+                    val peer = if (c.isGroup) "" else c.members.firstOrNull { it != app.store.me }.orEmpty()
+                    if (peer.isNotEmpty()) {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        val had = Crush.hasHeart(peer)
+                        TextButton({
+                            actions = null
+                            crushScope.launch {
+                                runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    if (Crush.state == null) Crush.call(app.store, null, ctx)
+                                    when {
+                                        !Crush.adult() -> throw Exception(tr("Open Rooms → 💗 and confirm you are 18 or older first."))
+                                        had -> Crush.call(app.store, org.json.JSONObject().put("to", peer).put("remove", true), ctx)
+                                        else -> Crush.heart(app.store, peer, app.store.name(peer), "", ctx)
+                                    }
+                                } }.onSuccess { app.toast = tr(if (had) "Secret heart withdrawn" else "Secret heart sent 💗") }.onFailure { app.toast = it.message }
+                            }
+                        }) { Text(if (had) "💔  " + tr("Withdraw secret heart") else "💗  " + tr("Secret heart") + " (18+)") }
+                    }
                     if (!c.isGroup) TextButton({ actions = null; blocking = c }) {
                         Icon(Icons.Default.Block, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(10.dp))
                         Text(tr(if (c.members.any { it in app.store.prefList("blocked", emptyList()) }) "Unblock" else "Block"), color = MaterialTheme.colorScheme.error) }

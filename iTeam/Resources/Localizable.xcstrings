@@ -46289,6 +46289,22 @@
     }
    }
   },
+  "Secret heart": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सीक्रेट हार्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सीक्रेट हार्ट"
+     }
+    }
+   }
+  },
   "Secret heart sent 💗": {
    "localizations": {
     "hi": {
@@ -58621,6 +58637,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मागे घ्या"
+     }
+    }
+   }
+  },
+  "Withdraw secret heart": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सीक्रेट हार्ट वापस लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सीक्रेट हार्ट मागे घ्या"
      }
     }
    }

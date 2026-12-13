@@ -39,7 +39,7 @@ object Crush {
         return o
     }
     fun heart(store: Store, id: String, nick: String, room: String, ctx: android.content.Context? = null) {
-        val n = names(store); n.put(id, "$nick · $room"); store.setPref("crush.names", n.toString())
+        val n = names(store); n.put(id, if (room.isEmpty()) nick else "$nick · $room"); store.setPref("crush.names", n.toString())
         call(store, JSONObject().put("to", id), ctx)
     }
 }

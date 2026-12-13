@@ -52,7 +52,7 @@ final class Crush: ObservableObject {
         do { apply(try await RelayClient.shared.crush(["adult": true])) } catch { self.error = error.localizedDescription }
     }
     func heart(_ id: String, name: String, room: String) async {
-        var n = names; n[id] = "\(name) · \(room)"; names = n
+        var n = names; n[id] = room.isEmpty ? name : "\(name) · \(room)"; names = n
         do { apply(try await RelayClient.shared.crush(["to": id])); Haptics.success() } catch { self.error = error.localizedDescription }
     }
     func withdraw(_ id: String) async {
@@ -119,5 +119,30 @@ struct CrushView: View {
         .navigationTitle("Crush 💗")
         .refreshable { await crush.refresh() }
         .task { await crush.refresh() }
+    }
+}
+
+/// On a contact's info page: send or withdraw a secret heart to someone you chat with (same rules as Rooms).
+struct ContactCrushRow: View {
+    let peer: String
+    let name: String
+    @ObservedObject private var crush = Crush.shared
+    var body: some View {
+        Section {
+            if !crush.loaded { ProgressView() }
+            else if !crush.adult {
+                NavigationLink { CrushView() } label: { Label("Crush 💗 (18+) — turn on first", systemImage: "heart") }
+            } else if crush.matches.contains(where: { $0.id == peer }) {
+                Label("💞 It's a match — you picked each other", systemImage: "heart.fill").foregroundStyle(.pink)
+            } else if crush.hasHeart(peer) {
+                Button("Withdraw secret heart", systemImage: "heart.slash") { Task { await crush.withdraw(peer) } }
+            } else {
+                Button("Secret heart 💗", systemImage: "heart") { Task { await crush.heart(peer, name: name, room: "") } }.tint(.pink)
+            }
+        } footer: {
+            Text("Crush (18+): \(name) sees only that someone likes them — never who — unless they pick you too.")
+        }
+        .lookRows()
+        .task { if !crush.loaded { await crush.refresh() } }
     }
 }

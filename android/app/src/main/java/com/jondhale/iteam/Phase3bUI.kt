@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -221,12 +223,32 @@ fun SocietyHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     var adding by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Screen("Society", onBack, { Fab(tr("New society")) { adding = true } }) {
+        // 13 Dec redesign: opens on a dashboard (flats, dues, open complaints) and each society as a card with its own numbers.
+        if (socs.isNotEmpty()) item {
+            val dues = all.filter { it.s("kind") == "bill" && it.status != "paid" }.sumOf { it.d.optDouble("amount") }
+            StatTiles("${all.count { it.s("kind") == "unit" }}" to "Flats", money(dues) to "Dues",
+                "${all.count { it.s("kind") == "complaint" && it.status != "resolved" && it.status != "closed" }}" to "Open complaints")
+        }
         if (socs.isEmpty()) item { Empty(tr("Run your housing society — flats, maintenance bills, complaints, visitors and notices. Or track just your own flat.")) }
+        if (socs.isNotEmpty()) item { SectionHeader(tr("Societies")) }
         items(socs, key = { it.id }) { s ->
             val myFlats = all.filter { it.s("kind") == "unit" && it.s("societyID") == s.id && it.d.optString("ownerUserID") == me }
-            ListItem(modifier = Modifier.clickable { open(Page.Society(s.id)) }, leadingContent = { Icon(Icons.Default.Apartment, null) },
-                headlineContent = { Text(s.d.optString("name")) },
-                supportingContent = { Text(if (isCommittee(s.d, me)) "Committee" else myFlats.joinToString { "Flat ${it.unitLabel}" }.ifEmpty { "Member" }) })
+            val flats = all.count { it.s("kind") == "unit" && it.s("societyID") == s.id }
+            val due = all.filter { it.s("kind") == "bill" && it.s("societyID") == s.id && it.status != "paid" }.sumOf { it.d.optDouble("amount") }
+            val open1 = all.count { it.s("kind") == "complaint" && it.s("societyID") == s.id && it.status != "resolved" && it.status != "closed" }
+            RowCard({ open(Page.Society(s.id)) }) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFF6A11CB), Color(0xFF2575FC)))), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Apartment, null, tint = Color.White)
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(s.d.optString("name"), fontWeight = FontWeight.SemiBold)
+                    Text((if (isCommittee(s.d, me)) tr("Committee") else myFlats.joinToString { "Flat ${it.unitLabel}" }.ifEmpty { tr("Member") }) +
+                        " · $flats " + tr("flats") + (if (open1 > 0) " · $open1 " + tr("open complaints") else ""),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (due > 0) Text(money(due), fontWeight = FontWeight.Bold, color = Color(0xFFDC2626))
+                Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         item { Spacer(Modifier.height(90.dp)) }
     }

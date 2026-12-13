@@ -436,7 +436,11 @@ fun CareExtras(app: AppState, prof: Rec) {
     }
     if (docs.isNotEmpty()) Text(tr("📁 Vault: ") + docs.joinToString { it.s("title") }, style = MaterialTheme.typography.bodySmall)
     hist.take(3).forEach { h -> Text("🩺 ${dateText(SwiftDate.toMillis(h.p.optDouble("date")))} ${h.s("title")} — ${h.s("details")}", style = MaterialTheme.typography.bodySmall) }
-    Row { TextButton({ pick.launch(arrayOf("*/*")) }) { Text(tr("Add report")) }; TextButton({ add = true }) { Text(tr("Health note")) } }
+    // 13 Dec redesign: real buttons, not plain links.
+    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledTonalButton({ pick.launch(arrayOf("*/*")) }) { Text("📄 " + tr("Add report")) }
+        FilledTonalButton({ add = true }) { Text("📝 " + tr("Health note")) }
+    }
     // Papers in folders, numbered D-1, D-2… (same as the iPhone); a pet gets pet folders (vaccination card, pedigree…).
     DocumentsSection(app, "care", prof, canAdd = true)
     if (add) { var title by remember { mutableStateOf("") }; var det by remember { mutableStateOf("") }; var kind by remember { mutableStateOf("illness") }

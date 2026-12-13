@@ -329,7 +329,7 @@ fun CareScreen(app: AppState, onBack: (() -> Unit)?) {
                     p.s("allergies").takeIf { it.isNotEmpty() }?.let { "Allergies: $it" },
                     p.s("emergencyContact").takeIf { it.isNotEmpty() }?.let { (if (isPet) tr("Vet") else "Emergency") + ": $it" }).filterNotNull().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                 meds.filter { it.s("profileID") == p.id }.forEach { m -> Text("💊 ${m.s("name")} ${m.s("dose")} — ${(m.p.optJSONArray("times")?.let { a -> (0 until a.length()).map { AttData.clock(a.optInt(it)) } } ?: emptyList()).joinToString()}", style = MaterialTheme.typography.bodySmall) }
-                TextButton({ addMed = p }) { Text(tr("Add medicine")) }
+                FilledTonalButton({ addMed = p }, Modifier.padding(top = 4.dp)) { Text("💊 " + tr("Add medicine")) }
                 CareExtras(app, p)
             } }
         }

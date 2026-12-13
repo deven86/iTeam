@@ -450,6 +450,13 @@ fun kindLook(module: String, kind: String): Pair<androidx.compose.ui.graphics.ve
     "contract" -> Icons.Default.Handshake to Color(0xFF4F46E5)
     "rating" -> Icons.Default.Star to Color(0xFFEAB308)
     "request" -> Icons.Default.Assignment to Color(0xFF0D9488)
+    // Tuition and Clinic (13 Dec redesign)
+    "attendance" -> Icons.Default.CheckCircle to Color(0xFF0D9488)
+    "homework" -> Icons.Default.MenuBook to Color(0xFF7C3AED)
+    "appointment" -> Icons.Default.Event to Color(0xFF2563EB)
+    "visit", "visitnote", "note_visit" -> Icons.Default.MedicalServices to Color(0xFF0D9488)
+    "prescription", "rx" -> Icons.Default.Medication to Color(0xFFDB2777)
+    "test", "report", "lab" -> Icons.Default.Science to Color(0xFF7C3AED)
     "doc", "document" -> Icons.Default.AttachFile to Color(0xFF7C3AED)
     else -> null
 }

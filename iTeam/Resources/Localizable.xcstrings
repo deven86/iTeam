@@ -11169,6 +11169,22 @@
     }
    }
   },
+  "Committee": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समिति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "समिती"
+     }
+    }
+   }
+  },
   "Committee (secretary, treasurer…)": {
    "localizations": {
     "hi": {
@@ -16353,6 +16369,22 @@
     }
    }
   },
+  "Dues": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बकाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थकबाकी"
+     }
+    }
+   }
+  },
   "Duty": {
    "localizations": {
     "hi": {
@@ -19613,6 +19645,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फ्लॅट मालक"
+     }
+    }
+   }
+  },
+  "Flats": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़्लैट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ्लॅट"
      }
     }
    }
@@ -28113,6 +28161,22 @@
     }
    }
   },
+  "Member": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सदस्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सदस्य"
+     }
+    }
+   }
+  },
   "Member removed": {
    "localizations": {
     "hi": {
@@ -35565,6 +35629,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "चॅट उघडा"
+     }
+    }
+   }
+  },
+  "Open complaints": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुली शिकायतें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उघड्या तक्रारी"
      }
     }
    }
@@ -48449,6 +48529,22 @@
     }
    }
   },
+  "Societies": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोसाइटियाँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोसायट्या"
+     }
+    }
+   }
+  },
   "Society": {
    "localizations": {
     "hi": {
@@ -60465,6 +60561,22 @@
     }
    }
   },
+  "flats": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़्लैट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ्लॅट"
+     }
+    }
+   }
+  },
   "freed": {
    "localizations": {
     "hi": {
@@ -61325,6 +61437,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "₹2,000 पैकी"
+     }
+    }
+   }
+  },
+  "open complaints": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुली शिकायतें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उघड्या तक्रारी"
      }
     }
    }

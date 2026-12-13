@@ -44,6 +44,16 @@ object Notify {
     const val CH = "messages"
     var foregroundConv: String? = null
 
+    /** A single plain notification (Crush match and the like). */
+    fun simple(ctx: Context, id: Int, title: String, text: String) {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CH, "Messages", NotificationManager.IMPORTANCE_HIGH))
+        val open = PendingIntent.getActivity(ctx, id, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        NotificationManagerCompat.from(ctx).notify(id, NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle(title)
+            .setContentText(text).setAutoCancel(true).setContentIntent(open).build())
+    }
+
     /** Once every 12 hours at most: "sign in again", because messages are paused until then. */
     fun signInNeeded(ctx: Context) {
         if (Probe.on) return      // emulator check: there is no sign-in there, and the banner would cover the pictures

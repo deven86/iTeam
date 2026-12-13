@@ -8,7 +8,7 @@ import org.json.JSONObject
 class Rooms(private val store: Store, private val cloud: CloudKit) {
     data class Room(val id: String, val name: String, val about: String, val owner: String)
     data class Member(val id: String, val room: String, val alias: String, val gender: String, val key: String)
-    data class RMsg(val id: String, val room: String, val sndr: String, val rcpt: String, val kind: Int, val text: String, val at: Long)
+    data class RMsg(val id: String, val room: String, val sndr: String, val rcpt: String, val kind: Int, val text: String, val at: Long, val creator: String = "")
 
     companion object {
         val genders = listOf("Male", "Female", "Other", "Prefer not to say")
@@ -122,7 +122,7 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
             listOf("sndr", "kind", "body"), sortByCreated = false, limit = 100)
         val list = recs.filter { (it.optJSONObject("created")?.optString("userRecordName") ?: "") !in banned }.map {
             RMsg(it.getString("recordName"), room.id, it.fstr("sndr"), "all", ((it.field("kind") as? Number)?.toInt() ?: 0), text(it),
-                it.optJSONObject("created")?.optLong("timestamp") ?: 0)
+                it.optJSONObject("created")?.optLong("timestamp") ?: 0, it.optJSONObject("created")?.optString("userRecordName").orEmpty())
         }.filter { it.kind != 2 }.sortedBy { it.at }
         loadMembers(list.map { it.sndr })
         return list
@@ -135,7 +135,7 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
             listOf("sndr", "kind", "body"), sortByCreated = true, limit = 300)
         var list = recs.filter { (it.optJSONObject("created")?.optString("userRecordName") ?: "") !in banned }.map {
             RMsg(it.getString("recordName"), room.id, it.fstr("sndr"), "all", ((it.field("kind") as? Number)?.toInt() ?: 0), text(it),
-                it.optJSONObject("created")?.optLong("timestamp") ?: 0)
+                it.optJSONObject("created")?.optLong("timestamp") ?: 0, it.optJSONObject("created")?.optString("userRecordName").orEmpty())
         }
         val hidden = list.filter { it.kind == 2 && it.sndr == room.owner }.map { it.text }.toSet()
         list = list.filter { it.id !in hidden && it.kind != 2 }

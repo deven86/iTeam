@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -45,7 +46,7 @@ fun RoomsTab(app: AppState, open: (Page) -> Unit) {
     }
     val mine = remember(app.tick) { app.rooms.joinedRooms() }
     val threads = remember(app.tick) { app.rooms.threads() }
-    Scaffold(topBar = { PremiumTopBar(tr("Rooms"), null) }) { pad ->
+    Scaffold(topBar = { PremiumTopBar(tr("Rooms"), null) { TextButton({ open(Page.CrushPage) }) { Text("💗", fontSize = 22.sp) } } }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
             item { Text(tr("Meet people under a room name. Private chats are end-to-end encrypted; real contacts are shared only when both tap Reveal."),
                 Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -169,8 +170,26 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
                 val mine = m.sndr == persona.optString("id")
                 val who = app.rooms.member(m.sndr)
                 Column(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                    if (!mine) Text("${who?.alias ?: "Guest"} ${Rooms.symbol(who?.gender ?: "")}", style = MaterialTheme.typography.labelSmall,
-                        color = Teal, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { open(Page.RoomDM(room.id, m.sndr)) })
+                    if (!mine) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${who?.alias ?: "Guest"} ${Rooms.symbol(who?.gender ?: "")}", style = MaterialTheme.typography.labelSmall,
+                            color = Teal, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { open(Page.RoomDM(room.id, m.sndr)) })
+                        // Crush (18+): a secret heart to the person behind this room name.
+                        if (m.creator.isNotEmpty() && m.creator != app.store.me) {
+                            val had = Crush.hasHeart(m.creator)
+                            Text(if (had) "💗" else "🤍", fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp).clickable {
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO) {
+                                        if (Crush.state == null) Crush.call(app.store)
+                                        when {
+                                            !Crush.adult() -> throw Exception(tr("Open Rooms → 💗 and confirm you are 18 or older first."))
+                                            had -> Crush.call(app.store, org.json.JSONObject().put("to", m.creator).put("remove", true))
+                                            else -> Crush.heart(app.store, m.creator, who?.alias ?: "Someone", room.name)
+                                        }
+                                    } }.onSuccess { app.toast = tr(if (had) "Secret heart withdrawn" else "Secret heart sent 💗") }.onFailure { app.toast = it.message }
+                                }
+                            })
+                        }
+                    }
                     Text(m.text, Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(16.dp))
                         .background(if (mine) Brand else MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 12.dp, vertical = 8.dp),
                         color = if (mine) Color.White else MaterialTheme.colorScheme.onSurface)

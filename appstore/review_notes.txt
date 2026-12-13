@@ -1,18 +1,11 @@
-Sign in with Apple is the only login; no phone number or separate account is needed.
+Build 171 (version 1.0.3). Sign in with Apple is the only login; no demo account is needed.
 
-To try the app alone, open Chats: demo chats with "Asha" and "Rahul" are created on first launch and reply automatically, so tasks, attendance, finance and other modules can be tested without a second device. Modules > Module Store lists every module; tap "Get — Free" to add one, then "Try a demo" inside it.
+Try it alone: open Chats. Demo chats with "Asha" and "Rahul" are created on first launch and reply automatically, so tasks, attendance, finance and other modules can be tested without a second device. Settings > Module Store lists every module (Core and Add-ons); tap "Get — Free" to add one, then "Try a demo" inside it.
 
-Messages and records are end-to-end encrypted on the device (CryptoKit) and passed through the app's CloudKit public database as encrypted envelopes, which are deleted after 45 days. New in 1.0.2: an optional bridge to people who use iTeam on other platforms (Settings > Talk to users on other phones, off by default) uses the developer's own relay server relay.iteamchat.in, which only stores the same encrypted envelopes until delivered (max 30 days) and is used to send push notifications. Turning it on uses Sign in with Apple; it can be turned off at any time, and Settings > Delete my account removes the relay account too.
+In-app purchases (12 non-consumable themes): Settings > Shop > Chat-box themes, tap a premium theme to buy; Restore purchases is in Settings > Shop. A bought theme decorates the buyer's own chat card. All modules are free during the first year; iTeam Plus is shown as "Coming soon" and cannot be bought in this version.
 
-User-generated content: Rooms messages have Report, and chat or contact info has "Report and block"; blocked users can no longer message the user, and reports reach the developer through Settings > Help & complaints.
+Privacy: messages and records are end-to-end encrypted on the device and passed as encrypted envelopes through the app's CloudKit public database (deleted after 45 days). The optional "Talk to users on other phones" setting is off by default and uses the developer's own relay (relay.iteamchat.in), which stores only the same encrypted envelopes until delivered. Settings > Delete my account removes everything.
 
-All modules are free during the first year. In-app purchases in this version: 12 non-consumable chat-card themes (Settings > Rewards and themes > Premium themes; tap a theme to buy, Restore purchases is on the same screen). A bought theme decorates the buyer's chat card and name rows. AI features are optional (Settings > AI & My Day), use Apple Intelligence on the device by default, and never give medical advice.
+User content: Rooms messages have Report; chats and contacts have "Report and block". Secret heart (Rooms / contact info) asks the user to confirm they are 18+, and a match is shown only when both people choose each other; nothing is revealed otherwise.
 
-
-New in 1.0.1: Business Autopilot (Settings > AI > Autopilot) is OFF by default. When an owner turns it on, replies are generated from that module's records and always start with "🤖 <name>'s assistant:" so recipients know it is automated; it is limited to 12 replies per chat per day. Scan & fill reads documents on the device. Documents are kept on the device and shared only inside the record's chat.
-
-New in 1.0.3 (fixes for the previous review):
-- Background audio mode removed (the app has no background audio).
-- HealthKit has been removed completely (Guideline 2.5.1): no HealthKit entitlement, no NSHealth usage keys, no HealthKit framework or API calls in the binary, and no mention in the app or the store text. Gym & Training now uses only what the user types in.
-- Sign in with Apple (Guideline 4): after Sign in with Apple the app no longer asks for a name or email. The name from Apple is used automatically; the profile screen only shows it with an optional field and Continue is always enabled.
-- Store text and app text no longer mention other platforms.
+Fixes for the previous reviews: HealthKit fully removed (2.5.1); after Sign in with Apple the app does not ask for a name or email (4.0); background audio removed; store and app text do not mention other platforms. Game Center is not used in this version.

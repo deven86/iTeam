@@ -1,37 +1,7 @@
-New in this update
-
-• New: Law Pro — matter sheet, deadlines & limitation, orders, daily cause list, a team on a case, companies and analysis
-• New: Archive finished work — frees a full phone and keeps every record
-• Faster: Attendance months, Legal and other record modules, Settings; every module links to Tasks, Meetings, Finance and Attendance
-• Fixed: My portfolio → My file (and a person's file in HR) froze the app
-• Modules open on the full screen: a second window (Connect, Add work, a task from a trail) no longer closes by itself
-• Kiosk: choose the wallpaper, the companies it serves and the language
-• Send any PDF or report straight into an iTeam chat
-• Chat themes: the name is always readable and the picture no longer covers the last message
-• iPad: chats have the same backdrop as the rest of the app and a wider list
-• New: Roster. Plan every half-hour of the day, week, month and year; people accept work and mark it done, the admin closes the day, and charge is handed over on leave
-• New: How to use iTeam, an illustrated guide in Settings
-• New: HR & Portfolio. Company terms to accept, warnings and memos, documents asked for with a time limit, and each person's file in one place
-• Stock Pro: raise a requirement with its own QR and follow it through procurement, vendor, accounts and delivery back to stock
-• Approve right from the notification: requirements and payments waiting for you have an Approve button
-• Companies: company profile with logo, people and roles; roles start when the person accepts the invitation
-• Kiosk Pro: a shared company iPhone or iPad where staff log in with a PIN to punch in, raise requirements and give feedback
-• Grievances and feedback for every company, with status and reply
-• Fill by voice in Marathi, Hindi or English
-• Legal: mark a hearing done and the next hearing is created with the last outcome
-• Comments at the bottom of every record, now also on stock requirements and Builder
-• Trail: connect a meeting, the task it started and the matter it became, and see the whole story in one line
-• Money on any record: advances, payments and refunds, counted only after Accounts confirms
-• Nicknames and tags for people, search in member pickers, and who can reply in a group
-• Never run out: early warning before an item finishes, with a ready requirement
-• My kiosk PIN in Settings
-• Task History: everything that happened on a task, with who and when
-• Kiosk: visitors can leave feedback or a complaint
-• Trail: press and hold a step to move it earlier or later
-• Stock: expiry dates, and Raise requirement opens as a page
-• Company selection in Procurement and Vendors
-• New Signature chat box themes and premium chat backgrounds
-• Daily digest every morning (switch it off in Settings)
-• Your chat theme now shows behind your name across the app
-• Premium chat themes — Simple, Premium and Diamond — buy once and keep them
-• Faster scrolling and many fixes
+• Cleaner Settings: Shop, Module Store (Core and Add-ons) and Bottom bar on the main screen
+• Salary module linked to attendance, with salary-day reminders and a performance score
+• Roster: set work at any minute, punch photos in the weekly PDF
+• Prices shown in your own country's currency
+• Secret heart in Rooms and chats – revealed only if it's mutual
+• Bigger backups to your own private server
+• Speed and stability fixes

@@ -49,13 +49,13 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         set(v) { store.setSecret("relay.acked", v.toString()) }
 
     /** Delete my account on the relay (and everything it holds). */
-    fun deleteMe() { runCatching { call("DELETE", "v1/me") } }
+    fun deleteMe() { runCatching { call("DELETE", "/v1/me") } }
 
     /** Owner only: every account on the server, with counts by phone, region and app version. */
-    fun adminStats(): JSONObject = call("GET", "v1/admin/stats")
+    fun adminStats(): JSONObject = call("GET", "/v1/admin/stats")
 
     /** Crush (A29): my count, sent hearts and matches; or confirm 18+ / send / withdraw a heart. */
-    fun crush(body: JSONObject? = null): JSONObject = if (body == null) call("GET", "v1/crush") else call("POST", "v1/crush", body)
+    fun crush(body: JSONObject? = null): JSONObject = if (body == null) call("GET", "/v1/crush") else call("POST", "/v1/crush", body)
 
     private fun call(method: String, path: String, body: Any? = null, auth: Boolean = true): JSONObject {
         val b = Request.Builder().url(base + path)

@@ -8,4 +8,4 @@ Privacy: messages and records are end-to-end encrypted on the device and passed 
 
 User content: Rooms messages have Report; chats and contacts have "Report and block". Secret heart (Rooms / contact info) asks the user to confirm they are 18+, and a match is shown only when both people choose each other; nothing is revealed otherwise.
 
-Fixes for the previous reviews: HealthKit fully removed (2.5.1); after Sign in with Apple the app does not ask for a name or email (4.0); background audio removed; store and app text do not mention other platforms. Game Center is not used in this version.
+Fixes for the previous reviews: HealthKit fully removed (2.5.1); after Sign in with Apple the app does not ask for a name or email (4.0); background audio removed; store and app text do not mention other platforms.

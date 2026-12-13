@@ -347,7 +347,7 @@ struct SettingsView: View {
                             Label("\(engine.pendingUploads) waiting to sync", systemImage: "arrow.triangle.2.circlepath")
                         }
                     }
-                    NavigationLink { AndroidBridgeView() } label: { Label("Talk to users on other phones (beta)", systemImage: "candybarphone") }
+                    NavigationLink { AndroidBridgeView() } label: { Label("Talk to users on other phones", systemImage: "candybarphone") }
                     if !blocked.isEmpty {
                         NavigationLink { BlockedView() } label: { Label("Blocked (\(blocked.count))", systemImage: "hand.raised") }
                     }

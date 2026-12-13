@@ -227,7 +227,7 @@ struct PrivateServerView: View {
                         Button { restoring = f } label: {
                             VStack(alignment: .leading) {
                                 Text(f.at.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.primary)
-                                Text("\(f.name.hasPrefix("ipad") ? "iPad" : f.name.hasPrefix("android") ? "Android" : "iPhone") · \(Fmt.bytes(Int(f.size)))").font(.caption).foregroundStyle(.secondary)
+                                Text("\(f.name.hasPrefix("ipad") ? "iPad" : f.name.hasPrefix("android") ? String(localized: "Other phone") : "iPhone") · \(Fmt.bytes(Int(f.size)))").font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }

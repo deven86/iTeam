@@ -421,10 +421,13 @@ struct UpdateRequiredView: View {
                     Label("Update on the App Store", systemImage: "arrow.down.app.fill").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent).controlSize(.large)
-                Link(destination: URL(string: "itms-beta://")!) {
-                    Label("Open TestFlight", systemImage: "airplane").frame(maxWidth: .infinity)
+                // App Review (13 Dec audit): the TestFlight button is shown only in a TestFlight build, never to App Store users.
+                if Store.shared.isSandbox {
+                    Link(destination: URL(string: "itms-beta://")!) {
+                        Label("Open TestFlight", systemImage: "airplane").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glass).controlSize(.large)
                 }
-                .buttonStyle(.glass).controlSize(.large)
             }
             .padding(32)
         }

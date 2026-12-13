@@ -213,7 +213,7 @@ struct ModuleDetailView: View {
                 }
                 .font(.subheadline)
             }
-            if store.isSandbox, let id = module.productID, !store.active.contains(id) {
+            if store.isSandbox, !Store.allFree, let id = module.productID, !store.active.contains(id) {   // never while everything is free (App Review also runs in the sandbox)
                 Toggle("Unlock free for testing (TestFlight only)", isOn: Binding(get: { store.testUnlocked.contains(id) },
                                                                                   set: { store.setTestUnlock(id, $0) }))
                     .font(.caption)

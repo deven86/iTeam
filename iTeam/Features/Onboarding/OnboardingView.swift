@@ -329,7 +329,7 @@ struct OnboardingView: View {
                 step = .profile
             }
         } catch {
-            self.error = "Couldn't reach iCloud: \(error.cloudMessage). If this is a TestFlight build, the iCloud schema may not be deployed yet."
+            self.error = "Couldn't reach iCloud: \(error.cloudMessage). Check your internet and that you are signed in to iCloud, then try again."
         }
     }
 

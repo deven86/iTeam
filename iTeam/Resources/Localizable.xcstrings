@@ -2353,6 +2353,22 @@
     }
    }
   },
+  "Add only what your team needs. Tap one to see what it does and add it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ वही जोड़ें जो आपकी टीम को चाहिए। देखने और जोड़ने के लिए टैप करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या टीमला हवे तेच जोडा. पाहण्यासाठी आणि जोडण्यासाठी टॅप करा."
+     }
+    }
+   }
+  },
   "Add option": {
    "localizations": {
     "hi": {
@@ -3085,6 +3101,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "PDF आणि शेअरमध्ये “Made with iTeam” जोडा"
+     }
+    }
+   }
+  },
+  "Add-ons": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऐड-ऑन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ॲड-ऑन"
      }
     }
    }
@@ -9489,6 +9521,38 @@
     }
    }
   },
+  "Chat-box themes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट-बॉक्स थीम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट-बॉक्स थीम"
+     }
+    }
+   }
+  },
+  "Chat-box themes, Home screen themes, iTeam Plus": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चैट-बॉक्स थीम, होम स्क्रीन थीम, iTeam Plus"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चॅट-बॉक्स थीम, होम स्क्रीन थीम, iTeam Plus"
+     }
+    }
+   }
+  },
   "Chats": {
    "localizations": {
     "hi": {
@@ -10349,6 +10413,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "नकाशावर ऑफिस निवडा"
+     }
+    }
+   }
+  },
+  "Choose the tabs at the bottom": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नीचे के टैब चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खालचे टॅब निवडा"
      }
     }
    }
@@ -12529,6 +12609,22 @@
     }
    }
   },
+  "Core": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोअर"
+     }
+    }
+   }
+  },
   "Core modules (chats, tasks, care, attendance, finance) are never answered automatically.": {
    "localizations": {
     "hi": {
@@ -12541,6 +12637,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोर मॉड्यूलमध्ये (चॅट, कामे, केअर, हजेरी, फायनान्स) कधीही आपोआप उत्तर दिले जात नाही."
+     }
+    }
+   }
+  },
+  "Core modules are built in; add-ons when you need them": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोर मॉड्यूल पहले से हैं; ऐड-ऑन ज़रूरत पर जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोअर मॉड्यूल आधीच आहेत; ॲड-ऑन गरजेनुसार जोडा"
+     }
+    }
+   }
+  },
+  "Core modules come with iTeam and are free for life.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोर मॉड्यूल iTeam के साथ आते हैं और हमेशा मुफ़्त हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोअर मॉड्यूल iTeam सोबत येतात आणि कायम मोफत आहेत."
      }
     }
    }
@@ -22989,6 +23117,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "घराचा विमा"
+     }
+    }
+   }
+  },
+  "Home screen themes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "होम स्क्रीन थीम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "होम स्क्रीन थीम"
      }
     }
    }
@@ -48257,6 +48401,22 @@
     }
    }
   },
+  "Shop": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शॉप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शॉप"
+     }
+    }
+   }
+  },
   "Shop & Khata": {
    "localizations": {
     "hi": {
@@ -50497,6 +50657,22 @@
     }
    }
   },
+  "Supporter badge and your own logo on PDFs.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सपोर्टर बैज और PDF पर आपका अपना लोगो।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सपोर्टर बॅज आणि PDF वर तुमचा स्वतःचा लोगो."
+     }
+    }
+   }
+  },
   "Supports a private app with no ads and no data selling": {
    "localizations": {
     "hi": {
@@ -50605,6 +50781,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वरच्या डाव्या इमारत बटणाने कंपन्या बदला."
+     }
+    }
+   }
+  },
+  "Switch modules on or off, AI & My Day": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉड्यूल चालू/बंद, AI और My Day"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉड्यूल सुरू/बंद, AI आणि My Day"
      }
     }
    }
@@ -52541,6 +52733,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "थीम"
+     }
+    }
+   }
+  },
+  "Themes & extras": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थीम और अतिरिक्त"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "थीम आणि अतिरिक्त"
      }
     }
    }

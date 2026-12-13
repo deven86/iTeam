@@ -322,7 +322,9 @@ final class Rooms: ObservableObject {
         let since = roomMessages[room.id]?.last?.date ?? Date(timeIntervalSinceNow: -3 * 86400)
         let q = CKQuery(recordType: "RoomMsg", predicate: NSPredicate(format: "room == %@ AND rcpt == %@ AND creationDate > %@",
                                                                       room.id, "all", since.addingTimeInterval(-2) as NSDate))
-        q.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+        // 13 Dec: newest first, so a busy room shows the latest 200 (oldest-first cut off last night's messages once a room
+        // had more than 200 in three days). Older ones come with "load earlier".
+        q.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         let page = try? await db.records(matching: q, desiredKeys: ["sndr", "kind", "body"], resultsLimit: 200)
         var recs: [any AnyRecord] = page?.matchResults.compactMap { try? $0.1.get() } ?? []
         recs += await RelayClient.shared.pubQuery("RoomMsg", eq: ["room": room.id, "rcpt": "all"], since: since.addingTimeInterval(-2))   // Android users
@@ -338,6 +340,7 @@ final class Rooms: ObservableObject {
             list.append(Message(id: rec.name, room: room.id, sndr: rec.value("sndr") as? String ?? "", rcpt: "all",
                                 kind: Kind(rawValue: (rec.value("kind") as? NSNumber)?.intValue ?? 0) ?? .text, text: text, date: rec.created ?? .now, creator: creator))
         }
+        list.sort { $0.date < $1.date }
         // Only the room owner can remove messages.
         let hidden = Set(list.filter { $0.kind == .hide && $0.sndr == room.owner }.map(\.text))
         list = list.filter { !hidden.contains($0.id) && !($0.kind == .hide && $0.sndr != room.owner) }

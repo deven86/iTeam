@@ -7,17 +7,41 @@ struct ModuleStoreView: View {
     @ObservedObject private var store = Store.shared
     @Environment(\.look) private var look
     @State private var redeem = false
+    /// 13 Dec 2026 (his ask): Core = built in and ready; Add-ons = added from here when needed.
+    @State private var tab = 0
+    private var shown: [ModuleInfo] {
+        ModuleRegistry.all.filter { m in
+            let addon = ModuleRegistry.optIn.contains(m.id) || m.availability == .comingSoon
+            return tab == 0 ? !addon : addon
+        }
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Chat is always free. Add only what your team needs.")
+                Picker("", selection: $tab) { Text("Core").tag(0); Text("Add-ons").tag(1) }.pickerStyle(.segmented)
+                Text(tab == 0 ? "Core modules come with iTeam and are free for life." : "Add only what your team needs. Tap one to see what it does and add it.")
                     .font(.subheadline).foregroundStyle(look.textSecondary)
                 if store.isOwner {
                     Label("Owner — every module is free on your Apple ID", systemImage: "crown.fill")
                         .font(.caption.weight(.semibold)).foregroundStyle(look.accent)
                 }
-                ForEach(Array(ModuleRegistry.all.enumerated()), id: \.element.id) { i, m in
+                if tab == 1 {
+                    NavigationLink { PlusView() } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "star.circle.fill").font(.system(size: 30)).foregroundStyle(look.accent).frame(width: 56)
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 4) { Text("iTeam Plus").font(.headline).foregroundStyle(Color.primary); PlusBadge() }
+                                Text("Supporter badge and your own logo on PDFs.").font(.caption).foregroundStyle(look.textSecondary)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").foregroundStyle(look.textSecondary)
+                        }
+                        .lookCard()
+                    }
+                    .buttonStyle(PressStyle())
+                }
+                ForEach(Array(shown.enumerated()), id: \.element.id) { i, m in
                     NavigationLink { ModuleDetailView(module: m) } label: { card(m) }
                         .buttonStyle(PressStyle())
                         .appear(i)

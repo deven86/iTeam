@@ -6,7 +6,7 @@ import UserNotifications
 /// 13 Dec 2026 (his ask: "very complicated and filled up… rearrange it to look clean and neat"): Settings opens on a short
 /// list — profile, then eight groups — and each group is its own page. Nothing was removed; rows only moved.
 struct SettingsView: View {
-    enum Page: String { case root, general, notifications, look, modules, company, privacy, data, help }
+    enum Page: String { case root, general, notifications, look, modules, company, privacy, data, help, shop, store, bottomBar }
     var page: Page = .root
     @AppStorage("crash.send") private var sendCrashes = true
     @AppStorage("digest.daily") private var dailyDigest = true
@@ -54,6 +54,9 @@ struct SettingsView: View {
         case .privacy: "Privacy & people"
         case .data: "Data & backup"
         case .help: "Help & about"
+        case .shop: "Shop"
+        case .store: "Module Store"
+        case .bottomBar: "Bottom bar"
         }
     }
 
@@ -69,6 +72,8 @@ struct SettingsView: View {
             case .privacy: privacyRows
             case .data: dataRows
             case .help: helpRows
+            case .shop: shopRows
+            case .store, .bottomBar: EmptyView()
             }
         }
         .listStyle(.insetGrouped)
@@ -136,8 +141,15 @@ struct SettingsView: View {
             group(.look, "Look & feel", "Appearance, themes, rewards, badges", "paintbrush.fill", .purple)
         }
         .lookRows()
+        // 13 Dec (his ask): Shop, Module Store and Bottom bar sit on the first page.
         Section {
-            group(.modules, "Modules", "Module Store, switch modules on or off, bottom bar", "square.grid.2x2.fill", .indigo)
+            group(.shop, "Shop", "Chat-box themes, Home screen themes, iTeam Plus", "bag.fill", .pink)
+            group(.store, "Module Store", "Core modules are built in; add-ons when you need them", "square.grid.2x2.fill", .indigo)
+            group(.bottomBar, "Bottom bar", "Choose the tabs at the bottom", "dock.rectangle", .cyan)
+        }
+        .lookRows()
+        Section {
+            group(.modules, "Modules", "Switch modules on or off, AI & My Day", "switch.2", .indigo)
             group(.company, "Company & work", "Companies, roles, kiosk, portfolio, business card", "building.2.fill", .teal)
         }
         .lookRows()
@@ -160,6 +172,27 @@ struct SettingsView: View {
                     }
                 }
         Section("Updates") { UpdateStatusView() }
+    }
+
+    @ViewBuilder private var shopRows: some View {
+        Section {
+            NavigationLink { RewardsView() } label: {
+                Label { VStack(alignment: .leading) { Text("Chat-box themes"); Text("The picture behind your name in chats. Free reward themes and premium ones.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "rectangle.fill.on.rectangle.angled.fill") }
+            }
+            if Store.shared.wallsLive {
+                NavigationLink { HomeScenePicker() } label: {
+                    Label { VStack(alignment: .leading) { Text("Home screen themes"); Text("Wonders of the World, Mumbai skyline and more — behind your chat list.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sparkles.rectangle.stack.fill") }
+                }
+            }
+            NavigationLink { PlusView() } label: {
+                Label { VStack(alignment: .leading) { HStack(spacing: 4) { Text("iTeam Plus"); PlusBadge() }; Text("Supporter badge and your own logo on PDFs.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "star.circle.fill") }
+            }
+        } header: { Text("Themes & extras") }
+        .lookRows()
+        Section {
+            Button("Restore purchases") { Task { await store.restore() } }
+        } footer: { Text("Themes are bought once and stay yours on all your devices.") }
+        .lookRows()
     }
 
     @ViewBuilder private var generalRows: some View {
@@ -447,7 +480,15 @@ struct SettingsView: View {
 private struct SettingsPages: ViewModifier {
     let on: Bool
     func body(content: Content) -> some View {
-        if on { content.navigationDestination(for: SettingsView.Page.self) { SettingsView(page: $0) } } else { content }
+        if on {
+            content.navigationDestination(for: SettingsView.Page.self) { p in
+                switch p {
+                case .store: ModuleStoreView()
+                case .bottomBar: BottomBarSettingsView()
+                default: SettingsView(page: p)
+                }
+            }
+        } else { content }
     }
 }
 

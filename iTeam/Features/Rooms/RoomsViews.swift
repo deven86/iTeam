@@ -58,6 +58,9 @@ struct RoomsHomeView: View {
             .navigationTitle("Rooms")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { CrushView() } label: { Image(systemName: "heart.fill").foregroundStyle(.pink) }.accessibilityLabel("Crush")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { creating = true } label: { Image(systemName: "plus.bubble") }.accessibilityLabel("Create room")
                 }
             }
@@ -354,6 +357,20 @@ struct RoomChatView: View {
             .contextMenu {
                 if !mine {
                     Button("Private chat", systemImage: "lock.bubble") { dm = Rooms.Thread(room: room.id, other: m.sndr) }
+                    // Crush (18+): a secret heart to the person behind this nickname.
+                    if let who = m.creator, who != SyncEngine.shared.me {
+                        if Crush.shared.hasHeart(who) {
+                            Button("Withdraw secret heart", systemImage: "heart.slash") { Task { await Crush.shared.withdraw(who) } }
+                        } else {
+                            Button("Secret heart 💗", systemImage: "heart") {
+                                Task {
+                                    if !Crush.shared.loaded { await Crush.shared.refresh() }
+                                    if Crush.shared.adult { await Crush.shared.heart(who, name: rooms.member(m.sndr)?.alias ?? String(localized: "Someone"), room: room.name) }
+                                    else { Crush.shared.error = String(localized: "Open Rooms → 💗 and confirm you are 18 or older first.") }
+                                }
+                            }
+                        }
+                    }
                     Button("Report", systemImage: "exclamationmark.bubble") { Task { await rooms.report(m, reason: "room message") } }
                     Button("Block", systemImage: "hand.raised", role: .destructive) { rooms.block(m.sndr) }
                 }

@@ -100,6 +100,8 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("POST /v1/pub/save", s.optAuth(s.pubSave))
 	m.HandleFunc("POST /v1/me/owner", s.auth(s.meOwner))
 	m.HandleFunc("GET /v1/admin/stats", s.auth(s.adminStats))
+	m.HandleFunc("GET /v1/crush", s.auth(s.crushGet))
+	m.HandleFunc("POST /v1/crush", s.auth(s.crushPost))
 	m.HandleFunc("POST /v1/pub/query", s.optAuth(s.pubQuery))
 	m.HandleFunc("POST /v1/vault/new", s.optAuth(s.vaultNew))
 	m.HandleFunc("GET /v1/vault/{id}", s.vaultInfo)
@@ -724,6 +726,7 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	s.st.mu.Lock()
 	s.st.write("deluser", a.user)
 	s.st.mu.Unlock()
+	s.crushForget(a.user)
 	log.Printf("account deleted")
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }

@@ -71,6 +71,12 @@ final class RelayClient {
     /// Owner only: every account on the server, with counts by phone, region and app version.
     func adminStats() async throws -> [String: Any] { try await call("GET", "v1/admin/stats") }
 
+    /// Crush (A29): my count, sent hearts and matches; confirm 18+; send or withdraw a heart. Joins the relay first if needed.
+    func crush(_ body: [String: Any]? = nil) async throws -> [String: Any] {
+        if !isOn { try await join(me: SyncEngine.shared.me) }
+        return body == nil ? try await call("GET", "v1/crush") : try await call("POST", "v1/crush", json: body)
+    }
+
     private func call(_ method: String, _ path: String, json: Any? = nil, raw: Data? = nil, auth: Bool = true) async throws -> [String: Any] {
         var req = URLRequest(url: Self.base.appendingPathComponent(path))
         req.httpMethod = method

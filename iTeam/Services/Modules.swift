@@ -510,10 +510,10 @@ final class ModuleRegistry: ObservableObject {
     static let crush = ModuleInfo(
         id: "crush", title: "Crush 💗 (18+)",
         tagline: "Secret hearts that reveal only when it's mutual.",
-        icon: "heart.fill", colors: [0xFF5F9E, 0xFF9A8B], availability: .comingSoon, productID: nil, fallbackPrice: "Coming soon",
+        icon: "heart.fill", colors: [0xFF5F9E, 0xFF9A8B], availability: .comingSoon, productID: nil, fallbackPrice: "Free · in Rooms",
         problems: ["Afraid to say it first"],
         benefits: ["Nobody knows unless you both pick each other", "See how many hearts you have", "Match celebration with both times shown"],
-        previews: [.assistant], note: "Adults only · in development.")
+        previews: [.assistant], note: "Adults only (18+). Now inside Rooms: tap 💗 at the top of Rooms, then long-press someone's message → Secret heart.")
 
     static let rewards = ModuleInfo(
         id: "rewards", title: "Referral Rewards (Premium)",

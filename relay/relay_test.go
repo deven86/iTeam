@@ -606,3 +606,40 @@ func TestAdminStats(t *testing.T) {
 		t.Fatalf("versions: %v", out["androidVersions"])
 	}
 }
+
+func TestCrush(t *testing.T) {
+	crushData = nil
+	_, srv, _ := newTestServer(t, t.TempDir())
+	a := login(t, srv.URL, "asha", "a1", "android", "")
+	r := login(t, srv.URL, "ravi", "r1", "ios", "")
+	var st map[string]any
+	if c := a.do("POST", "/v1/crush", map[string]any{"to": r.user}, &st); c != 403 {
+		t.Fatal("heart before 18+ confirm", c)
+	}
+	a.do("POST", "/v1/crush", map[string]any{"adult": true}, nil)
+	if c := a.do("POST", "/v1/crush", map[string]any{"to": a.user}, nil); c != 400 {
+		t.Fatal("self heart", c)
+	}
+	if c := a.do("POST", "/v1/crush", map[string]any{"to": r.user}, &st); c != 200 || st["matched"].(bool) {
+		t.Fatal("heart", c, st)
+	}
+	r.do("GET", "/v1/crush", nil, &st)
+	if st["received"].(float64) != 1 || len(st["matches"].([]any)) != 0 {
+		t.Fatalf("ravi sees: %v", st)
+	}
+	r.do("POST", "/v1/crush", map[string]any{"adult": true}, nil)
+	r.do("POST", "/v1/crush", map[string]any{"to": a.user}, &st)
+	if !st["matched"].(bool) || len(st["matches"].([]any)) != 1 || st["received"].(float64) != 0 {
+		t.Fatalf("match: %v", st)
+	}
+	a.do("GET", "/v1/crush", nil, &st)
+	m := st["matches"].([]any)[0].(map[string]any)
+	if m["user"] != r.user || m["mine"].(float64) == 0 || m["theirs"].(float64) == 0 {
+		t.Fatalf("asha match: %v", st)
+	}
+	a.do("POST", "/v1/crush", map[string]any{"to": r.user, "remove": true}, nil)
+	r.do("GET", "/v1/crush", nil, &st)
+	if len(st["matches"].([]any)) != 0 || st["received"].(float64) != 0 {
+		t.Fatalf("after withdraw: %v", st)
+	}
+}

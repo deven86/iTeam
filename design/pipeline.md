@@ -32,6 +32,17 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - 3–6) Stock, Procurement, Vendors, Finance — BUILT 13 Dec, seen in the emulator, not uploaded: stock items as cards (coloured box icon, quantity large on the right, level bar against the reorder point green/orange/red with the reason); "Cancel this requirement…" moved to the end of the requirement page (quiet grey); own icons and colours for quotations, approvals, purchase/work orders, deliveries/challans, contracts, ratings, requisitions; "Who are you here?" only at the top while a module is empty (with records it is a small row at the end — also fixes Law Pro); Finance shows "Due & waiting approval" and the latest 5 entries before the charts, rows with a green ↓ / red ↑ tile and the amount large.
 - Android redesign of the six modules is complete. 7) 13 Dec: Society home opens on a dashboard (flats, dues, open complaints) with a card per society; Care: Add medicine / Add report / Health note as buttons; own icons for tuition attendance/homework and clinic appointments/visits/prescriptions/tests. Gym, CRM, Tuition, Clinic already matched the style (checked in the emulator).
 
+### A46. Asked 13 Dec 2026 (20:02) — Separate landing pages for Business, Education and Personal chat — PIPELINE, not started
+- Three pages on iteamchat.in (iteam-web repo), each with its own headline, screenshots and modules: Business (tasks, attendance, finance, CRM, stock), Education (tuition & classes, students, fees, attendance), Personal chat (themes, Rooms, family, private chat). Each ends at the same download buttons (get.html). Home page links to all three.
+- Use: one page per ad audience (Meta ads for SMEs → Business page, youth → Personal page).
+
+### A45. Asked 13 Dec 2026 (20:02) — Referral levels — PIPELINE, not started (iPhone + Android)
+- 25 successful invites → "Become an iTeam Ambassador". 50 successful invites → "Special recognition and rewards".
+- To decide when building: what counts as a successful invite (today's invite rewards count a friend who joins with my link), what the Ambassador badge looks like and where it shows, and what the 50-invite reward is. Must sit on top of the existing invite rewards (reward themes), not replace them. The count has to be checked on the server (relay) so it cannot be faked.
+- Apple: rewards may be badges, themes or recognition; no cash or anything bought outside in-app purchase.
+
+### App Store, 13 Dec 2026 (20:02): version 1.0.3 (build 171 + 12 themes) APPROVED — "Ready for Distribution" (his screenshot). Submitted 15:18, in review and approved the same day.
+
 ### A44. Asked 13 Dec 2026 (19:15) — New Home screen themes, ALL PAID — BUILT (iPhone + Android), NOT uploaded (he said: don't upload, show the designs)
 - App Store 1.0.3 (build 171 + 12 themes) was submitted by him at 15:18 the same day: Waiting for Review. These themes are NOT in that build.
 - Five new themes, 29 scenes, on the same stage as Wonders of the World (each follows the clock, dawn to night, and moves):

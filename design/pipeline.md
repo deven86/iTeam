@@ -32,6 +32,21 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - 3–6) Stock, Procurement, Vendors, Finance — BUILT 13 Dec, seen in the emulator, not uploaded: stock items as cards (coloured box icon, quantity large on the right, level bar against the reorder point green/orange/red with the reason); "Cancel this requirement…" moved to the end of the requirement page (quiet grey); own icons and colours for quotations, approvals, purchase/work orders, deliveries/challans, contracts, ratings, requisitions; "Who are you here?" only at the top while a module is empty (with records it is a small row at the end — also fixes Law Pro); Finance shows "Due & waiting approval" and the latest 5 entries before the charts, rows with a green ↓ / red ↑ tile and the amount large.
 - Android redesign of the six modules is complete. 7) 13 Dec: Society home opens on a dashboard (flats, dues, open complaints) with a card per society; Care: Add medicine / Add report / Health note as buttons; own icons for tuition attendance/homework and clinic appointments/visits/prescriptions/tests. Gym, CRM, Tuition, Clinic already matched the style (checked in the emulator).
 
+### A50. Asked 14 Dec 2026 (16:09) — Separate promotions per audience — PIPELINE, not started
+- **Rooms** as the main promotion for chatting and meeting new people (youth).
+- One promotion per business module: Attendance, Lawyers (Law Pro), Stock, and the others one by one. Each with its own ad creative and its own landing page (extends A46: Business / Education / Personal pages get a page per module).
+- Note for Rooms ads: the app is rated 18+ on the App Store, so "meet new people" ads must target adults only; Apple and Meta both restrict dating-style ads.
+
+### A49. Asked 14 Dec 2026 (16:09) — Apple App Store ads (Apple Search Ads) — PIPELINE, not started
+- His words: large advertisement and in search results; cost per install (CPI).
+- To check when starting (not looked up yet): which placements exist now (search results, Today tab, Search tab, product pages), how Apple bills (it has billed per tap, with cost per install as a reported figure — confirm), countries available, minimum budget, and that the account needs a payment card he enters himself.
+- Needs: keywords per audience, custom product pages in App Store Connect per audience (matches A50), a daily budget from him.
+
+### A48. Asked 14 Dec 2026 (16:03) — Put all the paid Home screen themes on sale for other users — PIPELINE, not started
+- Today only the owner / family see the Home screen themes; buyers see a theme only when its in-app purchase exists and is approved.
+- To do: create the in-app purchases in App Store Connect for every Home screen theme not yet on sale (the 5 new ones from A44: wonders2, india, festivals, corners, nature; and check which of the older 14 have a product), price each, review screenshot for each, add them to the next version and name them in the review notes. He ticks them on the version page (the API refuses, as on 13 Dec).
+- Android: themes stay "Coming soon" until Play billing exists (the Android app is a website download, so no store billing yet) — decide then.
+
 ### A47. 14 Dec 2026 (15:20) — iPhone does not receive what others send (Stock Pro requirements missing) — FIX WRITTEN, NOT compiled, NOT uploaded
 - His report: PJWLC STORE made on his iPhone; an employee raised requirements; his Samsung account shows JOURNAL, AIR SUBSCRIPTION, Manupatra (points 5 / 2), his iPhone only AIR SUBSCRIPTION (1 pt). "Talk to users on other phones" is ON. Data & backup: "Syncing… last synced 2 hours ago · 151 waiting to upload · Retry 61 that couldn't be sent".
 - Cause in code (not proven on his phone): new messages are fetched only at the start and end of a sync round, and a round uploads the whole queue first-to-last. With 151 queued uploads each waiting for a time-out (relay calls allow 60 s), one round lasts hours, so nothing new is fetched. Also a failed fetch from the relay was swallowed silently (`try?`).

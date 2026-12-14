@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	maxEnvelope   = 256 << 10 // encrypted event body
+	maxEnvelope   = 1 << 20 // encrypted event body (iCloud allows about 1 MB; 256 KB here refused the iPhone's larger changes with "size")
 	maxHint       = 4 << 10
 	maxPic        = 300 << 10
 	maxBlob       = 100 << 20 // one encrypted file
@@ -491,7 +491,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	var in struct {
 		Envelopes []envIn `json:"envelopes"`
 	}
-	if err := readJSON(r, (maxEnvelope+maxHint)*2*maxBatch/4, &in); err != nil {
+	if err := readJSON(r, 32<<20, &in); err != nil {
 		fail(w, 400, "bad request")
 		return
 	}

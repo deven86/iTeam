@@ -1057,12 +1057,14 @@ def emit():
           '// "Wonders of the World" stage; each pack follows the clock from dawn to night. Wonders.kt reads and paints them.', '',
           'class WonderPackSpec(val slug: String, val name: String, val blurb: String, val scenes: List<WonderScene>)', '', 'object WonderPackSpecs {', '    val packs = listOf(']
     texts = []; consts = []; total = 0
+    swl = []
     for pi, (slug, name, blurb, scenes) in enumerate(PACKS):
         tone = tones(scenes)
-        sw.append('        Pack(slug: "%s", name: "%s", blurb: "%s", scenes: [' % (slug, name, blurb))
+        sw.append('        Pack(slug: "%s", name: "%s", blurb: "%s", scenes: %sScenes),' % (slug, name, blurb, slug))
+        swl.append('    private static let %sScenes: [WonderSpecs.Scene] = [' % slug)
         kt.append('        WonderPackSpec("%s", "%s", "%s", listOf(' % (slug, name, blurb))
         for si, (S, tn) in enumerate(zip(scenes, tone)):
-            sw.append('            WonderSpecs.Scene(slug: "%s", name: "%s", start: %s, tone: %s, text: %sText),' % (S.slug, S.name, f(S.start), f(tn), S.slug))
+            swl.append('        WonderSpecs.Scene(slug: "%s", name: "%s", start: %s, tone: %s, text: %sText),' % (S.slug, S.name, f(S.start), f(tn), S.slug))
             texts.append((S.slug, S.L)); total += sum(len(l) for l in S.L)
             chunks = [[]]; size = 0
             for l in S.L:
@@ -1072,9 +1074,9 @@ def emit():
             names = ['P%d_%d_%d' % (pi, si, j) for j in range(len(chunks))]
             kt.append('            WonderScene("%s", "%s", %s, %s, arrayOf(%s)),' % (S.slug, S.name, repr(float(S.start)), repr(float(tn)), ', '.join(names)))
             for nm, ch in zip(names, chunks): consts.append('private val %s = """%s"""' % (nm, '\n'.join(ch)))
-        sw.append('        ]),'); kt.append('        )),')
-    sw.append('    ]')
-    for slug, L in texts: sw.append(''); sw.append('    private static let %sText = """' % slug); sw.extend(L); sw.append('"""')
+        swl.append('    ]'); kt.append('        )),')
+    sw.append('    ]'); sw.extend(swl)
+    for slug, L in texts: sw.append(''); sw.append('    private static let %sText: String = """' % slug); sw.extend(L); sw.append('"""')
     sw.append('}'); sw.append('')
     kt.append('    )'); kt.append('}'); kt.append(''); kt.extend(consts); kt.append('')
     open(os.path.join(ROOT, 'iTeam/Features/Rewards/WonderPacks.swift'), 'w').write('\n'.join(sw))

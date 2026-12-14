@@ -421,53 +421,75 @@ enum WonderPainter {
                     g.fill(oval(x, y, r, r), with: .color(c.opacity(clamp(al))))
                 }
             case "fall":
-                let n = Int(d[2]), y0 = d[5], y1 = d[6], sz = d[8] * u, sl = d[9], kind = L.a[1]
+                let n = Int(d[2])
+                let y0: Double = d[5], y1: Double = d[6], sz: Double = d[8] * u, sl: Double = d[9]
+                let kind: String = L.a[1]
                 guard !L.cols.isEmpty, y1 != y0 else { break }
+                let span: Double = y1 - y0, wide: Double = W + 20 * u
                 for i in 0..<n {
-                    let q = frac(rnd(i, 112) + t * d[7] * (0.6 + 0.8 * rnd(i, 113)) / (y1 - y0))
-                    var x = frac(rnd(i, 111) + sl * q * 0.25) * (W + 20 * u) - 10 * u
-                    let y = Y(y0 + (y1 - y0) * q)
-                    let c = L.cols[i % L.cols.count].opacity(clamp(d[4] * (0.4 + 0.6 * rnd(i, 114))))
+                    let di = Double(i)
+                    let pace: Double = 0.6 + 0.8 * rnd(i, 113)
+                    let q: Double = frac(rnd(i, 112) + t * d[7] * pace / span)
+                    var x: Double = frac(rnd(i, 111) + sl * q * 0.25) * wide - 10 * u
+                    let y: Double = Y(y0 + span * q)
+                    let al: Double = d[4] * (0.4 + 0.6 * rnd(i, 114))
+                    let c: Color = L.cols[i % L.cols.count].opacity(clamp(al))
                     if kind == "rain" {
                         g.stroke(seg(pt(x, y), pt(x + sl * sz * 0.25, y + sz)), with: .color(c), style: round(max(0.5, 0.1 * u)))
                     } else {
-                        x += sin(t * 0.8 + Double(i) * 1.3) * 1.6 * u
-                        let r = sz * (0.5 + 0.7 * rnd(i, 115))
-                        let ry = kind == "snow" ? r : r * (0.35 + 0.3 * abs(sin(t * 1.4 + Double(i))))
+                        x += sin(t * 0.8 + di * 1.3) * 1.6 * u
+                        let r: Double = sz * (0.5 + 0.7 * rnd(i, 115))
+                        let flat: Double = 0.35 + 0.3 * abs(sin(t * 1.4 + di))
+                        let ry: Double = kind == "snow" ? r : r * flat
                         g.fill(oval(x, y, r, ry), with: .color(c))
                     }
                 }
             case "fire":
-                let per = d[1], n = Int(d[2]), sz = d[8] * u
+                let per: Double = d[1], sz: Double = d[8] * u
+                let n = Int(d[2])
                 guard !L.cols.isEmpty, per > 0, n > 0 else { break }
                 for k in 0..<n {
-                    let tt = t + Double(k) * per / Double(n) + 3.0
-                    let tau = tt.truncatingRemainder(dividingBy: per)
-                    let c = Int((tt / per).rounded(.down)) * 7 + k
+                    let tt: Double = t + Double(k) * per / Double(n) + 3.0
+                    let tau: Double = tt.truncatingRemainder(dividingBy: per)
+                    let c: Int = Int((tt / per).rounded(.down)) * 7 + k
                     guard tau < 1.9 else { continue }
-                    let q = tau / 1.9
-                    let cx = X(d[4] + (d[5] - d[4]) * rnd(c, 121)), cy = Y(d[6] + (d[7] - d[6]) * rnd(c, 122))
-                    let R = sz * (0.6 + 0.6 * rnd(c, 123)) * (1 - pow(1 - q, 3)), al = pow(1 - q, 1.3)
-                    let h = L.cols[c % L.cols.count], drop = q * q * sz
+                    let q: Double = tau / 1.9
+                    let cx: Double = X(d[4] + (d[5] - d[4]) * rnd(c, 121))
+                    let cy: Double = Y(d[6] + (d[7] - d[6]) * rnd(c, 122))
+                    let grow: Double = 1 - pow(1 - q, 3)
+                    let R: Double = sz * (0.6 + 0.6 * rnd(c, 123)) * grow
+                    let al: Double = pow(1 - q, 1.3)
+                    let hue: Color = L.cols[c % L.cols.count]
+                    let drop: Double = q * q * sz
                     if q < 0.3 { glow(&g, cx, cy, R * 1.6, .white, 0.5 * (1 - q / 0.3)) }
-                    glow(&g, cx, cy, R * 1.5, h, 0.22 * al)
-                    let dot = max(0.6, 0.14 * u), turn = rnd(c, 124) * 3
+                    glow(&g, cx, cy, R * 1.5, hue, 0.22 * al)
+                    let dot: Double = max(0.6, 0.14 * u)
+                    let turn: Double = rnd(c, 124) * 3
+                    let lw: Double = max(0.6, 0.16 * u)
                     for j in 0..<16 {
-                        let an = 6.2832 * Double(j) / 16 + turn, rr = R * (0.75 + 0.25 * rnd(c * 3 + j, 125))
-                        let px = cx + cos(an) * rr, py = cy + sin(an) * rr + drop * 0.3
-                        let from = pt(cx + cos(an) * rr * 0.72, cy + sin(an) * rr * 0.72 + drop * 0.2)
-                        g.stroke(seg(from, pt(px, py)), with: .color(h.opacity(clamp(al))), style: round(max(0.6, 0.16 * u)))
-                        g.fill(oval(px, py, dot, dot), with: .color(.white.opacity(clamp(al))))
+                        let an: Double = 6.2832 * Double(j) / 16 + turn
+                        let rr: Double = R * (0.75 + 0.25 * rnd(c * 3 + j, 125))
+                        let ca: Double = cos(an), sa: Double = sin(an)
+                        let px: Double = cx + ca * rr
+                        let py: Double = cy + sa * rr + drop * 0.3
+                        let fx: Double = cx + ca * rr * 0.72
+                        let fy: Double = cy + sa * rr * 0.72 + drop * 0.2
+                        g.stroke(seg(pt(fx, fy), pt(px, py)), with: .color(hue.opacity(clamp(al))), style: round(lw))
+                        g.fill(oval(px, py, dot, dot), with: .color(Color.white.opacity(clamp(al))))
                     }
                 }
             case "flash":
-                let per = d[1]
+                let per: Double = d[1]
                 guard per > 0 else { break }
-                let tau = t.truncatingRemainder(dividingBy: per), c = Int((t / per).rounded(.down))
+                let tau: Double = t.truncatingRemainder(dividingBy: per)
+                let c: Int = Int((t / per).rounded(.down))
                 if tau < 0.6 {
-                    let a = d[3] * abs(sin(tau * 3.1416 / 0.6)) * (0.65 + 0.35 * sin(tau * 42))
+                    let wave: Double = abs(sin(tau * 3.1416 / 0.6))
+                    let flick: Double = 0.65 + 0.35 * sin(tau * 42)
+                    let a: Double = d[3] * wave * flick
                     g.fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), with: .color(L.col[2].opacity(clamp(a * 0.45))))
-                    var x = (0.15 + 0.7 * rnd(c, 131)) * W, y = 0.0
+                    var x: Double = (0.15 + 0.7 * rnd(c, 131)) * W
+                    var y: Double = 0
                     var bolt = Path()
                     bolt.move(to: pt(x, y))
                     for j in 0..<7 {
@@ -475,80 +497,108 @@ enum WonderPainter {
                         y += hy * 0.9 / 7
                         bolt.addLine(to: pt(x, y))
                     }
-                    g.stroke(bolt, with: .color(.white.opacity(clamp(a * 1.6))), style: round(max(0.8, 0.3 * u)))
+                    g.stroke(bolt, with: .color(Color.white.opacity(clamp(a * 1.6))), style: round(max(0.8, 0.3 * u)))
                 }
             case "drift":
-                let vx = d[3]
-                let px = vx == 0 ? 0 : -60 + frac(d[5] + t * vx / 220) * 220
-                let py = d[4] * sin(t * 0.6 + d[5] * 6.2832)
+                let vx: Double = d[3]
+                let across: Double = frac(d[5] + t * vx / 220) * 220 - 60
+                let px: Double = vx == 0 ? 0 : across
+                let py: Double = d[4] * sin(t * 0.6 + d[5] * 6.2832)
                 var c = g
                 c.translateBy(x: ox + px * u, y: hy + py * u)
                 c.scaleBy(x: u, y: u)
                 c.fill(L.path, with: .color(L.col[1].opacity(clamp(d[2]))))
             case "flags":
-                let n = Int(d[2]), s = d[9] * u, kind = L.a[1]
+                let n = Int(d[2])
+                let s: Double = d[9] * u
+                let kind: String = L.a[1]
                 guard n > 0, !L.cols.isEmpty else { break }
-                func at(_ fr: Double) -> (Double, Double) {
-                    (X(d[4] + (d[6] - d[4]) * fr) + shift, Y(d[5] + (d[7] - d[5]) * fr + d[8] * 4 * fr * (1 - fr)))
+                let fx0: Double = d[4], fy0: Double = d[5], fx1: Double = d[6], fy1: Double = d[7], sag: Double = d[8]
+                func ax(_ fr: Double) -> Double { X(fx0 + (fx1 - fx0) * fr) + shift }
+                func ay(_ fr: Double) -> Double {
+                    let dip: Double = sag * 4 * fr * (1 - fr)
+                    return Y(fy0 + (fy1 - fy0) * fr + dip)
                 }
                 var wire = Path()
                 for j in 0...n {
-                    let q = at(Double(j) / Double(n))
-                    if j == 0 { wire.move(to: pt(q.0, q.1)) } else { wire.addLine(to: pt(q.0, q.1)) }
+                    let fr: Double = Double(j) / Double(n)
+                    if j == 0 { wire.move(to: pt(ax(fr), ay(fr))) } else { wire.addLine(to: pt(ax(fr), ay(fr))) }
                 }
                 g.stroke(wire, with: .color(Color(hex: 0x2A2A33).opacity(0.55)), lineWidth: max(0.5, 0.08 * u))
                 for j in 0..<n {
-                    let q = at((Double(j) + 0.5) / Double(n)), x = q.0, y = q.1, c = L.cols[j % L.cols.count]
+                    let fr: Double = (Double(j) + 0.5) / Double(n)
+                    let x: Double = ax(fr), y: Double = ay(fr)
+                    let c: Color = L.cols[j % L.cols.count]
+                    let dj = Double(j)
                     if kind == "bulb" {
-                        let tw = 0.55 + 0.45 * sin(t * (1.5 + rnd(j, 141)) + Double(j) * 1.7)
+                        let tw: Double = 0.55 + 0.45 * sin(t * (1.5 + rnd(j, 141)) + dj * 1.7)
                         glow(&g, x, y + s * 0.5, s * 3.2, c, 0.5 * tw)
                         g.fill(oval(x, y + s * 0.5, s * 0.5, s * 0.5), with: .color(c.opacity(clamp(0.6 + 0.4 * tw))))
                     } else {
-                        let w = s * 0.35 * sin(t * 2.2 + Double(j) * 0.9)
+                        let w: Double = s * 0.35 * sin(t * 2.2 + dj * 0.9)
                         var f = Path()
-                        f.move(to: pt(x - s * 0.5, y)); f.addLine(to: pt(x + s * 0.5, y))
-                        if kind == "tri" { f.addLine(to: pt(x + w, y + s * 1.3)) }
-                        else { f.addLine(to: pt(x + s * 0.5 + w, y + s * 1.2)); f.addLine(to: pt(x - s * 0.5 + w, y + s * 1.2)) }
+                        f.move(to: pt(x - s * 0.5, y))
+                        f.addLine(to: pt(x + s * 0.5, y))
+                        if kind == "tri" {
+                            f.addLine(to: pt(x + w, y + s * 1.3))
+                        } else {
+                            f.addLine(to: pt(x + s * 0.5 + w, y + s * 1.2))
+                            f.addLine(to: pt(x - s * 0.5 + w, y + s * 1.2))
+                        }
                         f.closeSubpath()
                         g.fill(f, with: .color(c))
                     }
                 }
             case "jets":
-                let n = Int(d[1]), c = L.col[6], a = d[7]
+                let n = Int(d[1])
+                let c: Color = L.col[6]
+                let a: Double = d[7]
                 guard n > 0 else { break }
                 for i in 0..<n {
-                    let x = X(d[2] + (d[3] - d[2]) * (Double(i) + 0.5) / Double(n)), y = Y(d[4])
-                    let hg = d[5] * u * (0.3 + 0.7 * (0.5 + 0.5 * sin(t * 1.1 - Double(i) * 0.5)))
+                    let di = Double(i)
+                    let x: Double = X(d[2] + (d[3] - d[2]) * (di + 0.5) / Double(n))
+                    let y: Double = Y(d[4])
+                    let wave: Double = 0.5 + 0.5 * sin(t * 1.1 - di * 0.5)
+                    let hg: Double = d[5] * u * (0.3 + 0.7 * wave)
                     g.stroke(seg(pt(x, y), pt(x, y - hg)), with: .color(c.opacity(clamp(a))), style: round(max(0.7, 0.34 * u)))
                     g.stroke(seg(pt(x, y), pt(x, y - hg * 0.45)), with: .color(c.opacity(clamp(a * 0.5))), style: round(max(1.0, 0.8 * u)))
                     glow(&g, x, y - hg, 1.1 * u, c, a * 0.5)
                     glow(&g, x, y, 2.6 * u, c, a * 0.4)
                 }
             case "koi":
-                let n = Int(d[1]), Wd = W + 30 * u
+                let n = Int(d[1])
+                let Wd: Double = W + 30 * u
                 guard !L.cols.isEmpty else { break }
                 for i in 0..<n {
+                    let di = Double(i)
                     let dr: Double = i % 2 == 0 ? 1 : -1
-                    var x = (rnd(i, 151) * Wd + dr * t * d[6] * u * (0.6 + 0.8 * rnd(i, 152))).truncatingRemainder(dividingBy: Wd)
+                    let pace: Double = 0.6 + 0.8 * rnd(i, 152)
+                    let far: Double = rnd(i, 151) * Wd + dr * t * d[6] * u * pace
+                    var x: Double = far.truncatingRemainder(dividingBy: Wd)
                     if x < 0 { x += Wd }
                     x -= 15 * u
-                    let y = Y(d[4] + (d[5] - d[4]) * rnd(i, 153)) + sin(t * 0.5 + Double(i) * 2.1) * 1.5 * u
-                    let s = d[7] * u * (0.7 + 0.6 * rnd(i, 154))
-                    let wag = sin(t * 5 + Double(i) * 1.9) * 0.3 * s, c = L.cols[i % L.cols.count].opacity(0.92)
+                    let bob: Double = sin(t * 0.5 + di * 2.1) * 1.5 * u
+                    let y: Double = Y(d[4] + (d[5] - d[4]) * rnd(i, 153)) + bob
+                    let s: Double = d[7] * u * (0.7 + 0.6 * rnd(i, 154))
+                    let wag: Double = sin(t * 5 + di * 1.9) * 0.3 * s
+                    let c: Color = L.cols[i % L.cols.count].opacity(0.92)
                     g.fill(oval(x + s * 0.2, y + s * 0.5, s * 1.05, s * 0.3), with: .color(Color(hex: 0x0A2A33).opacity(0.18)))
-                    g.fill(tri(pt(x - dr * s * 0.8, y), pt(x - dr * s * 1.7, y - s * 0.42 + wag), pt(x - dr * s * 1.7, y + s * 0.42 + wag)), with: .color(c))
+                    let tx: Double = x - dr * s * 1.7
+                    g.fill(tri(pt(x - dr * s * 0.8, y), pt(tx, y - s * 0.42 + wag), pt(tx, y + s * 0.42 + wag)), with: .color(c))
                     g.fill(oval(x, y, s, s * 0.34), with: .color(c))
-                    g.fill(oval(x + dr * s * 0.35, y - s * 0.04, s * 0.34, s * 0.2), with: .color(.white.opacity(0.85)))
+                    g.fill(oval(x + dr * s * 0.35, y - s * 0.04, s * 0.34, s * 0.2), with: .color(Color.white.opacity(0.85)))
                 }
             case "smoke":
-                let x0 = d[1], y0 = d[2], hg = d[3], wd = d[4]
+                let x0: Double = d[1], y0: Double = d[2], hg: Double = d[3], wd: Double = d[4]
                 for k in 0..<2 {
                     let kk = Double(k)
                     for j in 0..<10 {
-                        let fr = frac(Double(j) / 10 + t * 0.05 + kk * 0.05)
-                        let sway = sin(fr * 5 + t * 0.5 + kk * 2.0) * wd * fr * 0.45
-                        let x = X(x0 + (kk - 0.5) * wd * 0.25 + sway) + shift
-                        glow(&g, x, Y(y0 - hg * fr), (0.5 + 1.6 * fr) * wd * 0.42 * u, L.col[5], d[6] * pow(sin(fr * 3.1416), 0.7))
+                        let fr: Double = frac(Double(j) / 10 + t * 0.05 + kk * 0.05)
+                        let sway: Double = sin(fr * 5 + t * 0.5 + kk * 2.0) * wd * fr * 0.45
+                        let x: Double = X(x0 + (kk - 0.5) * wd * 0.25 + sway) + shift
+                        let r: Double = (0.5 + 1.6 * fr) * wd * 0.42 * u
+                        let al: Double = d[6] * pow(sin(fr * 3.1416), 0.7)
+                        glow(&g, x, Y(y0 - hg * fr), r, L.col[5], al)
                     }
                 }
             default: break

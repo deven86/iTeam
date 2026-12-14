@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15-intel
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
 
@@ -38,9 +38,19 @@ jobs:
             -scheme iTeam \
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1
+            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-function-bodies=3000 -Xfrontend -warn-long-expression-type-checking=1500' \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 &
+          pid=$!
+          # Every 5 minutes: say what is still compiling, so a slow file is named even if the job is cut off.
+          while kill -0 $pid 2>/dev/null; do
+            sleep 300
+            kill -0 $pid 2>/dev/null && echo "::notice title=still compiling::$(ps -axo args | grep swift-frontend | grep -o 'primary-file [^ ]*' | sed 's/.*\///' | sort -u | head -8 | tr '\n' ' ')"
+          done
+          wait $pid
           status=$?
           set -e
+          grep -E "warning: (instance method|global function|static method|getter|closure|expression).*took [0-9]+ms" "$RUNNER_TEMP/build.log" | sed 's/.*iTeam\///' | sort -u | head -15 \
+            | while IFS= read -r line; do echo "::notice title=slow to compile::$line"; done
           tail -30 "$RUNNER_TEMP/build.log"
           if [ $status -ne 0 ]; then
             grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -25 | cut -c1-900 \

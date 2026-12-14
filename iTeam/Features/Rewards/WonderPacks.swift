@@ -6,48 +6,53 @@ import Foundation
 enum WonderPackSpecs {
     struct Pack { let slug: String; let name: String; let blurb: String; let scenes: [WonderSpecs.Scene] }
     static let packs: [Pack] = [
-        Pack(slug: "wonders2", name: "Wonders of the World II", blurb: "Seven more wonders, from sunrise at Angkor Wat to the fountains of Burj Khalifa at night.", scenes: [
-            WonderSpecs.Scene(slug: "angkor", name: "Angkor Wat", start: 5, tone: 0.53, text: angkorText),
-            WonderSpecs.Scene(slug: "santorini", name: "Santorini", start: 7.5, tone: 0.71, text: santoriniText),
-            WonderSpecs.Scene(slug: "fuji", name: "Mount Fuji", start: 10.5, tone: 0.84, text: fujiText),
-            WonderSpecs.Scene(slug: "sydney", name: "Sydney Opera House", start: 13.5, tone: 0.74, text: sydneyText),
-            WonderSpecs.Scene(slug: "goldengate", name: "Golden Gate Bridge", start: 16.5, tone: 0.59, text: goldengateText),
-            WonderSpecs.Scene(slug: "bigben", name: "Big Ben", start: 18.5, tone: 0.44, text: bigbenText),
-            WonderSpecs.Scene(slug: "burj", name: "Burj Khalifa", start: 20.5, tone: 0.3, text: burjText),
-        ]),
-        Pack(slug: "india", name: "Incredible India", blurb: "Tea hills at dawn, the backwaters, Ladakh, Jaipur, the Ganga Aarti and the Golden Temple at night.", scenes: [
-            WonderSpecs.Scene(slug: "munnar", name: "Munnar Tea Hills", start: 5, tone: 0.73, text: munnarText),
-            WonderSpecs.Scene(slug: "backwaters", name: "Kerala Backwaters", start: 8, tone: 0.87, text: backwatersText),
-            WonderSpecs.Scene(slug: "ladakh", name: "Ladakh Monastery", start: 11, tone: 0.61, text: ladakhText),
-            WonderSpecs.Scene(slug: "hawamahal", name: "Hawa Mahal, Jaipur", start: 15, tone: 0.68, text: hawamahalText),
-            WonderSpecs.Scene(slug: "varanasi", name: "Ganga Aarti, Varanasi", start: 18, tone: 0.32, text: varanasiText),
-            WonderSpecs.Scene(slug: "goldentemple", name: "Golden Temple, Amritsar", start: 20.5, tone: 0.1, text: goldentempleText),
-        ]),
-        Pack(slug: "festivals", name: "Festivals", blurb: "Holi in the morning, Diwali at night and fireworks at midnight: seven festivals through the day.", scenes: [
-            WonderSpecs.Scene(slug: "holi", name: "Holi", start: 6, tone: 0.75, text: holiText),
-            WonderSpecs.Scene(slug: "ganesh", name: "Ganesh Chaturthi", start: 10, tone: 0.8, text: ganeshText),
-            WonderSpecs.Scene(slug: "christmas", name: "Christmas", start: 14, tone: 0.57, text: christmasText),
-            WonderSpecs.Scene(slug: "eid", name: "Eid", start: 17.5, tone: 0.45, text: eidText),
-            WonderSpecs.Scene(slug: "navratri", name: "Navratri Garba", start: 19.5, tone: 0.15, text: navratriText),
-            WonderSpecs.Scene(slug: "diwali", name: "Diwali Night", start: 21, tone: 0.13, text: diwaliText),
-            WonderSpecs.Scene(slug: "newyear", name: "New Year", start: 23, tone: 0.08, text: newyearText),
-        ]),
-        Pack(slug: "corners", name: "Calm Corners", blurb: "A zen garden, chai in the rain, a study desk and a rooftop at night.", scenes: [
-            WonderSpecs.Scene(slug: "zen", name: "Zen Garden", start: 6, tone: 0.85, text: zenText),
-            WonderSpecs.Scene(slug: "chai", name: "Chai and Rain", start: 12, tone: 0.5, text: chaiText),
-            WonderSpecs.Scene(slug: "study", name: "Study Desk", start: 17, tone: 0.4, text: studyText),
-            WonderSpecs.Scene(slug: "rooftop", name: "Rooftop at Night", start: 20, tone: 0.16, text: rooftopText),
-        ]),
-        Pack(slug: "nature", name: "Living Nature", blurb: "Balloons at dawn, sunflowers, a koi pond, the monsoon and snowfall at night.", scenes: [
-            WonderSpecs.Scene(slug: "cappadocia", name: "Balloons over Cappadocia", start: 5, tone: 0.63, text: cappadociaText),
-            WonderSpecs.Scene(slug: "sunflowers", name: "Sunflower Field", start: 9, tone: 0.81, text: sunflowersText),
-            WonderSpecs.Scene(slug: "koipond", name: "Koi Pond", start: 13, tone: 0.85, text: koipondText),
-            WonderSpecs.Scene(slug: "monsoon", name: "Monsoon", start: 17, tone: 0.26, text: monsoonText),
-            WonderSpecs.Scene(slug: "snowfall", name: "Snowfall in the Pines", start: 20, tone: 0.37, text: snowfallText),
-        ]),
+        Pack(slug: "wonders2", name: "Wonders of the World II", blurb: "Seven more wonders, from sunrise at Angkor Wat to the fountains of Burj Khalifa at night.", scenes: wonders2Scenes),
+        Pack(slug: "india", name: "Incredible India", blurb: "Tea hills at dawn, the backwaters, Ladakh, Jaipur, the Ganga Aarti and the Golden Temple at night.", scenes: indiaScenes),
+        Pack(slug: "festivals", name: "Festivals", blurb: "Holi in the morning, Diwali at night and fireworks at midnight: seven festivals through the day.", scenes: festivalsScenes),
+        Pack(slug: "corners", name: "Calm Corners", blurb: "A zen garden, chai in the rain, a study desk and a rooftop at night.", scenes: cornersScenes),
+        Pack(slug: "nature", name: "Living Nature", blurb: "Balloons at dawn, sunflowers, a koi pond, the monsoon and snowfall at night.", scenes: natureScenes),
+    ]
+    private static let wonders2Scenes: [WonderSpecs.Scene] = [
+        WonderSpecs.Scene(slug: "angkor", name: "Angkor Wat", start: 5, tone: 0.53, text: angkorText),
+        WonderSpecs.Scene(slug: "santorini", name: "Santorini", start: 7.5, tone: 0.71, text: santoriniText),
+        WonderSpecs.Scene(slug: "fuji", name: "Mount Fuji", start: 10.5, tone: 0.84, text: fujiText),
+        WonderSpecs.Scene(slug: "sydney", name: "Sydney Opera House", start: 13.5, tone: 0.74, text: sydneyText),
+        WonderSpecs.Scene(slug: "goldengate", name: "Golden Gate Bridge", start: 16.5, tone: 0.59, text: goldengateText),
+        WonderSpecs.Scene(slug: "bigben", name: "Big Ben", start: 18.5, tone: 0.44, text: bigbenText),
+        WonderSpecs.Scene(slug: "burj", name: "Burj Khalifa", start: 20.5, tone: 0.3, text: burjText),
+    ]
+    private static let indiaScenes: [WonderSpecs.Scene] = [
+        WonderSpecs.Scene(slug: "munnar", name: "Munnar Tea Hills", start: 5, tone: 0.73, text: munnarText),
+        WonderSpecs.Scene(slug: "backwaters", name: "Kerala Backwaters", start: 8, tone: 0.87, text: backwatersText),
+        WonderSpecs.Scene(slug: "ladakh", name: "Ladakh Monastery", start: 11, tone: 0.61, text: ladakhText),
+        WonderSpecs.Scene(slug: "hawamahal", name: "Hawa Mahal, Jaipur", start: 15, tone: 0.68, text: hawamahalText),
+        WonderSpecs.Scene(slug: "varanasi", name: "Ganga Aarti, Varanasi", start: 18, tone: 0.32, text: varanasiText),
+        WonderSpecs.Scene(slug: "goldentemple", name: "Golden Temple, Amritsar", start: 20.5, tone: 0.1, text: goldentempleText),
+    ]
+    private static let festivalsScenes: [WonderSpecs.Scene] = [
+        WonderSpecs.Scene(slug: "holi", name: "Holi", start: 6, tone: 0.75, text: holiText),
+        WonderSpecs.Scene(slug: "ganesh", name: "Ganesh Chaturthi", start: 10, tone: 0.8, text: ganeshText),
+        WonderSpecs.Scene(slug: "christmas", name: "Christmas", start: 14, tone: 0.57, text: christmasText),
+        WonderSpecs.Scene(slug: "eid", name: "Eid", start: 17.5, tone: 0.45, text: eidText),
+        WonderSpecs.Scene(slug: "navratri", name: "Navratri Garba", start: 19.5, tone: 0.15, text: navratriText),
+        WonderSpecs.Scene(slug: "diwali", name: "Diwali Night", start: 21, tone: 0.13, text: diwaliText),
+        WonderSpecs.Scene(slug: "newyear", name: "New Year", start: 23, tone: 0.08, text: newyearText),
+    ]
+    private static let cornersScenes: [WonderSpecs.Scene] = [
+        WonderSpecs.Scene(slug: "zen", name: "Zen Garden", start: 6, tone: 0.85, text: zenText),
+        WonderSpecs.Scene(slug: "chai", name: "Chai and Rain", start: 12, tone: 0.5, text: chaiText),
+        WonderSpecs.Scene(slug: "study", name: "Study Desk", start: 17, tone: 0.4, text: studyText),
+        WonderSpecs.Scene(slug: "rooftop", name: "Rooftop at Night", start: 20, tone: 0.16, text: rooftopText),
+    ]
+    private static let natureScenes: [WonderSpecs.Scene] = [
+        WonderSpecs.Scene(slug: "cappadocia", name: "Balloons over Cappadocia", start: 5, tone: 0.63, text: cappadociaText),
+        WonderSpecs.Scene(slug: "sunflowers", name: "Sunflower Field", start: 9, tone: 0.81, text: sunflowersText),
+        WonderSpecs.Scene(slug: "koipond", name: "Koi Pond", start: 13, tone: 0.85, text: koipondText),
+        WonderSpecs.Scene(slug: "monsoon", name: "Monsoon", start: 17, tone: 0.26, text: monsoonText),
+        WonderSpecs.Scene(slug: "snowfall", name: "Snowfall in the Pines", start: 20, tone: 0.37, text: snowfallText),
     ]
 
-    private static let angkorText = """
+    private static let angkorText: String = """
 sky 2A1E5C E86A5C FFC978 0.62
 stars 26 0.4
 orb 50 -5 55 -17 6.5 FFF1C0 FF8A3D 46 0.9 sun
@@ -93,7 +98,7 @@ flock long 5 2A1638 -40 -32 1.9 29 18 1 4
 flock bird 6 3B2150 -30 -22 0.9 21 13 -1 9
 """
 
-    private static let santoriniText = """
+    private static let santoriniText: String = """
 sky 2F86E0 8CC8F5 E3F3FF 0.6
 orb 82 -34 76 -44 5 FFFBE0 FFE9A0 30 0.7 sun
 clouds 3 -47 -36 0.3 FFFFFF 0.8 3
@@ -240,7 +245,7 @@ mon 8CC8F5 1 M68.9,-27.2L68.9,-29C68.9,-29.44,69.26,-29.8,69.7,-29.8C70.14,-29.8
 flock bird 5 FFFFFF -40 -30 0.9 23 14 1 2
 """
 
-    private static let fujiText = """
+    private static let fujiText: String = """
 sky 5FA8EE BFE2FA FBEFF3 0.62
 orb 20 -46 28 -49 4.5 FFFDE8 FFF0B0 26 0.6 sun
 clouds 3 -46 -36 0.25 FFFFFF 0.85 3.2
@@ -293,7 +298,7 @@ fall petal 16 FFB7CE,FFD6E2,FFFFFF 0.95 -62 70 5 0.6 1
 flock long 3 FFFFFF -40 -34 1.8 33 20 1 6
 """
 
-    private static let sydneyText = """
+    private static let sydneyText: String = """
 sky 2A7FDC 7CC0F5 D4EEFF 0.6
 orb 64 -47 76 -44 4.6 FFFDE8 FFF3B8 28 0.65 sun
 clouds 4 -46 -30 0.3 FFFFFF 0.85 3.4
@@ -331,7 +336,7 @@ drift 2E8B57 1 5 0.25 0.2 M0.4,6.4L8.6,6.4L8.6,6.9L0.4,6.9Z
 flock bird 7 FFFFFF -34 -22 1 18 13 -1 7
 """
 
-    private static let goldengateText = """
+    private static let goldengateText: String = """
 sky 3A4E9A F08A6A FFD490 0.6
 orb 20 -16 15 -4 7 FFF1C0 FF7A3D 48 0.9 sun
 clouds 4 -46 -28 0.3 FFB088 0.5 3.4
@@ -358,7 +363,7 @@ mist FFD2B8 0.4 -15 5 0.05
 flock bird 8 4A2A4A -44 -30 1 22 14 1 5
 """
 
-    private static let bigbenText = """
+    private static let bigbenText: String = """
 sky 1C2260 6A4A9A F2907C 0.62
 stars 46 0.65
 orb 22 -38 17 -45 4.2 F8F4E4 BFD0FF 24 0.5 moon
@@ -419,7 +424,7 @@ drift FFE9A0 0.9 -4.2 0 0.55 M0.5,-7.1L5.1,-7.1L5.1,-6.3L0.5,-6.3ZM0.5,-5.9L5.1,
 flock bird 6 1A1430 -42 -34 0.9 26 14 -1 8
 """
 
-    private static let burjText = """
+    private static let burjText: String = """
 sky 050A24 101A4C 4A2E6E 0.68
 stars 100 0.95
 shoot 41
@@ -486,7 +491,7 @@ jets 9 30 70 1.5 21 FFFFFF 0.55
 motes 6 FFD98A 0.7 -3 1 0.25 0.3
 """
 
-    private static let munnarText = """
+    private static let munnarText: String = """
 sky 5A6EC0 F5B6A0 FFE8BC 0.6
 stars 14 0.3
 orb 66 -12 70 -25 6 FFF6D0 FFB061 40 0.85 sun
@@ -533,7 +538,7 @@ mist FFFFFF 0.25 2 5 0.05
 flock bird 6 3A5A4A -38 -28 0.9 22 14 1 3
 """
 
-    private static let backwatersText = """
+    private static let backwatersText: String = """
 sky 5FB8E6 BFE6F0 F6F8DC 0.6
 orb 22 -38 30 -46 5 FFFBE0 FFEFA8 30 0.7 sun
 clouds 3 -47 -35 0.25 FFFFFF 0.85 3.2
@@ -596,7 +601,7 @@ drift F2E6C8 1 -1.6 0.25 0.7 M5.5,10.6C5.5,10.85,4.83,11.05,4,11.05C3.17,11.05,2
 flock long 5 FFFFFF -36 -26 1.9 27 18 -1 2
 """
 
-    private static let ladakhText = """
+    private static let ladakhText: String = """
 sky 1A58C4 5A9AE8 C4E0F8 0.62
 orb 84 -46 78 -50 4.2 FFFDE8 FFF3B8 26 0.6 sun
 clouds 2 -44 -36 0.2 FFFFFF 0.9 3
@@ -705,7 +710,7 @@ ridge 8A6646 30 3 0.05 1.2 0.8 1.2
 wheel 44 -40 9 3 3A2A22 1.6 26
 """
 
-    private static let hawamahalText = """
+    private static let hawamahalText: String = """
 sky 4466C4 F0A878 FFDCA6 0.6
 orb 86 -32 90 -18 6 FFF3C8 FF9A4A 40 0.85 sun
 clouds 3 -46 -32 0.3 FFC8A8 0.5 3.2
@@ -773,7 +778,7 @@ drift FFFFFF 0.7 0 1.6 0.55 M61.88,-46.2L62.12,-46.2L62.5,-43L62.3,-43Z
 swarm 12 50 -30 44 9 5A3A4A 0.8
 """
 
-    private static let varanasiText = """
+    private static let varanasiText: String = """
 sky 1C1848 8A3A6A FF9A4A 0.6
 stars 34 0.55
 clouds 3 -44 -30 0.25 B0507A 0.4 3.4
@@ -885,7 +890,7 @@ drift 160C22 1 -0.9 0.2 0.62 M4.5,7.2C4.5,7.5,4.28,7.75,4,7.75C3.72,7.75,3.5,7.5
 flock bird 7 1A0F26 -40 -30 0.9 24 14 1 6
 """
 
-    private static let goldentempleText = """
+    private static let goldentempleText: String = """
 sky 03081E 0C1844 2E387A 0.66
 stars 120 1
 shoot 43
@@ -951,7 +956,7 @@ motes 12 FFD98A,FFF1C0 0.85 6 60 0.3 0.2
 flock long 2 F4F6FF -44 -36 2 37 22 1 5
 """
 
-    private static let holiText = """
+    private static let holiText: String = """
 sky 5FB8F2 BFE6FF FFF3E0 0.6
 orb 78 -40 84 -46 5 FFFBE0 FFEFA8 30 0.7 sun
 clouds 2 -47 -38 0.25 FFFFFF 0.85 3
@@ -1091,7 +1096,7 @@ motes 26 FF4FA0,FFC400,2ECC71,3FA9F5,9B59B6,FF6B35 0.8 -34 -2 0.7 0.5
 fall snow 40 FF4FA0,FFC400,2ECC71,3FA9F5,9B59B6,FF6B35 0.75 -50 60 3 0.5 0
 """
 
-    private static let ganeshText = """
+    private static let ganeshText: String = """
 sky 4FA2F0 BFE2FA FFF1D4 0.6
 orb 14 -44 20 -48 4.6 FFFBE0 FFEFA8 28 0.65 sun
 clouds 3 -47 -38 0.25 FFFFFF 0.85 3
@@ -1193,7 +1198,7 @@ shape FF8A1E 0.55 M54.4,10.6C54.4,11.15,52.43,11.6,50,11.6C47.57,11.6,45.6,11.15
 fall petal 26 FF8A1E,FFC400,FF4FA0,FFFFFF 0.95 -62 40 5 0.6 0.6
 """
 
-    private static let christmasText = """
+    private static let christmasText: String = """
 sky 34508E 8FA8D4 F4E4EC 0.64
 stars 30 0.5
 orb 82 -16 86 -8 5 FFF3DC FFC8A0 34 0.6 sun
@@ -1286,7 +1291,7 @@ ridge D0DDF2 26 3 0.04 2 1 1.6
 fall snow 70 FFFFFF 0.95 -64 150 4.5 0.42 0
 """
 
-    private static let eidText = """
+    private static let eidText: String = """
 sky 241650 9A4A7A FFB266 0.62
 stars 50 0.7
 lamp 26 -41 18 FFF3C0 0.45 0
@@ -1365,7 +1370,7 @@ motes 10 FFD98A 0.8 5 60 0.3 0.2
 flock bird 6 1C1036 -36 -26 0.9 24 14 1 4
 """
 
-    private static let navratriText = """
+    private static let navratriText: String = """
 sky 080C36 2A1A5C 7A2A6E 0.66
 stars 70 0.85
 orb 84 -44 78 -48 4.4 F8F4E4 BFD0FF 24 0.5 moon
@@ -1499,7 +1504,7 @@ line 6A3A2A 1 0.63 M104.88,4.92L101.8,4.36M107.12,4.92L110.48,1
 line F2E6C8 1 0.42 M101.8,4.36L104.04,1.28M110.48,1L108.24,-2.08
 """
 
-    private static let diwaliText = """
+    private static let diwaliText: String = """
 sky 070824 1A1448 561E52 0.68
 stars 60 0.8
 fire 2.7 3 FFC24A,FF4FA0,6FE0FF,B48CFF,7CFF9A 4 96 -52 -34 9
@@ -1540,7 +1545,7 @@ flames 6 30 70 11.6 1 FFB340
 fire 3.4 2 FFE27A,FF8A1E,FFFFFF 10 90 -46 -36 6
 """
 
-    private static let newyearText = """
+    private static let newyearText: String = """
 sky 03051A 0A1240 32205E 0.68
 stars 90 0.9
 fire 2.3 4 FFD23A,FF4FA0,6FE0FF,B48CFF,7CFF9A,FFFFFF 4 96 -54 -26 12
@@ -1611,7 +1616,7 @@ flags bulb 36 FFD23A,FF4FA0,4AD0FF,7CFF9A -6 -6.4 106 -6.4 1.6 0.55
 motes 14 FFD98A,FF8AD8,8AE0FF 0.8 6 70 0.3 0.2
 """
 
-    private static let zenText = """
+    private static let zenText: String = """
 sky AFC2E8 F4D8CE FFF3E0 0.6
 orb 70 -30 74 -40 5 FFF8E0 FFD9A0 34 0.7 sun
 ridge C9D2E8 -20 6 0.04 0.6 1 0.3
@@ -1684,7 +1689,7 @@ fall petal 9 D8452E,F26A3E 0.95 -30 100 3.5 0.7 1
 flock bird 4 5A6078 -40 -30 0.9 27 15 1 3
 """
 
-    private static let chaiText = """
+    private static let chaiText: String = """
 sky 5E6E84 94A2B2 CAD2DA 0.62
 clouds 5 -50 -36 0.5 4C5868 0.6 5
 ridge 8494A0 -16 5 0.05 0.6 1 0.3
@@ -1774,7 +1779,7 @@ shape D89A4A 1 M31,21.6C31,22.26,29.93,22.8,28.6,22.8C27.27,22.8,26.2,22.26,26.2
 shape B87A2E 0.7 M30.4,21.9C30.4,22.23,29.73,22.5,28.9,22.5C28.07,22.5,27.4,22.23,27.4,21.9C27.4,21.57,28.07,21.3,28.9,21.3C29.73,21.3,30.4,21.57,30.4,21.9Z
 """
 
-    private static let studyText = """
+    private static let studyText: String = """
 sky 2E2440 4C3850 7A5258 0.7
 shape F08A5D 1 M8,-46L34,-46L34,-12L8,-12Z
 shape 6A4A9A 0.85 M8,-46L34,-46L34,-34L8,-34Z
@@ -1927,7 +1932,7 @@ shape F2C230 1 M60,21L78,24L77.8,25L59.8,22Z
 shape 3A2A22 1 M78,24L80,24.8L77.8,25Z
 """
 
-    private static let rooftopText = """
+    private static let rooftopText: String = """
 sky 060A26 14205A 603A7C 0.68
 stars 90 0.9
 shoot 47
@@ -2031,7 +2036,7 @@ shape 4A8A62 0.9 M94.23,-5.49C94.23,-4.33,93.45,-3.4,92.5,-3.4C91.54,-3.4,90.76,
 motes 8 FFE9B8 0.6 -20 -4 0.2 0.3
 """
 
-    private static let cappadociaText = """
+    private static let cappadociaText: String = """
 sky 46388A F08A9A FFDCA6 0.6
 stars 18 0.35
 orb 30 -6 36 -18 6.5 FFF3C8 FF9A4A 44 0.9 sun
@@ -2097,7 +2102,7 @@ ridge 8E5A58 24 4 0.04 2 0.9 1.6
 flock bird 5 5A3A5A -30 -20 0.8 25 14 1 2
 """
 
-    private static let sunflowersText = """
+    private static let sunflowersText: String = """
 sky 3A94EC 9AD0F8 ECF7FF 0.6
 orb 74 -42 80 -48 5 FFFDE8 FFF3B8 30 0.7 sun
 clouds 4 -46 -28 0.3 FFFFFF 0.9 3.6
@@ -2140,7 +2145,7 @@ motes 8 FFFFFF,FFE27A 0.9 2 60 0.3 0.6
 flock bird 5 3A5A7A -36 -26 0.9 21 13 -1 5
 """
 
-    private static let koipondText = """
+    private static let koipondText: String = """
 sky A9D6EE D8F0E6 F6F8E0 0.6
 orb 26 -44 34 -48 4.6 FFFDE8 FFF3B8 28 0.6 sun
 mon 6FA86A 0.7 M-89.55,-34.12L-88.75,-34.12L-88.75,11.88L-89.55,11.88ZM-85.59,-36.78L-84.79,-36.78L-84.79,9.22L-85.59,9.22ZM-82.91,-40.5L-82.11,-40.5L-82.11,5.5L-82.91,5.5ZM-79.42,-32.84L-78.62,-32.84L-78.62,13.16L-79.42,13.16ZM-75.93,-38.79L-75.13,-38.79L-75.13,7.21L-75.93,7.21ZM-71.66,-38.56L-70.86,-38.56L-70.86,7.44L-71.66,7.44ZM-68.78,-41.83L-67.98,-41.83L-67.98,4.17L-68.78,4.17ZM-64.63,-34.59L-63.83,-34.59L-63.83,11.41L-64.63,11.41ZM-61.73,-39.43L-60.93,-39.43L-60.93,6.57L-61.73,6.57ZM-57.53,-42.78L-56.73,-42.78L-56.73,3.22L-57.53,3.22ZM-54.12,-40.02L-53.32,-40.02L-53.32,5.98L-54.12,5.98ZM-51.27,-38.58L-50.47,-38.58L-50.47,7.42L-51.27,7.42ZM-47.57,-38.94L-46.77,-38.94L-46.77,7.06L-47.57,7.06ZM-44.01,-32.88L-43.21,-32.88L-43.21,13.12L-44.01,13.12ZM-40.1,-30.5L-39.3,-30.5L-39.3,15.5L-40.1,15.5ZM-37.16,-34.62L-36.36,-34.62L-36.36,11.38L-37.16,11.38ZM-33.03,-31.65L-32.23,-31.65L-32.23,14.35L-33.03,14.35ZM-29.92,-43.2L-29.12,-43.2L-29.12,2.8L-29.92,2.8ZM-26.39,-42.99L-25.59,-42.99L-25.59,3.01L-26.39,3.01ZM-23.11,-36.13L-22.31,-36.13L-22.31,9.87L-23.11,9.87ZM-19.63,-35.16L-18.83,-35.16L-18.83,10.84L-19.63,10.84ZM-16.15,-31.04L-15.35,-31.04L-15.35,14.96L-16.15,14.96ZM-12.01,-40.27L-11.21,-40.27L-11.21,5.73L-12.01,5.73ZM-8.82,-37.45L-8.02,-37.45L-8.02,8.55L-8.82,8.55ZM-5.8,-33.16L-5,-33.16L-5,12.84L-5.8,12.84ZM-1.53,-41.54L-0.73,-41.54L-0.73,4.46L-1.53,4.46ZM1.46,-40.41L2.26,-40.41L2.26,5.59L1.46,5.59ZM5.46,-30.59L6.26,-30.59L6.26,15.41L5.46,15.41ZM8.37,-35.63L9.17,-35.63L9.17,10.37L8.37,10.37ZM11.84,-37.55L12.64,-37.55L12.64,8.45L11.84,8.45ZM15.29,-31.7L16.09,-31.7L16.09,14.3L15.29,14.3ZM19.37,-35.94L20.17,-35.94L20.17,10.06L19.37,10.06ZM22.8,-31.83L23.6,-31.83L23.6,14.17L22.8,14.17ZM25.81,-36.91L26.61,-36.91L26.61,9.09L25.81,9.09ZM29.04,-35.8L29.84,-35.8L29.84,10.2L29.04,10.2ZM32.68,-35.54L33.48,-35.54L33.48,10.46L32.68,10.46ZM36.29,-40.9L37.09,-40.9L37.09,5.1L36.29,5.1ZM40.01,-33.52L40.81,-33.52L40.81,12.48L40.01,12.48ZM43.59,-36.68L44.39,-36.68L44.39,9.32L43.59,9.32ZM46.72,-40.89L47.52,-40.89L47.52,5.11L46.72,5.11ZM50.58,-30.18L51.38,-30.18L51.38,15.82L50.58,15.82ZM54.04,-35.57L54.84,-35.57L54.84,10.43L54.04,10.43ZM57.09,-43.59L57.89,-43.59L57.89,2.41L57.09,2.41ZM61.12,-43.9L61.92,-43.9L61.92,2.1L61.12,2.1ZM64.48,-36.12L65.28,-36.12L65.28,9.88L64.48,9.88ZM67.66,-39.3L68.46,-39.3L68.46,6.7L67.66,6.7ZM71.48,-32.52L72.28,-32.52L72.28,13.48L71.48,13.48ZM75.34,-38.27L76.14,-38.27L76.14,7.73L75.34,7.73ZM78.09,-43.72L78.89,-43.72L78.89,2.28L78.09,2.28ZM81.92,-42.94L82.72,-42.94L82.72,3.06L81.92,3.06ZM85.41,-30.73L86.21,-30.73L86.21,15.27L85.41,15.27ZM89.05,-35.71L89.85,-35.71L89.85,10.29L89.05,10.29ZM92.78,-36.93L93.58,-36.93L93.58,9.07L92.78,9.07ZM95.87,-35.76L96.67,-35.76L96.67,10.24L95.87,10.24ZM99.48,-40.23L100.28,-40.23L100.28,5.77L99.48,5.77ZM103.3,-35.56L104.1,-35.56L104.1,10.44L103.3,10.44ZM106.14,-30.2L106.94,-30.2L106.94,15.8L106.14,15.8ZM110.1,-33.29L110.9,-33.29L110.9,12.71L110.1,12.71ZM113.85,-35.93L114.65,-35.93L114.65,10.07L113.85,10.07ZM117.46,-31.08L118.26,-31.08L118.26,14.92L117.46,14.92ZM120.84,-31.66L121.64,-31.66L121.64,14.34L120.84,14.34ZM123.74,-35.74L124.54,-35.74L124.54,10.26L123.74,10.26ZM127.28,-36.27L128.08,-36.27L128.08,9.73L127.28,9.73ZM131.01,-38.65L131.81,-38.65L131.81,7.35L131.01,7.35ZM134.03,-38.54L134.83,-38.54L134.83,7.46L134.03,7.46ZM137.88,-38.7L138.68,-38.7L138.68,7.3L137.88,7.3ZM141.3,-41.44L142.1,-41.44L142.1,4.56L141.3,4.56ZM144.72,-31.19L145.52,-31.19L145.52,14.81L144.72,14.81ZM148.72,-38.89L149.52,-38.89L149.52,7.11L148.72,7.11ZM151.68,-34.77L152.48,-34.77L152.48,11.23L151.68,11.23ZM155.41,-32.81L156.21,-32.81L156.21,13.19L155.41,13.19ZM159.06,-35.94L159.86,-35.94L159.86,10.06L159.06,10.06ZM162.58,-40.74L163.38,-40.74L163.38,5.26L162.58,5.26ZM165.68,-33.75L166.48,-33.75L166.48,12.25L165.68,12.25ZM169.67,-38.35L170.47,-38.35L170.47,7.65L169.67,7.65ZM173.22,-33.84L174.02,-33.84L174.02,12.16L173.22,12.16ZM176.22,-30.66L177.02,-30.66L177.02,15.34L176.22,15.34ZM179.81,-33.57L180.61,-33.57L180.61,12.43L179.81,12.43ZM183.74,-34.77L184.54,-34.77L184.54,11.23L183.74,11.23ZM187.28,-31.63L188.08,-31.63L188.08,14.37L187.28,14.37Z
@@ -2194,7 +2199,7 @@ fall petal 8 8CC47E,C8E6A0 0.9 -40 60 3 0.6 0.6
 motes 6 FFFFFF 0.6 4 80 0.3 0.2
 """
 
-    private static let monsoonText = """
+    private static let monsoonText: String = """
 sky 242E3E 48566A 7E8E98 0.64
 clouds 6 -52 -34 0.6 222A38 0.75 5.4
 clouds 4 -40 -26 0.4 3A4658 0.6 4.6
@@ -2245,7 +2250,7 @@ fall rain 130 DDE8F2 0.55 -66 150 80 3.6 -1.4
 flash 13 DDE6FF 0.8
 """
 
-    private static let snowfallText = """
+    private static let snowfallText: String = """
 sky 0A1238 1E2E66 51629C 0.66
 stars 70 0.85
 orb 24 -40 30 -46 5 F8F4E4 BFD0FF 30 0.55 moon

@@ -379,8 +379,12 @@ final class SyncEngine: ObservableObject {
         let items = (try? context.fetch(FetchDescriptor<PendingEnvelope>())) ?? []
         var n: [String: Int] = [:]
         for p in items { n[p.conv, default: 0] += 1 }
-        let top = n.sorted { $0.value > $1.value }.prefix(3).map { "\(conversation($0.key)?.title ?? "unknown chat") \($0.value)" }
-        return (items.count, top.joined(separator: ", "))
+        var parts: [String] = []
+        for (id, k) in n.sorted(by: { $0.value > $1.value }).prefix(3) {
+            let title: String = conversation(id)?.title ?? "unknown chat"
+            parts.append(title + " " + String(k))
+        }
+        return (items.count, parts.joined(separator: ", "))
     }
 
     func retryFailed() {

@@ -32,6 +32,17 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - 3–6) Stock, Procurement, Vendors, Finance — BUILT 13 Dec, seen in the emulator, not uploaded: stock items as cards (coloured box icon, quantity large on the right, level bar against the reorder point green/orange/red with the reason); "Cancel this requirement…" moved to the end of the requirement page (quiet grey); own icons and colours for quotations, approvals, purchase/work orders, deliveries/challans, contracts, ratings, requisitions; "Who are you here?" only at the top while a module is empty (with records it is a small row at the end — also fixes Law Pro); Finance shows "Due & waiting approval" and the latest 5 entries before the charts, rows with a green ↓ / red ↑ tile and the amount large.
 - Android redesign of the six modules is complete. 7) 13 Dec: Society home opens on a dashboard (flats, dues, open complaints) with a card per society; Care: Add medicine / Add report / Health note as buttons; own icons for tuition attendance/homework and clinic appointments/visits/prescriptions/tests. Gym, CRM, Tuition, Clinic already matched the style (checked in the emulator).
 
+### A52. Asked 14 Dec 2026 (18:52) — Full cross-check after the server transfer — STARTED, blocked
+- His words: since the server was transferred issues are arising; cross-check every data point, find the defaults, errors and bugs.
+- Written: `relay-check.yml` + `ci/relay_check.py` (read only, counts only, nothing personal): machine, service restarts and errors for 3 days, memory kills, data folder, snapshot and journal counts, phones whose place in the queue is AHEAD of the server's newest message (they would receive nothing — the thing to look for after a transfer that did not carry the data over), users without a key, queue sizes, certificate.
+- BLOCKED 18:55: the repo was private again, GitHub refused to start it ("Actions budget"). Nothing on the server has been looked at yet.
+- Not known: how the transfer was done (new machine or the same one made bigger; whether /var/lib/iteam-relay was copied).
+
+### A51. Reported 14 Dec 2026 (18:52) — Many people cannot punch OUT — LIKELY CAUSE FOUND IN CODE, fix written, not compiled, not uploaded
+- A day's attendance record carries the punch-in selfie AND the punch-out selfie (each up to 1600 px, with the map strip, since 1 Dec). Punch in = one photo, fits. Punch out = two photos in one message, over the relay's 256 KB limit → the server answers "size" and the punch out is not sent. Same limit as the iPhone's "Reason: size" (A47).
+- NOT explained: why it started today and not on 1 Dec. The server check (A52) should say (a limit or proxy on the new machine, or less memory).
+- Fix: (1) relay limit 1 MB (in A47, not deployed); (2) both apps now make each punch selfie at most 1100 px and about 110 KB, so a record with two photos is ~300 KB.
+
 ### A50. Asked 14 Dec 2026 (16:09) — Separate promotions per audience — PIPELINE, not started
 - **Rooms** as the main promotion for chatting and meeting new people (youth).
 - One promotion per business module: Attendance, Lawyers (Law Pro), Stock, and the others one by one. Each with its own ad creative and its own landing page (extends A46: Business / Education / Personal pages get a page per module).

@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import SwiftData
 import UserNotifications
 
@@ -858,6 +859,20 @@ extension SyncEngine {
         return (try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "entry" && $0.memberID == mid && $0.day == key && !$0.deleted })))?.first
     }
 
+    /// A punch selfie made small enough to travel inside the day's record (longest side 1100, about 110 KB at most).
+    static func punchSized(_ data: Data) -> Data {
+        guard data.count > 110_000, let img = UIImage(data: data) else { return data }
+        let side = max(img.size.width, img.size.height) * img.scale
+        let k = side > 1100 ? 1100 / side : 1
+        let size = CGSize(width: (img.size.width * img.scale * k).rounded(), height: (img.size.height * img.scale * k).rounded())
+        let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = true
+        let small = UIGraphicsImageRenderer(size: size, format: fmt).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        var q: CGFloat = 0.6
+        var out = small.jpegData(compressionQuality: q) ?? data
+        while out.count > 110_000 && q > 0.3 { q -= 0.1; out = small.jpegData(compressionQuality: q) ?? out }
+        return out
+    }
+
     /// Punch in, or punch out if already in. Returns what happened for the confirmation.
     @discardableResult
     func attPunch(_ member: AttRecord, company: AttRecord, method: String, photo: Data? = nil,
@@ -867,6 +882,8 @@ extension SyncEngine {
         let existing = attTodayEntry(member)
         var d = existing?.entry ?? AttEntryData()
         var what: String
+        // A day's record carries the in-photo and the out-photo: keep each under ~110 KB so the record always fits one message.
+        let photo = photo.map(Self.punchSized)
         if d.inAt == nil {
             d.inAt = .now; d.method = method; d.photoIn = photo; d.qrIn = qr; d.markedBy = me
             what = "in"

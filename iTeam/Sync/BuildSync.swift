@@ -26,7 +26,10 @@ extension EventApplier {
             if it.kind == "project" { allowed = existing == nil ? isOwner : isAdmin }
             else if it.projectID.isEmpty { allowed = isOwner }
             else { allowed = BuildKinds.adminOnly(it.kind) ? isAdmin : isTeam }
-            guard allowed else { continue }
+            guard allowed else {
+                SyncEngine.noteDropped("not allowed (\(it.kind), sender is not in this store or project's team here)", conv: conv.title, from: engine.name(of: e.from))
+                continue
+            }
 
             let r = existing ?? BuildRecord(id: it.id, kind: it.kind)
             let oldStatus = existing?.status

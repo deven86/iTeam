@@ -364,6 +364,16 @@ final class SyncEngine: ObservableObject {
         return n.max { $0.value < $1.value }?.key
     }
 
+    /// The last few incoming changes this phone could not use, for the sync row and the report.
+    nonisolated(unsafe) static var dropped: [String] = UserDefaults.standard.stringArray(forKey: "sync.dropped") ?? []
+    static func noteDropped(_ why: String, conv: String, from: String) {
+        let line = "\(why): \(from) in \(conv)"
+        if dropped.last == line { return }
+        dropped = Array((dropped + [line]).suffix(8))
+        UserDefaults.standard.set(dropped, forKey: "sync.dropped")
+        CrashReporter.shared.crumb("incoming not used — " + line)
+    }
+
     /// Messages that arrived but cannot be opened yet (their chat key has not reached this phone), and the chats they belong to.
     var waitingToOpen: (count: Int, chats: String) {
         let items = (try? context.fetch(FetchDescriptor<PendingEnvelope>())) ?? []
@@ -596,8 +606,12 @@ final class SyncEngine: ObservableObject {
                let k2 = try await self.key(for: conv, version: parts.0, sender: from) {
                 key = k2; opened = try? E2E.open(parts.1, key: key)
             }
-            guard let plain = opened else { return false }
-            guard var event = try? JSONDecoder().decode(Event.self, from: plain) else { return true }
+            guard let plain = opened else { Self.noteDropped("wrong key", conv: conversation(conv)?.title ?? conv, from: name(of: from)); return false }
+            guard var event = try? JSONDecoder().decode(Event.self, from: plain) else {
+                // Was dropped without a trace: a change this phone cannot read (sent in a shape it does not know).
+                Self.noteDropped("unreadable", conv: conversation(conv)?.title ?? conv, from: name(of: from))
+                return true
+            }
             event.from = from
             event.conv = conv
             switch EventApplier(engine: self).apply(event, local: false) {

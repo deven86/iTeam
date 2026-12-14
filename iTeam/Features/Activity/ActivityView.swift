@@ -124,6 +124,9 @@ struct SyncStatusCard: View {
             if stuck.count > 0 {
                 Text("\(stuck.count) received but can't be opened yet: \(stuck.chats)").font(.caption2).foregroundStyle(.orange).textSelection(.enabled)
             }
+            if let last = SyncEngine.dropped.last {
+                Text("Last change not used: \(last)").font(.caption2).foregroundStyle(.orange).textSelection(.enabled)
+            }
             if let p = CloudService.relayInboxProblem {
                 Text("Other phones: could not fetch new messages (\(p))").font(.caption2).foregroundStyle(.orange).textSelection(.enabled)
             }

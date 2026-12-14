@@ -117,6 +117,12 @@ struct SyncStatusCard: View {
             if engine.failedUploads > 0 {
                 Button("Retry \(engine.failedUploads) that couldn't be sent") { engine.retryFailed() }.font(.caption.bold())
             }
+            if engine.pendingUploads > 0 || engine.failedUploads > 0, let why = engine.unsentReason {
+                Text("Reason: \(why)").font(.caption2).foregroundStyle(look.textSecondary).textSelection(.enabled)
+            }
+            if let p = CloudService.relayInboxProblem {
+                Text("Other phones: could not fetch new messages (\(p))").font(.caption2).foregroundStyle(.orange).textSelection(.enabled)
+            }
         }
         .lookCard()
         .padding(.vertical, 4)

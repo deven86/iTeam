@@ -356,6 +356,14 @@ final class SyncEngine: ObservableObject {
         context.insert(item)
     }
 
+    /// The reason most of the unsent changes give, for the sync row ("61 couldn't be sent: …").
+    var unsentReason: String? {
+        let items = (try? context.fetch(FetchDescriptor<OutboxItem>())) ?? []
+        var n: [String: Int] = [:]
+        for i in items { if let e = i.lastError, !e.isEmpty { n[e, default: 0] += 1 } }
+        return n.max { $0.value < $1.value }?.key
+    }
+
     func retryFailed() {
         let items = (try? context.fetch(FetchDescriptor<OutboxItem>())) ?? []
         for i in items { i.attempts = 0 }
@@ -365,7 +373,13 @@ final class SyncEngine: ObservableObject {
 
     private func flush() async throws {
         let items = try context.fetch(FetchDescriptor<OutboxItem>(sortBy: [SortDescriptor(\.createdAt)]))
+        // 14 Dec 2026 (his iPhone: "Syncing…" for 2 hours, 151 waiting, 61 failed, and new Stock requirements never
+        // arrived): a long queue where every upload waits for its time-out held the whole round for hours, and new
+        // messages are only fetched at the start and end of a round. Now uploading stops after 25 seconds and the
+        // round starts again, so incoming messages are fetched about twice a minute however long the queue is.
+        let started = Date.now
         for item in items where item.attempts < 5 && !inFlight.contains(item.id) {
+            if Date.now.timeIntervalSince(started) > 25 { again = true; break }
             // A chat whose key never arrived (deleted/unknown chat): drop it after a day so it can't sit in the queue forever.
             if item.lastError == SyncError.noKey.errorDescription, item.createdAt < .now.addingTimeInterval(-86400), conversation(item.convID) == nil {
                 context.delete(item); save(); continue

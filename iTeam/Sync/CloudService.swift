@@ -177,9 +177,16 @@ final class CloudService {
     }
 
     /// Envelopes addressed to me, newer than `since` (server time), oldest first.
+    /// Why messages from other phones could not be fetched last time (nil when it worked).
+    nonisolated(unsafe) static var relayInboxProblem: String?
+
     func inbox(for me: String, since: Date) async throws -> [Incoming] {
         var fromRelay: [Incoming] = []
-        if RelayClient.shared.isOn { fromRelay = (try? await RelayClient.shared.inbox(me: me)) ?? [] }
+        if RelayClient.shared.isOn {
+            // A failure here used to be silent: messages from other phones simply never arrived.
+            do { fromRelay = try await RelayClient.shared.inbox(me: me); Self.relayInboxProblem = nil }
+            catch { Self.relayInboxProblem = error.localizedDescription; CrashReporter.shared.crumb("relay inbox failed: \(error.localizedDescription)") }
+        }
         return try await cloudInbox(for: me, since: since) + fromRelay
     }
 

@@ -42,6 +42,7 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
   - No phone is ahead of the server's queue (0 of 82): the data did come across in the transfer. 64 users, 82 devices (75 Android, 7 iPhone), 46 active today. Disk 38 GB, 16% used. Certificate valid to 23 Feb 2027. 1 user without a key, 1 with a blank name.
   - His iPhone: key present; last confirmed receiving from the relay 03:14 UTC (8:44 am), i.e. nothing confirmed since the morning crash — not explained yet.
 - FIX written and tested (relay): snapshot, start-up and backup now work as a stream (encrypted backup format ".enc2", described in main.go); with server-sized data the whole process stays near 350 MB. Message limit 1 MB. **NOT DEPLOYED: auto mode blocked the deploy; needs his explicit OK.**
+- 14 Dec ~21:00: uploaded with the smaller punch selfies: iPhone **build 174 (1.0.4)** internal testers live; external shows READY_FOR_BETA_SUBMISSION while Apple answers "already submitted or approved" — NOT confirmed for external, check again. Android **1.0.375** on the website.
 - STILL TO DO (not started): keep waiting-message bodies on disk instead of memory; drop messages that every active phone has collected sooner; more memory on the server (2 GB) is the cheap safety margin.
 - Not known: how the transfer was done (new machine or the same one made bigger; whether /var/lib/iteam-relay was copied).
 

@@ -167,6 +167,7 @@ final class SyncEngine: ObservableObject {
                 removeRepeatedLines()
                 // New messages first, so a big upload (a video) never holds back what others sent me.
                 try await receive()
+                bResendRecentOnce()
                 try await flush()
                 try await receive()
                 try await sendReceipts()
@@ -324,7 +325,7 @@ final class SyncEngine: ObservableObject {
 
     /// Sends an event to everyone in a conversation.
     @discardableResult
-    func send(_ body: Event.Body, in conv: Conversation, loud: Bool, preview: String? = nil, uploads: [String: String] = [:]) -> Event {
+    func send(_ body: Event.Body, in conv: Conversation, loud: Bool, preview: String? = nil, uploads: [String: String] = [:], also: [String] = []) -> Event {
         // Free year over and not subscribed: keep the data readable, but don't create or change professional records.
         // Personal use (Notes to self) is never locked.
         if conv.id != selfConversationID, !conv.isDemo, let locked = paidLock(body) {
@@ -335,7 +336,11 @@ final class SyncEngine: ObservableObject {
         if conv.isDemo { return DemoChats.localSend(body, in: conv, engine: self) }
         let route = NotifyRoute.of(body)
         let hint = preview.map { NotificationHint(n: myName, t: conv.isGroup ? conv.title : nil, b: String($0.prefix(160)), k: route.0, l: route.1) }
-        return send(body, convID: conv.id, recipients: conv.members.map(\.id), keyVersion: conv.keyVersion,
+        // `also`: people the record itself names (a store's team, its admins, its owner). This phone's member list of
+        // the chat can be out of date; the record's own list must not be able to leave anyone out.
+        var to = conv.members.map(\.id)
+        for u in also where !u.isEmpty && !to.contains(u) { to.append(u) }
+        return send(body, convID: conv.id, recipients: to, keyVersion: conv.keyVersion,
                     loud: loud, hint: hint, uploads: uploads)
     }
 

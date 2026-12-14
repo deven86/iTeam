@@ -234,7 +234,9 @@ fun Sync.bSend(items: List<JSONObject>, loud: Boolean = false, preview: String? 
     val first = items.firstOrNull() ?: return
     val data = JSONObject(String(E2E.unb64(first.getString("data"))))
     val kind = first.getString("kind")
-    val project = if (kind == "project") data else store.buildRec(first.optString("projectID"))?.d
+    val isProj = kind == "project" || kind == "store"
+    val prec = if (isProj) null else store.buildRec(first.optString("projectID"))
+    val project = if (isProj) data else prec?.d
     val body = ev("build", JSONObject().put("items", JSONArray(items)))
     val conv = project?.optString("convID").orEmpty()
     val f = data.optJSONObject("f") ?: JSONObject()
@@ -242,7 +244,12 @@ fun Sync.bSend(items: List<JSONObject>, loud: Boolean = false, preview: String? 
     val group = store.conv(conv)
     if (private || project == null || conv.isEmpty() || group == null || group.left) {
         synchronized(store) { applyBuild(JSONObject().put("items", JSONArray(items)), me, "") {}; store.save() }
-    } else send(conv, body, loud = loud, hintText = preview)
+    } else {
+        // Everyone the store / project names gets it, whatever this phone's copy of the chat's member list says.
+        val named = (project.optJSONArray("team")?.strings().orEmpty() + project.optJSONArray("admins")?.strings().orEmpty() +
+            listOf(if (isProj) first.optString("ownerID") else prec?.ownerID.orEmpty())).toSet()
+        send(conv, body, loud = loud, hintText = preview, also = named)
+    }
 
     val subject = bSubject(first, data)
     if (subject.isEmpty() || subject == me || kind == "vault" || kind == "company" || store.contacts[subject] == null) return
@@ -334,7 +341,7 @@ fun Sync.bAddPlan(sale: Rec, stages: List<Pair<String, Double>>) {
 
 internal fun Sync.applyBuild(payload: JSONObject, from: String, convID: String, sys: (String) -> Unit) {
     val arr = payload.optJSONArray("items") ?: return
-    val items = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.sortedBy { if (it.optString("kind") == "project") 0 else 1 }
+    val items = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.sortedBy { if (it.optString("kind") in listOf("project", "store")) 0 else 1 }
     val local = convID.isEmpty() || convID.startsWith("s_")
     for (it in items) {
         val id = it.optString("id")
@@ -345,12 +352,17 @@ internal fun Sync.applyBuild(payload: JSONObject, from: String, convID: String, 
         if (existing != null && existing.ownerID.isNotEmpty() && existing.ownerID != it.optString("ownerID")) continue
         val incoming = runCatching { JSONObject(String(E2E.unb64(it.optString("data")))) }.getOrElse { JSONObject() }
         val kind = it.optString("kind")
-        val project = if (kind == "project") (existing?.d ?: incoming) else store.build[it.optString("projectID")]?.d
+        // 14 Dec 2026, same as the iPhone: a store is a project too (its admins may change it), and whoever is in the
+        // store's / project's own team chat is in its team even where this phone's copy of the team list is behind.
+        val isProj = kind == "project" || kind == "store"
+        val project = if (isProj) (existing?.d ?: incoming) else store.build[it.optString("projectID")]?.d
         val isOwner = from == it.optString("ownerID")
         val isAdmin = isOwner || (project?.optJSONArray("admins")?.strings()?.contains(from) ?: false)
-        val isTeam = isAdmin || (project?.optJSONArray("team")?.strings()?.contains(from) ?: false)
+        val teamChat = project?.optString("convID").orEmpty()
+        val inTeamChat = teamChat.isNotEmpty() && teamChat == convID && store.convs[convID]?.members?.contains(from) == true
+        val isTeam = isAdmin || (project?.optJSONArray("team")?.strings()?.contains(from) ?: false) || inTeamChat
         val allowed = when {
-            kind == "project" -> if (existing == null) isOwner else isAdmin
+            isProj -> if (existing == null) isOwner else isAdmin
             it.optString("projectID").isEmpty() -> isOwner
             else -> if (BuildKinds.adminOnly(kind)) isAdmin else isTeam
         }
@@ -387,4 +399,34 @@ private fun Sync.buildLine(r: Rec, isNew: Boolean, oldStatus: String?, wasDelete
         "progress" -> if (isNew) "📸 Site report by $who: $t" else null
         else -> if (isNew) "${if (r.bkind == "dispute") "⚠️" else "➕"} $who added ${k.label.lowercase()} “$t”" else if (changed && r.status.isNotEmpty()) "✏️ “$t”: ${r.status}" else null
     }
+}
+
+/** Once per phone after the 14 Dec 2026 fix: sends again, with their original times, the stock / builder records of the
+ *  last 45 days that this phone holds, so entries other phones refused before the fix now arrive. A phone that already
+ *  has a record ignores the copy. */
+fun Sync.bResendRecentOnce() {
+    if (store.pref("build.resent.1") == "1") return
+    store.setPref("build.resent.1", "1")
+    val since = SwiftDate.now() - 45 * 86_400.0
+    val all = store.buildList()
+    var sent = 0
+    for (p in all.filter { (it.bkind == "project" || it.bkind == "store") && !it.deleted }) {
+        val conv = p.d.optString("convID")
+        val group = store.conv(conv)
+        if (conv.isEmpty() || group == null || group.left) continue
+        val named = (p.d.optJSONArray("team")?.strings().orEmpty() + p.d.optJSONArray("admins")?.strings().orEmpty() + listOf(p.ownerID)).toSet()
+        val batch = mutableListOf<JSONObject>(); var size = 0
+        fun flush() {
+            if (batch.isEmpty()) return
+            runCatching { send(conv, ev("build", JSONObject().put("items", JSONArray(batch.toList()))), also = named) }
+            sent += batch.size; batch.clear(); size = 0
+        }
+        for (r in all.filter { it.projectID == p.id && it.id != p.id && it.updated > since && !BuildKinds.of(it.bkind).privateKind }) {
+            val it = r.item(r.updated); val n = it.optString("data").length + 300
+            if (size + n > 200_000 || batch.size >= 40) flush()
+            batch += it; size += n
+        }
+        flush()
+    }
+    if (sent > 0) CrashReport.crumb("stock/builder: sent $sent recent records again")
 }

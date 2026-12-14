@@ -18,12 +18,20 @@ extension EventApplier {
             if let existing, it.at <= existing.updatedAt { continue }
             if let existing, !existing.ownerID.isEmpty, existing.ownerID != it.ownerID { continue }
             let incoming = (try? JSONDecoder().decode(BuildData.self, from: it.data)) ?? BuildData()
-            let project: BuildData? = it.kind == "project" ? (existing?.d ?? incoming) : bRec(it.projectID)?.d
+            // 14 Dec 2026 (a requirement raised by a team member showed on one of the owner's phones and not the other):
+            // (1) a STORE is a project too: its admins may change it (only the owner could, so a member an admin added
+            //     existed on the admin's phone alone and everything that member wrote was refused everywhere else);
+            // (2) whoever is in the store's or project's own team chat is in its team, even where this phone's copy of
+            //     the team list is behind.
+            let isProj = it.kind == "project" || it.kind == "store"
+            let project: BuildData? = isProj ? (existing?.d ?? incoming) : bRec(it.projectID)?.d
             let isOwner = e.from == it.ownerID
             let isAdmin = isOwner || (project?.admins.contains(e.from) ?? false)
-            let isTeam = isAdmin || (project?.team.contains(e.from) ?? false)
+            let teamChat = project?.convID ?? ""
+            let inTeamChat = !teamChat.isEmpty && teamChat == conv.id && conv.members.contains { $0.id == e.from }
+            let isTeam = isAdmin || (project?.team.contains(e.from) ?? false) || inTeamChat
             let allowed: Bool
-            if it.kind == "project" { allowed = existing == nil ? isOwner : isAdmin }
+            if isProj { allowed = existing == nil ? isOwner : isAdmin }
             else if it.projectID.isEmpty { allowed = isOwner }
             else { allowed = BuildKinds.adminOnly(it.kind) ? isAdmin : isTeam }
             guard allowed else {
@@ -133,6 +141,37 @@ extension SyncEngine {
                   ownerID: r.ownerID, deleted: r.deleted, data: r.data, at: r.updatedAt)
     }
 
+    /// Once per phone after the 14 Dec 2026 fix: sends again, with their original times, the stock / builder records
+    /// of the last 45 days that this phone holds, so entries other phones refused before the fix now arrive. A phone
+    /// that already has a record ignores the copy.
+    func bResendRecentOnce() {
+        let d = UserDefaults.standard
+        guard isSetUp, !d.bool(forKey: "build.resent.1") else { return }
+        d.set(true, forKey: "build.resent.1")
+        let since = Date.now.addingTimeInterval(-45 * 86_400)
+        let all = (try? context.fetch(FetchDescriptor<BuildRecord>())) ?? []
+        var sent = 0
+        for p in all where ["project", "store"].contains(p.kind) && !p.deleted {
+            let pd = p.d
+            guard !pd.convID.isEmpty, let g = conversation(pd.convID), !g.left, !g.isDemo else { continue }
+            let named = pd.team + pd.admins + [p.ownerID]
+            var batch: [BuildItem] = [], size = 0
+            func flushBatch() {
+                guard !batch.isEmpty else { return }
+                send(.build(BuildPayload(items: batch)), in: g, loud: false, also: named)
+                sent += batch.count; batch = []; size = 0
+            }
+            for r in all where r.projectID == p.id && r.id != p.id && r.updatedAt > since {
+                if BuildKinds.isPrivate(r.kind, data: r.d) { continue }
+                let it = item(r), n = it.data.count * 4 / 3 + 300
+                if size + n > 200_000 || batch.count >= 40 { flushBatch() }
+                batch.append(it); size += n
+            }
+            flushBatch()
+        }
+        if sent > 0 { CrashReporter.shared.crumb("stock/builder: sent \(sent) recent records again") }
+    }
+
     /// Who the record is about: itself (sale/party) or its parent sale (payment/demand).
     private func bSubject(_ it: BuildItem, data: BuildData) -> String {
         if !data.subjectID.isEmpty { return data.subjectID }
@@ -150,7 +189,9 @@ extension SyncEngine {
         if BuildKinds.isPrivate(first.kind, data: data) || project == nil || (project?.convID ?? "").isEmpty {
             send(body, in: DemoChats.notesToSelf(self), loud: false, uploads: uploads)
         } else if let g = conversation(project?.convID ?? ""), !g.left {
-            send(body, in: g, loud: loud, preview: preview, uploads: uploads)
+            // Everyone the store / project names gets it, whatever this phone's copy of the chat's member list says.
+            let owner = ["project", "store"].contains(first.kind) ? first.ownerID : (bRecord(first.projectID)?.ownerID ?? "")
+            send(body, in: g, loud: loud, preview: preview, uploads: uploads, also: (project?.team ?? []) + (project?.admins ?? []) + [owner])
         } else {
             send(body, in: DemoChats.notesToSelf(self), loud: false, uploads: uploads)
         }

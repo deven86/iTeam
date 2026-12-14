@@ -182,7 +182,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     fun relaxing(convID: String): Pair<Long, String>? = store.prefs.optJSONObject("relax.$convID")?.let { o ->
         o.optLong("u").takeIf { it > System.currentTimeMillis() }?.let { it to o.optString("by") } }
 
-    fun send(convID: String, body: JSONObject, loud: Boolean = false, hintText: String? = null, files: Map<String, ByteArray> = emptyMap(), only: Set<String>? = null) {
+    fun send(convID: String, body: JSONObject, loud: Boolean = false, hintText: String? = null, files: Map<String, ByteArray> = emptyMap(), only: Set<String>? = null, also: Set<String> = emptySet()) {
         val event = JSONObject().put("id", newID()).put("conv", convID).put("from", me).put("at", SwiftDate.now()).put("body", body)
         val (sealed, hint, to) = synchronized(store) {
             val conv = store.convs[convID] ?: throw CloudError(tr("Unknown chat"))
@@ -194,7 +194,8 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 if (conv.isGroup) j.put("t", conv.title)
                 E2E.b64(E2E.sealVersioned(j.toString().toByteArray(), k, version))
             } else null
-            Triple(sealedBody, h, conv.members.filter { it != me && (only == null || it in only) })
+            // `also`: people the record itself names (a store's team, admins, owner): this phone's member list of the chat may be behind.
+            Triple(sealedBody, h, (conv.members + also.filter { it.isNotEmpty() && it !in conv.members }).filter { it != me && (only == null || it in only) })
         }
         // Offline: the change is saved on this phone and sent automatically when the network is back.
         var offline = false
@@ -487,6 +488,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         val out = synchronized(store) { pollLocked(fresh) }
         // Deven's Web Network: ask newly learned people while recovering; once a day compare company data with the other owner / admins.
         runCatching { webAskEveryone(); webDailyCheck() }
+        runCatching { bResendRecentOnce() }
         return out
     }
 

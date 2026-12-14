@@ -719,3 +719,23 @@ func TestBackupOpens(t *testing.T) {
 		t.Fatal("backup differs after opening")
 	}
 }
+
+// A snapshot written by the earlier program (one JSON value) must load in the new reader.
+func TestOldSnapshotLoads(t *testing.T) {
+	now := time.Now().UTC()
+	old := snapshot{Seq: 9, Users: map[string]*User{"u_a": {ID: "u_a", Name: "A", PubKey: "k", Seen: &now}}, Idents: map[string]string{"google:1": "u_a"},
+		Devices: map[string]*Device{"d": {ID: "d", UserID: "u_a", Cursor: 3, LastActive: now}}, Sessions: map[string]*Session{"h": {Hash: "h", UserID: "u_a", DeviceID: "d", Created: now}},
+		Envs:  []*Envelope{{Seq: 8, ID: "e8", Rcpt: "u_a", Sndr: "u_b", Body: []byte{1, 2, 3}, Hint: []byte("h"), Created: now}, {Seq: 9, ID: "e9", Rcpt: "u_a", Sndr: "u_b", Body: []byte{4}, Created: now}},
+		Blobs: map[string]*BlobMeta{"b": {ID: "b", Owner: "u_a", Size: 5, Created: now}}}
+	for _, v := range []snapshot{old, {Seq: 1}} {
+		raw, _ := json.Marshal(v)
+		got, err := readSnapshot(bytes.NewReader(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		back, _ := json.Marshal(got)
+		if !bytes.Equal(raw, back) {
+			t.Fatalf("differs:\n%s\n%s", raw, back)
+		}
+	}
+}

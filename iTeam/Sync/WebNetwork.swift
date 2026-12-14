@@ -61,6 +61,23 @@ extension SyncEngine {
         _ = send(.web(p), convID: Self.directID(me, user), recipients: [user], keyVersion: 0, loud: false)
     }
 
+    /// Key repair for a one-to-one chat (at most every 6 hours per person): a small "ask" goes to the FRONT of the
+    /// upload queue. If their app cannot open it, it re-reads my key and sends back what we share; if it can, it
+    /// answers the ask the same way. With `resend`, this phone also sends them again what it shares with them.
+    func webNudge(_ user: String, resend: Bool) {
+        guard isSetUp, !user.isEmpty, user != me, !user.hasPrefix("demo_") else { return }
+        let d = UserDefaults.standard, k = "web.nudge." + user
+        guard Date.now.timeIntervalSince1970 - d.double(forKey: k) > 6 * 3600 else { return }
+        d.set(Date.now.timeIntervalSince1970, forKey: k)
+        let e = send(.web(WebPayload(kind: "ask")), convID: Self.directID(me, user), recipients: [user], keyVersion: 0, loud: false)
+        let sentID = e.id
+        var f = FetchDescriptor<OutboxItem>(predicate: #Predicate { $0.id == sentID })
+        f.fetchLimit = 1
+        if let item = try? context.fetch(f).first { item.createdAt = .distantPast; save() }
+        CrashReporter.shared.crumb("key repair: asked \(name(of: user))")
+        if resend { Task { webAnswer(to: user, force: true) } }
+    }
+
     // MARK: 1. Getting my data back
 
     /// Starts (or restarts) getting my data back from my team. Runs by itself on a fresh install of an existing

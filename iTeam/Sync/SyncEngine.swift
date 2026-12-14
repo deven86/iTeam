@@ -610,7 +610,13 @@ final class SyncEngine: ObservableObject {
                let k2 = try await self.key(for: conv, version: parts.0, sender: from) {
                 key = k2; opened = try? E2E.open(parts.1, key: key)
             }
-            guard let plain = opened else { Self.noteDropped("wrong key", conv: conversation(conv)?.title ?? conv, from: name(of: from)); return false }
+            guard let plain = opened else {
+                Self.noteDropped("wrong key", conv: conversation(conv)?.title ?? conv, from: name(of: from))
+                // Tell the sender in the only way an older app understands: a small message of ours that it cannot
+                // open either makes it re-read our key and send again what we share.
+                if conv.hasPrefix("d_") { webNudge(from, resend: false) }
+                return false
+            }
             guard var event = try? JSONDecoder().decode(Event.self, from: plain) else {
                 // Was dropped without a trace: a change this phone cannot read (sent in a shape it does not know).
                 Self.noteDropped("unreadable", conv: conversation(conv)?.title ?? conv, from: name(of: from))
@@ -710,19 +716,34 @@ final class SyncEngine: ObservableObject {
     /// group keys arrive as key shares.
     func key(for conv: String, version: Int, sender: String) async throws -> SymmetricKey? {
         if conv.hasPrefix("g_") { return E2E.conversationKey(conv: conv, version: version) }
-        if let k = E2E.conversationKey(conv: conv, version: 0) { return k }
+        let saved = E2E.conversationKey(conv: conv, version: 0)
         let peer: String
         if conv.hasPrefix("s_") {
             peer = me
         } else if let p = Self.peer(inDirect: conv, me: me) {
             peer = p
         } else {
-            return nil
+            return saved
         }
         let pub: String
-        if peer == me { pub = myPublicKey } else { pub = try await ensureContact(peer, asRequest: sender == peer).publicKey }
+        if peer == me {
+            pub = myPublicKey
+        } else {
+            do { pub = try await ensureContact(peer, asRequest: sender == peer).publicKey }
+            catch { if let saved { return saved }; throw error }
+        }
+        // 14 Dec 2026 ("wrong key" between his iPhone and his own Android accounts): the saved key of a one-to-one
+        // chat is only good for the public key it was made from. It used to be kept for ever, so a saved key that
+        // outlived a restore or a new set-up locked every message, and nothing ever replaced it.
+        let tag = "convpub." + conv
+        if let saved, UserDefaults.standard.string(forKey: tag) == pub { return saved }
         let k = try E2E.pairwiseKey(theirPublicKey: pub, context: conv)
         E2E.storeConversationKey(k, conv: conv, version: 0)
+        UserDefaults.standard.set(pub, forKey: tag)
+        if let saved, peer != me, saved.withUnsafeBytes({ Data($0) }) != k.withUnsafeBytes({ Data($0) }) {
+            CrashReporter.shared.crumb("chat key replaced (it did not match the person's current key): \(name(of: peer))")
+            webNudge(peer, resend: true)
+        }
         return k
     }
 

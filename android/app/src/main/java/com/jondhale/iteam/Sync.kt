@@ -146,12 +146,28 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         return true
     }
 
+    private val sendKeyChecked = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private fun key(conv: String, version: Int): ByteArray? {
         if (conv.startsWith("g_")) return store.convKey(conv, version)
-        store.convKey(conv, 0)?.let { return it }
-        val other = if (conv.startsWith("s_")) me else peer(conv) ?: return null
-        val pub = if (other == me) store.myPublicKey else contact(other).pubkey
-        return E2E.pairwiseKey(store.identity ?: return null, pub, conv).also { store.setConvKey(conv, 0, it) }
+        val saved = store.convKey(conv, 0)
+        val other = if (conv.startsWith("s_")) me else peer(conv) ?: return saved
+        val pub = if (other == me) store.myPublicKey else (runCatching { contact(other).pubkey }.getOrNull() ?: return saved)
+        // 14 Dec 2026 (same as the iPhone): the saved key of a one-to-one chat is only good for the public key it was
+        // made from. It used to be kept for ever, so one that outlived a restore or a new set-up locked every message.
+        // Every 6 hours per person, in the background: has their key changed on the server? (Until now a sender only
+        // found out when a message FROM them would not open, which never happens if their messages are not arriving.)
+        if (other != me && System.currentTimeMillis() - (sendKeyChecked[other] ?: 0L) > 6 * 3_600_000L) {
+            sendKeyChecked[other] = System.currentTimeMillis()
+            Thread { runCatching { refreshKeyIfChanged(other) } }.start()
+        }
+        if (saved != null && store.pref("convpub.$conv") == pub) return saved
+        val fresh = E2E.pairwiseKey(store.identity ?: return saved, pub, conv)
+        store.setConvKey(conv, 0, fresh); store.setPref("convpub.$conv", pub)
+        if (saved != null && other != me && !saved.contentEquals(fresh)) {
+            CrashReport.crumb("chat key replaced (it did not match the person's current key)")
+            Thread { runCatching { webAnswer(other) } }.start()      // send again what we share, now readable
+        }
+        return fresh
     }
 
     // MARK: Send

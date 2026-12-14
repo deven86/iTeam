@@ -35,7 +35,14 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 ### A52. Asked 14 Dec 2026 (18:52) — Full cross-check after the server transfer — STARTED, blocked
 - His words: since the server was transferred issues are arising; cross-check every data point, find the defaults, errors and bugs.
 - Written: `relay-check.yml` + `ci/relay_check.py` (read only, counts only, nothing personal): machine, service restarts and errors for 3 days, memory kills, data folder, snapshot and journal counts, phones whose place in the queue is AHEAD of the server's newest message (they would receive nothing — the thing to look for after a transfer that did not carry the data over), users without a key, queue sizes, certificate.
-- BLOCKED 18:55: the repo was private again, GitHub refused to start it ("Actions budget"). Nothing on the server has been looked at yet.
+- 19:18 repo public; check run (read only). FOUND:
+  - **The server kills the relay for lack of memory**: 12 Dec 13:57 UTC, 14 Dec 03:47 and 03:48 UTC (9:17 am India, punch-in time). Machine has 909 MB. The relay keeps every waiting message in memory (6,589 waiting, snapshot file 224 MB) and, for the daily backup and at start-up, held two or three more copies of all of it at once. It dies once a day at backup time and again while starting. While it is down or restarting, sends fail.
+  - 3,149 of the waiting messages are older than 7 days; two users hold 2,827 and 2,575 (phones that stopped collecting).
+  - Biggest waiting message 253 KB = right under the 256 KB limit: larger ones are being refused (A47, A51).
+  - No phone is ahead of the server's queue (0 of 82): the data did come across in the transfer. 64 users, 82 devices (75 Android, 7 iPhone), 46 active today. Disk 38 GB, 16% used. Certificate valid to 23 Feb 2027. 1 user without a key, 1 with a blank name.
+  - His iPhone: key present; last confirmed receiving from the relay 03:14 UTC (8:44 am), i.e. nothing confirmed since the morning crash — not explained yet.
+- FIX written and tested (relay): snapshot, start-up and backup now work as a stream (encrypted backup format ".enc2", described in main.go); with server-sized data the whole process stays near 350 MB. Message limit 1 MB. **NOT DEPLOYED: auto mode blocked the deploy; needs his explicit OK.**
+- STILL TO DO (not started): keep waiting-message bodies on disk instead of memory; drop messages that every active phone has collected sooner; more memory on the server (2 GB) is the cheap safety margin.
 - Not known: how the transfer was done (new machine or the same one made bigger; whether /var/lib/iteam-relay was copied).
 
 ### A51. Reported 14 Dec 2026 (18:52) — Many people cannot punch OUT — LIKELY CAUSE FOUND IN CODE, fix written, not compiled, not uploaded

@@ -41,3 +41,24 @@ for uid, u in users.items():
     if uid.startswith(sys.argv[1] if len(sys.argv) > 1 else '~none~'):
         mine = [d for d in devs.values() if d.get('user', d.get('userID')) == uid]
         print('OWNER %s: key %s, queue %d, devices %s' % (uid[:7], 'yes' if u.get('pubkey') else 'NO', inbox.get(uid, 0), [(d.get('platform'), d.get('cursor'), str(d.get('active', ''))[:16], d.get('ver', '')) for d in mine]))
+# Who writes to the owner, chat by chat (ids cut short). A sender who writes in one of the owner's group chats to other
+# people but never to the owner has a member list without the owner: their entries can never reach the owner's phone.
+own = [u for u in users if u.startswith(sys.argv[1] if len(sys.argv) > 1 else '~none~')]
+for uid in own:
+    cur = max([d.get('cursor', 0) for d in devs.values() if d.get('user', d.get('userID')) == uid] or [0])
+    mine = [e for e in envs if e.get('rcpt') == uid]
+    print('OWNER %s: %d waiting, %d of them newer than the phone has collected (cursor %d)' % (uid[:7], len(mine), sum(1 for e in mine if e.get('seq', 0) > cur), cur))
+    convs = collections.Counter((e.get('conv') or '')[:2] for e in mine); print('   by chat type:', dict(convs))
+    mygroups = set(e.get('conv') for e in mine if (e.get('conv') or '').startswith('g_'))
+    to_me = collections.defaultdict(collections.Counter); to_others = collections.defaultdict(collections.Counter); last = {}
+    for e in envs:
+        c = e.get('conv')
+        if c not in mygroups: continue
+        s = e.get('sndr', '')
+        (to_me if e.get('rcpt') == uid else to_others)[c][s] += 1
+        last[(c, s)] = max(last.get((c, s), ''), str(e.get('created', ''))[:16])
+    for c in sorted(mygroups, key=lambda c: -sum(to_me[c].values()))[:14]:
+        senders = set(to_me[c]) | set(to_others[c])
+        row = ['%s%s me:%d others:%d last %s' % (s[:6], '(=me)' if s == uid else '', to_me[c][s], to_others[c][s], last.get((c, s), '')[5:]) for s in sorted(senders, key=lambda s: -(to_me[c][s] + to_others[c][s]))[:8]]
+        flag = [s[:6] for s in senders if to_me[c][s] == 0 and to_others[c][s] > 0 and s != uid]
+        print('   group %s: %s%s' % (c[:8], ' | '.join(row), ('   <-- NEVER WRITES TO OWNER: ' + ','.join(flag)) if flag else ''))

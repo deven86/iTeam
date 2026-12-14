@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        default: "1.0.3"
+        default: "1.0.4"
       enable_on_version:
         description: "Game Center on the App Store version: show / yes / no"
         default: "show"

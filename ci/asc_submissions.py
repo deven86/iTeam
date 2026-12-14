@@ -8,7 +8,7 @@ tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "
                  key, algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
 H = {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}
 B = "https://api.appstoreconnect.apple.com/v1"
-MODE = os.environ.get("MODE", "inspect"); VERSION = os.environ.get("VERSION", "1.0.3")
+MODE = os.environ.get("MODE", "inspect"); VERSION = os.environ.get("VERSION", "1.0.4")
 
 def call(m, u, body=None, **p):
     r = requests.request(m, u if u.startswith("http") else B + u, headers=H, params=p, data=json.dumps(body) if body else None)

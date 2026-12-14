@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        default: "1.0.3"
+        default: "1.0.4"
       action:
         description: "submit / attach (only puts the build on the version) / list (read-only: shows open submissions and their items)"
         default: "submit"

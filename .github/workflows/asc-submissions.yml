@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode: { description: "inspect or apply", default: "inspect" }
-      version: { description: "App version", default: "1.0.3" }
+      version: { description: "App version", default: "1.0.4" }
 permissions:
   contents: read
 jobs:

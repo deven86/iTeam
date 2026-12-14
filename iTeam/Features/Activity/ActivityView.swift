@@ -120,6 +120,10 @@ struct SyncStatusCard: View {
             if engine.pendingUploads > 0 || engine.failedUploads > 0, let why = engine.unsentReason {
                 Text("Reason: \(why)").font(.caption2).foregroundStyle(look.textSecondary).textSelection(.enabled)
             }
+            let stuck = engine.waitingToOpen
+            if stuck.count > 0 {
+                Text("\(stuck.count) received but can't be opened yet: \(stuck.chats)").font(.caption2).foregroundStyle(.orange).textSelection(.enabled)
+            }
             if let p = CloudService.relayInboxProblem {
                 Text("Other phones: could not fetch new messages (\(p))").font(.caption2).foregroundStyle(.orange).textSelection(.enabled)
             }

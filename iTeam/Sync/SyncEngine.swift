@@ -364,6 +364,15 @@ final class SyncEngine: ObservableObject {
         return n.max { $0.value < $1.value }?.key
     }
 
+    /// Messages that arrived but cannot be opened yet (their chat key has not reached this phone), and the chats they belong to.
+    var waitingToOpen: (count: Int, chats: String) {
+        let items = (try? context.fetch(FetchDescriptor<PendingEnvelope>())) ?? []
+        var n: [String: Int] = [:]
+        for p in items { n[p.conv, default: 0] += 1 }
+        let top = n.sorted { $0.value > $1.value }.prefix(3).map { "\(conversation($0.key)?.title ?? "unknown chat") \($0.value)" }
+        return (items.count, top.joined(separator: ", "))
+    }
+
     func retryFailed() {
         let items = (try? context.fetch(FetchDescriptor<OutboxItem>())) ?? []
         for i in items { i.attempts = 0 }

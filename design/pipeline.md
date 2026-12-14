@@ -37,6 +37,9 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Cause in code (not proven on his phone): new messages are fetched only at the start and end of a sync round, and a round uploads the whole queue first-to-last. With 151 queued uploads each waiting for a time-out (relay calls allow 60 s), one round lasts hours, so nothing new is fetched. Also a failed fetch from the relay was swallowed silently (`try?`).
 - Fix (iPhone): uploading stops after 25 s and the round restarts (fetch → upload 25 s → fetch …); a relay fetch failure is recorded and shown under the sync row ("Other phones: could not fetch…"); the sync row shows the reason most unsent changes give ("Reason: …").
 - Still unknown: WHY 151 are stuck and 61 failed (the new "Reason" line will say). Android has no such queue problem reported.
+- 15:35: he force-closed and reopened: still missing, so the slow queue is NOT the whole cause. His 13 Dec report shows receiving does run each round ("retry 106 waiting" after every sync start) and 106 messages that cannot be opened.
+- Three places in the iPhone code drop or park an incoming change without telling anyone: (1) cannot be opened (no key / wrong key / chat not on this phone) → parked as "waiting to open"; (2) cannot be read (shape unknown) → dropped; (3) stock/builder record from someone not in the store's team on this phone's copy → dropped. Which one hits Sandeep Magar's requirements is NOT known.
+- Added: each of the three is now recorded and shown under the sync row ("Last change not used: … / N received but can't be opened: chats …"). With that build on his phone the cause is readable in one screenshot.
 - Blocked: repo is private (GitHub will not build). Needs public repo → ci.yml → his "upload".
 
 ### A46. Asked 13 Dec 2026 (20:02) — Separate landing pages for Business, Education and Personal chat — PIPELINE, not started

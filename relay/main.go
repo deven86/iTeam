@@ -5,7 +5,6 @@ package main
 // (see deploy/relay.env.example).
 
 import (
-	"bytes"
 	"compress/gzip"
 	"context"
 	"crypto/aes"
@@ -13,8 +12,10 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/tls"
+	"encoding/binary"
 	"fmt"
 	"html"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -195,32 +196,56 @@ func (s *Server) sweep(now time.Time) {
 	}
 }
 
-// backup writes the account list + waiting envelopes (not files) as one gzip file,
-// encrypted with AES-256-GCM when BACKUP_KEY is set. Keeps the last 14.
+// backup writes the account list + waiting envelopes (not files) as one gzip file, encrypted with
+// AES-256-GCM when BACKUP_KEY is set. Keeps the last 14.
+// 14 Dec 2026: written as a stream. Holding the 224 MB snapshot, its gzip and the encrypted copy in memory at once
+// got the relay killed by the 1 GB server every day at backup time (12 and 14 Dec). Encrypted backups are now
+// ".json.gz.enc2": 12 random bytes, then pieces of [4-byte length][AES-256-GCM of up to 1 MB of the gzip], the
+// nonce of piece i being those 12 bytes with i added to the last four; key = SHA-256(BACKUP_KEY). Older ".enc"
+// files are one piece: 12-byte nonce followed by the sealed gzip.
 func (s *Server) backup(key []byte) error {
 	if err := s.st.Compact(); err != nil {
 		return err
 	}
-	raw, err := os.ReadFile(filepath.Join(s.st.dir, "snapshot.json"))
+	in, err := os.Open(filepath.Join(s.st.dir, "snapshot.json"))
 	if err != nil {
 		return err
 	}
-	var buf bytes.Buffer
-	zw := gzip.NewWriter(&buf)
-	zw.Write(raw)
-	zw.Close()
-	out, ext := buf.Bytes(), ".json.gz"
-	if len(key) > 0 {
-		k := sha256.Sum256(key)
-		blk, _ := aes.NewCipher(k[:])
-		g, _ := cipher.NewGCM(blk)
-		nonce := make([]byte, g.NonceSize())
-		rand.Read(nonce)
-		out, ext = append(nonce, g.Seal(nil, nonce, out, nil)...), ".json.gz.enc"
-	}
+	defer in.Close()
 	dir := filepath.Join(s.st.dir, "backups")
+	ext := ".json.gz"
+	if len(key) > 0 {
+		ext = ".json.gz.enc2"
+	}
 	name := filepath.Join(dir, "relay-"+time.Now().UTC().Format("20060102-1504")+ext)
-	if err := os.WriteFile(name+".tmp", out, 0o600); err != nil {
+	f, err := os.OpenFile(name+".tmp", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	var out io.Writer = f
+	var sealer *chunkSealer
+	if len(key) > 0 {
+		if sealer, err = newChunkSealer(f, key); err != nil {
+			f.Close()
+			return err
+		}
+		out = sealer
+	}
+	zw := gzip.NewWriter(out)
+	_, err = io.Copy(zw, in)
+	if e := zw.Close(); err == nil {
+		err = e
+	}
+	if sealer != nil {
+		if e := sealer.Close(); err == nil {
+			err = e
+		}
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		os.Remove(name + ".tmp")
 		return err
 	}
 	if err := os.Rename(name+".tmp", name); err != nil {
@@ -334,3 +359,72 @@ func (l *limiter) allow(key string, cost float64) bool {
 	b.tokens -= cost
 	return true
 }
+
+// chunkSealer encrypts what is written to it in pieces of up to 1 MB (see backup for the format).
+type chunkSealer struct {
+	w     io.Writer
+	g     cipher.AEAD
+	nonce []byte
+	n     uint32
+	buf   []byte
+}
+
+func newChunkSealer(w io.Writer, key []byte) (*chunkSealer, error) {
+	k := sha256.Sum256(key)
+	blk, err := aes.NewCipher(k[:])
+	if err != nil {
+		return nil, err
+	}
+	g, err := cipher.NewGCM(blk)
+	if err != nil {
+		return nil, err
+	}
+	nonce := make([]byte, g.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, err
+	}
+	if _, err := w.Write(nonce); err != nil {
+		return nil, err
+	}
+	return &chunkSealer{w: w, g: g, nonce: nonce, buf: make([]byte, 0, 1<<20)}, nil
+}
+
+func (c *chunkSealer) flush() error {
+	if len(c.buf) == 0 {
+		return nil
+	}
+	n := append([]byte(nil), c.nonce...)
+	l := len(n)
+	ctr := binary.BigEndian.Uint32(n[l-4:]) + c.n
+	binary.BigEndian.PutUint32(n[l-4:], ctr)
+	c.n++
+	sealed := c.g.Seal(nil, n, c.buf, nil)
+	var hdr [4]byte
+	binary.BigEndian.PutUint32(hdr[:], uint32(len(sealed)))
+	if _, err := c.w.Write(hdr[:]); err != nil {
+		return err
+	}
+	_, err := c.w.Write(sealed)
+	c.buf = c.buf[:0]
+	return err
+}
+
+func (c *chunkSealer) Write(p []byte) (int, error) {
+	total := len(p)
+	for len(p) > 0 {
+		room := cap(c.buf) - len(c.buf)
+		if room > len(p) {
+			room = len(p)
+		}
+		c.buf = append(c.buf, p[:room]...)
+		p = p[room:]
+		if len(c.buf) == cap(c.buf) {
+			if err := c.flush(); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return total, nil
+}
+
+func (c *chunkSealer) Close() error { return c.flush() }

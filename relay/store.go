@@ -113,12 +113,13 @@ func OpenStore(dir string) (*Store, error) {
 	}
 	s := &Store{dir: dir}
 	s.reset()
-	if b, err := os.ReadFile(filepath.Join(dir, "snapshot.json")); err == nil {
-		var snap snapshot
-		if err := json.Unmarshal(b, &snap); err != nil {
+	if f, err := os.Open(filepath.Join(dir, "snapshot.json")); err == nil {
+		snap, err := readSnapshot(f)
+		f.Close()
+		if err != nil {
 			return nil, fmt.Errorf("snapshot: %w", err)
 		}
-		s.load(&snap)
+		s.load(snap)
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
@@ -390,32 +391,127 @@ func hashToken(t string) string {
 
 func (s *Store) blobPath(id string) string { return filepath.Join(s.dir, "blobs", id) }
 
+// readSnapshot reads a snapshot piece by piece. (14 Dec 2026: the file had grown to 224 MB; reading it whole and
+// decoding it in one go needed several times that in memory, and the 1 GB server killed the relay on start-up.)
+func readSnapshot(r io.Reader) (*snapshot, error) {
+	dec := json.NewDecoder(bufio.NewReaderSize(r, 1<<20))
+	snap := &snapshot{}
+	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
+		return nil, fmt.Errorf("not a snapshot (%v)", err)
+	}
+	for dec.More() {
+		k, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		switch k {
+		case "seq":
+			err = dec.Decode(&snap.Seq)
+		case "users":
+			err = dec.Decode(&snap.Users)
+		case "idents":
+			err = dec.Decode(&snap.Idents)
+		case "devices":
+			err = dec.Decode(&snap.Devices)
+		case "sessions":
+			err = dec.Decode(&snap.Sessions)
+		case "blobs":
+			err = dec.Decode(&snap.Blobs)
+		case "pubs":
+			err = dec.Decode(&snap.Pubs)
+		case "envs":
+			var t json.Token
+			if t, err = dec.Token(); err != nil {
+				return nil, err
+			}
+			if t == nil { // "envs": null
+				continue
+			}
+			if t != json.Delim('[') {
+				return nil, errors.New("envs is not a list")
+			}
+			for dec.More() {
+				e := &Envelope{}
+				if err = dec.Decode(e); err != nil {
+					return nil, err
+				}
+				snap.Envs = append(snap.Envs, e)
+			}
+			_, err = dec.Token()
+		default:
+			var skip json.RawMessage
+			err = dec.Decode(&skip)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	return snap, nil
+}
+
 // snapshotLocked writes a full snapshot and empties the journal. Caller holds s.mu.
+// The waiting messages are written one at a time, so the whole file is never held in memory.
 func (s *Store) snapshotLocked() error {
-	snap := snapshot{Seq: s.seq, Users: s.users, Idents: s.idents, Devices: s.devices,
-		Sessions: s.sessions, Blobs: s.blobs, Pubs: s.pubs}
+	var envs []*Envelope
 	for _, l := range s.inbox {
-		snap.Envs = append(snap.Envs, l...)
+		envs = append(envs, l...)
 	}
-	sort.Slice(snap.Envs, func(i, j int) bool { return snap.Envs[i].Seq < snap.Envs[j].Seq })
-	b, err := json.Marshal(snap)
-	if err != nil {
-		return err
-	}
+	sort.Slice(envs, func(i, j int) bool { return envs[i].Seq < envs[j].Seq })
 	tmp := filepath.Join(s.dir, "snapshot.json.tmp")
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
-	if _, err := f.Write(b); err != nil {
-		f.Close()
+	w := bufio.NewWriterSize(f, 1<<20)
+	part := func(name string, v any, first bool) error {
+		b, err := json.Marshal(v)
+		if err != nil {
+			return err
+		}
+		if !first {
+			w.WriteByte(',')
+		}
+		fmt.Fprintf(w, "%q:", name)
+		_, err = w.Write(b)
 		return err
 	}
-	if err := f.Sync(); err != nil {
-		f.Close()
-		return err
+	w.WriteByte('{')
+	err = part("seq", s.seq, true)
+	for _, p := range []struct {
+		n string
+		v any
+	}{{"users", s.users}, {"idents", s.idents}, {"devices", s.devices}, {"sessions", s.sessions}, {"blobs", s.blobs}, {"pubs", s.pubs}} {
+		if err == nil {
+			err = part(p.n, p.v, false)
+		}
+	}
+	if err == nil {
+		w.WriteString(`,"envs":[`)
+		for i, e := range envs {
+			var b []byte
+			if b, err = json.Marshal(e); err != nil {
+				break
+			}
+			if i > 0 {
+				w.WriteByte(',')
+			}
+			if _, err = w.Write(b); err != nil {
+				break
+			}
+		}
+		w.WriteString("]}")
+	}
+	if err == nil {
+		err = w.Flush()
+	}
+	if err == nil {
+		err = f.Sync()
 	}
 	f.Close()
+	if err != nil {
+		os.Remove(tmp)
+		return err
+	}
 	if err := os.Rename(tmp, filepath.Join(s.dir, "snapshot.json")); err != nil {
 		return err
 	}

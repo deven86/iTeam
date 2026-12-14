@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"crypto"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -10,6 +12,7 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
@@ -304,7 +307,7 @@ func TestExpiry(t *testing.T) {
 	if err := s.backup([]byte("k")); err != nil {
 		t.Fatal(err)
 	}
-	if m, _ := filepath.Glob(filepath.Join(s.st.dir, "backups", "*.enc")); len(m) != 1 {
+	if m, _ := filepath.Glob(filepath.Join(s.st.dir, "backups", "*.enc2")); len(m) != 1 {
 		t.Fatal("no encrypted backup")
 	}
 }
@@ -641,5 +644,78 @@ func TestCrush(t *testing.T) {
 	r.do("GET", "/v1/crush", nil, &st)
 	if len(st["matches"].([]any)) != 0 || st["received"].(float64) != 0 {
 		t.Fatalf("after withdraw: %v", st)
+	}
+}
+
+// The snapshot is written and read piece by piece: what comes back must be what was there.
+func TestSnapshotStream(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.mu.Lock()
+	st.users["u_a"] = &User{ID: "u_a", Name: "A \"quoted\" name", PubKey: "k"}
+	st.devices["d1"] = &Device{ID: "d1", UserID: "u_a", Cursor: 7}
+	for i := 1; i <= 300; i++ {
+		st.seq++
+		e := &Envelope{Seq: st.seq, ID: fmt.Sprintf("e%d", i), Rcpt: "u_a", Sndr: "u_b", Conv: "d_x", Body: bytes.Repeat([]byte{byte(i)}, 5000), Created: time.Now().UTC()}
+		st.inbox["u_a"] = append(st.inbox["u_a"], e)
+		st.envIDs[e.ID] = true
+	}
+	if err := st.snapshotLocked(); err != nil {
+		t.Fatal(err)
+	}
+	st.mu.Unlock()
+	st2, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st2.seq != 300 || len(st2.inbox["u_a"]) != 300 || st2.users["u_a"].Name != "A \"quoted\" name" || st2.devices["d1"].Cursor != 7 {
+		t.Fatalf("snapshot did not come back whole: seq %d, %d messages", st2.seq, len(st2.inbox["u_a"]))
+	}
+	if b := st2.inbox["u_a"][299].Body; len(b) != 5000 || b[0] != byte(300%256) {
+		t.Fatal("message body changed")
+	}
+	// the old one-piece format still loads
+	var snap snapshot
+	raw, _ := os.ReadFile(filepath.Join(dir, "snapshot.json"))
+	if err := json.Unmarshal(raw, &snap); err != nil || len(snap.Envs) != 300 {
+		t.Fatalf("not plain JSON any more: %v", err)
+	}
+}
+
+// An encrypted backup can be opened again with the key.
+func TestBackupOpens(t *testing.T) {
+	var buf bytes.Buffer
+	c, err := newChunkSealer(&buf, []byte("k"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain := bytes.Repeat([]byte("iteam backup "), 300000) // several pieces
+	c.Write(plain[:1234])
+	c.Write(plain[1234:])
+	if err := c.Close(); err != nil {
+		t.Fatal(err)
+	}
+	k := sha256.Sum256([]byte("k"))
+	blk, _ := aes.NewCipher(k[:])
+	g, _ := cipher.NewGCM(blk)
+	b := buf.Bytes()
+	nonce, b := b[:12], b[12:]
+	var out []byte
+	for i := uint32(0); len(b) > 0; i++ {
+		l := binary.BigEndian.Uint32(b[:4])
+		n := append([]byte(nil), nonce...)
+		binary.BigEndian.PutUint32(n[8:], binary.BigEndian.Uint32(n[8:])+i)
+		p, err := g.Open(nil, n, b[4:4+l], nil)
+		if err != nil {
+			t.Fatalf("piece %d: %v", i, err)
+		}
+		out = append(out, p...)
+		b = b[4+l:]
+	}
+	if !bytes.Equal(out, plain) {
+		t.Fatal("backup differs after opening")
 	}
 }

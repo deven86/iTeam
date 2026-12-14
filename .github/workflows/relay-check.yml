@@ -27,7 +27,7 @@ jobs:
             echo "== restarts and errors, last 3 days"; $SSH 'sudo journalctl -u iteam-relay --since "3 days ago" --no-pager -o short-iso 2>/dev/null | grep -iE "relay 20|shutting|panic|fatal|error|failed|killed|oom|Started|Stopped|certificate|compact|backup|push " | cut -c1-200 | tail -60'
             echo "== killed for memory"; $SSH 'sudo dmesg -T 2>/dev/null | grep -iE "out of memory|oom-kill|killed process" | tail -8'
             echo "== data folder"; $SSH 'sudo ls -la --time-style=long-iso /var/lib/iteam-relay | cut -c1-120; sudo du -sh /var/lib/iteam-relay/blobs /var/lib/iteam-relay/backups 2>/dev/null; sudo ls /var/lib/iteam-relay/blobs | wc -l'
-            echo "== data (counts only)"; $SSH "sudo python3 /tmp/relay_check.py '$OWNER'; rm -f /tmp/relay_check.py"
+            echo "== data (counts only)"; $SSH "sudo bash -c 'ulimit -v 300000; nice python3 /tmp/relay_check.py $OWNER'; rm -f /tmp/relay_check.py"
             echo "== from outside"; curl -s -o /dev/null -w 'https %{http_code} in %{time_total}s, certificate until ' https://relay.iteamchat.in/v1/health || true; echo | openssl s_client -connect relay.iteamchat.in:443 -servername relay.iteamchat.in 2>/dev/null | openssl x509 -noout -enddate
           } 2>&1 | tee out.txt
           rm -f key

@@ -4,7 +4,30 @@ D = '/var/lib/iteam-relay'
 def iso(s):
     try: return datetime.datetime.fromisoformat(s.replace('Z', '+00:00')[:19] + '+00:00').timestamp()
     except Exception: return 0
-snap = json.load(open(os.path.join(D, 'snapshot.json')))
+# Read piece by piece and WITHOUT the message bodies: on 14 Dec loading the whole 240 MB file here ran the
+# 1 GB server out of memory (this script was killed, the relay was not).
+def read_snapshot(path):
+    f = open(path, 'r', errors='replace'); buf = ''; mark = ',"envs":['
+    while mark not in buf:
+        more = f.read(1 << 20)
+        if not more: break
+        buf += more
+    if mark not in buf: return json.loads(buf)
+    head, buf = buf.split(mark, 1)
+    snap = json.loads(head + '}'); envs = []; dec = json.JSONDecoder()
+    while True:
+        buf = buf.lstrip(', \n')
+        if buf.startswith(']'): break
+        try: e, end = dec.raw_decode(buf)
+        except ValueError:
+            more = f.read(1 << 20)
+            if not more: break
+            buf += more; continue
+        e['body'] = 'x' * 0 if not e.get('body') else len(e['body'])      # keep only its length
+        e.pop('hint', None); envs.append(e); buf = buf[end:]
+    snap['envs'] = envs
+    return snap
+snap = read_snapshot(os.path.join(D, 'snapshot.json'))
 st = os.stat(os.path.join(D, 'snapshot.json')); now = time.time()
 seq = snap.get('seq', 0); users = snap.get('users') or {}; devs = snap.get('devices') or {}; envs = snap.get('envs') or []
 print('snapshot: age %d min, seq %d, users %d, devices %d, sessions %d, waiting messages %d, files %d' % ((now - st.st_mtime) / 60, seq, len(users), len(devs), len(snap.get('sessions') or {}), len(envs), len(snap.get('blobs') or {})))
@@ -33,7 +56,7 @@ print('devices last active:', dict(act))
 nokey = sum(1 for u in users.values() if not u.get('pubkey')); noname = sum(1 for u in users.values() if not (u.get('name') or '').strip() or u.get('name') == 'Android user')
 print('users without a public key: %d, with a blank / default name: %d' % (nokey, noname))
 inbox = collections.Counter(e.get('rcpt', '') for e in envs)
-big = [len(e.get('body') or '') * 3 // 4 for e in envs]
+big = [(e.get('body') or 0) * 3 // 4 if isinstance(e.get('body'), int) else 0 for e in envs]
 print('waiting messages: recipients %d, largest queues %s, biggest message %d KB, older than 7 days %d' % (len(inbox), [c for _, c in inbox.most_common(6)], (max(big) if big else 0) // 1024, sum(1 for e in envs if now - iso(str(e.get('created', ''))) > 7 * 86400)))
 unknown = sum(c for r, c in inbox.items() if r not in users)
 print('waiting messages addressed to ids that are not users on this server: %d' % unknown)

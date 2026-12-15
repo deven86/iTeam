@@ -632,6 +632,7 @@ struct BizParentView: View {
                 .lookRows()
             }
             header(r, mine: mine, balance: bal)
+            if spec.module == "legal" && r.parentID.isEmpty && !r.deleted && r.status != "Disposed" { nextDateCard(children.filter { $0.kind == "hearing" }, canAdd: mine || engine.conversation(r.convID)?.isGroup == true) }
             if spec.module == "procurement" { QuoteCompareSection(quotes: children.filter { $0.kind == "quote" }, canPick: mine).lookRows() }
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LawShareSection(matter: r, children: children).lookRows() }
             if spec.module == "legal" && LawPro.on && !isClient { LawSheetSection(matter: r).lookRows() }
@@ -770,6 +771,33 @@ struct BizParentView: View {
                 }.tint(.green)
             }
         }
+    }
+
+    /// Law: the next date in court, or "Next date awaited" when the last hearing is over and no new one is set —
+    /// so a matter cannot quietly fall off the board (15 Dec 2026).
+    @ViewBuilder
+    private func nextDateCard(_ hearings: [BizRecord], canAdd: Bool) -> some View {
+        let today = Calendar.current.startOfDay(for: .now)
+        let next = hearings.filter { $0.status == "Upcoming" && ($0.date ?? .distantPast) >= today }.min { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) }
+        let last = hearings.filter { ($0.date ?? .distantFuture) < today || $0.status != "Upcoming" }.max { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
+        Section {
+            if let next, let d = next.date {
+                Button { editing = next } label: {
+                    Label { VStack(alignment: .leading, spacing: 2) {
+                        Text("Next date: \(d.formatted(date: .abbreviated, time: .omitted))").font(.headline).foregroundStyle(Color.primary)
+                        Text(next.title.isEmpty ? "Hearing" : next.title).font(.caption).foregroundStyle(.secondary)
+                    } } icon: { Image(systemName: "calendar.badge.clock") }
+                }
+            } else {
+                Button { if canAdd, let k = spec.children.first(where: { $0.id == "hearing" }) { adding = k } } label: {
+                    Label { VStack(alignment: .leading, spacing: 2) {
+                        Text("Next date awaited").font(.headline).foregroundStyle(.red)
+                        Text(last?.date.map { "Last date \($0.formatted(date: .abbreviated, time: .omitted)) — tap to add the next date" } ?? "Tap to add the first hearing").font(.caption).foregroundStyle(.secondary)
+                    } } icon: { Image(systemName: "calendar.badge.exclamationmark").foregroundStyle(.red) }
+                }
+            }
+        }
+        .lookRows()
     }
 
     private func moveCase(_ r: BizRecord, to id: String) {
@@ -999,6 +1027,15 @@ struct BizEditor: View {
                     Label("Waiting for approval to move back to Due", systemImage: "hourglass").font(.caption).foregroundStyle(.orange)
                 }
             }
+            if spec.module == "legal" && kind.id == "hearing" && status == "Upcoming" {
+                let others = LawRead.sameDay(date, notMatter: parent?.id ?? existing?.parentID ?? "", ctx: engine.context)
+                if !others.isEmpty {
+                    Section {
+                        Label("You also have \(others.count) other hearing\(others.count == 1 ? "" : "s") on this day:", systemImage: "exclamationmark.triangle.fill").font(.footnote.bold()).foregroundStyle(.orange)
+                        ForEach(others, id: \.self) { Text($0).font(.footnote) }
+                    } footer: { Text("Only a warning: check the courts and times, or ask a colleague on the case team to appear.") }
+                }
+            }
             if hearingDone {
                 Section {
                     Toggle("Create the next hearing", isOn: $nextOn)
@@ -1058,7 +1095,18 @@ struct BizEditor: View {
     @ViewBuilder
     private func field(_ f: BizField) -> some View {
         switch f.key {
-        case .title: TextField(f.label, text: $title)
+        case .title:
+            TextField(f.label, text: $title)
+            // Law: what the date is for, one tap (15 Dec 2026). Typing something else still works.
+            if spec.module == "legal" && kind.id == "hearing" {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(LawRead.purposes, id: \.self) { p in
+                            Button(LocalizedStringKey(p)) { title = p }.buttonStyle(.bordered).controlSize(.small).tint(title == p ? .accentColor : .secondary)
+                        }
+                    }
+                }
+            }
         case .subtitle:
             if f.options.isEmpty { TextField(f.label, text: $subtitle) }
             else { Picker(f.label, selection: $subtitle) { ForEach(f.options, id: \.self) { Text(LocalizedStringKey($0)).tag($0) } } }

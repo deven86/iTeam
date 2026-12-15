@@ -3361,6 +3361,22 @@
     }
    }
   },
+  "Admission": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दाख़िला (एडमिशन)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दाखल सुनावणी"
+     }
+    }
+   }
+  },
   "Admission fee": {
    "localizations": {
     "hi": {
@@ -12305,6 +12321,22 @@
     }
    }
   },
+  "Compliance": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुपालन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूर्तता"
+     }
+    }
+   }
+  },
   "Compressed, then chats, tasks, every module, photos, files and settings are encrypted on this iPhone before upload and saved in your own private iCloud — it uses your iCloud storage. Only your devices, signed in to the same Apple ID with iCloud Keychain on, can open it.": {
    "localizations": {
     "hi": {
@@ -13805,6 +13837,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पिके"
+     }
+    }
+   }
+  },
+  "Cross-examination": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिरह"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उलटतपासणी"
      }
     }
    }
@@ -18817,6 +18865,22 @@
     }
    }
   },
+  "Evidence": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "साक्ष्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुरावा"
+     }
+    }
+   }
+  },
   "Evidence & exhibits": {
    "localizations": {
     "hi": {
@@ -20001,6 +20065,22 @@
     }
    }
   },
+  "Filing reply": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जवाब दाखिल करना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उत्तर दाखल करणे"
+     }
+    }
+   }
+  },
   "Filter": {
    "localizations": {
     "hi": {
@@ -21149,6 +21229,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सापडले / परत केले"
+     }
+    }
+   }
+  },
+  "Framing of issues": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुद्दे तय करना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुद्दे निश्चिती"
      }
     }
    }
@@ -25153,6 +25249,22 @@
     }
    }
   },
+  "Interim application": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंतरिम आवेदन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंतरिम अर्ज"
+     }
+    }
+   }
+  },
   "Internet": {
    "localizations": {
     "hi": {
@@ -25869,6 +25981,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "न्यायाधीश"
+     }
+    }
+   }
+  },
+  "Judgment": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ैसला"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निकाल"
      }
     }
    }
@@ -29165,6 +29293,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मीडिया, लिंक आणि दस्तऐवज"
+     }
+    }
+   }
+  },
+  "Mediation": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मध्यस्थता"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मध्यस्थी"
      }
     }
    }
@@ -32749,6 +32893,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुढची तारीख"
+     }
+    }
+   }
+  },
+  "Next date awaited": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली तारीख का इंतज़ार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील तारखेची प्रतीक्षा"
      }
     }
    }
@@ -36733,6 +36893,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फक्त तुमच्यासाठी एक खूण — निर्णय तुमचा. अनेक कंपन्या अशा सुट्ट्या रजा म्हणून मोजतात (सँडविच नियम)."
+     }
+    }
+   }
+  },
+  "Only a warning: check the courts and times, or ask a colleague on the case team to appear.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ चेतावनी: अदालत और समय देख लें, या केस टीम के किसी साथी से पेश होने को कहें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त सूचना: न्यायालय आणि वेळ तपासा, किंवा केस टीममधील सहकाऱ्याला हजर राहण्यास सांगा."
      }
     }
    }
@@ -61581,6 +61757,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्ही"
+     }
+    }
+   }
+  },
+  "You also have other hearings on this day:": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस दिन आपकी और सुनवाइयाँ भी हैं:"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या दिवशी तुमच्या इतर सुनावण्याही आहेत:"
      }
     }
    }

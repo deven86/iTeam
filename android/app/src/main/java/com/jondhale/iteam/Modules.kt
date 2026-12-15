@@ -565,7 +565,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                     .clickable { if (next != null) editing = next else adding = spec.children.firstOrNull { it.id == "hearing" } }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Gavel, null, tint = c)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(if (next != null) tr("Next date") + ": " + dateText(next.whenMs()!!) else tr("No next date set"), fontWeight = FontWeight.Bold, color = c)
+                        Text(if (next != null) tr("Next date") + ": " + dateText(next.whenMs()!!) else tr("Next date awaited"), fontWeight = FontWeight.Bold, color = c)
                         Text(if (next != null) next.title.ifEmpty { tr("Hearing") } else last?.let { tr("Last date") + " " + dateText(it.whenMs()!!) + " — " + tr("tap to add the next date") } ?: tr("Tap to add the first hearing"),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -693,6 +693,16 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                             keyboardOptions = if (f.key == BK.amount) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                                 else if (f.key == BK.phone) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone)
                                 else androidx.compose.foundation.text.KeyboardOptions.Default)
+                    }
+                    // Law: what the date is for, one tap (15 Dec 2026). Typing something else still works.
+                    if (f.key == BK.title && spec.module == "legal" && kind.id == "hearing") {
+                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                            LawRead.purposes.forEach { pz -> FilterChip(values[BK.title] == pz, { values[BK.title] = pz }, label = { Text(tr(pz)) }, modifier = Modifier.padding(end = 4.dp)) }
+                        }
+                    }
+                    if (f.key == BK.date && spec.module == "legal" && kind.id == "hearing" && values[BK.status] == "Upcoming") {
+                        val others = dates[BK.date]?.let { LawRead.sameDay(app.store, it, parent?.id ?: existing?.parentID ?: "") } ?: emptyList()
+                        if (others.isNotEmpty()) NoteCard("⚠️ " + tr("You also have other hearings on this day:") + "\n" + others.joinToString("\n"), warn = true, inset = false)
                     }
                 }
                 kind.extras.forEach { x -> OutlinedTextField(extras[x] ?: "", { extras[x] = it }, label = { Text(x) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), singleLine = true) }

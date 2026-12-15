@@ -4064,5 +4064,17 @@
 "Asked later than the company's notice rule — unpaid unless you approve it as paid.": "कंपनी के नोटिस नियम के बाद माँगी गई — बिना वेतन, जब तक आप वेतन सहित मंज़ूर न करें।",
 "Asked later than the company's notice rule — unpaid unless you switch Paid on as an exception.": "कंपनी के नोटिस नियम के बाद माँगी गई — बिना वेतन, जब तक आप छूट के रूप में Paid चालू न करें।",
 "Approve as paid (exception)": "वेतन सहित मंज़ूर करें (छूट)",
-"Paid leave (exception to the rule)": "वेतन सहित छुट्टी (नियम से छूट)"
+"Paid leave (exception to the rule)": "वेतन सहित छुट्टी (नियम से छूट)",
+"Next date awaited": "अगली तारीख का इंतज़ार",
+"You also have other hearings on this day:": "इस दिन आपकी और सुनवाइयाँ भी हैं:",
+"Only a warning: check the courts and times, or ask a colleague on the case team to appear.": "सिर्फ़ चेतावनी: अदालत और समय देख लें, या केस टीम के किसी साथी से पेश होने को कहें।",
+"Evidence": "साक्ष्य",
+"Cross-examination": "जिरह",
+"Filing reply": "जवाब दाखिल करना",
+"Framing of issues": "मुद्दे तय करना",
+"Judgment": "फ़ैसला",
+"Admission": "दाख़िला (एडमिशन)",
+"Interim application": "अंतरिम आवेदन",
+"Mediation": "मध्यस्थता",
+"Compliance": "अनुपालन"
 }

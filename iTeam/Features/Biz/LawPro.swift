@@ -46,6 +46,24 @@ enum LawRead {
         return m.subtitle.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
     }
 
+    /// What a hearing is usually listed for: quick picks under "Purpose" (free text still works for anything else).
+    static let purposes = ["Arguments", "Evidence", "Cross-examination", "Filing reply", "Framing of issues", "Orders", "Judgment", "Admission", "Interim application", "Mediation", "Compliance"]
+
+    /// Other hearings of mine on the same day, in a different matter: "Matter — Court" (the clash warning).
+    static func sameDay(_ day: Date, notMatter: String, ctx: ModelContext) -> [String] {
+        let all = (try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.module == "legal" && $0.kind == "hearing" && !$0.deleted }))) ?? []
+        let cal = Calendar.current
+        var out: [String] = []
+        for h in all where h.parentID != notMatter && h.status == "Upcoming" {
+            guard let d = h.date, cal.isDate(d, inSameDayAs: day) else { continue }
+            let pid = h.parentID
+            guard let m = try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == pid })).first, !m.deleted else { continue }
+            let c = court(m)
+            out.append(c.isEmpty ? m.title : "\(m.title) — \(c)")
+        }
+        return Array(Set(out)).sorted()
+    }
+
     /// Every hearing that is still to come or not yet written up, and every open deadline, on matters I own or share in a team.
     static func diary(ctx: ModelContext, engine: SyncEngine, company: String?) -> [LawDiaryLine] {
         let all = (try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.module == "legal" && !$0.deleted }))) ?? []

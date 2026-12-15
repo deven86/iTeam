@@ -27,6 +27,20 @@ class LawLine(val id: String, val matterID: String, val ms: Long, val deadline: 
               val caseNo: String, val purpose: String, val advocate: String)
 
 object LawRead {
+    /** What a hearing is usually listed for: quick picks under "Purpose" (same list as the iPhone). */
+    val purposes = listOf("Arguments", "Evidence", "Cross-examination", "Filing reply", "Framing of issues", "Orders", "Judgment", "Admission", "Interim application", "Mediation", "Compliance")
+
+    /** Other upcoming hearings of mine on the same day, in a different matter: "Matter — Court" (the clash warning). */
+    fun sameDay(store: Store, dayMs: Long, notMatter: String): List<String> {
+        val z = java.time.ZoneId.systemDefault()
+        fun day(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(z).toLocalDate()
+        val want = day(dayMs)
+        val all = store.bizList("legal")
+        return all.filter { it.kind == "hearing" && !it.deleted && it.status == "Upcoming" && it.parentID != notMatter && it.date != null && day(it.date!!) == want }
+            .mapNotNull { h -> all.firstOrNull { it.id == h.parentID && !it.deleted }?.let { m -> court(m).let { c -> if (c.isEmpty()) m.title else "${m.title} — $c" } } }
+            .distinct().sorted()
+    }
+
     fun court(m: Rec): String = m.extra("Court / bench").ifEmpty { m.s("subtitle").substringBefore(",").trim() }
 
     fun diary(app: AppState): List<LawLine> {

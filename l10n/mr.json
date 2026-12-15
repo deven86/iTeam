@@ -4064,5 +4064,17 @@
 "Asked later than the company's notice rule — unpaid unless you approve it as paid.": "कंपनीच्या नोटीस नियमानंतर मागितली — बिनपगारी, जोपर्यंत तुम्ही पगारी म्हणून मंजूर करत नाही.",
 "Asked later than the company's notice rule — unpaid unless you switch Paid on as an exception.": "कंपनीच्या नोटीस नियमानंतर मागितली — बिनपगारी, जोपर्यंत तुम्ही सूट म्हणून Paid चालू करत नाही.",
 "Approve as paid (exception)": "पगारी म्हणून मंजूर करा (सूट)",
-"Paid leave (exception to the rule)": "पगारी रजा (नियमाला सूट)"
+"Paid leave (exception to the rule)": "पगारी रजा (नियमाला सूट)",
+"Next date awaited": "पुढील तारखेची प्रतीक्षा",
+"You also have other hearings on this day:": "या दिवशी तुमच्या इतर सुनावण्याही आहेत:",
+"Only a warning: check the courts and times, or ask a colleague on the case team to appear.": "फक्त सूचना: न्यायालय आणि वेळ तपासा, किंवा केस टीममधील सहकाऱ्याला हजर राहण्यास सांगा.",
+"Evidence": "पुरावा",
+"Cross-examination": "उलटतपासणी",
+"Filing reply": "उत्तर दाखल करणे",
+"Framing of issues": "मुद्दे निश्चिती",
+"Judgment": "निकाल",
+"Admission": "दाखल सुनावणी",
+"Interim application": "अंतरिम अर्ज",
+"Mediation": "मध्यस्थी",
+"Compliance": "पूर्तता"
 }

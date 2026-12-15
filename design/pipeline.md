@@ -36,7 +36,9 @@ Cleaned 15 Dec 2026 (21:46, his words: "Check what is done already and remove th
 ### Batch 2 — Law (A62), 14 items — STARTED 15 Dec
 WRITTEN (not uploaded): item 1 — the swipe "Done" on a hearing in a matter (iPhone) now opens the hearing on Done so the next date is asked (Android had no such shortcut; its editor already asks). Item 2 — "Move this case" inside the matter (iPhone; Android has the Move button on the list row). Item 14 — "Opt out of this case" for a team member on both (a line in the team chat, then leaves the group); the team section now also shows to team members on iPhone. Owner removing a member: iPhone already had it (key rotates). ANDROID CANNOT remove a member yet — it has no group-key rotation at all; needs building before item 14 is complete there.
 Item 3 checked: both say "people you add later get the matter and everything in it" — not phone-tested.
-STILL TO DO: 4–13, Android owner-remove.
+Also WRITTEN 15 Dec (22:40): item 6 "Next date awaited" card at the top of a matter (iPhone new; Android card renamed from "No next date set"); item 7 purpose quick-picks under Purpose (free text kept); item 13 same-day warning in the hearing form (other upcoming hearings of mine that day, with court).
+ALREADY IN THE CODE with Law Pro ON (checked 15 Dec): case no., CNR, bench in the matter sheet (10); "Deadlines & limitation" with due date (8 — check it reminds the team); "Orders" kind (9 — check file-and-notify); money card with fees due / received / total due (11).
+STILL TO DO: 4 court list by country + Custom; 5 bill / receipt / voucher from a matter; 8 reminders check; 9 one-tap order → Documents + notify client and team; 11 reminder to the client; 12 hearing history PDF; Android owner removes a member (group-key rotation).
 1. Done asks the next date on EVERY path (editor already does; find row / quick / Watch / Android shortcuts); real next hearing with the outcome.
 2. Move a case person ↔ company, company ↔ company — exists in the row menu; add inside the matter.
 3. Add iTeam users any time (LawTeamSection exists; check late joiners get old entries and documents).

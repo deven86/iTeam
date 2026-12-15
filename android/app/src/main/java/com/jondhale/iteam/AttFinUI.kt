@@ -865,6 +865,9 @@ private fun FinEditor(app: AppState, existing: Rec?, from: String, isIn: Boolean
             }
             if (!isOwner) NoteCard(tr("Company money you add goes to the owner for approval."), inset = false)
             if (existing != null) FilledTonalButton({ voucher = true }, Modifier.padding(top = 8.dp)) { Text(tr(if (isIn) "Receipt (PDF)" else "Payment voucher (PDF)")) }
+            // What this money was for: connect the task, meeting, case or order it belongs to (15 Dec 2026).
+            if (existing != null) TrailBlock(app, "fin:${existing.id}", existing.d.optString("title").ifEmpty { existing.s("category") },
+                if (book == "personal") "" else app.store.attList().firstOrNull { it.id == book }?.d?.optString("adminConvID").orEmpty(), null)
             // Comments: seen by the company's owner and admins (the people who share this book).
             if (existing != null && book != "personal") app.store.attList().firstOrNull { it.id == book }?.d?.optString("adminConvID")?.takeIf { it.isNotEmpty() }?.let { g ->
                 TalkBlock(app, "fin:${existing.id}", existing.d.optString("title"), g)

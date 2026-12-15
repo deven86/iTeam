@@ -30993,6 +30993,22 @@
     }
    }
   },
+  "Money entry": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैसे की एंट्री"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैशाची नोंद"
+     }
+    }
+   }
+  },
   "Money in iTeam is shown in your currency. You can change it later in Settings.": {
    "localizations": {
     "hi": {

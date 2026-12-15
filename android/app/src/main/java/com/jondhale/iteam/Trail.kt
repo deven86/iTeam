@@ -27,8 +27,8 @@ import org.json.JSONObject
 object Trail {
     fun type(key: String) = key.substringBefore(":")
     fun id(key: String) = key.substringAfter(":")
-    fun label(key: String) = when (type(key)) { "task" -> "Task"; "meeting" -> "Meeting"; "req" -> "Requirement"; "build" -> "Builder"; "crm" -> "Lead"; "gym" -> "Gym member"; else -> "Record" }
-    fun icon(key: String) = when (type(key)) { "task" -> "☑️"; "meeting" -> "👥"; "req" -> "📦"; "build" -> "🏗️"; "crm" -> "🤝"; "gym" -> "🏋️"; else -> "📁" }
+    fun label(key: String) = when (type(key)) { "task" -> "Task"; "meeting" -> "Meeting"; "req" -> "Requirement"; "build" -> "Builder"; "crm" -> "Lead"; "gym" -> "Gym member"; "fin" -> "Money entry"; else -> "Record" }
+    fun icon(key: String) = when (type(key)) { "task" -> "☑️"; "meeting" -> "👥"; "req" -> "📦"; "build" -> "🏗️"; "crm" -> "🤝"; "gym" -> "🏋️"; "fin" -> "💰"; else -> "📁" }
 
     data class Kind(val id: String, val title: String, val sign: Int, val category: String)
     val kinds = listOf(
@@ -46,6 +46,7 @@ fun Sync.trailExists(key: String): Boolean = when (Trail.type(key)) {
     "req", "build" -> store.buildRec(Trail.id(key)) != null
     "crm" -> runCatching { misc("crml", Trail.id(key)) != null }.getOrDefault(false)
     "gym" -> runCatching { misc("gymm", Trail.id(key)) != null }.getOrDefault(false)
+    "fin" -> store.finList().any { it.id == Trail.id(key) && !it.deleted }
     else -> store.bizRec(Trail.id(key)) != null
 }
 
@@ -63,6 +64,7 @@ fun Sync.trailOwner(key: String): String = when (Trail.type(key)) {
     "req", "build" -> store.buildRec(Trail.id(key))?.owner ?: ""
     "crm" -> runCatching { misc("crml", Trail.id(key))?.owner }.getOrNull() ?: ""
     "gym" -> ""
+    "fin" -> store.finList().firstOrNull { it.id == Trail.id(key) }?.let { it.s("by").ifEmpty { it.owner } } ?: ""
     else -> store.bizRec(Trail.id(key))?.owner ?: ""
 }
 
@@ -227,6 +229,7 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
                         "build" -> open?.invoke(Page.BuildRec(Trail.id(k)))
                         "crm" -> open?.invoke(Page.Lead(Trail.id(k)))
                         "gym" -> open?.invoke(Page.GymMember(Trail.id(k)))
+                        "fin" -> open?.invoke(Page.Finance)
                         else -> app.store.bizRec(Trail.id(k))?.let { open?.invoke(Page.BizParent(it.module, it.id)) }
                     }
                 }, horizontalAlignment = Alignment.CenterHorizontally) {

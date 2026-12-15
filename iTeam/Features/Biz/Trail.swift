@@ -19,6 +19,7 @@ enum RecKey {
     static func req(_ id: String) -> String { "req:" + id }
     static func build(_ id: String) -> String { "build:" + id }
     static func event(_ id: String) -> String { "event:" + id }
+    static func fin(_ id: String) -> String { "fin:" + id }
     static func parts(_ key: String) -> (type: String, id: String) {
         let p = key.split(separator: ":", maxSplits: 1).map(String.init)
         return (p.first ?? "", p.count > 1 ? p[1] : "")
@@ -32,6 +33,7 @@ enum RecKey {
         case "crm": "person.crop.circle.badge.checkmark"
         case "gym": "dumbbell.fill"
         case "event": "calendar.badge.plus"
+        case "fin": "banknote.fill"
         default: "folder.fill"
         }
     }
@@ -42,6 +44,7 @@ enum RecKey {
         case "req": "Requirement"
         case "build": "Builder"
         case "event": "Event"
+        case "fin": "Money entry"
         case "crm": "Lead"
         case "gym": "Gym member"
         default: "Record"
@@ -60,8 +63,14 @@ extension SyncEngine {
         case "req", "build": return bRecord(id) != nil
         case "crm": return ((try? context.fetch(FetchDescriptor<CRMLead>(predicate: #Predicate { $0.id == id })))?.first) != nil
         case "gym": return ((try? context.fetch(FetchDescriptor<GymMember>(predicate: #Predicate { $0.id == id })))?.first) != nil
+        case "fin": return finEntry(id) != nil
         default: return ((try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == id })))?.first) != nil
         }
+    }
+
+    /// A Finance entry by id (a step in a trail can be a money entry).
+    func finEntry(_ id: String) -> FinRecord? {
+        ((try? context.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.id == id })))?.first).flatMap { $0.deleted ? nil : $0 }
     }
 
     func trailConnect(from: String, fromTitle: String, to: String, toTitle: String, convID: String) {
@@ -88,6 +97,7 @@ extension SyncEngine {
         case "req", "build": return bRecord(id)?.ownerID ?? ""
         case "crm": return ((try? context.fetch(FetchDescriptor<CRMLead>(predicate: #Predicate { $0.id == id })))?.first)?.ownerID ?? ""
         case "gym": return ""
+        case "fin": return finEntry(id)?.by ?? ""
         default: return ((try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == id })))?.first)?.ownerID ?? ""
         }
     }
@@ -521,6 +531,7 @@ private struct TrailOpen: View {
         case "crm": CRMLeadDetailView(leadID: id)
         case "gym": GymMemberView(memberID: id)
         case "event": EventDetailView(eventID: id)
+        case "fin": if let r = engine.finEntry(id) { FinEntryEditor(book: r.book, existing: r, direction: r.direction, pro: true) } else { Text("Not available") }
         default:
             if let r = biz.first, let spec = BizSpecs.spec(r.module) { BizParentView(spec: spec, recordID: r.id) } else { Text("Not available") }
         }

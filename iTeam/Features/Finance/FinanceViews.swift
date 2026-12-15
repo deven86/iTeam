@@ -359,6 +359,12 @@ struct FinEntryEditor: View {
                     Label(existing.isIn ? "Receipt (PDF)" : "Payment voucher (PDF)", systemImage: "doc.text.below.ecg")
                 }
             }
+            if let existing {
+                // What this money was for: connect the task, meeting, case or order it belongs to (15 Dec 2026).
+                // A company entry's connections are seen by the owner and admins; a personal one stays on my devices.
+                TrailSection(key: RecKey.fin(existing.id), title: d.title.isEmpty ? existing.category : d.title,
+                             convID: book == "personal" ? "" : (engine.attRecord(book)?.company.adminConvID ?? ""))
+            }
             if let existing, book != "personal", let comp = engine.attRecord(book)?.company {
                 // Seen by the company's owner and admins (the people who share this book).
                 TalkSection(key: "fin:" + existing.id, title: d.title, convID: comp.adminConvID)

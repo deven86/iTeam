@@ -38,6 +38,11 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Android **1.0.389** on the website (18:25). Carries the same plus A58 recovery PIN and A59 step 1 live line.
 - NOTHING in these was tested on a real phone. First things to check: message arrives in ~1 s Android→Android with both open; no doubled messages on iPhone; Settings → Recovery PIN saves; reinstall on a spare Android asks for the PIN and chats still open.
 
+### App Store 1.0.4 SUBMITTED 15 Dec 2026 18:44 IST (his words 18:42: "Upload this version to App Store bug fix")
+- ci/appstore_submit.py now creates the version when missing, copies the reviewer contact/notes from the live version, sets What's New from appstore/whats_new.txt, sets MANUAL release.
+- Version 1.0.4, build 178, state WAITING_FOR_REVIEW. Release is MANUAL: after approval it stays "Pending Developer Release" until he presses Release (or says so) — chosen because build 178 was not phone-tested when submitted.
+- Did not check: Game Center tick on the build (blocked 1.0.3 until he unticked it), screenshots (carried over by Apple).
+
 ### A59. Make it as fast as WhatsApp (15 Dec 2026, 17:07–17:15) — STEP 1 (Android live line) WRITTEN, not uploaded, not phone-tested
 - His words: "why is WhatsApp so smooth and our is so lagging and slow also receive message so slow it has to be like instant".
 - Found in the code: Android checked every 8 s (3 s after sending); iPhone every 20 s plus Apple's silent push; the relay's hold-open inbox (`/v1/inbox?wait=`) was used by neither app. Android bumped `app.tick` on every check, so every open screen re-read its lists every 8 s.

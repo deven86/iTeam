@@ -249,12 +249,12 @@ struct DayEndView: View {
             Section("Sales") {
                 LabeledContent("Bills", value: "\(sales.count)")
                 LabeledContent("Sales", value: Money.format(sum(sales)))
-                ForEach(byMode(sales, sale: true), id: \.0) { row in LabeledContent(LocalizedStringKey(row.0), value: Money.format(row.1)).font(.subheadline) }
+                ForEach(Array(byMode(sales, sale: true).enumerated()), id: \.offset) { _, row in LabeledContent(LocalizedStringKey(row.0), value: Money.format(row.1)).font(.subheadline) }
             }
             Section("Returns") {
                 LabeledContent("Returns", value: "\(returns.count)")
                 LabeledContent("Refunds", value: Money.format(sum(returns)))
-                ForEach(byMode(returns, sale: false), id: \.0) { row in LabeledContent(LocalizedStringKey(row.0), value: Money.format(row.1)).font(.subheadline) }
+                ForEach(Array(byMode(returns, sale: false).enumerated()), id: \.offset) { _, row in LabeledContent(LocalizedStringKey(row.0), value: Money.format(row.1)).font(.subheadline) }
             }
             Section {
                 LabeledContent("Net sales") { Text(Money.format(sum(sales) - sum(returns))).bold() }

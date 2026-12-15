@@ -43,6 +43,12 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Version 1.0.4, build 178, state WAITING_FOR_REVIEW. Release is MANUAL: after approval it stays "Pending Developer Release" until he presses Release (or says so) — chosen because build 178 was not phone-tested when submitted.
 - Did not check: Game Center tick on the build (blocked 1.0.3 until he unticked it), screenshots (carried over by Apple).
 
+### A61. "Can't we make all users live 24 hours" (15 Dec 2026, 19:09) — he said keep in pipeline (19:13). NOT STARTED
+1. Android "always connected": a foreground service keeps the relay live line open with the app closed (Android requires a permanent small notification). A switch, ON by default for people who are staff of a company. Helper screen to exempt iTeam from battery saving (Xiaomi / Oppo / Vivo / Realme kill background apps). Must reuse the same poll path (no second way of fetching), and stop cleanly on sign-out.
+2. iPhone cannot stay connected (iOS suspends apps; WhatsApp cannot either). Instead: for iPhones connected to the relay, send the NOTIFICATION from the relay too (high priority, carries the encrypted preview) and make sure the same message does not also notify through iCloud — no doubled banners. Today the relay copy of iPhone→iPhone messages is deliberately quiet.
+3. Server: one open line per Android phone all day. Fine for ~83 devices on 909 MB; go to 2 GB before a few hundred. Server is in Mumbai (ap-south-1a), checked 15 Dec.
+- Both need tests on real phones, especially battery on his staff's Android models.
+
 ### A60. "Develop everything which will make the app fast and smooth, data must not suffer, module data ultra fast too" (15 Dec 2026, 19:01)
 Order agreed with myself: only changes that cannot lose data go in without a phone test. Each item: both platforms unless noted.
 - DONE in code (not uploaded): Android redraws only when something changed, or once a minute (was every check). iPhone: the relay copy leaves together with the iCloud save, not after it. relay-check prints the server's AWS zone.

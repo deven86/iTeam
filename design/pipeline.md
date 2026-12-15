@@ -9,11 +9,11 @@ Cleaned 15 Dec 2026 (21:46, his words: "Check what is done already and remove th
 - Be honest, correct him, short mobile replies. Credits are limited.
 - RULE 14 Dec: data created in a company reaches every member of that module, connected to each other or not.
 
-## What is live (15 Dec 2026, ~21:30 IST)
-- iPhone build 180 (1.0.4): internal testers; in Beta App Review for external (178 already approved for external).
-- Android 1.0.397 on the website. Server (relay) 6d4c7ec, Mumbai, 909 MB.
+## What is live (16 Dec 2026, ~04:15 IST)
+- iPhone build 181 (1.0.4, commit cc9d542): internal testers; submitted to Beta App Review for external 16 Dec ~04:05 (180 was in review, 178 approved).
+- Android 1.0.422 on the website (same commit). Everything marked "WRITTEN, not uploaded" below is in these two builds. Server (relay) 6d4c7ec, Mumbai, 909 MB.
 - App Store: 1.0.3 live. 1.0.4 with build 178 WAITING FOR REVIEW, manual release (not 180).
-- NOTHING from 14–15 Dec has been confirmed on a real phone.
+- NOTHING from 14–16 Dec has been confirmed on a real phone.
 
 ## 1. Waiting for his phone test (built and uploaded; remove once he confirms)
 - A47/A53 Stock Pro entries reaching his iPhone (JOURNAL, Manupatra) — builds 177+.

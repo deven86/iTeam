@@ -452,9 +452,24 @@ fun BuildEditor(app: AppState, kindID: String, existing: Rec?, company: String, 
     var subject by remember { mutableStateOf(existing?.d?.optString("subjectID") ?: "") }
     var pickPerson by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // A stock entry that takes out (Issued, Transferred, Wastage…) more than the item holds: what is there, else null.
+    // Stock went to "-2" before this (16 Dec 2026).
+    val adds = listOf("Received", "Returned", "Count correction")
+    val overIssue: Double? = run {
+        val type = values["type"].orEmpty()
+        if (kindID != "move" || type.isEmpty() || type in adds) return@run null
+        val item = app.store.buildRec(existing?.s("parentID") ?: parent)?.takeIf { it.bkind == "material" } ?: return@run null
+        var have = app.sync.bStock(item)
+        // Editing an entry that already took stock out: that quantity is available again.
+        if (existing != null && existing.f("type") !in adds) have += existing.fnum("qty")
+        val q = values["qty"].orEmpty().replace(",", "").trim().toDoubleOrNull() ?: 0.0
+        if (q > have + 0.0001) maxOf(have, 0.0) else null
+    }
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + kind.label.lowercase()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (overIssue != null) Text("⚠️ " + tr("Only") + " " + fmtQty(overIssue) + " " + tr("in stock. You cannot take out more than the store holds. Receive the stock first, or lower the quantity."),
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 FieldInputs(kind, values)
                 if (kind.statuses.isNotEmpty()) {
                     FormLabel("Status")
@@ -474,7 +489,7 @@ fun BuildEditor(app: AppState, kindID: String, existing: Rec?, company: String, 
                 if (existing == null && kindID == "sale") app.store.buildRec(parent)?.let { u -> if (u.status == "Available" || u.status == "Hold") app.sync.bSetStatus(u, "Booked") }
             }
             onDone()
-        }, enabled = values.values.any { it.isNotBlank() }) { Text(tr("Save")) } },
+        }, enabled = values.values.any { it.isNotBlank() } && overIssue == null) { Text(tr("Save")) } },
         dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
     if (pickPerson) PersonPicker(app) { subject = it ?: ""; pickPerson = false }
 }

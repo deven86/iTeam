@@ -4113,6 +4113,22 @@
     }
    }
   },
+  "All my tasks (for me)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे सभी टास्क (मेरे लिए)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे सर्व टास्क (माझ्यासाठी)"
+     }
+    }
+   }
+  },
   "All time": {
    "localizations": {
     "hi": {
@@ -31473,6 +31489,22 @@
     }
    }
   },
+  "More than the stock holds. Receive the stock first, or lower the quantity.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक से ज़्यादा। पहले स्टॉक प्राप्त करें, या मात्रा घटाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉकपेक्षा जास्त. आधी स्टॉक जमा करा, किंवा प्रमाण कमी करा."
+     }
+    }
+   }
+  },
   "Morning brief": {
    "localizations": {
     "hi": {
@@ -35201,6 +35233,22 @@
     }
    }
   },
+  "No unit": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई इकाई नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एकक नाही"
+     }
+    }
+   }
+  },
   "No units yet — tap Generate to create them for every wing and floor.": {
    "localizations": {
     "hi": {
@@ -37713,6 +37761,22 @@
     }
    }
   },
+  "One group": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक ग्रुप"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक ग्रुप"
+     }
+    }
+   }
+  },
   "One line about you (optional)": {
    "localizations": {
     "hi": {
@@ -37853,6 +37917,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "ऑनलाइन: चॅट किंवा ग्रुपमधील कोणीही उत्तर देऊ शकतो; उत्तरे खाजगीपणे तुम्हाला येतात. फक्त मी: स्वतः भरा — वैयक्तिक चेकलिस्ट, साइट भेट किंवा प्लॉटनिहाय फील्ड सर्वे. इंटरनेटशिवाय चालते आणि तुमच्याच डिव्हाइसवर राहते."
+     }
+    }
+   }
+  },
+  "Only": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केवल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त"
+     }
+    }
+   }
+  },
+  "Only %@ in stock. You cannot take out more than the store holds. Receive the stock first, or lower the quantity.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक में केवल %@ है। स्टोर में जितना है उससे ज़्यादा नहीं निकाल सकते। पहले स्टॉक प्राप्त करें, या मात्रा घटाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉकमध्ये फक्त %@ आहे. स्टोअरमध्ये आहे त्यापेक्षा जास्त काढता येत नाही. आधी स्टॉक जमा करा, किंवा प्रमाण कमी करा."
      }
     }
    }
@@ -38637,6 +38733,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कर्मचारी पंच स्क्रीन उघडा"
+     }
+    }
+   }
+  },
+  "Open tasks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुले टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुले टास्क"
      }
     }
    }
@@ -55953,6 +56065,22 @@
     }
    }
   },
+  "The PDF holds only this chat's open tasks, so it is safe to share there.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF में केवल इसी चैट के खुले टास्क हैं, इसलिए इसे वहाँ शेयर करना सुरक्षित है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF मध्ये फक्त याच चॅटचे खुले टास्क आहेत, त्यामुळे ते तिथे शेअर करणे सुरक्षित आहे."
+     }
+    }
+   }
+  },
   "The PIN is asked before leaving the desk screen. For a locked kiosk also turn on Settings → Accessibility → Guided Access on the iPad.": {
    "localizations": {
     "hi": {
@@ -66125,6 +66253,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आता आत"
+     }
+    }
+   }
+  },
+  "in stock. You cannot take out more than the store holds. Receive the stock first, or lower the quantity.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक में है। स्टोर में जितना है उससे ज़्यादा नहीं निकाल सकते। पहले स्टॉक प्राप्त करें, या मात्रा घटाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉकमध्ये आहे. स्टोअरमध्ये आहे त्यापेक्षा जास्त काढता येत नाही. आधी स्टॉक जमा करा, किंवा प्रमाण कमी करा."
      }
     }
    }

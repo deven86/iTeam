@@ -56,6 +56,8 @@ fun QuickBillScreen(app: AppState, customers: List<Rec>, onDone: () -> Unit) {
     val tax = Math.round((subtotal - discount) * n(taxText) / 100).toDouble()
     val total = subtotal - discount + tax
     val credit = mode.startsWith("Credit")
+    // A sale line that asks for more than the store holds: the bill cannot be saved (stock would go below zero).
+    val shortStock = !isReturn && good.any { i -> stockItems.firstOrNull { it.id == itemIDs.getOrNull(i) }?.let { n(qtys[i]) > app.sync.bStock(it) + 0.0001 } ?: false }
     val num = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     val comp = app.store.attList().firstOrNull { it.id == book && it.ak == "company" && !it.deleted }
     val shop = comp?.d?.optString("name")?.takeIf { it.isNotEmpty() } ?: app.store.myName
@@ -169,7 +171,7 @@ fun QuickBillScreen(app: AppState, customers: List<Rec>, onDone: () -> Unit) {
                                     stockItems.firstOrNull { it.id == itemIDs.getOrNull(i) }?.let { m ->
                                         val have = app.sync.bStock(m)
                                         Text(tr("In stock") + ": " + whole(have) + " " + m.f("unit"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        if (!isReturn && n(qtys[i]) > have) Text(tr("Selling more than the stock shows."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                        if (!isReturn && n(qtys[i]) > have) Text(tr("More than the stock holds. Receive the stock first, or lower the quantity."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                                     }
                                 }
                             }
@@ -194,7 +196,7 @@ fun QuickBillScreen(app: AppState, customers: List<Rec>, onDone: () -> Unit) {
                         Text(tr(if (isReturn) (if (credit) "A credit note needs a customer: it reduces what they owe you." else "The refund is written in Finance as a refund paid.")
                                 else if (credit) "A credit sale needs a customer: it is added to what they owe you." else "With a customer picked, the sale and the payment both go into their khata."),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button({ save() }, Modifier.fillMaxWidth(), enabled = good.isNotEmpty() && !(credit && customer == null), shape = RoundedCornerShape(50)) { Text(tr(if (isReturn) "Save return" else "Save bill")) }
+                        Button({ save() }, Modifier.fillMaxWidth(), enabled = good.isNotEmpty() && !(credit && customer == null) && !shortStock, shape = RoundedCornerShape(50)) { Text(tr(if (isReturn) "Save return" else "Save bill")) }
                     }
                     OutlinedButton({ dayEnd = true }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(50)) { Text("🌙 " + tr("Day-end report")) }
                     Text(tr("Today's bills, money by payment mode, returns and the cash that should be in the drawer."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

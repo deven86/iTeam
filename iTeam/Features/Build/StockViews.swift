@@ -436,7 +436,7 @@ struct StockTransferView: View {
         .navigationTitle("Transfer stock")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) { Button("Transfer") { transfer() }.disabled(item == nil || toID.isEmpty || q <= 0) }
+            ToolbarItem(placement: .confirmationAction) { Button("Transfer") { transfer() }.disabled(item == nil || toID.isEmpty || q <= 0 || q > (item.map { engine.bStock($0) } ?? 0) + 0.0001) }
         }
         .onAppear { if fromID.isEmpty { fromID = from?.id ?? places.first?.id ?? "" } }
         .onChange(of: fromID) { _, _ in itemID = "" }

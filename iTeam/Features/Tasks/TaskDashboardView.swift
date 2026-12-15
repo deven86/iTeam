@@ -14,29 +14,29 @@ struct TaskDashboardView: View {
 
     /// Task lists on paper with a QR per task. 0 = every open task of mine, 1 = one part per group, 2 = one part per person.
     /// The list holds what this phone holds; scanning a task opens it only for the people of that chat.
-    private func shareTasks(_ how: Int) {
+    private var openTasks: [TaskItem] { allTasks.filter { !$0.deleted && $0.status != .done } }
+    /// Chats that have open tasks: groups, or one-to-one chats.
+    private func taskChats(groups: Bool) -> [Conversation] {
+        let ids = Set(openTasks.compactMap(\.convID))
+        return conversations.filter { $0.isGroup == groups && !$0.isDemo && ids.contains($0.id) }.sorted { $0.title < $1.title }
+    }
+
+    /// One PDF per list, so a group's list can go to that group and nobody else's tasks travel with it (16 Dec 2026):
+    /// nil = every open task of mine (for me), or the open tasks of one group / one person's chat.
+    private func shareTasks(_ conv: Conversation?) {
         let me = engine.me
-        let open = allTasks.filter { !$0.deleted && $0.status != .done }
         func row(_ t: TaskItem) -> QRListPDF.Row {
             let who = t.assignees.map { $0 == me ? engine.myName : engine.name(of: $0) }.joined(separator: ", ")
             let chat = t.convID.flatMap { id in conversations.first { $0.id == id } }.map { $0.title } ?? String(localized: "Personal")
             return QRListPDF.Row(code: "iteam://task/" + t.id, title: t.title,
                                  lines: [[t.status.title, t.dueAt.map { String(localized: "Due") + " " + $0.formatted(date: .abbreviated, time: .omitted) } ?? ""].filter { !$0.isEmpty }.joined(separator: " · "),
-                                         [who.isEmpty ? "" : String(localized: "Assigned to") + " " + who, chat].filter { !$0.isEmpty }.joined(separator: " · ")])
+                                         [who.isEmpty ? "" : String(localized: "Assigned to") + " " + who, conv == nil ? chat : ""].filter { !$0.isEmpty }.joined(separator: " · ")])
         }
-        var sections: [(title: String, rows: [QRListPDF.Row])] = []
-        var name = String(localized: "My tasks")
-        if how == 0 {
-            sections = [(name, open.filter { $0.assignees.contains(me) || $0.createdBy == me }.sorted { ($0.dueAt ?? .distantFuture) < ($1.dueAt ?? .distantFuture) }.map(row))]
-        } else {
-            name = how == 1 ? String(localized: "Tasks by group") : String(localized: "Tasks by person")
-            for c in conversations.filter({ (how == 1) == $0.isGroup && !$0.isDemo }).sorted(by: { $0.title < $1.title }) {
-                let rows = open.filter { $0.convID == c.id }.sorted { ($0.dueAt ?? .distantFuture) < ($1.dueAt ?? .distantFuture) }.map(row)
-                if !rows.isEmpty { sections.append((c.title, rows)) }
-            }
-        }
-        guard sections.contains(where: { !$0.rows.isEmpty }),
-              let url = QRListPDF.make(title: name, subtitle: "\(engine.myName) · \(Date.now.formatted(date: .abbreviated, time: .shortened))", sections: sections, fileName: name) else { Haptics.warning(); return }
+        let list = openTasks.filter { t in conv.map { t.convID == $0.id } ?? (t.assignees.contains(me) || t.createdBy == me) }
+            .sorted { ($0.dueAt ?? .distantFuture) < ($1.dueAt ?? .distantFuture) }
+        let name = conv.map { String(localized: "Tasks") + " — " + $0.title } ?? String(localized: "My tasks")
+        guard !list.isEmpty, let url = QRListPDF.make(title: name, subtitle: "\(engine.myName) · \(Date.now.formatted(date: .abbreviated, time: .shortened))",
+                                                      sections: [(String(localized: "Open tasks"), list.map(row))], fileName: name) else { Haptics.warning(); return }
         qrShare = ShareItems(items: [url])
     }
     @Query private var approvals: [Approval]
@@ -184,9 +184,9 @@ struct TaskDashboardView: View {
                 }
                 ToolbarItem(placement: .secondaryAction) {
                     Menu("Share task list (PDF with QR)", systemImage: "qrcode") {
-                        Button("All my tasks") { shareTasks(0) }
-                        Button("Group by group") { shareTasks(1) }
-                        Button("Person by person") { shareTasks(2) }
+                        Button("All my tasks (for me)") { shareTasks(nil) }
+                        Menu("One group") { ForEach(taskChats(groups: true)) { c in Button(c.title) { shareTasks(c) } } }
+                        Menu("One person") { ForEach(taskChats(groups: false)) { c in Button(c.title) { shareTasks(c) } } }
                     }
                 }
                 ToolbarItem(placement: .secondaryAction) {

@@ -33,7 +33,13 @@ import SwiftData
         get { AttDecodeCache.build.value(id, data) { (try? JSONDecoder().decode(BuildData.self, from: self.data)) ?? BuildData() } }
         set { data = (try? JSONEncoder().encode(newValue)) ?? Data() }
     }
-    func f(_ k: String) -> String { d.f[k] ?? "" }
+    func f(_ k: String) -> String {
+        let v = d.f[k] ?? ""
+        // A unit that is only a number ("2" typed in the Unit box of a requirement) is a mistake, not a unit:
+        // it showed stock as "2 2". Shown as no unit everywhere (16 Dec 2026).
+        if k == "unit", kind == "material" || kind == "req", !v.isEmpty, Double(v.trimmingCharacters(in: .whitespaces)) != nil { return "" }
+        return v
+    }
     func num(_ k: String) -> Double { BuildData.number(f(k)) }
     var title: String { d.title(kind) }
 }

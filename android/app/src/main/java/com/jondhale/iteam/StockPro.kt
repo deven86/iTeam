@@ -146,7 +146,7 @@ fun Sync.reqStockIn(r: Rec, d: JSONObject) {
         val name = d.fget("name").trim().lowercase()
         val same = store.buildList().firstOrNull { it.bkind == "material" && it.projectID == r.projectID && !it.deleted && it.btitle.trim().lowercase() == name }
         itemID = same?.id ?: bSave("material", store.buildRec(REQ_ITEM + r.id), r.companyID, r.projectID, "", "",
-            BuildData.new(mapOf("name" to d.fget("name"), "unit" to d.fget("unit"), "rate" to d.fget("rate"), "holder" to receiver, "raisedBy" to raiser)), id = REQ_ITEM + r.id)
+            BuildData.new(mapOf("name" to d.fget("name"), "unit" to d.fget("unit").let { if (it.trim().toDoubleOrNull() != null) "" else it }, "rate" to d.fget("rate"), "holder" to receiver, "raisedBy" to raiser)), id = REQ_ITEM + r.id)
     }
     store.buildRec(itemID)?.let { it0 ->
         if (it0.f("holder").isEmpty() && receiver.isNotEmpty()) {
@@ -342,7 +342,13 @@ fun ReqRaiseDialog(app: AppState, store0: Rec, actor: String? = null, actorName:
             }
             if (itemID.isEmpty()) {
                 OutlinedTextField(name, { name = it }, label = { Text(tr("Item name")) }, singleLine = true)
-                OutlinedTextField(unit, { unit = it }, label = { Text(tr("Unit (bag, kg, nos…)")) }, singleLine = true)
+                // Picked, not typed: a number typed here used to become the unit ("2 2 in stock").
+                Text(tr("Unit") + ": " + unit.ifEmpty { tr("No unit") }, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    (listOf("") + (if (unit.isNotEmpty() && unit !in BuildCatalog.units) listOf(unit) else emptyList()) + BuildCatalog.units).forEach { u ->
+                        FilterChip(unit == u, { unit = u }, { Text(u.ifEmpty { tr("No unit") }) }, Modifier.padding(end = 6.dp))
+                    }
+                }
             }
             OutlinedTextField(qty, { qty = it }, label = { Text(tr("Quantity needed")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             Row { listOf("Normal", "Urgent", "Critical").forEach { p -> FilterChip(priority == p, { priority = p }, { Text(tr(p)) }, Modifier.padding(end = 6.dp)) } }
@@ -368,7 +374,7 @@ fun ReqRaiseDialog(app: AppState, store0: Rec, actor: String? = null, actorName:
         }
     }, confirmButton = {
         TextButton({
-            val d = BuildData.new(mapOf("name" to name.trim(), "unit" to unit, "qty" to qty, "priority" to priority, "notes" to notes,
+            val d = BuildData.new(mapOf("name" to name.trim(), "unit" to (if (unit.trim().toDoubleOrNull() != null) "" else unit), "qty" to qty, "priority" to priority, "notes" to notes,
                 "needBy" to BuildData.dateString(System.currentTimeMillis() + 7 * 86_400_000L)))
             val it0 = items.firstOrNull { it.id == itemID }; val a = actor ?: app.sync.me; val an = actorName ?: app.store.myName
             val files = attach.toList(); val appCtx = ctxR.applicationContext

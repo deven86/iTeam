@@ -145,7 +145,7 @@ extension SyncEngine {
             let same = bRecords(project: r.projectID, kind: "material").first { !$0.deleted && $0.title.trimmingCharacters(in: .whitespaces).lowercased() == name }
             if let same { itemID = same.id } else {
                 var m = BuildData()
-                m["name"] = data["name"]; m["unit"] = data["unit"]; m["rate"] = data["rate"]
+                m["name"] = data["name"]; m["unit"] = Double(data["unit"].trimmingCharacters(in: .whitespaces)) == nil ? data["unit"] : ""; m["rate"] = data["rate"]
                 m["holder"] = receiver; m["raisedBy"] = raiser
                 itemID = bSave(kind: "material", existing: bRecord(Self.reqItemPrefix + r.id), company: r.companyID, project: r.projectID, status: "", data: m,
                                id: Self.reqItemPrefix + r.id)
@@ -384,7 +384,15 @@ struct ReqRaiseView: View {
                         Text("New item").tag("")
                         ForEach(items) { m in Text("\(m.title) (\(BuildFmt.fmtQty(engine.bStock(m))) \(m.f("unit")))").tag(m.id) }
                     }
-                    if itemID.isEmpty { TextField("Item name", text: $name); TextField("Unit (bag, kg, nos…)", text: $unit) }
+                    if itemID.isEmpty {
+                        TextField("Item name", text: $name)
+                        // Picked, not typed: a number typed here used to become the unit ("2 2 in stock").
+                        Picker("Unit", selection: $unit) {
+                            Text("No unit").tag("")
+                            if !unit.isEmpty && !BuildCatalog.units.contains(unit) { Text(unit).tag(unit) }
+                            ForEach(BuildCatalog.units, id: \.self) { Text($0).tag($0) }
+                        }
+                    }
                     TextField("Quantity needed", text: $qty).keyboardType(.decimalPad)
                 }
                 Section("Details") {
@@ -420,7 +428,7 @@ struct ReqRaiseView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Raise") {
                         var d = BuildData()
-                        d["name"] = name.trimmingCharacters(in: .whitespaces); d["qty"] = qty; d["unit"] = unit
+                        d["name"] = name.trimmingCharacters(in: .whitespaces); d["qty"] = qty; d["unit"] = Double(unit.trimmingCharacters(in: .whitespaces)) == nil ? unit : ""
                         d["priority"] = priority; d["needBy"] = BuildData.dateString(needBy); d["notes"] = notes
                         let id = engine.reqRaise(store: store, item: items.first { $0.id == itemID }, data: d, actor: actor, actorName: actorName)
                         fileAttachments(id)

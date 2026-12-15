@@ -4218,5 +4218,14 @@
 "this belongs to a store, site or company you are not part of, or it was deleted.": "हे अशा स्टोअर, साइट किंवा कंपनीचे आहे ज्यात तुम्ही नाही, किंवा ते हटवले आहे.",
 "Requirements list (PDF with QR)": "मागण्यांची यादी (QR सह PDF)",
 "No requirements in this store yet": "या स्टोअरमध्ये अजून मागण्या नाहीत",
-"Scan: open in iTeam": "स्कॅन करा: iTeam मध्ये उघडा"
+"Scan: open in iTeam": "स्कॅन करा: iTeam मध्ये उघडा",
+"No unit": "एकक नाही",
+"Only %@ in stock. You cannot take out more than the store holds. Receive the stock first, or lower the quantity.": "स्टॉकमध्ये फक्त %@ आहे. स्टोअरमध्ये आहे त्यापेक्षा जास्त काढता येत नाही. आधी स्टॉक जमा करा, किंवा प्रमाण कमी करा.",
+"Only": "फक्त",
+"in stock. You cannot take out more than the store holds. Receive the stock first, or lower the quantity.": "स्टॉकमध्ये आहे. स्टोअरमध्ये आहे त्यापेक्षा जास्त काढता येत नाही. आधी स्टॉक जमा करा, किंवा प्रमाण कमी करा.",
+"More than the stock holds. Receive the stock first, or lower the quantity.": "स्टॉकपेक्षा जास्त. आधी स्टॉक जमा करा, किंवा प्रमाण कमी करा.",
+"All my tasks (for me)": "माझे सर्व टास्क (माझ्यासाठी)",
+"One group": "एक ग्रुप",
+"Open tasks": "खुले टास्क",
+"The PDF holds only this chat's open tasks, so it is safe to share there.": "PDF मध्ये फक्त याच चॅटचे खुले टास्क आहेत, त्यामुळे ते तिथे शेअर करणे सुरक्षित आहे."
 }

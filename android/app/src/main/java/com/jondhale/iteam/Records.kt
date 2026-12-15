@@ -176,7 +176,13 @@ internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, s
 
 /** BuildData: the f-map plus team, admins, project chat and the person it's about. */
 val Rec.d: JSONObject get() = p.optJSONObject("d") ?: JSONObject()
-fun Rec.f(k: String): String = d.optJSONObject("f")?.optString(k) ?: ""
+fun Rec.f(k: String): String {
+    val v = d.optJSONObject("f")?.optString(k) ?: ""
+    // A unit that is only a number ("2" typed in the Unit box of a requirement) is a mistake, not a unit:
+    // it showed stock as "2 2". Shown as no unit everywhere (16 Dec 2026).
+    if (k == "unit" && (bkind == "material" || bkind == "req") && v.isNotEmpty() && v.trim().toDoubleOrNull() != null) return ""
+    return v
+}
 fun Rec.fnum(k: String) = num(f(k))
 val Rec.bkind get() = s("kind")
 val Rec.projectID get() = s("projectID")

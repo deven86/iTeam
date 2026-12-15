@@ -37,6 +37,8 @@ struct QuickBillView: View {
     private var customer: BizRecord? { customers.first { $0.id == customerID } }
     private var shop: String { engine.attRecord(book)?.company.name ?? engine.myName }
     private var credit: Bool { mode.hasPrefix("Credit") }
+    /// A sale line that asks for more than the store holds: the bill cannot be saved (stock would go below zero).
+    private var shortStock: Bool { !isReturn && good.contains { l in item(l.itemID).map { n(l.qty) > engine.bStock($0) + 0.0001 } ?? false } }
     private var modes: [String] { isReturn ? ["Cash", "UPI", "Card", "Bank", "Credit note (reduce what they owe)"] : ["Cash", "UPI", "Card", "Bank", "Credit (pay later)"] }
 
     private func canSee(_ p: BuildRecord) -> Bool { p.ownerID == engine.me || p.d.team.contains(engine.me) || p.d.admins.contains(engine.me) }
@@ -100,7 +102,7 @@ struct QuickBillView: View {
                         if let m = item(l.itemID) {
                             let have = engine.bStock(m)
                             Text("In stock: \(BuildFmt.fmtQty(have)) \(m.f("unit"))").font(.caption).foregroundStyle(.secondary)
-                            if !isReturn && n(l.qty) > have { Text("Selling more than the stock shows.").font(.caption).foregroundStyle(.orange) }
+                            if !isReturn && n(l.qty) > have { Text("More than the stock holds. Receive the stock first, or lower the quantity.").font(.caption).foregroundStyle(.red) }
                         }
                     }
                 }
@@ -127,7 +129,7 @@ struct QuickBillView: View {
             Section {
                 Button { save() } label: { Label(isReturn ? "Save return" : "Save bill", systemImage: "checkmark.circle.fill").frame(maxWidth: .infinity) }
                     .buttonStyle(.glassProminent)
-                    .disabled(good.isEmpty || (credit && customer == nil))
+                    .disabled(good.isEmpty || (credit && customer == nil) || shortStock)
             }
             if let saved {
                 Section("Saved") {

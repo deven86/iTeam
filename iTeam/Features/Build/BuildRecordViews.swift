@@ -170,7 +170,18 @@ struct BuildEditor: View {
         for f in visible where !out.contains(f.section) { out.append(f.section) }
         return out
     }
-    private var canSave: Bool { !d.title(kind).trimmingCharacters(in: .whitespaces).isEmpty || ["payment", "move", "log", "demand"].contains(kind) }
+    private var canSave: Bool { (!d.title(kind).trimmingCharacters(in: .whitespaces).isEmpty || ["payment", "move", "log", "demand"].contains(kind)) && overIssue == nil }
+
+    /// A stock entry that takes out (Issued, Transferred, Wastage…) more than the item holds: what is there, else nil.
+    /// Stock went to "-2" before this (16 Dec 2026).
+    private var overIssue: Double? {
+        guard kind == "move", !["Received", "Returned", "Count correction"].contains(d["type"]), !d["type"].isEmpty,
+              let item = engine.bRecord(existing?.parentID ?? parent), item.kind == "material" else { return nil }
+        var have = engine.bStock(item)
+        // Editing an entry that already took stock out: that quantity is available again.
+        if let ex = existing, !["Received", "Returned", "Count correction"].contains(ex.f("type")) { have += ex.num("qty") }
+        return BuildData.number(d["qty"]) > have + 0.0001 ? max(have, 0) : nil
+    }
 
     private var scanSpec: ScanSpec {
         let fs: [ScanField] = visible.map { f in
@@ -214,6 +225,12 @@ struct BuildEditor: View {
         Form {
             NotifyTeamSection()
             AIScanSection(spec: scanSpec, onApply: applyScan)
+            if let have = overIssue {
+                Section {
+                    Label("Only \(BuildFmt.fmtQty(have)) in stock. You cannot take out more than the store holds. Receive the stock first, or lower the quantity.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote).foregroundStyle(.red)
+                }
+            }
             ForEach(sections, id: \.self) { sec in
                 Section(sec.isEmpty ? k.label : sec) {
                     ForEach(visible.filter { $0.section == sec }) { f in BuildFieldRow(field: f, d: $d) }

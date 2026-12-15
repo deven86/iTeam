@@ -7,6 +7,8 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QrCode
@@ -252,33 +254,46 @@ object QRListPdf {
     }
 }
 
-/** Tasks home: the task list on paper with a QR per task — all mine, group by group, or person by person. */
+/** Tasks home: the task list on paper with a QR per task. One PDF per list, so a group's list can go to that group and
+ *  nobody else's tasks travel with it (16 Dec 2026): all my tasks (for me), or the open tasks of one group / one person's chat. */
 @Composable
 fun TaskQRButton(app: AppState, open: List<TaskRec>) {
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf<Boolean?>(null) }     // true = choose a group, false = choose a person
     val me = app.store.me
-    fun make(how: Int) {
-        menu = false
-        val convs = app.store.convList()
-        fun chat(id: String?) = convs.firstOrNull { it.id == id }?.let { if (it.isGroup) it.title else app.store.name(app.sync.peerOf(it.id) ?: "") } ?: tr("Personal")
+    val convs = remember(app.tick) { app.store.convList() }
+    fun chat(c: Conv) = if (c.isGroup) c.title else app.store.name(app.sync.peerOf(c.id) ?: "")
+    fun make(conv: Conv?) {
+        menu = false; pick = null
         fun row(t: TaskRec) = QRListPdf.Row("iteam://task/" + t.id, t.title, listOf(
             listOf(tr(when (t.status) { "done" -> "Done"; "inProgress" -> "In progress"; else -> "To do" }), t.due?.let { tr("Due") + " " + dateText(it) } ?: "").filter { it.isNotEmpty() }.joinToString(" · "),
-            listOf(if (t.assignees.isEmpty()) "" else tr("Assigned to") + " " + t.assignees.joinToString { if (it == me) app.store.myName else app.store.name(it) }, chat(t.conv)).filter { it.isNotEmpty() }.joinToString(" · ")))
-        val sorted = open.sortedBy { it.due ?: Long.MAX_VALUE }
-        val name = tr(when (how) { 0 -> "My tasks"; 1 -> "Tasks by group"; else -> "Tasks by person" })
-        val sections = if (how == 0) listOf(name to sorted.filter { me in it.assignees || it.createdBy == me }.map(::row))
-            else convs.filter { (how == 1) == it.isGroup }.map { c -> chat(c.id) to sorted.filter { it.conv == c.id }.map(::row) }.filter { it.second.isNotEmpty() }.sortedBy { it.first.lowercase() }
-        if (sections.all { it.second.isEmpty() }) { app.toast = tr("No open tasks to list"); return }
-        runCatching { QRListPdf.share(ctx, name, app.store.myName + " · " + dateText(System.currentTimeMillis()), sections, name) }
+            listOf(if (t.assignees.isEmpty()) "" else tr("Assigned to") + " " + t.assignees.joinToString { if (it == me) app.store.myName else app.store.name(it) },
+                if (conv == null) convs.firstOrNull { it.id == t.conv }?.let { chat(it) } ?: tr("Personal") else "").filter { it.isNotEmpty() }.joinToString(" · ")))
+        val list = open.filter { t -> if (conv != null) t.conv == conv.id else (me in t.assignees || t.createdBy == me) }.sortedBy { it.due ?: Long.MAX_VALUE }
+        if (list.isEmpty()) { app.toast = tr("No open tasks to list"); return }
+        val name = if (conv != null) tr("Tasks") + " — " + chat(conv) else tr("My tasks")
+        runCatching { QRListPdf.share(ctx, name, app.store.myName + " · " + dateText(System.currentTimeMillis()), listOf(tr("Open tasks") to list.map(::row)), name) }
     }
     Box {
         IconButton({ menu = true }) { Icon(Icons.Default.QrCode, tr("Share task list (PDF with QR)")) }
         DropdownMenu(menu, { menu = false }) {
-            DropdownMenuItem({ Text(tr("All my tasks")) }, { make(0) })
-            DropdownMenuItem({ Text(tr("Group by group")) }, { make(1) })
-            DropdownMenuItem({ Text(tr("Person by person")) }, { make(2) })
+            DropdownMenuItem({ Text(tr("All my tasks (for me)")) }, { make(null) })
+            DropdownMenuItem({ Text(tr("One group")) }, { menu = false; pick = true })
+            DropdownMenuItem({ Text(tr("One person")) }, { menu = false; pick = false })
         }
+    }
+    pick?.let { groups ->
+        val ids = open.mapNotNull { it.conv }.toSet()
+        val list = convs.filter { it.isGroup == groups && it.id in ids }.sortedBy { chat(it).lowercase() }
+        AlertDialog(onDismissRequest = { pick = null }, title = { Text(tr(if (groups) "One group" else "One person")) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (list.isEmpty()) Text(tr("No open tasks to list"))
+                    list.forEach { c -> TextButton({ make(c) }) { Text(chat(c) + " (" + open.count { it.conv == c.id } + ")") } }
+                    Text(tr("The PDF holds only this chat's open tasks, so it is safe to share there."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }, confirmButton = { TextButton({ pick = null }) { Text(tr("Close")) } })
     }
 }
 

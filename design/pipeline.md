@@ -56,7 +56,15 @@ What the code already has (iPhone, read 15 Dec — check Android too):
 - LawTeamSection adds iTeam users to a matter (owner only, top-level matters). Check it can add/remove at any time and that new people receive the old entries and documents.
 - Finance already makes receipts and payment vouchers (numbered per book). Not offered from inside a matter, and nothing for the client's side.
 To build: the Done shortcuts; move inside the matter screen; court lists per country (India: Supreme Court, 25 High Courts with benches, District & Sessions, Civil/Criminal courts, Family, Consumer commissions, NCLT/NCLAT, DRT, ITAT, CAT, RERA, Labour, MACT, Charity Commissioner, Revenue…; USA: Supreme Court, 13 Circuits, 94 District courts, Bankruptcy, state courts by state; then UK, UAE, etc. — lists must be checked against official sources, not written from memory) + Custom saved for reuse; bill / receipt / voucher from a matter entry, both sides.
-My suggestions given to him: see chat of 15 Dec 19:20.
+My suggestions — he said "Done great add all this to pipeline" (19:22), so all are IN:
+6. **Next date awaited**: a hearing marked Done with no next date puts the matter under "Next date awaited" on the board until a date is set or the matter is closed.
+7. **Purpose of each hearing**: short picker (arguments, evidence, orders, filing reply, framing of issues, cross-examination, judgment, custom…); shown on the cause list.
+8. **Limitation and deadline alerts**: e.g. "reply due in 4 weeks"; a date on the matter with reminders to the team. iTeam must not calculate limitation periods itself — the advocate enters the date.
+9. **Order received**: attach the order to the hearing (files into the matter's "Orders & judgments" folder) and notify the client and team in one tap.
+10. **Case number and CNR** fields; searchable.
+11. **Outstanding fees on the matter**: billed, received, balance in one line; reminder to the client.
+12. **Hearing history as a PDF**: every date, outcome and next date (branded, like other PDFs).
+13. **Clash warning**: two hearings in different courts on the same morning.
 
 ### A61. "Can't we make all users live 24 hours" (15 Dec 2026, 19:09) — he said keep in pipeline (19:13). NOT STARTED
 1. Android "always connected": a foreground service keeps the relay live line open with the app closed (Android requires a permanent small notification). A switch, ON by default for people who are staff of a company. Helper screen to exempt iTeam from battery saving (Xiaomi / Oppo / Vivo / Realme kill background apps). Must reuse the same poll path (no second way of fetching), and stop cleanly on sign-out.

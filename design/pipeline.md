@@ -71,6 +71,7 @@ My suggestions — he said "Done great add all this to pipeline" (19:22), so all
 11. **Outstanding fees on the matter**: billed, received, balance in one line; reminder to the client.
 12. **Hearing history as a PDF**: every date, outcome and next date (branded, like other PDFs).
 13. **Clash warning**: two hearings in different courts on the same morning.
+14. (19:29, his words) **Opt out of a case**: a team member who accepted a case can later remove themselves — like Resign in Attendance, but named "Opt out" / "Remove myself from this case". The owner can also **remove a team member**. To build: the member leaves the matter's team chat (group key rotates, so they get nothing afterwards); their copy stays readable up to that day, marked "You opted out on <date>"; a line in the case chat ("X opted out" / "Owner removed X"); the owner is notified; open tasks or hearings assigned to that person are flagged for the owner to reassign. Check LawTeamSection: does the owner already have Remove?
 
 ### A61. "Can't we make all users live 24 hours" (15 Dec 2026, 19:09) — he said keep in pipeline (19:13). NOT STARTED
 1. Android "always connected": a foreground service keeps the relay live line open with the app closed (Android requires a permanent small notification). A switch, ON by default for people who are staff of a company. Helper screen to exempt iTeam from battery saving (Xiaomi / Oppo / Vivo / Realme kill background apps). Must reuse the same poll path (no second way of fetching), and stop cleanly on sign-out.

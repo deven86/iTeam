@@ -10,8 +10,9 @@ Cleaned 15 Dec 2026 (21:46, his words: "Check what is done already and remove th
 - RULE 14 Dec: data created in a company reaches every member of that module, connected to each other or not.
 
 ## What is live (16 Dec 2026, ~04:15 IST)
-- iPhone build 181 (1.0.4, commit cc9d542): internal testers; submitted to Beta App Review for external 16 Dec ~04:05 (180 was in review, 178 approved).
-- Android 1.0.422 on the website (same commit). Everything marked "WRITTEN, not uploaded" below is in these two builds. Server (relay) 6d4c7ec, Mumbai, 909 MB.
+- iPhone build 182 (1.0.4, commit 47426a4): internal testers; submitted to Beta App Review for external 16 Dec. Build 181 is approved for external testers.
+- Android 1.0.424 on the website (same commit).
+- 182 / 1.0.424 fixes from his phone test of 181: a number typed as a requirement's Unit showed stock as "2 2" (unit is now picked; a numeric unit shows as none); stock could go below zero (an entry, transfer or counter sale can no longer take out more than the store holds); task PDF is one group or one person per file. Everything marked "WRITTEN, not uploaded" below is in these two builds. Server (relay) 6d4c7ec, Mumbai, 909 MB.
 - App Store: 1.0.3 live. 1.0.4 with build 178 WAITING FOR REVIEW, manual release (not 180).
 - NOTHING from 14–16 Dec has been confirmed on a real phone.
 

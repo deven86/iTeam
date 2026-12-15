@@ -363,6 +363,18 @@ sealed class Page {
 
 @Composable
 fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pastedInvite: MutableState<String?>) {
+    // Recovery PIN: asked once after sign-in, then again every 7 days until it is set (Settings → Recovery PIN).
+    var pinNudge by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (BuildConfig.RELAY && app.store.me.isNotEmpty() && app.store.pref("keybox.set") != "1") {
+            val last = app.store.pref("keybox.asked").toLongOrNull() ?: 0L
+            if (System.currentTimeMillis() - last > 7L * 86_400_000) {
+                val set = withContext(Dispatchers.IO) { runCatching { app.sync.recoveryPinSet() }.getOrDefault(false) }
+                if (!set) { app.store.setPref("keybox.asked", System.currentTimeMillis().toString()); pinNudge = true }
+            }
+        }
+    }
+    if (pinNudge) RecoveryPinDialog(app) { pinNudge = false }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val stack = remember { mutableStateListOf<Page>().apply {
         // Dedicated kiosk device: open straight into the company's kiosk.
@@ -625,6 +637,9 @@ fun SignInScreen(store: Store, sync: Sync, onAuth: (String) -> Unit, onDone: () 
     var msg by remember { mutableStateOf<String?>(null) }
     var conflict by remember { mutableStateOf(false) }
     var moveCode by remember { mutableStateOf("") }
+    var pinAsk by remember { mutableStateOf(false) }
+    var pin by remember { mutableStateOf("") }
+    var pinMsg by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val activity = androidx.compose.ui.platform.LocalContext.current as android.app.Activity
     fun go(replace: Boolean) {
@@ -632,7 +647,7 @@ fun SignInScreen(store: Store, sync: Sync, onAuth: (String) -> Unit, onDone: () 
         scope.launch {
             try {
                 val r = withContext(Dispatchers.IO) { sync.connect(name, replace) }
-                if (r == "conflict") conflict = true else onDone()
+                if (r == "pin") pinAsk = true else if (r == "conflict") conflict = true else onDone()
             } catch (e: AuthNeeded) { onAuth(e.redirectURL) } catch (e: Exception) { msg = e.message }
             busy = false
         }
@@ -691,6 +706,25 @@ fun SignInScreen(store: Store, sync: Sync, onAuth: (String) -> Unit, onDone: () 
             style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
         msg?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
     }
+    if (pinAsk) AlertDialog(onDismissRequest = {},
+        title = { Text(tr("Enter your recovery PIN")) },
+        text = { Column {
+            Text(tr("This account has a recovery PIN. Enter it to get your same security key back, so your chats and company data keep working."))
+            OutlinedTextField(pin, { pin = it; pinMsg = null }, label = { Text(tr("Recovery PIN")) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+            pinMsg?.let { Text(tr(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            if (busy) Text(tr("Checking… this takes a few seconds."), style = MaterialTheme.typography.bodySmall)
+        } },
+        confirmButton = { TextButton({
+            busy = true; pinMsg = null
+            scope.launch {
+                val p = pin
+                val r = try { withContext(Dispatchers.IO) { sync.connectWithPin(name, p) } } catch (e: AuthNeeded) { busy = false; pinAsk = false; onAuth(e.redirectURL); return@launch } catch (e: Exception) { e.message ?: "Couldn't check the PIN" }
+                busy = false
+                if (r == null) { pinAsk = false; pin = ""; onDone() } else pinMsg = r
+            }
+        }, enabled = pin.length >= 6 && !busy) { Text(tr("Unlock")) } },
+        dismissButton = { TextButton({ pinAsk = false; pin = ""; conflict = true }, enabled = !busy) { Text(tr("I forgot my PIN")) } })
     if (conflict) AlertDialog(onDismissRequest = { conflict = false },
         title = { Text(if (BuildConfig.RELAY) "This account has a key on another phone" else "Apple ID already used on an iPhone") },
         text = { Text(if (BuildConfig.RELAY) "This account already has iTeam on another phone. Using it here gives it a new security key, and the other phone stops reading new messages. To keep both, use a Move code from the old phone instead." else "This Apple ID already has iTeam on an iPhone or iPad. Using it here gives it a new security key, and that iPhone would stop reading new messages. Best: sign in here with a different Apple ID.") },

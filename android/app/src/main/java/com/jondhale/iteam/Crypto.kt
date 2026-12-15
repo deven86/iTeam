@@ -66,3 +66,24 @@ object E2E {
     fun split(data: ByteArray): Pair<Int, ByteArray>? =
         if (data.size > 1) Pair(data[0].toInt() and 0xFF, data.copyOfRange(1, data.size)) else null
 }
+
+
+/**
+ * Recovery PIN (15 Dec 2026). The security key used to live only inside the app, so deleting iTeam made a new key:
+ * chats locked, "wrong key", attendance not arriving. Now the key is locked on the phone with a key made from the
+ * person's PIN, and only that locked copy goes to the server. The server gets a separate check value, never the PIN.
+ */
+object KeyBox {
+    private const val ROUNDS = 310_000
+
+    /** From the PIN: (key that locks the security key, check value shown to the server). */
+    fun derive(pin: String, user: String): Pair<ByteArray, String> {
+        val spec = javax.crypto.spec.PBEKeySpec(pin.toCharArray(), ("iteam-keybox-v1:" + user).toByteArray(), ROUNDS, 512)
+        val out = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        spec.clearPassword()
+        return out.copyOfRange(0, 32) to E2E.b64(out.copyOfRange(32, 64))
+    }
+    fun lock(identity: ByteArray, key: ByteArray): String = E2E.b64(E2E.seal(identity, key))
+    fun open(box: String, key: ByteArray): ByteArray? = runCatching { E2E.open(E2E.unb64(box), key) }.getOrNull()?.takeIf { it.size == 32 }
+    fun okPin(pin: String) = pin.length >= 6 && pin.toSet().size >= 3
+}

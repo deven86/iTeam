@@ -5,7 +5,10 @@ package main
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"log"
@@ -95,6 +98,10 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("PUT /v1/me/seen", s.auth(s.putSeen))
 	m.HandleFunc("PUT /v1/me/device", s.auth(s.putDevice))
 	m.HandleFunc("DELETE /v1/me", s.auth(s.deleteMe))
+	m.HandleFunc("GET /v1/me/keybox", s.auth(s.keyboxInfo))
+	m.HandleFunc("PUT /v1/me/keybox", s.auth(s.keyboxPut))
+	m.HandleFunc("POST /v1/me/keybox/open", s.auth(s.keyboxOpen))
+	m.HandleFunc("DELETE /v1/me/keybox", s.auth(s.keyboxDelete))
 	m.HandleFunc("POST /v1/profiles", s.auth(s.profiles))
 	m.HandleFunc("POST /v1/send", s.auth(s.send))
 	m.HandleFunc("POST /v1/pub/save", s.optAuth(s.pubSave))
@@ -728,5 +735,94 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	s.st.mu.Unlock()
 	s.crushForget(a.user)
 	log.Printf("account deleted")
+	writeJSON(w, 200, map[string]bool{"ok": true})
+}
+
+// ---- Recovery PIN: the locked copy of a person's security key
+
+const (
+	keyboxMax      = 2 << 10
+	keyboxTries    = 10 // wrong PINs allowed in a row
+	keyboxLockTime = 24 * time.Hour
+)
+
+func tagHash(tag string) string {
+	h := sha256.Sum256([]byte("iteam-keybox-tag:" + tag))
+	return hex.EncodeToString(h[:])
+}
+
+// keyboxInfo: is a locked key saved for me? (Never the key itself.)
+func (s *Server) keyboxInfo(w http.ResponseWriter, r *http.Request, a ctxAuth) {
+	s.st.mu.Lock()
+	u := s.st.users[a.user]
+	set := u != nil && u.KeyBox != ""
+	s.st.mu.Unlock()
+	writeJSON(w, 200, map[string]bool{"set": set})
+}
+
+// keyboxPut: a phone that holds the key saves (or replaces) its locked copy.
+func (s *Server) keyboxPut(w http.ResponseWriter, r *http.Request, a ctxAuth) {
+	var in struct {
+		Box string `json:"box"`
+		Tag string `json:"tag"`
+	}
+	if err := readJSON(r, keyboxMax*2, &in); err != nil || in.Box == "" || len(in.Box) > keyboxMax || len(in.Tag) < 32 || len(in.Tag) > 200 {
+		fail(w, 400, "bad request")
+		return
+	}
+	s.st.mu.Lock()
+	defer s.st.mu.Unlock()
+	u := *s.st.users[a.user]
+	u.KeyBox, u.KeyTag, u.KeyFails, u.KeyFailAt = in.Box, tagHash(in.Tag), 0, nil
+	s.st.write("user", u)
+	writeJSON(w, 200, map[string]bool{"ok": true})
+}
+
+// keyboxOpen: hands the locked copy to its owner when the check value made from the PIN is right.
+// Ten wrong tries in a row lock it for a day, so a six-digit PIN cannot be guessed through the server.
+func (s *Server) keyboxOpen(w http.ResponseWriter, r *http.Request, a ctxAuth) {
+	var in struct {
+		Tag string `json:"tag"`
+	}
+	if err := readJSON(r, 4<<10, &in); err != nil || in.Tag == "" {
+		fail(w, 400, "bad request")
+		return
+	}
+	s.st.mu.Lock()
+	defer s.st.mu.Unlock()
+	u := *s.st.users[a.user]
+	if u.KeyBox == "" {
+		fail(w, 404, "none")
+		return
+	}
+	now := time.Now()
+	if u.KeyFails >= keyboxTries && u.KeyFailAt != nil {
+		if now.Sub(*u.KeyFailAt) < keyboxLockTime {
+			writeJSON(w, 429, map[string]any{"error": "locked", "minutes": int(keyboxLockTime.Minutes() - now.Sub(*u.KeyFailAt).Minutes())})
+			return
+		}
+		u.KeyFails = 0
+	}
+	if subtle.ConstantTimeCompare([]byte(tagHash(in.Tag)), []byte(u.KeyTag)) != 1 {
+		u.KeyFails++
+		u.KeyFailAt = &now
+		s.st.write("user", u)
+		writeJSON(w, 403, map[string]any{"error": "wrong", "left": keyboxTries - u.KeyFails})
+		return
+	}
+	if u.KeyFails != 0 {
+		u.KeyFails, u.KeyFailAt = 0, nil
+		s.st.write("user", u)
+	}
+	writeJSON(w, 200, map[string]string{"box": u.KeyBox})
+}
+
+// keyboxDelete: forget the locked copy (the person switched the recovery PIN off, or started again with a new key).
+func (s *Server) keyboxDelete(w http.ResponseWriter, r *http.Request, a ctxAuth) {
+	s.st.mu.Lock()
+	defer s.st.mu.Unlock()
+	u := *s.st.users[a.user]
+	u.KeyBox, u.KeyTag, u.KeyFails, u.KeyFailAt = "", "", 0, nil
+	s.st.write("user", u)
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }

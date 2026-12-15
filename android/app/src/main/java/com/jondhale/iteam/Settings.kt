@@ -246,8 +246,14 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                     title = { Text(tr("Permissions")) }, text = { PermissionsList(Modifier.heightIn(max = 460.dp)) })
                 if (BuildConfig.RELAY) Row1(Icons.Default.Refresh, "Sign in with Google again", "Use this if messages stop sending") { app.signIn(app.reconnect) }
                 else Row1(Icons.Default.Refresh, "Sign in with Apple ID again", "Use this if messages stop sending or say “sign in”") { app.signIn(app.reconnect) }
+                if (BuildConfig.RELAY) {
+                    var pinOpen by remember { mutableStateOf(false) }
+                    val pinSet = remember(app.tick, pinOpen) { app.store.pref("keybox.set") == "1" }
+                    Row1(Icons.Default.Key, tr("Recovery PIN"), tr(if (pinSet) "Set — your key comes back after a reinstall. Tap to change." else "Not set — if you delete iTeam, your chats lock and company data stops arriving")) { pinOpen = true }
+                    if (pinOpen) RecoveryPinDialog(app) { pinOpen = false }
+                }
                 Row1(Icons.Default.PersonRemove, "Delete my account") { deleteAcc = true }
-                Text(if (BuildConfig.RELAY) "Messages are end-to-end encrypted with a key that lives only on this phone. The iTeam relay only passes them on and deletes them once delivered — it can't read them.\n\nApp version ${BuildConfig.VERSION_NAME}" else "Messages are end-to-end encrypted with a key that lives only on this phone. They travel through Apple's iCloud — there is no iTeam server.\n\nApp version ${BuildConfig.VERSION_NAME}",
+                Text(if (BuildConfig.RELAY) "Messages are end-to-end encrypted with a key that lives on this phone. With a recovery PIN, a copy locked with your PIN is kept on the server so the same key comes back after a reinstall; the server cannot open it. The iTeam relay only passes them on and deletes them once delivered — it can't read them.\n\nApp version ${BuildConfig.VERSION_NAME}" else "Messages are end-to-end encrypted with a key that lives on this phone. With a recovery PIN, a copy locked with your PIN is kept on the server so the same key comes back after a reinstall; the server cannot open it. They travel through Apple's iCloud — there is no iTeam server.\n\nApp version ${BuildConfig.VERSION_NAME}",
                     Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -783,4 +789,37 @@ fun WebNetworkScreen(app: AppState, onAskOne: () -> Unit, onDone: () -> Unit) {
         text = { Text(tr("iTeam quietly asks everyone you know on iTeam. For 48 hours this phone accepts copies of your shared data from any of them.")) },
         confirmButton = { TextButton({ confirm = false; app.sync.webStartRecovery(); app.bg { app.sync.webAskEveryone() }; tick++ }) { Text(tr("Ask my team")) } },
         dismissButton = { TextButton({ confirm = false }) { Text(tr("Cancel")) } })
+}
+
+
+/** Set or change the recovery PIN (see KeyBox). */
+@Composable
+fun RecoveryPinDialog(app: AppState, onClose: () -> Unit) {
+    var a by remember { mutableStateOf("") }
+    var b by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val hide = androidx.compose.ui.text.input.PasswordVisualTransformation()
+    AlertDialog(onDismissRequest = { if (!busy) onClose() }, title = { Text(tr("Recovery PIN")) }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text(tr("Choose a PIN of 6 or more digits or letters. If you delete iTeam or change phone, sign in and enter this PIN: your same security key comes back, so chats open and attendance keeps arriving."), style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(a, { a = it; msg = null }, label = { Text(tr("New PIN")) }, singleLine = true, visualTransformation = hide, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            OutlinedTextField(b, { b = it; msg = null }, label = { Text(tr("Type it again")) }, singleLine = true, visualTransformation = hide, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            Text(tr("iTeam cannot see or reset this PIN. Write it down. A longer PIN with letters is safer. If you forget it, you start with a new key, as before."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            msg?.let { Text(tr(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            if (busy) Text(tr("Saving… this takes a few seconds."), style = MaterialTheme.typography.bodySmall)
+        }
+    }, confirmButton = { TextButton({
+        if (a != b) { msg = "The two PINs are not the same"; return@TextButton }
+        if (!KeyBox.okPin(a)) { msg = "Use at least 6 characters, not all the same"; return@TextButton }
+        busy = true
+        scope.launch {
+            val p = a
+            val err = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.sync.setRecoveryPin(p) } }.exceptionOrNull()
+            busy = false
+            if (err == null) { app.toast = tr("Recovery PIN saved"); onClose() } else msg = err.message ?: "Couldn't save. Check the internet and try again."
+        }
+    }, enabled = a.length >= 6 && b.isNotEmpty() && !busy) { Text(tr("Save")) } },
+    dismissButton = { TextButton(onClose, enabled = !busy) { Text(tr("Cancel")) } })
 }

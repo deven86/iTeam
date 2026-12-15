@@ -9937,6 +9937,22 @@
     }
    }
   },
+  "Checking… this takes a few seconds.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जाँच हो रही है… कुछ सेकंड लगेंगे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तपासत आहे… काही सेकंद लागतील."
+     }
+    }
+   }
+  },
   "Checklist": {
    "localizations": {
     "hi": {
@@ -10237,6 +10253,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "PDF किंवा इमेज फाइल निवडा"
+     }
+    }
+   }
+  },
+  "Choose a PIN of 6 or more digits or letters. If you delete iTeam or change phone, sign in and enter this PIN: your same security key comes back, so chats open and attendance keeps arriving.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "6 या ज़्यादा अंकों या अक्षरों का PIN चुनें। iTeam हटाने या फ़ोन बदलने पर साइन इन करके यह PIN डालें: आपकी वही सुरक्षा कुंजी वापस आएगी, चैट खुलेंगी और हाज़िरी आती रहेगी।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "6 किंवा अधिक अंक किंवा अक्षरांचा PIN निवडा. iTeam काढल्यास किंवा फोन बदलल्यास साइन इन करून हा PIN टाका: तुमची तीच सुरक्षा किल्ली परत येईल, चॅट उघडतील आणि हजेरी येत राहील."
      }
     }
    }
@@ -17841,6 +17873,22 @@
     }
    }
   },
+  "Enter your recovery PIN": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपना रिकवरी PIN डालें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा रिकव्हरी PIN टाका"
+     }
+    }
+   }
+  },
   "Entrance test / interview": {
    "localizations": {
     "hi": {
@@ -24061,6 +24109,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मला शक्य नाही"
+     }
+    }
+   }
+  },
+  "I forgot my PIN": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मैं PIN भूल गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मी PIN विसरलो"
      }
     }
    }
@@ -31457,6 +31521,22 @@
     }
    }
   },
+  "New PIN": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नया PIN"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवा PIN"
+     }
+    }
+   }
+  },
   "New Plan": {
    "localizations": {
     "hi": {
@@ -34365,6 +34445,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सेट नाही"
+     }
+    }
+   }
+  },
+  "Not set — if you delete iTeam, your chats lock and company data stops arriving": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेट नहीं — iTeam हटाने पर चैट लॉक हो जाएँगी और कंपनी का डेटा आना बंद हो जाएगा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेट नाही — iTeam काढल्यास चॅट लॉक होतील आणि कंपनीचा डेटा येणे थांबेल"
      }
     }
    }
@@ -43201,6 +43297,38 @@
     }
    }
   },
+  "Recovery PIN": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिकवरी PIN"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिकव्हरी PIN"
+     }
+    }
+   }
+  },
+  "Recovery PIN saved": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिकवरी PIN सेव हो गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिकव्हरी PIN सेव्ह झाला"
+     }
+    }
+   }
+  },
   "Recurring items stay as 'To pay' and move to the next date each time you mark them paid.": {
    "localizations": {
     "hi": {
@@ -46593,6 +46721,22 @@
     }
    }
   },
+  "Saving… this takes a few seconds.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेव हो रहा है… कुछ सेकंड लगेंगे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेव्ह होत आहे… काही सेकंद लागतील."
+     }
+    }
+   }
+  },
   "Say hello 👋": {
    "localizations": {
     "hi": {
@@ -48141,6 +48285,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सोसायटी सेट अप करा"
+     }
+    }
+   }
+  },
+  "Set — your key comes back after a reinstall. Tap to change.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेट है — दोबारा इंस्टॉल करने पर आपकी कुंजी वापस आएगी। बदलने के लिए टैप करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेट आहे — पुन्हा इन्स्टॉल केल्यावर तुमची किल्ली परत येईल. बदलण्यासाठी टॅप करा."
      }
     }
    }
@@ -53361,6 +53521,22 @@
     }
    }
   },
+  "The two PINs are not the same": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोनों PIN एक जैसे नहीं हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोन्ही PIN सारखे नाहीत"
+     }
+    }
+   }
+  },
   "Their code": {
    "localizations": {
     "hi": {
@@ -53581,6 +53757,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विचार करत आहे…"
+     }
+    }
+   }
+  },
+  "This account has a recovery PIN. Enter it to get your same security key back, so your chats and company data keep working.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस खाते में रिकवरी PIN है। इसे डालें ताकि आपकी वही सुरक्षा कुंजी वापस आए और चैट व कंपनी का डेटा चलता रहे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या खात्याला रिकव्हरी PIN आहे. तो टाका म्हणजे तुमची तीच सुरक्षा किल्ली परत येईल आणि चॅट व कंपनीचा डेटा चालू राहील."
      }
     }
    }
@@ -54557,6 +54749,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "उद्या"
+     }
+    }
+   }
+  },
+  "Too many wrong tries. Try again tomorrow, or choose “I forgot my PIN”.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बहुत बार गलत PIN। कल फिर कोशिश करें, या “मैं PIN भूल गया” चुनें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खूप वेळा चुकीचा PIN. उद्या पुन्हा प्रयत्न करा, किंवा “मी PIN विसरलो” निवडा."
      }
     }
    }
@@ -56253,6 +56461,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अनामिक राहायचे असल्यास तुमचा चेहरा न दिसणारे चित्र वापरा."
+     }
+    }
+   }
+  },
+  "Use at least 6 characters, not all the same": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कम से कम 6 अक्षर/अंक रखें, सब एक जैसे नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किमान 6 अक्षरे/अंक वापरा, सर्व सारखे नकोत"
      }
     }
    }
@@ -60369,6 +60593,22 @@
     }
    }
   },
+  "Wrong PIN": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गलत PIN"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चुकीचा PIN"
+     }
+    }
+   }
+  },
   "X and O": {
    "localizations": {
     "hi": {
@@ -62413,6 +62653,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "iTeam Plus हा समर्थक बॅज आहे. तो ओळख पडताळत नाही."
+     }
+    }
+   }
+  },
+  "iTeam cannot see or reset this PIN. Write it down. A longer PIN with letters is safer. If you forget it, you start with a new key, as before.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam यह PIN न देख सकता है, न रीसेट कर सकता है। इसे लिखकर रखें। अक्षरों वाला लंबा PIN ज़्यादा सुरक्षित है। भूलने पर पहले की तरह नई कुंजी से शुरू करना होगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam हा PIN पाहू किंवा रीसेट करू शकत नाही. तो लिहून ठेवा. अक्षरे असलेला मोठा PIN अधिक सुरक्षित आहे. विसरल्यास पूर्वीप्रमाणे नव्या किल्लीने सुरुवात करावी लागेल."
      }
     }
    }

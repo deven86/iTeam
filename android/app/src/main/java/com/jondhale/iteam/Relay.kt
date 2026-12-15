@@ -92,6 +92,13 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         store.setSecret("relay.user", o.getString("userID"))
     }
 
+    // Recovery PIN: the locked copy of my security key (see KeyBox).
+    fun keyboxSet(): Boolean = call("GET", "/v1/me/keybox").optBoolean("set")
+    fun keyboxPut(box: String, tag: String) { call("PUT", "/v1/me/keybox", JSONObject().put("box", box).put("tag", tag)) }
+    /** The locked copy, or a CloudError saying "wrong", "locked" or "none". */
+    fun keyboxOpen(tag: String): String = call("POST", "/v1/me/keybox/open", JSONObject().put("tag", tag)).getString("box")
+    fun keyboxDelete() { call("DELETE", "/v1/me/keybox") }
+
     /** A one-time code (valid 10 minutes) to move this account to another phone. */
     fun moveCode(): String = call("POST", "/v1/link").getString("code")
 

@@ -3995,5 +3995,21 @@
 "Personal: only on your own devices.": "Personal: फक्त तुमच्या स्वतःच्या डिव्हाइसवर.",
 "Seen by this company's owner and admins.": "या कंपनीचे मालक आणि ॲडमिन यांना दिसेल.",
 "Link to their iTeam account": "त्यांच्या iTeam खात्याशी जोडा",
-"Invitation sent. Their attendance shows here once they accept.": "आमंत्रण पाठवले. त्यांनी स्वीकारल्यावर त्यांची हजेरी इथे दिसेल."
+"Invitation sent. Their attendance shows here once they accept.": "आमंत्रण पाठवले. त्यांनी स्वीकारल्यावर त्यांची हजेरी इथे दिसेल.",
+"Enter your recovery PIN": "तुमचा रिकव्हरी PIN टाका",
+"This account has a recovery PIN. Enter it to get your same security key back, so your chats and company data keep working.": "या खात्याला रिकव्हरी PIN आहे. तो टाका म्हणजे तुमची तीच सुरक्षा किल्ली परत येईल आणि चॅट व कंपनीचा डेटा चालू राहील.",
+"Recovery PIN": "रिकव्हरी PIN",
+"Checking… this takes a few seconds.": "तपासत आहे… काही सेकंद लागतील.",
+"I forgot my PIN": "मी PIN विसरलो",
+"Wrong PIN": "चुकीचा PIN",
+"Too many wrong tries. Try again tomorrow, or choose “I forgot my PIN”.": "खूप वेळा चुकीचा PIN. उद्या पुन्हा प्रयत्न करा, किंवा “मी PIN विसरलो” निवडा.",
+"Set — your key comes back after a reinstall. Tap to change.": "सेट आहे — पुन्हा इन्स्टॉल केल्यावर तुमची किल्ली परत येईल. बदलण्यासाठी टॅप करा.",
+"Not set — if you delete iTeam, your chats lock and company data stops arriving": "सेट नाही — iTeam काढल्यास चॅट लॉक होतील आणि कंपनीचा डेटा येणे थांबेल",
+"Choose a PIN of 6 or more digits or letters. If you delete iTeam or change phone, sign in and enter this PIN: your same security key comes back, so chats open and attendance keeps arriving.": "6 किंवा अधिक अंक किंवा अक्षरांचा PIN निवडा. iTeam काढल्यास किंवा फोन बदलल्यास साइन इन करून हा PIN टाका: तुमची तीच सुरक्षा किल्ली परत येईल, चॅट उघडतील आणि हजेरी येत राहील.",
+"New PIN": "नवा PIN",
+"iTeam cannot see or reset this PIN. Write it down. A longer PIN with letters is safer. If you forget it, you start with a new key, as before.": "iTeam हा PIN पाहू किंवा रीसेट करू शकत नाही. तो लिहून ठेवा. अक्षरे असलेला मोठा PIN अधिक सुरक्षित आहे. विसरल्यास पूर्वीप्रमाणे नव्या किल्लीने सुरुवात करावी लागेल.",
+"Saving… this takes a few seconds.": "सेव्ह होत आहे… काही सेकंद लागतील.",
+"The two PINs are not the same": "दोन्ही PIN सारखे नाहीत",
+"Use at least 6 characters, not all the same": "किमान 6 अक्षरे/अंक वापरा, सर्व सारखे नकोत",
+"Recovery PIN saved": "रिकव्हरी PIN सेव्ह झाला"
 }

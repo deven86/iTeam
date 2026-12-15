@@ -35,8 +35,12 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         if (name.isNotBlank()) store.myName = name.trim()
         val remote = cloud.profile(id)
         if (store.identity == null) {
+            // A reinstall or a new phone: the same key comes back with the recovery PIN, if one was set.
+            if (remote != null && !replaceIfConflict && runCatching { (cloud as? RelayCloud)?.keyboxSet() }.getOrNull() == true) return "pin"
             if (remote != null && !replaceIfConflict) return "conflict"
             store.identity = E2E.newIdentity()
+            // A brand-new key: a locked copy of the old one would bring the wrong key back next time.
+            if (remote != null) { runCatching { (cloud as? RelayCloud)?.keyboxDelete() }; store.setPref("keybox.set", "") }
         }
         if (remote == null || remote.pubkey != store.myPublicKey) {
             if (remote != null && !replaceIfConflict) return "conflict"
@@ -48,6 +52,33 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         store.save()
         return null
     }
+
+    /** Sign-in with the recovery PIN: brings back the same security key. Returns null when done, else what went wrong. */
+    fun connectWithPin(name: String, pin: String): String? {
+        val relay = cloud as? RelayCloud ?: return "Not available"
+        val id = cloud.me()
+        val (key, tag) = KeyBox.derive(pin, id)
+        val box = try { relay.keyboxOpen(tag) } catch (e: CloudError) {
+            return when (e.message) { "wrong" -> "Wrong PIN"; "locked" -> "Too many wrong tries. Try again tomorrow, or choose “I forgot my PIN”."; else -> e.message ?: "Couldn't check the PIN" }
+        }
+        val identity = KeyBox.open(box, key) ?: return "Wrong PIN"
+        store.identity = identity
+        store.setPref("keybox.set", "1")
+        // If the saved key is older than the one in my profile, the profile follows the key I now hold.
+        connect(name, replaceIfConflict = true)
+        return null
+    }
+
+    /** Saves (or changes) the recovery PIN: locks my key with it and stores the locked copy on the server. */
+    fun setRecoveryPin(pin: String) {
+        val relay = cloud as? RelayCloud ?: throw CloudError("Not available on this version")
+        val identity = store.identity ?: throw CloudError("No key on this phone yet")
+        val (key, tag) = KeyBox.derive(pin, me)
+        relay.keyboxPut(KeyBox.lock(identity, key), tag)
+        store.setPref("keybox.set", "1")
+    }
+    fun recoveryPinSet(): Boolean = store.pref("keybox.set") == "1" ||
+        (runCatching { (cloud as? RelayCloud)?.keyboxSet() }.getOrNull() == true).also { if (it) store.setPref("keybox.set", "1") }
 
     fun rename(name: String) {
         store.myName = name.trim()

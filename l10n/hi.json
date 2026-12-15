@@ -3995,5 +3995,21 @@
 "Personal: only on your own devices.": "Personal: केवल आपके अपने डिवाइस पर।",
 "Seen by this company's owner and admins.": "इस कंपनी के मालिक और एडमिन को दिखेगा।",
 "Link to their iTeam account": "उनके iTeam खाते से जोड़ें",
-"Invitation sent. Their attendance shows here once they accept.": "निमंत्रण भेजा गया। स्वीकार करने पर उनकी हाज़िरी यहाँ दिखेगी।"
+"Invitation sent. Their attendance shows here once they accept.": "निमंत्रण भेजा गया। स्वीकार करने पर उनकी हाज़िरी यहाँ दिखेगी।",
+"Enter your recovery PIN": "अपना रिकवरी PIN डालें",
+"This account has a recovery PIN. Enter it to get your same security key back, so your chats and company data keep working.": "इस खाते में रिकवरी PIN है। इसे डालें ताकि आपकी वही सुरक्षा कुंजी वापस आए और चैट व कंपनी का डेटा चलता रहे।",
+"Recovery PIN": "रिकवरी PIN",
+"Checking… this takes a few seconds.": "जाँच हो रही है… कुछ सेकंड लगेंगे।",
+"I forgot my PIN": "मैं PIN भूल गया",
+"Wrong PIN": "गलत PIN",
+"Too many wrong tries. Try again tomorrow, or choose “I forgot my PIN”.": "बहुत बार गलत PIN। कल फिर कोशिश करें, या “मैं PIN भूल गया” चुनें।",
+"Set — your key comes back after a reinstall. Tap to change.": "सेट है — दोबारा इंस्टॉल करने पर आपकी कुंजी वापस आएगी। बदलने के लिए टैप करें।",
+"Not set — if you delete iTeam, your chats lock and company data stops arriving": "सेट नहीं — iTeam हटाने पर चैट लॉक हो जाएँगी और कंपनी का डेटा आना बंद हो जाएगा",
+"Choose a PIN of 6 or more digits or letters. If you delete iTeam or change phone, sign in and enter this PIN: your same security key comes back, so chats open and attendance keeps arriving.": "6 या ज़्यादा अंकों या अक्षरों का PIN चुनें। iTeam हटाने या फ़ोन बदलने पर साइन इन करके यह PIN डालें: आपकी वही सुरक्षा कुंजी वापस आएगी, चैट खुलेंगी और हाज़िरी आती रहेगी।",
+"New PIN": "नया PIN",
+"iTeam cannot see or reset this PIN. Write it down. A longer PIN with letters is safer. If you forget it, you start with a new key, as before.": "iTeam यह PIN न देख सकता है, न रीसेट कर सकता है। इसे लिखकर रखें। अक्षरों वाला लंबा PIN ज़्यादा सुरक्षित है। भूलने पर पहले की तरह नई कुंजी से शुरू करना होगा।",
+"Saving… this takes a few seconds.": "सेव हो रहा है… कुछ सेकंड लगेंगे।",
+"The two PINs are not the same": "दोनों PIN एक जैसे नहीं हैं",
+"Use at least 6 characters, not all the same": "कम से कम 6 अक्षर/अंक रखें, सब एक जैसे नहीं",
+"Recovery PIN saved": "रिकवरी PIN सेव हो गया"
 }

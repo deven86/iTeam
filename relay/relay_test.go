@@ -739,3 +739,56 @@ func TestOldSnapshotLoads(t *testing.T) {
 		}
 	}
 }
+
+// Recovery PIN: the locked key comes back only for the right check value, survives a restart,
+// never appears in a profile, and locks after ten wrong tries.
+func TestKeybox(t *testing.T) {
+	dir := t.TempDir()
+	s, hs, _ := newTestServer(t, dir)
+	ira := login(t, hs.URL, "ira", "ira-pixel", "android", "")
+	kabir := login(t, hs.URL, "kabir", "kabir-pixel", "android", "")
+	ira.do("PUT", "/v1/me/profile", map[string]any{"name": "Ira", "pubkey": "PUB"}, nil)
+	var info struct{ Set bool }
+	ira.do("GET", "/v1/me/keybox", nil, &info)
+	if info.Set {
+		t.Fatal("set before saving")
+	}
+	good := strings.Repeat("a", 44)
+	if c := ira.do("PUT", "/v1/me/keybox", map[string]any{"box": "LOCKED-KEY", "tag": good}, nil); c != 200 {
+		t.Fatal("put", c)
+	}
+	var out struct {
+		Box  string
+		Left int
+	}
+	if c := ira.do("POST", "/v1/me/keybox/open", map[string]any{"tag": strings.Repeat("b", 44)}, &out); c != 403 || out.Left != keyboxTries-1 || out.Box != "" {
+		t.Fatal("wrong tag", c, out)
+	}
+	if c := ira.do("POST", "/v1/me/keybox/open", map[string]any{"tag": good}, &out); c != 200 || out.Box != "LOCKED-KEY" {
+		t.Fatal("open", c, out)
+	}
+	// Somebody else gets nothing of it: not by opening, not in my profile.
+	if c := kabir.do("POST", "/v1/me/keybox/open", map[string]any{"tag": good}, nil); c != 404 {
+		t.Fatal("other user", c)
+	}
+	var raw map[string]any
+	kabir.do("POST", "/v1/profiles", map[string]any{"ids": []string{ira.user}}, &raw)
+	if b, _ := json.Marshal(raw); strings.Contains(string(b), "LOCKED-KEY") || strings.Contains(strings.ToLower(string(b)), "keytag") {
+		t.Fatal("keybox leaked in a profile")
+	}
+	// Survives a restart.
+	hs.Close()
+	s.st.Close()
+	_, hs2, _ := newTestServer(t, dir)
+	ira2 := login(t, hs2.URL, "ira", "ira-pixel", "android", "")
+	out.Box = ""
+	if c := ira2.do("POST", "/v1/me/keybox/open", map[string]any{"tag": good}, &out); c != 200 || out.Box != "LOCKED-KEY" {
+		t.Fatal("after restart", c, out)
+	}
+	for i := 0; i < keyboxTries; i++ {
+		ira2.do("POST", "/v1/me/keybox/open", map[string]any{"tag": "wrong-wrong-wrong-wrong-wrong-wrong-wrong"}, nil)
+	}
+	if c := ira2.do("POST", "/v1/me/keybox/open", map[string]any{"tag": good}, nil); c != 429 {
+		t.Fatal("not locked after ten wrong tries", c)
+	}
+}

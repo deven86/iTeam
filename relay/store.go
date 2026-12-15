@@ -29,6 +29,13 @@ type User struct {
 	QR      string     `json:"qr,omitempty"`
 	Seen    *time.Time `json:"seen,omitempty"`
 	Created time.Time  `json:"created"`
+	// Recovery PIN (15 Dec 2026): the person's security key, locked on their phone with a key made from their PIN.
+	// The server keeps the locked copy and a check value; it never sees the PIN or the key, and never sends
+	// these fields to anyone but the signed-in owner who shows the right check value.
+	KeyBox    string     `json:"keybox,omitempty"`
+	KeyTag    string     `json:"keytag,omitempty"`
+	KeyFails  int        `json:"keyfails,omitempty"`
+	KeyFailAt *time.Time `json:"keyfailat,omitempty"`
 }
 
 type Device struct {

@@ -361,6 +361,15 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             StatTiles("${members.size}" to "People", "${sessions.count { SwiftDate.toMillis(it.p.optDouble("date")) >= month }}" to "Sessions this month",
                 money(miscList(app, "gympay").filter { !it.deleted && SwiftDate.toMillis(it.p.optDouble("date")) >= month }.sumOf { it.amount }) to "Paid this month")
         }
+        item {
+            // My own food diary (same as Nutrition & Diet on the iPhone): private, on this phone only.
+            val today = Nutrition.dayStart(System.currentTimeMillis())
+            val kcal = Nutrition.foods(app.store).filter { it.optLong("date") >= today }.sumOf { it.optDouble("kcal", 0.0) }
+            ListItem(modifier = Modifier.clickable { open(Page.NutritionPage) }, leadingContent = { Text("🥗", style = MaterialTheme.typography.headlineSmall) },
+                headlineContent = { Text(tr("Nutrition & Diet")) },
+                supportingContent = { Text(tr("Today") + ": ${kcal.toInt()} / ${Nutrition.goal(app.store, "kcal").toInt()} kcal · " + tr("food, protein and water")) },
+                trailingContent = { Icon(Icons.Default.ChevronRight, null) })
+        }
         if (waiting.isNotEmpty()) { item { SectionHeader(tr("Asked to be trainer")) }
             items(waiting, key = { "w" + it.id }) { m -> ListItem(headlineContent = { Text(m.s("name")) }, supportingContent = { Text("from ${app.store.name(m.owner)}") },
                 trailingContent = { Row { TextButton({ app.run(scope) { app.sync.gymAnswerTrainer(m, true, "") } }) { Text(tr("Accept")) }; TextButton({ app.run(scope) { app.sync.gymAnswerTrainer(m, false, "") } }) { Text(tr("Decline")) } } }) } }

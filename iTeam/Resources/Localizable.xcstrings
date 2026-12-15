@@ -689,6 +689,22 @@
     }
    }
   },
+  "A food that is not in the list": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ऐसा खाना जो सूची में नहीं है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यादीत नसलेला पदार्थ"
+     }
+    }
+   }
+  },
   "A linked client sees the lead's name, stage and the quotes you send, and can accept or decline them. Never your notes.": {
    "localizations": {
     "hi": {
@@ -8737,6 +8753,38 @@
     }
    }
   },
+  "Calories (kcal)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैलोरी (kcal)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॅलरी (kcal)"
+     }
+    }
+   }
+  },
+  "Calories a day (kcal)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोज़ की कैलोरी (kcal)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोजच्या कॅलरी (kcal)"
+     }
+    }
+   }
+  },
   "Came from": {
    "localizations": {
     "hi": {
@@ -9101,6 +9149,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "गुंतवलेले भांडवल"
+     }
+    }
+   }
+  },
+  "Carbs": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ब्स"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कर्बोदके"
+     }
+    }
+   }
+  },
+  "Carbs g": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कार्ब्स g"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कर्बोदके g"
      }
     }
    }
@@ -17265,6 +17345,22 @@
     }
    }
   },
+  "Drinks & Beverages": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेये"
+     }
+    }
+   }
+  },
   "Dry clean": {
    "localizations": {
     "hi": {
@@ -17617,6 +17713,22 @@
     }
    }
   },
+  "Early Morning": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुबह-सुबह"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहाटे"
+     }
+    }
+   }
+  },
   "Edit": {
    "localizations": {
     "hi": {
@@ -17693,6 +17805,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कार्ड बदला"
+     }
+    }
+   }
+  },
+  "Edit food": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाना बदलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पदार्थ संपादित करा"
      }
     }
    }
@@ -19873,6 +20001,22 @@
     }
    }
   },
+  "Fat g": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसा g"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेद g"
+     }
+    }
+   }
+  },
   "Father": {
    "localizations": {
     "hi": {
@@ -19901,6 +20045,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वडील (नाव, जात किंवा नोंदणी क्र.)"
+     }
+    }
+   }
+  },
+  "Fats": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वसा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेद"
      }
     }
    }
@@ -21245,6 +21405,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अन्न आणि प्रमाण"
+     }
+    }
+   }
+  },
+  "Food name": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाने का नाम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पदार्थाचे नाव"
      }
     }
    }
@@ -24801,6 +24977,22 @@
     }
    }
   },
+  "Hydration": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पानी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाणी"
+     }
+    }
+   }
+  },
   "I agree": {
    "localizations": {
     "hi": {
@@ -26429,6 +26621,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पेड ठेवा"
+     }
+    }
+   }
+  },
+  "Keep it in My Foods for next time": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली बार के लिए My Foods में रखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढच्या वेळेसाठी My Foods मध्ये ठेवा"
      }
     }
    }
@@ -28237,6 +28445,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दुखापत नोंदवा"
+     }
+    }
+   }
+  },
+  "Log it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दर्ज करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंदवा"
      }
     }
    }
@@ -31425,6 +31649,22 @@
     }
    }
   },
+  "My Foods": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे खाने"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे पदार्थ"
+     }
+    }
+   }
+  },
   "My Home": {
    "localizations": {
     "hi": {
@@ -31633,6 +31873,22 @@
     }
    }
   },
+  "My goals": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे लक्ष्य"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझी उद्दिष्टे"
+     }
+    }
+   }
+  },
   "My grievances": {
    "localizations": {
     "hi": {
@@ -31773,6 +32029,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "माझा मिनी"
+     }
+    }
+   }
+  },
+  "My own food": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा अपना खाना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा स्वतःचा पदार्थ"
      }
     }
    }
@@ -33293,6 +33565,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुढच्या तारखा वर दिसतात, आणि iTeam प्रत्येक सुनावणीपूर्वी आठवण करून देते."
+     }
+    }
+   }
+  },
+  "Next day": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगला दिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील दिवस"
      }
     }
    }
@@ -36065,6 +36353,22 @@
     }
    }
   },
+  "Nothing found. Add it as your own food.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुछ नहीं मिला। इसे अपने खाने के रूप में जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काही सापडले नाही. तो तुमचा स्वतःचा पदार्थ म्हणून जोडा."
+     }
+    }
+   }
+  },
   "Nothing here": {
    "localizations": {
     "hi": {
@@ -36589,6 +36893,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पोषण आणि आहार"
+     }
+    }
+   }
+  },
+  "Nutrition Breakdown": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोषण का ब्योरा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोषण तपशील"
      }
     }
    }
@@ -41553,6 +41873,22 @@
     }
    }
   },
+  "Post-Workout": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्कआउट के बाद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्कआउटनंतर"
+     }
+    }
+   }
+  },
   "Posted": {
    "localizations": {
     "hi": {
@@ -41629,6 +41965,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "त्याऐवजी कॉम्प्युटरविरुद्ध सराव करा"
+     }
+    }
+   }
+  },
+  "Pre-Workout": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्कआउट से पहले"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्कआउटपूर्वी"
      }
     }
    }
@@ -41949,6 +42301,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पूर्वावलोकन"
+     }
+    }
+   }
+  },
+  "Previous day": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछला दिन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागील दिवस"
      }
     }
    }
@@ -42829,6 +43197,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "मालमत्ता कर"
+     }
+    }
+   }
+  },
+  "Protein": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोटीन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोटीन"
+     }
+    }
+   }
+  },
+  "Protein a day (g)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोज़ का प्रोटीन (g)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोजचे प्रोटीन (g)"
+     }
+    }
+   }
+  },
+  "Protein g": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोटीन g"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोटीन g"
      }
     }
    }
@@ -44381,6 +44797,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मिळाल्याची तारीख"
+     }
+    }
+   }
+  },
+  "Recent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हाल के"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अलीकडील"
      }
     }
    }
@@ -48849,6 +49281,22 @@
     }
    }
   },
+  "Search food": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाना खोजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आहार शोधा"
+     }
+    }
+   }
+  },
   "Search name or category (e.g. plumber, gym)": {
    "localizations": {
     "hi": {
@@ -49665,6 +50113,22 @@
     }
    }
   },
+  "Serving (e.g. 1 bowl, 100 g)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्विंग (जैसे 1 कटोरी, 100 g)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हिंग (उदा. 1 वाटी, 100 g)"
+     }
+    }
+   }
+  },
   "Serving (e.g. 1 scoop, 1 bowl)": {
    "localizations": {
     "hi": {
@@ -49677,6 +50141,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सर्व्हिंग (उदा. 1 स्कूप, 1 वाटी)"
+     }
+    }
+   }
+  },
+  "Servings": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्विंग"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हिंग"
      }
     }
    }
@@ -60337,6 +60817,22 @@
     }
    }
   },
+  "Water a day (litres)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोज़ का पानी (लीटर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोजचे पाणी (लिटर)"
+     }
+    }
+   }
+  },
   "Watering": {
    "localizations": {
     "hi": {
@@ -63505,6 +64001,22 @@
     }
    }
   },
+  "Your food diary stays on this phone (and in its backup). It is not sent to your trainer or anyone else.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी खाने की डायरी इसी फ़ोन पर (और इसके बैकअप में) रहती है। यह आपके ट्रेनर या किसी और को नहीं भेजी जाती।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमची आहार डायरी याच फोनवर (आणि त्याच्या बॅकअपमध्ये) राहते. ती तुमच्या ट्रेनरला किंवा इतर कोणाला पाठवली जात नाही."
+     }
+    }
+   }
+  },
   "Your free year has ended. Everything you saved is still here to read and export. Subscribe to add or change records. Personal use in Notes to self stays free.": {
    "localizations": {
     "hi": {
@@ -64381,6 +64893,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फ्लॅट"
+     }
+    }
+   }
+  },
+  "food, protein and water": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाना, प्रोटीन और पानी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आहार, प्रोटीन आणि पाणी"
      }
     }
    }

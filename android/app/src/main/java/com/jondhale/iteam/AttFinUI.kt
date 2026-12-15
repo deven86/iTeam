@@ -535,6 +535,15 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                                 Text(tr("Approve as paid (exception)"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.clickable { app.run(scope) { app.sync.attDecideLeave(r, true, true) } }.padding(vertical = 4.dp))
                             }
+                            // Comments between the owner and admins about this request (same thread as on the iPhone).
+                            val adminConv = comp.d.optString("adminConvID")
+                            if (adminConv.isNotEmpty()) {
+                                var talk by remember(r.id) { mutableStateOf(false) }
+                                val n = remember(app.tick, r.id) { app.store.bizList("talk").count { it.parentID == "att:${r.id}" && !it.deleted } }
+                                Text("💬 " + tr("Comments") + (if (n > 0) " ($n)" else ""), color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.clickable { talk = !talk }.padding(vertical = 3.dp))
+                                if (talk) TalkBlock(app, "att:${r.id}", "Leave · $who", adminConv)
+                            }
                             val docs = r.d.optJSONArray("files")
                             if (docs != null) for (i in 0 until docs.length()) docs.optJSONObject(i)?.let { o ->
                                 val att = Att.from(o)

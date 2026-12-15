@@ -583,6 +583,8 @@ enum BizSpecs {
         if p.module == "ledger" {
             let k = Ledger.kind(p.kind)?.title ?? p.kind
             let what = "\(k) \(money(p.amount)) — \(p.title)"
+            if p.deleted { return "🗑 \(who) deleted the money entry (kept in Deleted entries): \(what)" }
+            if p.extra?["restoredBy"] != nil, !isNew { return "↩️ \(who) restored the money entry: \(what)" }
             switch p.status {
             case "Confirmed": return "✅ \(who) confirmed: \(what)"
             case "Owner approved": return "👑 \(who) approved the refund: \(what) — waiting for Accounts"

@@ -82,7 +82,7 @@ struct TaskFilesSection: View {
     private func open(_ f: TaskFile) {
         if let s = f.url, let url = URL(string: s) { openURL(url); return }
         guard let ref = f.attachment else { return }
-        Task { if let url = try? await Attachments.load(ref) { preview = url } }
+        Task { @MainActor in if let url = try? await OpeningHUD.during({ try await Attachments.load(ref) }) { preview = url } }
     }
 }
 

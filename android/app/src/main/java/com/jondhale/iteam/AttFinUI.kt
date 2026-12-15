@@ -787,7 +787,7 @@ private fun FinEditor(app: AppState, existing: Rec?, from: String, isIn: Boolean
             kept.forEach { o ->
                 val att = Att.from(o)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("📎 " + att.name, Modifier.weight(1f).clickable { app.run(scope) { val f = Media.load(ctxF, app.sync.cloudKit, att); Media.open(ctxF, f, att) } }.padding(vertical = 6.dp),
+                    Text("📎 " + att.name, Modifier.weight(1f).clickable { app.openFile(scope, ctxF, att) }.padding(vertical = 6.dp),
                         color = MaterialTheme.colorScheme.primary, maxLines = 1)
                     TextButton({ kept.remove(o) }) { Text(tr("Remove")) }
                 }

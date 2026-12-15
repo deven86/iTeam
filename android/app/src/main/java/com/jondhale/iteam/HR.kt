@@ -211,7 +211,7 @@ private fun HRItemRow(app: AppState, r: Rec, company: Rec, m: Rec, canChange: Bo
         if (h.optString("notes").isNotEmpty()) Text(h.optString("notes"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(tr("By") + " " + h.optString("byName").ifEmpty { app.store.name(r.s("by").ifEmpty { r.owner }) }, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Att.list(h.optJSONArray("files")).forEach { att ->
-            Text("📎 " + att.name, Modifier.clickable { app.run(scope) { val f = Media.load(ctx, app.sync.cloudKit, att); Media.open(ctx, f, att) } }.padding(vertical = 3.dp),
+            Text("📎 " + att.name, Modifier.clickable { app.openFile(scope, ctx, att) }.padding(vertical = 3.dp),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
         }
         if (canChange) Row {

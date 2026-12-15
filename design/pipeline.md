@@ -38,6 +38,12 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Android **1.0.389** on the website (18:25). Carries the same plus A58 recovery PIN and A59 step 1 live line.
 - NOTHING in these was tested on a real phone. First things to check: message arrives in ~1 s Android→Android with both open; no doubled messages on iPhone; Settings → Recovery PIN saves; reinstall on a spare Android asks for the PIN and chats still open.
 
+### BUILD QUEUE — he said 15 Dec 21:36: "Start building what is pending in pipeline so we finish development and upload in a single go. Go step by step with full check up, all things same to same for both platforms."
+RULE for this run: NO upload, deploy or submit until he says. Every batch: both platforms, translations, guide, compile checks.
+- Batch 1 — WRITTEN 15 Dec: A66 part 1 (shared "Opening…" indicator: iPhone OpeningHUD in DocOpen.file + Attendance / HR / Task / Album opens; Android AppState.openFile in Finance, Documents, HR) and A55 (money entry in a record: Delete → "Deleted entries" with who/when, Restore; the Finance entry follows when the deleting phone or the confirming phone may remove it; Android Finance mirror now has id "fin_" + entry id like the iPhone; Android accepts an owner's restore like the iPhone).
+- Batch 2 — Law (A62). Batch 3 — A68 QR PDFs, A66 part 2 auto-download, A53 other modules. Batch 4 — A60/A61 speed work (needs phone tests).
+- NOT in this queue unless he says: A67 calls, web / Windows / Mac, full move of iPhones off iCloud, ads and landing pages (not app code).
+
 ### UPLOADED 15 Dec 2026 ~21:30 IST (his words 20:43 / 20:45: "Add this and upload internal external tester ios and android")
 - iPhone **build 180 (1.0.4)**: internal live; submitted to Beta App Review for external. Android **1.0.397** on the website.
 - Carries A64 (stock from delivered requirements, fixed asset, custody, dead stock register) and A65 (Finance attachments). Compile checks passed on both. NOT phone-tested.

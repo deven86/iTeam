@@ -118,7 +118,52 @@ fun Sync.ledgerDecide(r: Rec, status: String, proof: String = "") {
     val d = JSONObject().put("title", "${k.title} — ${r.title}").put("party", "").put("note", r.s("notes")).put("mode", x.optString("mode", "Cash"))
         .put("reference", listOf(x.optString("ref"), proof).filter { it.isNotEmpty() }.joinToString(" · ")).put("chequeNo", "").put("chequeBank", "").put("chequeStatus", "")
         .put("repeatRule", "none").put("files", org.json.JSONArray()).put("approver", "").put("decidedBy", me).put("decisionNote", "").put("bankMatched", false).put("target", 0).put("goalID", "")
-    finSave(null, company.ifEmpty { "personal" }, System.currentTimeMillis(), r.amount, if (k.sign > 0) "in" else "out", "paid", k.category, d)
+    // Same id as the iPhone ("fin_" + the entry's id), so deleting the entry can find its Finance entry.
+    finSave(null, company.ifEmpty { "personal" }, System.currentTimeMillis(), r.amount, if (k.sign > 0) "in" else "out", "paid", k.category, d, id = "fin_" + r.id)
+}
+
+// ---- Delete a money entry: kept in the record's archive (15 Dec 2026), same rules as the iPhone
+
+private fun Sync.ledgerFinance(id: String): Rec? = store.finList().firstOrNull { it.id == "fin_$id" }
+private fun Sync.finMine(f: Rec): Boolean = f.s("by").ifEmpty { f.owner } == me || f.s("book") == "personal" || store.attRec(f.s("book"))?.d?.optString("ownerID") == me
+
+/** Why this entry cannot be deleted here, or null when it can. */
+fun Sync.ledgerDeleteBlock(r: Rec): String? {
+    if (r.owner != me) return "Only ${r.extra("byName").ifEmpty { store.name(r.owner) }}, who entered it, can delete it."
+    val f = ledgerFinance(r.id)
+    if (r.status == "Confirmed" && f != null && !f.deleted && !finMine(f)) return "It is already confirmed and in Finance. Ask Accounts or the owner to delete it in Finance first."
+    return null
+}
+
+/** Nothing is erased: the entry moves to "Deleted entries" under the record, with who and when, and can be restored. */
+fun Sync.ledgerDelete(r: Rec) {
+    if (ledgerDeleteBlock(r) != null) return
+    val p = JSONObject(r.p.toString())
+    val x = p.optJSONObject("extra") ?: JSONObject()
+    x.put("deletedBy", store.myName).put("deletedAt", dateText(System.currentTimeMillis()))
+    p.put("extra", x).put("deleted", true).put("at", SwiftDate.now())
+    saveBiz(p, r.conv)
+    ledgerFinance(r.id)?.let { f -> if (!f.deleted && finMine(f)) finDelete(f) }
+}
+
+fun Sync.ledgerRestore(r: Rec) {
+    if (r.owner != me) return
+    val p = JSONObject(r.p.toString())
+    val x = p.optJSONObject("extra") ?: JSONObject()
+    x.remove("deletedBy"); x.remove("deletedAt"); x.put("restoredBy", store.myName)
+    p.put("extra", x).put("deleted", false).put("at", SwiftDate.now())
+    saveBiz(p, r.conv)
+    if (r.status == "Confirmed") ledgerFinance(r.id)?.let { f -> if (f.deleted && finMine(f)) finUndelete(f) }
+}
+
+private fun Sync.finUndelete(f: Rec) = finSave(f, f.s("book"), f.finDate, f.amount, f.s("direction"), f.status, f.s("category"), JSONObject(f.d.toString()), deleted = false, kind = f.s("kind"))
+
+/** A deleted (or restored) money entry arrived from its author: the phone that put it into Finance follows. */
+fun Sync.ledgerFollow(r: Rec) {
+    if (r.module != "ledger" || r.status != "Confirmed") return
+    val f = ledgerFinance(r.id) ?: return
+    if (f.s("by").ifEmpty { f.owner } != me) return
+    if (r.deleted && !f.deleted) finDelete(f) else if (!r.deleted && f.deleted) finUndelete(f)
 }
 
 /** The trail strip + "Connect to…" for one record. Put it in a Column or a LazyColumn item. */
@@ -307,6 +352,9 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
 @Composable
 fun LedgerBlock(app: AppState, key: String, title: String, convID: String, company: String, cancelled: Boolean = false, choose: Boolean = true) {
     val entries = remember(app.tick) { app.store.bizList("ledger").filter { it.parentID == key && !it.deleted }.sortedBy { it.created } }
+    val gone = remember(app.tick) { app.store.bizList("ledger").filter { it.parentID == key && it.deleted }.sortedBy { it.created } }
+    var showGone by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<Rec?>(null) }
     val me = app.sync.me
     var adding by remember { mutableStateOf(false) }
     var deciding by remember { mutableStateOf<Rec?>(null) }
@@ -335,6 +383,19 @@ fun LedgerBlock(app: AppState, key: String, title: String, convID: String, compa
                     "Owner approved" -> "👑 Owner approved — waiting for Accounts"
                     else -> if (app.sync.ledgerNeedsOwner(r)) "Above the refund limit — waiting for the owner" else "Claimed — waiting for Accounts"
                 }, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (r.status == "Confirmed") Color(0xFF2E7D32) else if (r.status == "Rejected") MaterialTheme.colorScheme.error else Color(0xFFF57C00))
+                Text(tr("Delete"), fontSize = 12.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.clickable {
+                    val why = app.sync.ledgerDeleteBlock(r); if (why != null) app.toast = tr(why) else deleting = r
+                }.padding(top = 2.dp))
+            }
+        }
+        if (gone.isNotEmpty()) {
+            TextButton({ showGone = !showGone }) { Text(tr("Deleted entries") + " (${gone.size})") }
+            if (showGone) gone.forEach { r ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text("${Trail.kind(r.kind)?.title ?: r.kind} · ${money(r.amount)}", color = MaterialTheme.colorScheme.onSurfaceVariant, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
+                    Text(tr("Deleted by") + " ${r.extra("deletedBy").ifEmpty { app.store.name(r.owner) }} · ${r.extra("deletedAt")}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (r.owner == me) Text(tr("Restore"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { app.bg { app.sync.ledgerRestore(r) } })
+                }
             }
         }
         TextButton({ adding = true }) { Text("💰 " + tr("Advance, payment, refund or cancellation…")) }
@@ -367,6 +428,12 @@ fun LedgerBlock(app: AppState, key: String, title: String, convID: String, compa
             val w = whose
             app.bg { app.sync.ledgerAdd(key, title, convID, w, k, a, m, rf, n) }
         }, enabled = (amount.replace(",", "").toDoubleOrNull() ?: 0.0) > 0) { Text(tr("Save")) } }, dismissButton = { TextButton({ adding = false }) { Text(tr("Cancel")) } })
+    }
+    deleting?.let { r ->
+        AlertDialog(onDismissRequest = { deleting = null }, title = { Text(tr("Delete this money entry?")) },
+            text = { Text(tr("It leaves the totals and moves to “Deleted entries” here, with your name and the time. If it was confirmed, it leaves Finance too. You can restore it.")) },
+            confirmButton = { TextButton({ deleting = null; app.bg { app.sync.ledgerDelete(r) } }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton({ deleting = null }) { Text(tr("Cancel")) } })
     }
     deciding?.let { r ->
         val comp = r.extra("company")

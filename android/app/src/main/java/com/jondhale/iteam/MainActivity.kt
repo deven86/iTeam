@@ -126,6 +126,8 @@ class AppState(val store: Store, val sync: Sync) {
     var tick by mutableIntStateOf(0)
     val fastUntil = mutableLongStateOf(0L)
     val nextPoll = mutableLongStateOf(0L)
+    /** How many files are being fetched to open right now (shows "Opening…"). */
+    val opening = androidx.compose.runtime.mutableIntStateOf(0)
     /** When the live line to the server last answered (0 = not working: fall back to the 8-second check). */
     val liveAt = mutableLongStateOf(0L)
     var toast by mutableStateOf<String?>(null)
@@ -144,6 +146,20 @@ private val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Supe
 
 /** Runs [block] off the main thread and shows any error. It always runs to the end ([scope] is kept for the callers). */
 @Suppress("UNUSED_PARAMETER")
+/** Opens an attachment anywhere outside chat: "Opening…" shows while it is fetched and unlocked. */
+@Suppress("UNUSED_PARAMETER")
+fun AppState.openFile(scope: kotlinx.coroutines.CoroutineScope, ctx: android.content.Context, att: Att) {
+    opening.intValue++
+    // The app's own scope: the file still opens if the screen that asked was left meanwhile.
+    appScope.launch {
+        try {
+            val f = withContext(Dispatchers.IO) { Media.load(ctx, sync.cloudKit, att) }
+            Media.open(ctx, f, att)
+        } catch (e: Exception) { toast = e.message ?: tr("Couldn't open that file") }
+        finally { opening.intValue = (opening.intValue - 1).coerceAtLeast(0) }
+    }
+}
+
 fun AppState.run(scope: kotlinx.coroutines.CoroutineScope, block: suspend () -> Unit) {
     appScope.launch {
         try { withContext(Dispatchers.IO) { block() }; changed() }
@@ -308,6 +324,15 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
         Box(Modifier.weight(1f)) { Home(app, status, openConv, pastedInvite) }
     }
     InAppShareDialog(app)
+    // A file is being fetched and opened (15 Dec 2026): say so, instead of nothing happening for a few seconds.
+    if (app.opening.intValue > 0) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 8.dp) {
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.inverseOnSurface)
+                Text(tr("Opening…"), color = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.padding(start = 12.dp))
+            }
+        }
+    }
     app.toast?.let { msg ->
         LaunchedEffect(msg) { delay(3500); app.toast = null }
         Box(Modifier.fillMaxSize().padding(bottom = 96.dp), contentAlignment = Alignment.BottomCenter) {

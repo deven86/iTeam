@@ -100,7 +100,7 @@ struct AlbumView: View {
         let ref = a.ref
         return Button {
             guard let ref else { return }
-            Task { @MainActor in if let u = try? await Attachments.load(ref) { Presenter.preview(u) } }
+            Task { @MainActor in if let u = try? await OpeningHUD.during({ try await Attachments.load(ref) }) { Presenter.preview(u) } }
         } label: {
             ZStack(alignment: .bottomTrailing) {
                 Group {

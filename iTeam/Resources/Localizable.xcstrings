@@ -8641,6 +8641,22 @@
     }
    }
   },
+  "Can't delete this here": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसे यहाँ से नहीं हटा सकते"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे इथून हटवता येत नाही"
+     }
+    }
+   }
+  },
   "Cancel": {
    "localizations": {
     "hi": {
@@ -12945,6 +12961,22 @@
     }
    }
   },
+  "Couldn't open that file": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वह फ़ाइल नहीं खुल सकी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ती फाइल उघडता आली नाही"
+     }
+    }
+   }
+  },
   "Couldn't read that photo": {
    "localizations": {
     "hi": {
@@ -14737,6 +14769,22 @@
     }
    }
   },
+  "Delete (kept in Deleted entries)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटाएँ (हटाई गई एंट्री में रहेगी)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटवा (हटवलेल्या नोंदीत राहील)"
+     }
+    }
+   }
+  },
   "Delete (kept in archive)": {
    "localizations": {
     "hi": {
@@ -15169,6 +15217,22 @@
     }
    }
   },
+  "Delete this money entry?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह पैसे की एंट्री हटाएँ?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ही पैशाची नोंद हटवायची?"
+     }
+    }
+   }
+  },
   "Delete this post for everyone?": {
    "localizations": {
     "hi": {
@@ -15265,6 +15329,22 @@
     }
    }
   },
+  "Deleted by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटाने वाले"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटवणारे"
+     }
+    }
+   }
+  },
   "Deleted by the creator": {
    "localizations": {
     "hi": {
@@ -15277,6 +15357,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तयार करणाऱ्याने हटवले"
+     }
+    }
+   }
+  },
+  "Deleted entries": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटाई गई एंट्री"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटवलेल्या नोंदी"
      }
     }
    }
@@ -25229,6 +25325,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "हे या स्टोअरच्या स्थिर मालमत्तेत, तुमच्या ताब्यात, स्वतःच्या QR स्टिकरसह जोडले जाईल. ते देण्याच्या स्टॉकमध्ये मोजले जात नाही."
+     }
+    }
+   }
+  },
+  "It is already confirmed and in Finance. Ask Accounts or the owner to delete it in Finance first.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसकी पुष्टि हो चुकी है और यह Finance में है। पहले Accounts या मालिक से Finance में हटवाएँ।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "याची खात्री झाली आहे आणि हे Finance मध्ये आहे. आधी Accounts किंवा मालकाला Finance मधून हटवायला सांगा."
+     }
+    }
+   }
+  },
+  "It leaves the totals and moves to “Deleted entries” here, with your name and the time. If it was confirmed, it leaves Finance too. You can restore it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह कुल जोड़ से हटकर यहाँ “हटाई गई एंट्री” में आपके नाम और समय के साथ जाएगी। अगर पुष्टि हो चुकी थी तो Finance से भी हटेगी। आप इसे वापस ला सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ही एकूण बेरजेतून निघून इथे “हटवलेल्या नोंदी” मध्ये तुमच्या नावासह आणि वेळेसह जाईल. खात्री झाली असेल तर Finance मधूनही निघेल. तुम्ही ती परत आणू शकता."
      }
     }
    }
@@ -37277,6 +37405,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "उघडे विरुद्ध पूर्ण"
+     }
+    }
+   }
+  },
+  "Opening…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खुल रहा है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उघडत आहे…"
      }
     }
    }

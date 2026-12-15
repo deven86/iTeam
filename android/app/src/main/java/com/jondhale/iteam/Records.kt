@@ -34,6 +34,8 @@ object Biz {
         if (p.optString("module") == "trail") return if (p.optBoolean("deleted")) (if (p.optJSONObject("extra")?.optString("cut") == "1") "🔗 $who disconnected ${p.optString("title")}" else "🔗 $who removed the connection ${p.optString("title")}") else "🔗 $who connected ${p.optString("title")}"
         if (p.optString("module") == "ledger") {
             val what = "${Trail.kind(p.optString("kind"))?.title ?: p.optString("kind")} ${money(p.optDouble("amount", 0.0))} — ${p.optString("title")}"
+            if (p.optBoolean("deleted")) return "🗑 $who deleted the money entry (kept in Deleted entries): $what"
+            if (p.optJSONObject("extra")?.has("restoredBy") == true && !isNew) return "↩️ $who restored the money entry: $what"
             return when (p.optString("status")) {
                 "Confirmed" -> "✅ $who confirmed: $what"
                 "Owner approved" -> "👑 $who approved the refund: $what — waiting for Accounts"
@@ -149,7 +151,9 @@ internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, s
     val merged = JSONObject(p.toString())
     if (!merged.has("files") && old.has("files")) merged.put("files", old.get("files"))
     if (!merged.has("extra") && old.has("extra")) merged.put("extra", old.get("extra"))
-    if (wasDeleted) merged.put("deleted", true)
+    // Deleted stays deleted, except when the owner restores it (same as the iPhone).
+    if (wasDeleted && !(from == r.owner && !p.optBoolean("deleted"))) merged.put("deleted", true)
+    if (wasDeleted && !merged.optBoolean("deleted")) r.deletedBy = ""
     r.p = merged
     r.updated = at
     if (merged.optBoolean("deleted") && !wasDeleted) r.deletedBy = from
@@ -161,6 +165,7 @@ internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, s
             merged.optString("status") == "Approving" && existing?.status != "Approving" -> "💸 $who paid “$title”${if (amt > 0) " (${money(amt)})" else ""} — waiting for a group admin to approve"
             else -> Biz.logLine(merged, who, existing == null)
         })
+        if (merged.optString("module") == "ledger" && from != me) runCatching { store.bizRec(merged.optString("id"))?.let { ledgerFollow(it) } }
         // Trail links, money and comments on a task also go into that task's history.
         if (merged.optString("module") in listOf("trail", "ledger", "talk"))
             listOf(merged.optString("parentID"), merged.optString("subtitle")).filter { it.startsWith("task:") }.forEach { taskHist(it.removePrefix("task:"), Biz.logLine(merged, who, existing == null)) }

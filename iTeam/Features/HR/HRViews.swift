@@ -428,7 +428,7 @@ struct HREmployeeView: View {
 
     private func open(_ f: AttachmentRef) {
         Task { @MainActor in
-            do { Presenter.preview(try await Attachments.load(f)) } catch { fileError = "Couldn't open the file. It may have expired (files are kept 45 days)." }
+            do { Presenter.preview(try await OpeningHUD.during { try await Attachments.load(f) }) } catch { fileError = "Couldn't open the file. It may have expired (files are kept 45 days)." }
         }
     }
 }

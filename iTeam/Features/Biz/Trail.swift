@@ -130,6 +130,52 @@ extension SyncEngine {
         saveBiz(p, convID: convID)
     }
 
+    // ---- Delete a money entry: kept in the record's archive (15 Dec 2026)
+
+    private func ledgerFinance(_ id: String) -> FinRecord? {
+        let fid = "fin_" + id
+        return try? context.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.id == fid })).first
+    }
+    private func finMine(_ f: FinRecord) -> Bool { f.by == me || f.book == "personal" || attRecord(f.book)?.company.ownerID == me }
+    /// Why this entry cannot be deleted here, or nil when it can. The person who entered it deletes it; a confirmed
+    /// entry also needs its Finance entry to be theirs to remove (else Accounts or the owner removes it in Finance first).
+    func ledgerDeleteBlock(_ r: BizRecord) -> String? {
+        if r.ownerID != me { return "Only \(r.extra["byName"] ?? name(of: r.ownerID)), who entered it, can delete it." }
+        if r.status == "Confirmed", let f = ledgerFinance(r.id), !f.deleted, !finMine(f) {
+            return "It is already confirmed and in Finance. Ask Accounts or the owner to delete it in Finance first."
+        }
+        return nil
+    }
+    /// Nothing is erased: the entry moves to "Deleted entries" under the record, with who and when, and can be restored.
+    func ledgerDelete(_ r: BizRecord) {
+        guard ledgerDeleteBlock(r) == nil else { return }
+        var p = BizPayload(r); var x = r.extra
+        x["deletedBy"] = myName; x["deletedAt"] = Date.now.formatted(date: .abbreviated, time: .shortened)
+        p.extra = x; p.deleted = true; p.at = .now
+        saveBiz(p, convID: r.convID)
+        if let f = ledgerFinance(r.id), !f.deleted, finMine(f) { finDelete(f) }
+        Haptics.success()
+    }
+    func ledgerRestore(_ r: BizRecord) {
+        guard r.ownerID == me else { return }
+        var p = BizPayload(r); var x = r.extra
+        x["deletedBy"] = nil; x["deletedAt"] = nil; x["restoredBy"] = myName
+        p.extra = x; p.deleted = false; p.at = .now
+        saveBiz(p, convID: r.convID)
+        if r.status == "Confirmed", let f = ledgerFinance(r.id), f.deleted, finMine(f) {
+            finSave(f, book: f.book, date: f.date, amount: f.amount, direction: f.direction, status: f.status, category: f.category, data: f.d)
+        }
+        Haptics.success()
+    }
+    /// A deleted (or restored) money entry arrived from its author: the phone that put it into Finance follows.
+    func ledgerFollow(_ r: BizRecord) {
+        guard r.module == "ledger", r.status == "Confirmed", let f = ledgerFinance(r.id), f.by == me else { return }
+        if r.deleted && !f.deleted { finDelete(f) }
+        else if !r.deleted && f.deleted {
+            finSave(f, book: f.book, date: f.date, amount: f.amount, direction: f.direction, status: f.status, category: f.category, data: f.d)
+        }
+    }
+
     /// Accounts confirms (or the owner approves a refund above the company limit first). Confirmed money goes to Finance.
     func ledgerDecide(_ r: BizRecord, status: String, proof: String = "") {
         var p = BizPayload(r)
@@ -551,8 +597,11 @@ struct LedgerSection: View {
     var choose = true
     @EnvironmentObject var engine: SyncEngine
     @Query private var entries: [BizRecord]
+    @Query private var gone: [BizRecord]
     @State private var adding = false
     @State private var confirming: BizRecord?
+    @State private var deleting: BizRecord?
+    @State private var blocked: String?
 
     /// Cancelled with money still on one side and nothing settling it: say so.
     private func cancelWarning(out: Double, inn: Double) -> String? {
@@ -567,6 +616,7 @@ struct LedgerSection: View {
     init(key: String, title: String, convID: String, company: String, cancelled: Bool = false, choose: Bool = true) {
         self.key = key; self.title = title; self.convID = convID; self.company = company; self.cancelled = cancelled; self.choose = choose
         _entries = Query(filter: #Predicate<BizRecord> { $0.module == "ledger" && $0.parentID == key && !$0.deleted }, sort: \BizRecord.createdAt)
+        _gone = Query(filter: #Predicate<BizRecord> { $0.module == "ledger" && $0.parentID == key && $0.deleted }, sort: \BizRecord.createdAt)
     }
 
     var body: some View {
@@ -599,8 +649,27 @@ struct LedgerSection: View {
                         }
                     }
                 }
+                .swipeActions(edge: .trailing) {
+                    Button { if let why = engine.ledgerDeleteBlock(r) { blocked = why } else { deleting = r } } label: { Label("Delete", systemImage: "trash") }.tint(.red)
+                }
+            }
+            if !gone.isEmpty {
+                DisclosureGroup("Deleted entries (\(gone.count))") {
+                    ForEach(gone) { r in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(Ledger.kind(r.kind)?.title ?? r.kind) · \(BizSpecs.money(r.amount))").strikethrough().foregroundStyle(.secondary)
+                            Text("Deleted by \(r.extra["deletedBy"] ?? engine.name(of: r.ownerID)) · \(r.extra["deletedAt"] ?? "")").font(.caption).foregroundStyle(.secondary)
+                            if r.ownerID == engine.me { Button("Restore") { engine.ledgerRestore(r) }.font(.caption.bold()) }
+                        }
+                    }
+                }
+                .font(.footnote)
             }
             Button { adding = true } label: { Label("Advance, payment, refund or cancellation…", systemImage: Currency.icon(".circle")) }
+                .confirmationDialog("Delete this money entry?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+                    Button("Delete (kept in Deleted entries)", role: .destructive) { if let d = deleting { engine.ledgerDelete(d) }; deleting = nil }
+                } message: { Text("It leaves the totals and moves to “Deleted entries” here, with your name and the time. If it was confirmed, it leaves Finance too. You can restore it.") }
+                .alert("Can't delete this here", isPresented: Binding(get: { blocked != nil }, set: { if !$0 { blocked = nil } })) { Button("OK") {} } message: { Text(blocked ?? "") }
                 .sheet(isPresented: $adding) { LedgerAdd(key: key, title: title, convID: convID, company: choose ? (entries.last?.extra["company"] ?? company) : company, choose: choose) }
                 .sheet(item: $confirming) { r in LedgerDecide(r: r) }
         } header: { Text("Money") } footer: {

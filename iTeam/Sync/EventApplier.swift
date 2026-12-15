@@ -765,6 +765,7 @@ struct EventApplier {
                     ? "💸 \(who) paid “\(p.title)”\(p.amount > 0 ? " (\(Money.format(p.amount)))" : "") — waiting for a group admin to approve"
                     : BizSpecs.logLine(p, who: who, isNew: existing == nil)
                 system(conv, line, at: e.at)
+                if p.module == "ledger", e.from != me { engine.ledgerFollow(r) }
                 // Trail links, money and comments on a task also go into that task's history.
                 if ["trail", "ledger", "talk"].contains(p.module) {
                     for k in [p.parentID, p.subtitle] where k.hasPrefix("task:") { taskHistory(String(k.dropFirst(5)), line, from: e.from, at: e.at) }

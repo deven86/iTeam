@@ -4035,5 +4035,14 @@
 "Obsolete / no more in use": "पुराना / अब उपयोग में नहीं",
 "Consumed": "उपयोग हो गया",
 "Lost / stolen": "खोया / चोरी",
-"Sold / scrapped": "बेचा / कबाड़"
+"Sold / scrapped": "बेचा / कबाड़",
+"Opening…": "खुल रहा है…",
+"Couldn't open that file": "वह फ़ाइल नहीं खुल सकी",
+"Deleted entries": "हटाई गई एंट्री",
+"Deleted by": "हटाने वाले",
+"Delete this money entry?": "यह पैसे की एंट्री हटाएँ?",
+"It leaves the totals and moves to “Deleted entries” here, with your name and the time. If it was confirmed, it leaves Finance too. You can restore it.": "यह कुल जोड़ से हटकर यहाँ “हटाई गई एंट्री” में आपके नाम और समय के साथ जाएगी। अगर पुष्टि हो चुकी थी तो Finance से भी हटेगी। आप इसे वापस ला सकते हैं।",
+"Delete (kept in Deleted entries)": "हटाएँ (हटाई गई एंट्री में रहेगी)",
+"Can't delete this here": "इसे यहाँ से नहीं हटा सकते",
+"It is already confirmed and in Finance. Ask Accounts or the owner to delete it in Finance first.": "इसकी पुष्टि हो चुकी है और यह Finance में है। पहले Accounts या मालिक से Finance में हटवाएँ।"
 }

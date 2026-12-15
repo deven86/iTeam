@@ -258,3 +258,45 @@ enum Presenter {
         func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem { url as NSURL }
     }
 }
+
+
+/// "Opening…" over whatever screen is showing, while a file is fetched and unlocked (15 Dec 2026: a tap on an
+/// attachment did nothing for a few seconds, then the file appeared). Chat has its own progress and does not use this.
+@MainActor
+enum OpeningHUD {
+    private static var count = 0
+    private static var view: UIView?
+
+    static func begin() {
+        count += 1
+        guard view == nil, let host = Presenter.top()?.view.window else { return }
+        let box = UIVisualEffectView(effect: UIBlurEffect(style: .systemThickMaterial))
+        box.layer.cornerRadius = 18; box.clipsToBounds = true
+        box.translatesAutoresizingMaskIntoConstraints = false
+        let spin = UIActivityIndicatorView(style: .medium); spin.startAnimating()
+        let label = UILabel(); label.text = NSLocalizedString("Opening…", comment: ""); label.font = .preferredFont(forTextStyle: .subheadline)
+        let row = UIStackView(arrangedSubviews: [spin, label]); row.axis = .horizontal; row.spacing = 10; row.alignment = .center
+        row.translatesAutoresizingMaskIntoConstraints = false
+        box.contentView.addSubview(row)
+        host.addSubview(box)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: box.contentView.leadingAnchor, constant: 18), row.trailingAnchor.constraint(equalTo: box.contentView.trailingAnchor, constant: -18),
+            row.topAnchor.constraint(equalTo: box.contentView.topAnchor, constant: 14), row.bottomAnchor.constraint(equalTo: box.contentView.bottomAnchor, constant: -14),
+            box.centerXAnchor.constraint(equalTo: host.centerXAnchor), box.centerYAnchor.constraint(equalTo: host.centerYAnchor),
+        ])
+        box.isUserInteractionEnabled = false
+        view = box
+    }
+
+    static func end() {
+        count = max(0, count - 1)
+        guard count == 0 else { return }
+        view?.removeFromSuperview(); view = nil
+    }
+
+    /// Runs the fetch with the indicator showing.
+    static func during<T>(_ work: () async throws -> T) async rethrows -> T {
+        begin(); defer { end() }
+        return try await work()
+    }
+}

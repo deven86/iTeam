@@ -129,7 +129,7 @@ fun DocumentsSection(app: AppState, module: String, record: Rec, canAdd: Boolean
             shown.forEach { d ->
                 val att = Att.from(d.p.optJSONObject("ref") ?: JSONObject())
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    .clickable { app.run(scope) { val f = Media.load(ctx, app.sync.cloudKit, att); Media.open(ctx, f, att) } }.padding(10.dp),
+                    .clickable { app.openFile(scope, ctx, att) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(numbers[d.id] ?: "", Modifier.clip(RoundedCornerShape(8.dp)).background(Brand.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 2.dp),
                         color = Brand, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)

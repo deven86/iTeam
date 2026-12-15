@@ -590,7 +590,7 @@ struct DocumentEditor: View {
 @MainActor
 enum DocOpen {
     static func file(_ r: AttachmentRef) async throws -> URL {
-        let src = try await DocStore.open(r)
+        let src = try await OpeningHUD.during { try await DocStore.open(r) }
         var ext = (r.name as NSString).pathExtension
         if ext.isEmpty { ext = r.kind == "image" ? "jpg" : r.kind == "video" ? "mp4" : src.pathExtension }
         let name = PDFMaker.safe(((r.name as NSString).deletingPathExtension).isEmpty ? "File" : (r.name as NSString).deletingPathExtension)

@@ -286,6 +286,35 @@ P.append(page(21, "Visiting staff, hours, leave swap, vacant spots", "Attendance
  + phone("Roster · today", sec("Vacant spots (1)") + row("10:00 – 1:00 · Billing @ Counter 2", "Rahul — On leave", "", "red") + row("Asha Patil · in", "", "Allot") + row("Neha (Visiting)", "", "Allot"), "")))
 
 # ---- 17 other modules + quick reference
+P.append(page("21b", "What's new: money, leave, stock", "Added in December, on iPhone, iPad and Android.",
+ "<h3>Money</h3>" + bullets("A money entry inside a record asks <b>Whose money</b>: Personal or one of your companies. A Finance entry can be moved to another book.",
+   "A money entry inside a record can be <b>deleted</b>: it moves to <i>Deleted entries</i> with who and when, and can be restored. Its Finance entry follows.",
+   "Finance income and expenses take <b>attachments</b> (photo, PDF).", "A money entry has a <b>Trail</b>: connect the task, meeting, case or order it was for.")
+ + "<h3>Attendance</h3>" + bullets("A member shown as <i>Not on iTeam</i> can be <b>linked</b> to their iTeam account by the owner.",
+   "Leave notice rule: the company chooses whether a late request is <b>refused</b> or <b>allowed but unpaid</b>. Sick leave skips the notice rule but needs the <b>medical certificate</b> attached. The owner and admins can approve as paid as an exception.")
+ + "<h3>Stock</h3>" + bullets("A delivered requirement adds its item to the store by itself. Mark it a <b>fixed asset</b> at delivery, or it becomes an item in stock with who has it <b>in custody</b>.",
+   "<b>Dead stock register</b>: swipe an item to mark it dead, damaged or no longer used, with the reason.")
+ + "<h3>Other</h3>" + bullets("Modules screen: in alphabetical order.", "Files outside chat show <i>Opening…</i> while they load.",
+   "Android: <b>recovery PIN</b> (Settings) keeps your key after a reinstall. Use a long PIN; 10 wrong tries lock it for a day.")
+ + tip("Messages on Android arrive over a live line. On iPhone, tap <b>Turn on</b> on the Chats screen for the same."),
+ phone("Add money", sec("Whose money") + chips(["Personal", "Sunrise Traders", "VJ Builders"], 1) + row("Advance paid", "₹ 25,000", "Cash") + note("Goes to this company's book in Finance, after its Accounts confirm it."))
+ + phone("Leave request", row("Casual leave · 19 Dec", "Asked 4 days before (rule: 7 days)", "Late", "orange") + note("Late: allowed, but unpaid") + btn("Approve (unpaid)", "main") + btn("Approve as paid (exception)"))))
+
+P.append(page("21c", "What's new: Law, Library, counter, QR", "Added in December, on iPhone, iPad and Android.",
+ "<h3>Law</h3>" + bullets("Marking a hearing Done asks the <b>next date</b> and adds the next hearing. With no future date the matter shows <b>Next date awaited</b>.",
+   "<b>Purpose</b> of the date in one tap; a warning when you have another hearing the <b>same day</b>.", "<b>Pick the court</b>: by country, or from <i>My courts</i>; any court can be typed.",
+   "<b>Hearing history</b>, and a <b>Bill</b>, <b>Receipt</b> or <b>Payment voucher</b> for each fee and expense, as PDFs.",
+   "A new <b>Order</b> with its paper attached is filed under Orders &amp; judgments and the case is told.", "Deadlines remind the whole case team 7 days before, 1 day before and on the day.",
+   "<b>Remind the client</b> about money due. <b>Move this case</b> between Personal and a company. A team member can <b>opt out</b> of a case.")
+ + "<h3>Library</h3>" + bullets("<b>Scan the barcode</b> on a book: the ISBN fills title, author and publisher from public book catalogues (not every book is listed).",
+   "<b>QR labels</b> for books and shelves; scan one to open the book or list the shelf.")
+ + "<h3>Shop &amp; Khata counter</h3>" + bullets("Pick a store: <b>scan or pick</b> items; a sale takes them out of stock, a <b>return</b> puts them back.", "<b>Day-end report</b>: bills, money by mode, returns, cash in the drawer.")
+ + "<h3>QR lists</h3>" + bullets("Tasks: <i>Share task list (PDF with QR)</i>: all mine, group by group or person by person. Stock: requirements list with QR.",
+   "Scanning opens the item only for people of that chat or company. Everyone else sees <b>You are not a member</b>.")
+ + tip("Android: Gym has <b>Nutrition &amp; Diet</b>: a private food diary with calories, protein and water."),
+ phone("Counter sale", chips(["Sale", "Return"]) + sec("Stock from") + chips(["No stock", "Main store"], 1) + btn("Scan an item", "main") + row("Cement (bag)", "In stock: 42", "2 × ₹380") + row("Total", "", "₹ 760"))
+ + phone("Tasks (PDF with QR)", row("▦ Site visit", "To do · Due 18 Dec", "") + row("▦ File reply", "In progress · Due 20 Dec", "") + note("Scan a code with the phone camera or in iTeam."))))
+
 P.append(page(22, "Other modules and quick answers", "The rest of iTeam follows the same pattern: a dashboard on top, records below, and every change logged in a chat.",
  "<h3>Other modules</h3><table><tr><th>Module</th><th>What it is for</th></tr><tr><td>Finance</td><td>Income and expenses, personal or per company. Confirmed money entries land here.</td></tr><tr><td>CRM</td><td>Leads with follow-ups; each lead has Trail, Money and Comments.</td></tr><tr><td>Builder &amp; Infra</td><td>Projects, units, sales and site records, with Trail, Money and Comments.</td></tr><tr><td>Gym &amp; Training</td><td>Members, sessions and payments, entered by hand.</td></tr><tr><td>Society</td><td>Flats, maintenance dues, visitors.</td></tr><tr><td>Bills &amp; Renewals</td><td>Reminders for recurring payments.</td></tr><tr><td>Polls, Approvals, Events</td><td>Quick decisions and plans inside a chat.</td></tr></table>"
  + "<h3>Quick answers</h3><table><tr><th>I want to…</th><th>Go to</th></tr><tr><td>Read this guide again</td><td>Settings → How to use iTeam</td></tr><tr><td>Free space on a full phone</td><td>Settings → Manage storage → Archive finished work (Android: Settings → Archive finished work)</td></tr><tr><td>See today’s hearings</td><td>Legal → Law Pro → Cause list &amp; diary</td></tr><tr><td>Plan the week for my team</td><td>Modules → Roster → Week</td></tr><tr><td>Hand over my work when on leave</td><td>Roster → Hand over charge</td></tr><tr><td>See everything that happened on a task</td><td>Task → History</td></tr><tr><td>Fix the order of a trail</td><td>Press and hold a step → move</td></tr><tr><td>Set my kiosk PIN</td><td>Settings → My kiosk PIN</td></tr><tr><td>Change the kiosk wallpaper or companies</td><td>Kiosk → gear (Kiosk settings)</td></tr><tr><td>Send a PDF or report to someone on iTeam</td><td>Any Share / PDF button → Send in an iTeam chat</td></tr><tr><td>Upload a document HR asked for</td><td>Settings → My portfolio → My file</td></tr><tr><td>Approve a stock requirement</td><td>Procurement → Stock requirements to approve</td></tr><tr><td>Confirm a payment</td><td>The record → Money → tap the entry</td></tr><tr><td>Add someone to a store</td><td>Stock → store → Edit → Store team</td></tr><tr><td>Stop a low-stock warning for today</td><td>Stock → Remind tomorrow</td></tr><tr><td>Change the Home screen look</td><td>Settings → Appearance → Home screen theme</td></tr></table>",

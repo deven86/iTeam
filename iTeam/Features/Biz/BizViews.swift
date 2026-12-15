@@ -243,6 +243,10 @@ struct BizHomeView: View {
     @State private var shareItems: ShareItems?
     @State private var showArchive = false
     @State private var tool: String?
+    @State private var scanning = false
+    @State private var opened: BizRecord?
+    @State private var newExtra: [String: String] = [:]
+    @State private var scanNote = ""
     @AppStorage("activeCompanyID") private var companyID = ""
 
     /// Procurement and Vendors are kept per company, like CRM and Attendance.
@@ -311,7 +315,24 @@ struct BizHomeView: View {
     }
     private var tops: [BizRecord] {
         let q = search.lowercased()
-        return mine.filter { $0.parentID.isEmpty && (q.isEmpty || $0.title.lowercased().contains(q) || $0.subtitle.lowercased().contains(q)) }
+        // Also the small boxes (ISBN, shelf, accession no., case no. …), so a scanned shelf label lists its books.
+        return mine.filter { r in r.parentID.isEmpty && (q.isEmpty || r.title.lowercased().contains(q) || r.subtitle.lowercased().contains(q)
+            || r.extra.contains { $0.key != "company" && $0.key != "personID" && $0.value.lowercased().contains(q) }) }
+    }
+
+    /// Library: a scanned book label opens the book, a shelf label lists that shelf, an ISBN opens the book or starts a new one.
+    private func scanned(_ text: String) {
+        scanNote = ""
+        if let id = LibraryQR.bookID(text) {
+            if let b = mine.first(where: { $0.id == id }) { opened = b } else { scanNote = String(localized: "That book label is not in this library.") }
+        } else if let shelf = LibraryQR.shelfName(text) {
+            search = shelf
+        } else {
+            let n = BookLookup.clean(text)
+            if let b = mine.first(where: { $0.parentID.isEmpty && !n.isEmpty && BookLookup.clean($0.extra["ISBN"] ?? "") == n }) { opened = b }
+            else if BookLookup.isISBN(text) { newExtra = ["ISBN": n]; adding = true }
+            else { scanNote = String(localized: "That is not a book barcode or an iTeam library label.") }
+        }
     }
     private var balance: Double { mine.reduce(0) { $0 + BizMath.contribution($1, spec) } }
     private var upcoming: [BizRecord] {
@@ -343,6 +364,13 @@ struct BizHomeView: View {
                 if role == "client" && !shared.isEmpty { sharedSection }
                 if spec.module == "legal" && role != "client" { LawProSwitch().lookRows() }
                 stats.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                if spec.module == "library" {
+                    Section {
+                        Button { scanning = true } label: { Label("Scan a book or shelf", systemImage: "barcode.viewfinder") }
+                        if !scanNote.isEmpty { Text(scanNote).font(.footnote).foregroundStyle(.orange) }
+                    } footer: { Text("Scan the barcode on a book: it opens the book, or starts a new one with its details filled in. A book's QR label opens it for issue or return; a shelf label lists the books on that shelf.") }
+                    .lookRows()
+                }
                 if spec.module == "khata" && role != "client" {
                     Section { NavigationLink { QuickBillView() } label: { Label("Counter sale (new bill)", systemImage: "cart.fill.badge.plus") } }.lookRows()
                 }
@@ -374,9 +402,22 @@ struct BizHomeView: View {
             .navigationTitle(spec.title)
             .toolbar {
                 if byCompany && (spec.module != "legal" || lawPro) { ToolbarItem(placement: .topBarLeading) { companyMenu } }
-                ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Image(systemName: "plus") } }
+                ToolbarItem(placement: .primaryAction) { Button { newExtra = [:]; adding = true } label: { Image(systemName: "plus") } }
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Archive (deleted)", systemImage: "archivebox") { showArchive = true }
+                }
+                if spec.module == "library" {
+                    ToolbarItem(placement: .secondaryAction) {
+                        Button("QR labels for books (PDF)", systemImage: "qrcode") {
+                            if let url = LibraryQR.bookLabels(tops) { shareItems = ShareItems(items: [url]) }
+                        }
+                    }
+                    ToolbarItem(placement: .secondaryAction) {
+                        Button("QR labels for shelves (PDF)", systemImage: "square.grid.3x3.square") {
+                            if let url = LibraryQR.shelfLabels(mine.filter { $0.parentID.isEmpty }) { shareItems = ShareItems(items: [url]) }
+                            else { scanNote = String(localized: "No shelf labels yet: fill in \"Shelf / rack\" on your books first.") }
+                        }
+                    }
                 }
                 if let words = BizRole.bothSides[spec.module] {
                     ToolbarItem(placement: .secondaryAction) {
@@ -417,7 +458,19 @@ struct BizHomeView: View {
             .refreshable { await engine.sync(); autoRun() }
             .onAppear { autoRun() }
             .sheet(isPresented: $adding) {
-                NavigationStack { BizEditor(spec: spec, kind: spec.parent ?? spec.children[0], parent: nil, existing: nil) }
+                NavigationStack { BizEditor(spec: spec, kind: spec.parent ?? spec.children[0], parent: nil, existing: nil, presetExtra: newExtra) }
+            }
+            .sheet(isPresented: $scanning) {
+                CodeScanSheet(title: "Scan a book or shelf", hint: "The barcode on the back cover, or an iTeam QR label.") { text in
+                    // Let the scanner close before the book or the form opens.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { scanned(text) }
+                }
+            }
+            .sheet(item: $opened) { b in
+                NavigationStack {
+                    BizParentView(spec: spec, recordID: b.id)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { opened = nil } } }
+                }
             }
             .sheet(item: $editing) { r in
                 NavigationStack { BizEditor(spec: spec, kind: spec.kind(r.kind) ?? spec.children[0], parent: nil, existing: r) }
@@ -1015,6 +1068,8 @@ struct BizEditor: View {
     let existing: BizRecord?
     /// Opened from a "Done" shortcut: the form starts on this status, so a hearing still asks for its next date.
     var presetStatus: String? = nil
+    /// A new record that starts with some boxes filled (Library: the ISBN that was just scanned).
+    var presetExtra: [String: String] = [:]
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
@@ -1038,6 +1093,7 @@ struct BizEditor: View {
         Form {
             AIScanSection(spec: scanSpec, onApply: applyScan)
             NotifyTeamSection()
+            if spec.module == "library" && kind.id == "book" { BookScanSection(title: $title, author: $subtitle, notes: $notes, extra: $extra, autoISBN: existing == nil ? (presetExtra["ISBN"] ?? "") : "") }
             if existing == nil && parent == nil && kind.linkable {
                 Section {
                     Picker("Pick an iTeam user", selection: $linkTo) {
@@ -1210,7 +1266,7 @@ struct BizEditor: View {
         status = kind.statuses.first ?? ""
         if let opt = kind.fields.first(where: { $0.key == .subtitle && !$0.options.isEmpty })?.options.first { subtitle = opt }
         if let p = parent, kind.id == "charge", p.amount > 0 { amount = p.amount.wholeText }
-        guard let r = existing else { return }
+        guard let r = existing else { extra = presetExtra; return }
         title = r.title; subtitle = r.subtitle; phone = r.phone; notes = r.notes
         amount = r.amount == 0 ? "" : (r.amount.rounded() == r.amount ? r.amount.wholeText : String(r.amount))
         if let d = r.date { date = d }

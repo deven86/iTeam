@@ -169,6 +169,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     val balance = if (spec.parent != null) parents.sumOf { p -> Biz.balance(spec, mine.filter { it.parentID == p.id }) } else Biz.balance(spec, mine)
     var adding by remember { mutableStateOf<BizKind?>(null) }
     var editing by remember { mutableStateOf<Rec?>(null) }
+    // Library: the ISBN just scanned (starts the new-book form), and the shelf whose label was scanned.
+    var newISBN by remember { mutableStateOf("") }
+    var libShelf by remember { mutableStateOf("") }
     val words = BizRole.both[module]
     var role by remember { mutableStateOf(app.store.pref("biz.role.$module", "")) }
     fun setRole(r: String) { role = r; app.store.setPref("biz.role.$module", r) }
@@ -178,7 +181,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
         // so the numbers did not match the list on the screen).
         actions = { PdfButton(spec.title, "${spec.title} report", charts = { ModuleCharts.biz(app, spec, if (byCompany) mine else null) }) { ReportText.biz(app, spec, if (byCompany) mine else null) } }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { adding = spec.parent ?: spec.flat }, icon = { Icon(Icons.Default.Add, null) },
+            ExtendedFloatingActionButton(onClick = { newISBN = ""; adding = spec.parent ?: spec.flat }, icon = { Icon(Icons.Default.Add, null) },
                 text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") }, modifier = Modifier.semantics { contentDescription = "New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}" })
         }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
@@ -259,6 +262,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 }
             }
             item { GuideCard(app, module, ModuleGuides.steps[module].orEmpty(), hasData = mine.isNotEmpty()) }
+            if (module == "library") item {
+                LibraryScanCard(app, parents, libShelf, { libShelf = it }, open) { isbn -> newISBN = isbn; adding = spec.parent }
+            }
             if (module == "khata" && role != "client") item {
                 var bill by remember { mutableStateOf(false) }
                 FilledTonalButton({ bill = true }, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(50)) { Text("🛒 " + tr("Counter sale (new bill)")) }
@@ -299,7 +305,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                         OutlinedButton({ app.run(sc) { BizDemo.create(app.sync, spec) } }, Modifier.padding(horizontal = 16.dp)) { Text(tr("Try a demo")) }
                     }
                 }
-                items(parents.sortedBy { it.title.lowercase() }, key = { it.id }) { p ->
+                items(parents.filter { libShelf.isEmpty() || it.extra(LibraryQR.SHELF_KEY).trim() == libShelf }.sortedBy { it.title.lowercase() }, key = { it.id }) { p ->
                     val bal = Biz.balance(spec, mine.filter { it.parentID == p.id })
                     val kidsOf = mine.count { it.parentID == p.id }
                     RowCard({ open(Page.BizParent(module, p.id)) }) {
@@ -377,7 +383,8 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
         }
     }
     // A new matter, customer, supplier… opens straight away, ready for its first entry.
-    adding?.let { k -> BizEditor(app, spec, k, null, null, onSaved = { id -> if (k.id == spec.parent?.id && id.isNotEmpty()) open(Page.BizParent(module, id)) }) { adding = null } }
+    adding?.let { k -> BizEditor(app, spec, k, null, null, onSaved = { id -> if (k.id == spec.parent?.id && id.isNotEmpty()) open(Page.BizParent(module, id)) },
+        presetExtra = if (newISBN.isEmpty()) emptyMap() else mapOf("ISBN" to newISBN)) { adding = null } }
     moving?.let { r ->
         AlertDialog(onDismissRequest = { moving = null }, title = { Text(tr("Move to company")) }, text = {
             Column { (listOf("" to tr("Personal")) + companies).forEach { (id, name) ->
@@ -662,14 +669,14 @@ private fun ClientAnswer(app: AppState, k: BizKind, r: Rec, onDone: () -> Unit) 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, parent: Rec?, onSaved: (String) -> Unit = {}, onDone: () -> Unit) {
+fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, parent: Rec?, onSaved: (String) -> Unit = {}, presetExtra: Map<String, String> = emptyMap(), onDone: () -> Unit) {
     val p0 = remember { existing?.p?.let { JSONObject(it.toString()) } ?: Biz.new(spec.module, kind.id, parent?.id ?: "") }
     val values = remember { mutableStateMapOf<BK, String>().apply {
         BK.values().forEach { k -> put(k, if (k == BK.amount) p0.optDouble("amount", 0.0).let { if (it == 0.0 || it.isNaN()) "" else (if (it % 1.0 == 0.0) "%.0f".format(it) else "$it") } else p0.optString(k.name)) }
         if (get(BK.status).isNullOrEmpty() && kind.statuses.isNotEmpty()) put(BK.status, kind.statuses.first())
     } }
     val dates = remember { mutableStateMapOf<BK, Long?>().apply { put(BK.date, p0.optDoubleOrNull("date")?.let { SwiftDate.toMillis(it) }); put(BK.due, p0.optDoubleOrNull("due")?.let { SwiftDate.toMillis(it) }) } }
-    val extras = remember { mutableStateMapOf<String, String>().apply { kind.extras.forEach { x -> put(x, p0.optJSONObject("extra")?.optString(x) ?: "") } } }
+    val extras = remember { mutableStateMapOf<String, String>().apply { kind.extras.forEach { x -> put(x, p0.optJSONObject("extra")?.optString(x)?.takeIf { it.isNotEmpty() } ?: presetExtra[x] ?: "") } } }
     var subject by remember { mutableStateOf(p0.optString("subjectID")) }
     var pickDate by remember { mutableStateOf<BK?>(null) }
     var pickPerson by remember { mutableStateOf(false) }
@@ -689,6 +696,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                     }
                     if (nextDays > 0) Text(dateText(System.currentTimeMillis() + nextDays * 86_400_000L) + " — " + tr("you can change the exact date in the new hearing"), style = MaterialTheme.typography.bodySmall)
                 }
+                if (spec.module == "library" && kind.id == "book") BookScanBlock(values, extras, if (existing == null) presetExtra["ISBN"] ?: "" else "")
                 kind.fields.forEach { f ->
                     when (f.key) {
                         BK.date, BK.due -> PickRow(f.label, dates[f.key]?.let { dateText(it) } ?: tr("No date")) { pickDate = f.key }

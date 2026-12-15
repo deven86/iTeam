@@ -43,6 +43,12 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Version 1.0.4, build 178, state WAITING_FOR_REVIEW. Release is MANUAL: after approval it stays "Pending Developer Release" until he presses Release (or says so) — chosen because build 178 was not phone-tested when submitted.
 - Did not check: Game Center tick on the build (blocked 1.0.3 until he unticked it), screenshots (carried over by Apple).
 
+### A63. Modules screen tidy (15 Dec 2026, 19:27) — WRITTEN both platforms, not uploaded
+- His words: remove Views and Rooms from Modules (already on the chat screen), remove Approvals too (also on the chat screen), arrange modules in alphabetical order.
+- iPhone: ModulesHubView.gridTabs hides .views/.rooms/.approvals tiles and sorts by the shown name. They still open from Chats, the bottom bar and links (router.hubOpen untouched).
+- Android: ModulesHub builds a list of tiles, drops Approvals / mini / Rooms, sorts with the phone's language rules. My Dashboard, Module Store and My Day stay on top as shortcuts.
+- Not checked on a phone: that all three really are reachable from the Chats screen on BOTH platforms for every user (he says they are).
+
 ### A62. Law module requests (15 Dec 2026, 19:20) — pipeline only, NOT STARTED. Both platforms.
 His words, in short:
 1. Hearing marked **Done** must also offer the next date, not only Adjourned: a switch per hearing; when on and a date is given, a REAL next hearing is created for that date (not a blank one to fill from the start).

@@ -86,6 +86,9 @@ fun SectionHeader(text: String, action: String? = null, onAction: () -> Unit = {
 
 // MARK: - Hub
 
+/** One tile on the Modules screen. */
+private class HubTile(val title: String, val sub: String, val colors: List<Color>, val icon: androidx.compose.ui.graphics.vector.ImageVector, val go: () -> Unit)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModulesHub(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
@@ -97,37 +100,40 @@ fun ModulesHub(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             item {
                 Text(tr("All modules are free on Android. They sync with iPhone and iPad through your chats."), Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                ModuleTile(tr("Approvals"), "Everything waiting on you, from every module", listOf(Color(0xFF34C759), Color(0xFF0A84FF)), Icons.Default.Verified) { open(Page.Approvals) }
+                // Shortcuts first; then every module in alphabetical order (15 Dec 2026). Approvals, mini and Rooms
+                // have no tile here: they are on the Chats screen already.
                 ModuleTile(tr("My Dashboard"), "Your own numbers, lists and charts in one place", listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)), Icons.Default.Dashboard) { open(Page.MyDash) }
                 ModuleTile(tr("Module Store"), "Add Builder, Khata, Tuition, Rent, Legal, Clinic and more — free", listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)), Icons.Default.Storefront) { open(Page.ModuleStore) }
                 ModuleTile(tr("My Day"), "Everything due today in one list", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.WbSunny) { open(Page.MyDay) }
-                ModuleTile(tr("Meetings"), "Agenda, attendance, polls, minutes", listOf(Color(0xFF3D6AE0), Color(0xFF00B4D8)), Icons.Default.Groups) { open(Page.Meetings) }
-                ModuleTile(tr("Doctor & Patient"), "Prescriptions the patient accepts into Care", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.LocalHospital) { open(Page.Doctor) }
-                ModuleTile(tr("Survey"), "Land, building, online and poll surveys", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Assignment) { open(Page.Survey) }
-                ModuleTile(tr("Wallet"), "Your documents, only on this phone", listOf(Color(0xFF232526), Color(0xFF414345)), Icons.Default.Wallet) { open(Page.Wallet) }
-                ModuleTile(tr("Mindfulness"), "Breathing timer and mindful minutes", listOf(Color(0xFF9C7CF4), Color(0xFF4F7A68)), Icons.Default.SelfImprovement) { open(Page.Mind) }
-                ModuleTile(tr("mini"), "Posts and 24-hour updates from your people", listOf(Color(0xFFF7971E), Color(0xFFE0507F)), Icons.Default.PlayCircle) { open(Page.Views) }
-                ModuleTile(tr("Events"), "Invite, RSVP Going / Maybe / Can't", listOf(Color(0xFFFDC830), Color(0xFFF37335)), Icons.Default.Celebration) { open(Page.Events) }
-                ModuleTile(tr("Family Safety"), "SOS with location, I'm safe, Check In", listOf(Color(0xFFFF416C), Color(0xFFB31217)), Icons.Default.Sos) { open(Page.Safety) }
-                ModuleTile(tr("Care"), "Family medicines, Taken / Skip", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.MedicalServices) { open(Page.Care) }
-                ModuleTile(tr("Fluffy Fight"), "Practice against the computer", listOf(Color(0xFF8E2DE2), Color(0xFFE0507F)), Icons.Default.SportsMma) { open(Page.Fight) }
-                ModuleTile(tr("Business Tasks"), "Assign, accept, track", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Checklist) { open(Page.TasksPage) }
-                ModuleTile(tr("Rooms"), "Public rooms & private chats", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Forum) { open(Page.RoomsPage) }
-                ModuleTile(tr("Nearby"), "People & businesses near you", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.NearMe) { open(Page.Nearby) }
-                if ("attendance" in shown) ModuleTile(tr("Attendance"), "Punch in/out, leave, team register", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Fingerprint) { open(Page.Attendance) }
-                if ("finance" in shown) ModuleTile(tr("Finance"), "Income, expenses, dues, approvals", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.AccountBalanceWallet) { open(Page.Finance) }
-                if ("crm" in shown) ModuleTile(tr("CRM"), "Leads, pipeline, quotes", listOf(Color(0xFFFF512F), Color(0xFFDD2476)), Icons.Default.Handshake) { open(Page.CRM) }
-                if ("society" in shown) ModuleTile(tr("Society"), "Flats, bills, complaints, visitors", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Apartment) { open(Page.Societies) }
-                if ("gym" in shown) ModuleTile(tr("Gym & Training"), "Sessions, memberships, payments", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.FitnessCenter) { open(Page.Gym) }
-                if ("build" in shown) ModuleTile(tr("Builder & Infra"), if (projects > 0) "$projects projects" else "Projects, units, sales, stock, approvals, FSI",
-                    listOf(Color(0xFFF7971E), Color(0xFF8E2DE2)), moduleIcon("build")) { open(Page.Builder) }
-                ModuleTile(tr("Stock & Inventory"), "Items, QR stickers, receive / issue, low stock", listOf(Color(0xFF1D976C), Color(0xFF93F9B9)), Icons.Default.Inventory2) { open(Page.Stock) }
-                ModuleTile(tr("HR & Portfolio"), "People's files: terms, warnings, documents, tasks and attendance", listOf(Color(0xFF4568DC), Color(0xFFB06AB3)), Icons.Default.Badge) { open(Page.HR) }
-                ModuleTile(tr("Roster"), "Half-hour work plan: day, week, month, year; accept, done, handover, close", listOf(Color(0xFF0F9B8E), Color(0xFF3A7BD5)), Icons.Default.DateRange) { open(Page.Roster) }
             }
-            items(BizSpecs.all.filter { it.module in shown }, key = { it.module }) { s ->
-                val n = counts[s.module] ?: 0
-                ModuleTile(s.title, if (n > 0) "$n records" else (s.parent?.plural ?: s.children.first().plural), specColors(s), moduleIcon(s.module)) { open(Page.BizModule(s.module)) }
+            item {
+                val tiles = ArrayList<HubTile>()
+                tiles += HubTile(tr("Meetings"), "Agenda, attendance, polls, minutes", listOf(Color(0xFF3D6AE0), Color(0xFF00B4D8)), Icons.Default.Groups) { open(Page.Meetings) }
+                tiles += HubTile(tr("Doctor & Patient"), "Prescriptions the patient accepts into Care", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.LocalHospital) { open(Page.Doctor) }
+                tiles += HubTile(tr("Survey"), "Land, building, online and poll surveys", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Assignment) { open(Page.Survey) }
+                tiles += HubTile(tr("Wallet"), "Your documents, only on this phone", listOf(Color(0xFF232526), Color(0xFF414345)), Icons.Default.Wallet) { open(Page.Wallet) }
+                tiles += HubTile(tr("Mindfulness"), "Breathing timer and mindful minutes", listOf(Color(0xFF9C7CF4), Color(0xFF4F7A68)), Icons.Default.SelfImprovement) { open(Page.Mind) }
+                tiles += HubTile(tr("Events"), "Invite, RSVP Going / Maybe / Can't", listOf(Color(0xFFFDC830), Color(0xFFF37335)), Icons.Default.Celebration) { open(Page.Events) }
+                tiles += HubTile(tr("Family Safety"), "SOS with location, I'm safe, Check In", listOf(Color(0xFFFF416C), Color(0xFFB31217)), Icons.Default.Sos) { open(Page.Safety) }
+                tiles += HubTile(tr("Care"), "Family medicines, Taken / Skip", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.MedicalServices) { open(Page.Care) }
+                tiles += HubTile(tr("Fluffy Fight"), "Practice against the computer", listOf(Color(0xFF8E2DE2), Color(0xFFE0507F)), Icons.Default.SportsMma) { open(Page.Fight) }
+                tiles += HubTile(tr("Business Tasks"), "Assign, accept, track", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Checklist) { open(Page.TasksPage) }
+                tiles += HubTile(tr("Nearby"), "People & businesses near you", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.NearMe) { open(Page.Nearby) }
+                if ("attendance" in shown) tiles += HubTile(tr("Attendance"), "Punch in/out, leave, team register", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Fingerprint) { open(Page.Attendance) }
+                if ("finance" in shown) tiles += HubTile(tr("Finance"), "Income, expenses, dues, approvals", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.AccountBalanceWallet) { open(Page.Finance) }
+                if ("crm" in shown) tiles += HubTile(tr("CRM"), "Leads, pipeline, quotes", listOf(Color(0xFFFF512F), Color(0xFFDD2476)), Icons.Default.Handshake) { open(Page.CRM) }
+                if ("society" in shown) tiles += HubTile(tr("Society"), "Flats, bills, complaints, visitors", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Apartment) { open(Page.Societies) }
+                if ("gym" in shown) tiles += HubTile(tr("Gym & Training"), "Sessions, memberships, payments", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.FitnessCenter) { open(Page.Gym) }
+                if ("build" in shown) tiles += HubTile(tr("Builder & Infra"), if (projects > 0) "$projects projects" else "Projects, units, sales, stock, approvals, FSI", listOf(Color(0xFFF7971E), Color(0xFF8E2DE2)), moduleIcon("build")) { open(Page.Builder) }
+                tiles += HubTile(tr("Stock & Inventory"), "Items, QR stickers, receive / issue, low stock", listOf(Color(0xFF1D976C), Color(0xFF93F9B9)), Icons.Default.Inventory2) { open(Page.Stock) }
+                tiles += HubTile(tr("HR & Portfolio"), "People's files: terms, warnings, documents, tasks and attendance", listOf(Color(0xFF4568DC), Color(0xFFB06AB3)), Icons.Default.Badge) { open(Page.HR) }
+                tiles += HubTile(tr("Roster"), "Half-hour work plan: day, week, month, year; accept, done, handover, close", listOf(Color(0xFF0F9B8E), Color(0xFF3A7BD5)), Icons.Default.DateRange) { open(Page.Roster) }
+                BizSpecs.all.filter { it.module in shown }.forEach { s ->
+                    val n = counts[s.module] ?: 0
+                    tiles += HubTile(tr(s.title), if (n > 0) "$n records" else (s.parent?.plural ?: s.children.first().plural), specColors(s), moduleIcon(s.module)) { open(Page.BizModule(s.module)) }
+                }
+                val order = java.text.Collator.getInstance().apply { strength = java.text.Collator.PRIMARY }
+                tiles.sortedWith { a, b -> order.compare(a.title, b.title) }.forEach { t -> ModuleTile(t.title, t.sub, t.colors, t.icon, t.go) }
             }
             item { Spacer(Modifier.height(24.dp)) }
         }

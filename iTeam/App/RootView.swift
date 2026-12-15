@@ -513,6 +513,17 @@ struct ModulesHubView: View {
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 18)]
 
+    /// 15 Dec 2026 (his words): Views, Rooms and Approvals are already on the Chats screen, so they have no tile
+    /// here; the rest are in alphabetical order (in the language shown), so a module is easy to find.
+    /// They still open from the Chats screen, the bottom bar and links, as before.
+    private var gridTabs: [Router.TabID] {
+        let hidden: Set<Router.TabID> = [.views, .rooms, .approvals]
+        return available.filter { !hidden.contains($0) }
+            .map { (tab: $0, name: NSLocalizedString(Self.tileInfo($0).title, comment: "")) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            .map(\.tab)
+    }
+
     private var grid: some View {
         NavigationStack {
             ScrollView {
@@ -523,7 +534,7 @@ struct ModulesHubView: View {
                     }
                     NavigationLink { MyProgressView() } label: { ProgressCard() }.buttonStyle(.plain)
                     LazyVGrid(columns: columns, spacing: 22) {
-                        ForEach(available, id: \.self) { t in
+                        ForEach(gridTabs, id: \.self) { t in
                             Button { open(t) } label: { tile(t) }.buttonStyle(PressStyle())
                         }
                     }

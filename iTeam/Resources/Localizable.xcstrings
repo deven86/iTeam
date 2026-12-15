@@ -21777,6 +21777,38 @@
     }
    }
   },
+  "Goes to this company's book in Finance, after its Accounts confirm it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accounts की पुष्टि के बाद यह Finance में इस कंपनी के खाते में जाएगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accounts ने खात्री केल्यावर हे Finance मधील या कंपनीच्या खात्यात जाईल."
+     }
+    }
+   }
+  },
+  "Goes to your Personal book in Finance.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह Finance में आपके Personal खाते में जाएगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे Finance मधील तुमच्या Personal खात्यात जाईल."
+     }
+    }
+   }
+  },
   "Going": {
    "localizations": {
     "hi": {
@@ -38785,6 +38817,22 @@
     }
    }
   },
+  "Personal: only on your own devices.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Personal: केवल आपके अपने डिवाइस पर।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Personal: फक्त तुमच्या स्वतःच्या डिव्हाइसवर."
+     }
+    }
+   }
+  },
   "Personal: track your flat's maintenance, payments, complaints and notices yourself — even if your society isn't on iTeam.": {
    "localizations": {
     "hi": {
@@ -46449,6 +46497,22 @@
     }
    }
   },
+  "Saving moves this entry out of the old book and into this one.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेव करने पर यह एंट्री पुराने खाते से हटकर इस खाते में आ जाएगी।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सेव्ह केल्यावर ही नोंद जुन्या खात्यातून निघून या खात्यात येईल."
+     }
+    }
+   }
+  },
   "Savings against the highest:": {
    "localizations": {
     "hi": {
@@ -47309,6 +47373,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "शून्य दिसत आहेत? Health मध्ये iTeam ला परवानगी द्या: Health ॲप → तुमचा फोटो → Apps → iTeam Chat → Turn On All."
+     }
+    }
+   }
+  },
+  "Seen by this company's owner and admins.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस कंपनी के मालिक और एडमिन को दिखेगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या कंपनीचे मालक आणि ॲडमिन यांना दिसेल."
      }
     }
    }
@@ -59501,6 +59581,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कोणाची रजा"
+     }
+    }
+   }
+  },
+  "Whose money": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किसका पैसा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणाचा पैसा"
      }
     }
    }

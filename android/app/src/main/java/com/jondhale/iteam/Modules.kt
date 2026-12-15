@@ -595,7 +595,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
             if (parent != null) item(key = "docs") { DocumentsSection(app, module, parent, canAdd = true) }
             if (parent != null) item(key = "trail") {
                 TrailBlock(app, "biz:$id", parent.title, parent.conv, null)
-                LedgerBlock(app, "biz:$id", parent.title, parent.conv, app.store.pref("activeCompanyID"), cancelled = parent.status.contains("cancel", true))
+                LedgerBlock(app, "biz:$id", parent.title, parent.conv, if (module in listOf("procurement", "vendors", "legal")) parent.extra("company") else "", cancelled = parent.status.contains("cancel", true))
             }
             item { Spacer(Modifier.height(40.dp)) }
         }

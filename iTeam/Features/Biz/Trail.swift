@@ -547,6 +547,8 @@ struct LedgerSection: View {
     let convID: String
     let company: String
     var cancelled = false
+    /// The record does not belong to one company (pet, gym, task…): the person picks Personal or a company for each entry.
+    var choose = true
     @EnvironmentObject var engine: SyncEngine
     @Query private var entries: [BizRecord]
     @State private var adding = false
@@ -562,8 +564,8 @@ struct LedgerSection: View {
             : "Cancelled, but \(BizSpecs.money(open)) is still held. Enter “Refund paid back”, a cancellation charge, or keep it as credit."
     }
 
-    init(key: String, title: String, convID: String, company: String, cancelled: Bool = false) {
-        self.key = key; self.title = title; self.convID = convID; self.company = company; self.cancelled = cancelled
+    init(key: String, title: String, convID: String, company: String, cancelled: Bool = false, choose: Bool = true) {
+        self.key = key; self.title = title; self.convID = convID; self.company = company; self.cancelled = cancelled; self.choose = choose
         _entries = Query(filter: #Predicate<BizRecord> { $0.module == "ledger" && $0.parentID == key && !$0.deleted }, sort: \BizRecord.createdAt)
     }
 
@@ -599,7 +601,7 @@ struct LedgerSection: View {
                 }
             }
             Button { adding = true } label: { Label("Advance, payment, refund or cancellation…", systemImage: Currency.icon(".circle")) }
-                .sheet(isPresented: $adding) { LedgerAdd(key: key, title: title, convID: convID, company: company) }
+                .sheet(isPresented: $adding) { LedgerAdd(key: key, title: title, convID: convID, company: choose ? (entries.last?.extra["company"] ?? company) : company, choose: choose) }
                 .sheet(item: $confirming) { r in LedgerDecide(r: r) }
         } header: { Text("Money") } footer: {
             Text("Anyone can enter money at any stage; it is only a claim until Accounts confirms it with proof. Confirmed money goes to Finance. Refunds above the company limit need the owner first.")
@@ -620,10 +622,16 @@ struct LedgerSection: View {
 }
 
 private struct LedgerAdd: View {
-    let key: String, title: String, convID: String, company: String
+    let key: String, title: String, convID: String
+    let choose: Bool
+    @State private var company: String
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.dismiss) private var dismiss
     @State private var kind = "advanceOut"
+    init(key: String, title: String, convID: String, company: String, choose: Bool) {
+        self.key = key; self.title = title; self.convID = convID; self.choose = choose
+        _company = State(initialValue: company)
+    }
     @State private var amount = ""
     @State private var mode = "Cash"
     @State private var ref = ""
@@ -633,6 +641,18 @@ private struct LedgerAdd: View {
     var body: some View {
         NavigationStack {
             Form {
+                if choose {
+                    let books: [(id: String, name: String)] = engine.crmCompanies()
+                    Section {
+                        Picker("Whose money", selection: $company) {
+                            Text("Personal").tag("")
+                            ForEach(books, id: \.id) { b in Text(b.name).tag(b.id) }
+                            if !company.isEmpty && !books.contains(where: { $0.id == company }) { Text("Company").tag(company) }
+                        }
+                    } footer: {
+                        Text(company.isEmpty ? "Goes to your Personal book in Finance." : "Goes to this company's book in Finance, after its Accounts confirm it.")
+                    }
+                }
                 Picker("What", selection: $kind) { ForEach(Ledger.kinds) { Label($0.title, systemImage: $0.icon).tag($0.id) } }
                 TextField("Amount", text: $amount).keyboardType(.decimalPad)
                 if kind == "cancelFee", let pct = engine.attRecord(company)?.company.cancelPct, pct > 0 {

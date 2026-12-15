@@ -713,7 +713,12 @@ private fun FinRow(r: Rec, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean, isOwner: Boolean, onDone: () -> Unit) {
+private fun FinEditor(app: AppState, existing: Rec?, from: String, isIn: Boolean, ownerOfFrom: Boolean, onDone: () -> Unit) {
+    // The book the screen was opened from; the person can change it below.
+    var book by remember { mutableStateOf(from) }
+    val books = remember { app.sync.finBooks() }
+    val canMove = existing == null || ownerOfFrom || existing.s("by").ifEmpty { existing.owner } == app.sync.me
+    val isOwner = if (book == from) ownerOfFrom else (book == "personal" || app.store.attRec(book)?.d?.optString("ownerID") == app.sync.me)
     val d0 = existing?.d
     var amount by remember { mutableStateOf(existing?.amount?.let { fmtQty(it) } ?: "") }
     var title by remember { mutableStateOf(d0?.optString("title") ?: "") }
@@ -731,6 +736,11 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
     val scope = rememberCoroutineScope()
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + if (isIn) "income" else "expense") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            if (canMove && books.size > 1) {
+                FormLabel("Book")
+                Row(Modifier.horizontalScroll(rememberScrollState())) { books.forEach { b -> FilterChip(book == b.first, { book = b.first }, label = { Text(b.second) }, modifier = Modifier.padding(end = 4.dp)) } }
+                if (existing != null && book != from) Text(tr("Saving moves this entry out of the old book and into this one."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             OutlinedTextField(amount, { amount = it }, label = { Text(Currency.label("Amount")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
                 textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, color = if (isIn) Color(0xFF0E9F6E) else Color(0xFFD64545)),
                 prefix = { Text(Currency.symbol.trim() + " ", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) })
@@ -760,7 +770,11 @@ private fun FinEditor(app: AppState, existing: Rec?, book: String, isIn: Boolean
         val data = (d0?.let { JSONObject(it.toString()) } ?: Fin.data()).put("title", title.trim()).put("party", party.trim()).put("mode", mode).put("repeatRule", repeat)
             .apply { if (mode == "Cheque") { put("chequeNo", chequeNo.trim()).put("chequeBank", chequeBank.trim()); if (optString("chequeStatus").isEmpty()) put("chequeStatus", "issued") } }
         val status = if (!isOwner && existing == null) "pending" else if (due) "due" else "paid"
-        app.run(scope) { app.sync.finSave(existing, book, date, num(amount), if (isIn) "in" else "out", status, category, data) }
+        val to = book
+        app.run(scope) {
+            if (existing != null && to != from) { app.sync.finDelete(existing); app.sync.finSave(null, to, date, num(amount), if (isIn) "in" else "out", status, category, data) }
+            else app.sync.finSave(existing, to, date, num(amount), if (isIn) "in" else "out", status, category, data)
+        }
         onDone()
     }, enabled = num(amount) > 0) { Text(tr("Save")) } }, dismissButton = { Row {
         if (existing != null) TextButton({ app.run(scope) { app.sync.finDelete(existing) }; onDone() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }

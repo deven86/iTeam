@@ -347,7 +347,7 @@ fun BuildRecScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -
             item(key = "trail") {
                 val chat = r.conv.ifEmpty { project?.conv.orEmpty() }
                 TrailBlock(app, "build:${r.id}", r.btitle, chat, open)
-                LedgerBlock(app, "build:${r.id}", r.btitle, chat, r.companyID, cancelled = r.status.contains("cancel", true))
+                LedgerBlock(app, "build:${r.id}", r.btitle, chat, r.companyID, cancelled = r.status.contains("cancel", true), choose = false)
                 TalkBlock(app, "build:${r.id}", r.btitle, chat)
                 DocumentsSection(app, "build", r, canAdd = canEdit)
             }

@@ -3987,5 +3987,11 @@
 "Sunflower Field": "सूरजमुखी का खेत",
 "Koi Pond": "कोई तालाब",
 "Monsoon": "मानसून",
-"Snowfall in the Pines": "चीड़ के जंगल में बर्फ़बारी"
+"Snowfall in the Pines": "चीड़ के जंगल में बर्फ़बारी",
+"Whose money": "किसका पैसा",
+"Goes to your Personal book in Finance.": "यह Finance में आपके Personal खाते में जाएगा।",
+"Goes to this company's book in Finance, after its Accounts confirm it.": "Accounts की पुष्टि के बाद यह Finance में इस कंपनी के खाते में जाएगा।",
+"Saving moves this entry out of the old book and into this one.": "सेव करने पर यह एंट्री पुराने खाते से हटकर इस खाते में आ जाएगी।",
+"Personal: only on your own devices.": "Personal: केवल आपके अपने डिवाइस पर।",
+"Seen by this company's owner and admins.": "इस कंपनी के मालिक और एडमिन को दिखेगा।"
 }

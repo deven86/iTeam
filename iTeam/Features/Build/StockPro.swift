@@ -444,7 +444,7 @@ struct ReqDetailView: View {
             DocumentsSection(module: "stock", recordID: r.id, recordOwner: r.ownerID, convID: chat, title: "\(r.f("code")) \(r.title)",
                              canAdd: true, loose: r.d.files).lookRows()
             TrailSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat)
-            LedgerSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat, company: r.companyID, cancelled: r.status == ReqFlow.cancelled)
+            LedgerSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat, company: r.companyID, cancelled: r.status == ReqFlow.cancelled, choose: false)
             TalkSection(key: RecKey.req(r.id), title: "\(r.f("code")) \(r.title)", convID: chat)
             if ReqFlow.isOpen(r) {
                 Section {

@@ -302,9 +302,10 @@ fun TrailBlock(app: AppState, key: String, title: String, convID: String, open: 
     }
 }
 
-/** Money against one record: claims, confirmations, refunds both ways. */
+/** Money against one record: claims, confirmations, refunds both ways.
+ * [choose]: the record does not belong to one company (pet, gym, task…), so each entry asks Personal or a company. */
 @Composable
-fun LedgerBlock(app: AppState, key: String, title: String, convID: String, company: String, cancelled: Boolean = false) {
+fun LedgerBlock(app: AppState, key: String, title: String, convID: String, company: String, cancelled: Boolean = false, choose: Boolean = true) {
     val entries = remember(app.tick) { app.store.bizList("ledger").filter { it.parentID == key && !it.deleted }.sortedBy { it.created } }
     val me = app.sync.me
     var adding by remember { mutableStateOf(false) }
@@ -341,8 +342,18 @@ fun LedgerBlock(app: AppState, key: String, title: String, convID: String, compa
     if (adding) {
         var kind by remember { mutableStateOf("advanceOut") }; var amount by remember { mutableStateOf("") }
         var mode by remember { mutableStateOf("Cash") }; var ref by remember { mutableStateOf("") }; var note by remember { mutableStateOf("") }
+        var whose by remember { mutableStateOf(if (choose) (entries.lastOrNull()?.extra("company") ?: company) else company) }
+        val books = remember { app.sync.crmCompanies() }
         AlertDialog(onDismissRequest = { adding = false }, title = { Text(tr("Money entry")) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (choose) {
+                    Text(tr("Whose money"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        FilterChip(whose.isEmpty(), { whose = "" }, { Text(tr("Personal")) }, Modifier.padding(end = 6.dp))
+                        books.forEach { b -> FilterChip(whose == b.first, { whose = b.first }, { Text(b.second) }, Modifier.padding(end = 6.dp)) }
+                    }
+                    Text(tr(if (whose.isEmpty()) "Goes to your Personal book in Finance." else "Goes to this company's book in Finance, after its Accounts confirm it."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Trail.kinds.forEach { k -> Row(Modifier.fillMaxWidth().clickable { kind = k.id }, verticalAlignment = Alignment.CenterVertically) { RadioButton(kind == k.id, { kind = k.id }); Text(tr(k.title)) } }
                 OutlinedTextField(amount, { amount = it }, label = { Text(tr("Amount")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(Modifier.horizontalScroll(rememberScrollState())) { Trail.modes.forEach { m -> FilterChip(mode == m, { mode = m }, { Text(m) }, Modifier.padding(end = 6.dp)) } }
@@ -353,7 +364,8 @@ fun LedgerBlock(app: AppState, key: String, title: String, convID: String, compa
         }, confirmButton = { TextButton({
             val a = amount.replace(",", "").toDoubleOrNull() ?: 0.0; val k = kind; val m = mode; val rf = ref; val n = note
             adding = false
-            app.bg { app.sync.ledgerAdd(key, title, convID, company, k, a, m, rf, n) }
+            val w = whose
+            app.bg { app.sync.ledgerAdd(key, title, convID, w, k, a, m, rf, n) }
         }, enabled = (amount.replace(",", "").toDoubleOrNull() ?: 0.0) > 0) { Text(tr("Save")) } }, dismissButton = { TextButton({ adding = false }) { Text(tr("Cancel")) } })
     }
     deciding?.let { r ->

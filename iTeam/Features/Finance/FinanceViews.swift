@@ -222,7 +222,8 @@ struct FinDir: Identifiable { let dir: String; var id: String { dir } }
 // MARK: - Editor
 
 struct FinEntryEditor: View {
-    let book: String
+    /// The book the screen was opened from; the person can change it below.
+    let from: String
     let existing: FinRecord?
     let direction: String
     let pro: Bool
@@ -239,6 +240,11 @@ struct FinEntryEditor: View {
     @State private var uploads: [String: String] = [:]
     @State private var loaded = false
     @State private var confirmDelete = false
+    @State private var chosen: String?
+    private var book: String { chosen ?? from }
+    init(book: String, existing: FinRecord?, direction: String, pro: Bool, preset: String = "") {
+        from = book; self.existing = existing; self.direction = direction; self.pro = pro; self.preset = preset
+    }
 
     private var isCompany: Bool { book != "personal" }
     private var isOwner: Bool { !isCompany || engine.attRecord(book)?.company.ownerID == engine.me }
@@ -271,6 +277,18 @@ struct FinEntryEditor: View {
     var body: some View {
         Form {
             AIScanSection(spec: scanSpec, onApply: applyScan)
+            if existing == nil || existing?.by == engine.me || from == "personal" || engine.attRecord(from)?.company.ownerID == engine.me {
+                let books: [(id: String, name: String)] = engine.finBooks
+                Section {
+                    Picker("Book", selection: Binding(get: { book }, set: { chosen = $0; needsApproval = false })) {
+                        ForEach(books, id: \.id) { b in Text(b.name).tag(b.id) }
+                        if !books.contains(where: { $0.id == book }) { Text("Company").tag(book) }
+                    }
+                } footer: {
+                    Text(existing != nil && book != from ? "Saving moves this entry out of the old book and into this one."
+                         : (isCompany ? "Seen by this company's owner and admins." : "Personal: only on your own devices."))
+                }
+            }
             Section {
                 Picker("Type", selection: $dir) {
                     Text("Income").tag("in"); Text("Expense").tag("out"); Text("Refund in").tag("refundIn"); Text("Refund out").tag("refundOut")
@@ -380,7 +398,13 @@ struct FinEntryEditor: View {
     private func save() {
         let amount = Double(amountText) ?? 0
         let st = needsApproval ? "pending" : status
-        engine.finSave(existing, book: book, date: date, amount: amount, direction: dir, status: st, category: category, data: d, uploads: uploads)
+        if let existing, book != from {
+            // Moved to another book: the old book keeps a deleted copy, the new book gets the entry.
+            engine.finDelete(existing)
+            engine.finSave(nil, book: book, date: date, amount: amount, direction: dir, status: st, category: category, data: d, uploads: uploads)
+        } else {
+            engine.finSave(existing, book: book, date: date, amount: amount, direction: dir, status: st, category: category, data: d, uploads: uploads)
+        }
         Haptics.success()
         dismiss()
     }

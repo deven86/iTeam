@@ -93,6 +93,17 @@ group-task cards (ref: task app), graphs with card effect (ref: Zenvest).
 - [ ] Builder & Infra: people added to a project team get a line in their chat; check every other "added to …" place too
 - [ ] Hindi + Marathi: remaining ~1,680 phrases (488 done)
 
+## Pipeline — Attendance: Punch Audit Log + Health check (added 15 Dec 2026, both iOS + Android)
+Why: staff (e.g. college users) report "punching not working / showing absent", "punched out 1 minute after punch-in", and "everyone shows Late". These are silent logic/config faults, not crashes, so nothing tells us what went wrong.
+- [ ] **Punch log** — record EVERY punch attempt (success and failure) on the phone: phone time vs trusted time (relay/NTP), time zone, QR type (Live 30 s / Today) and QR age, scan result, selfie ok, GPS accuracy + distance from office (vs radius), app foreground/background, permissions, battery saver, sync state, result + reason code
+- [ ] **"Why" on every status** — store how each day's status was worked out, e.g. "Late: duty 9:00 + 15 min grace, punch 9:22 by phone clock (phone 7 min fast)"; admin taps a status to see it
+- [ ] **Attendance Health (admin)** — automatic flags: punch-out within 5 min of punch-in (double scan / toggle), >50% of staff late or absent on one day (rule / duty-time problem), phone clock >2 min off, punch saved on phone but not synced, GPS accuracy poor or outside radius, repeated failed scans
+- [ ] **"Report a problem" button** on the punch screen — sends the last 20 log entries to the admin instead of WhatsApp complaints
+- [ ] **Correction request** via Approvals — employee asks "mark present 9:05, machine/app fault", admin approves with note (already logged as "marked present by X")
+- [ ] Use trusted time for punches, not only the phone clock (phone clock can be changed or wrong)
+- [ ] Logs stay on device, sync to company admins only; auto-delete with the "keep photos" period
+Check first (likely causes): duty time + grace (default 15) per company; second scan within minutes being taken as punch-out; phone clock / time zone; unsynced punches showing absent on admin side.
+
 ## Big projects (need a plan + your OK first)
 - [ ] In-app voice/video calls on our server (WebRTC + TURN; server bandwidth cost grows with use)
 - [ ] Web app

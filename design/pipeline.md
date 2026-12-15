@@ -43,6 +43,14 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Version 1.0.4, build 178, state WAITING_FOR_REVIEW. Release is MANUAL: after approval it stays "Pending Developer Release" until he presses Release (or says so) — chosen because build 178 was not phone-tested when submitted.
 - Did not check: Game Center tick on the build (blocked 1.0.3 until he unticked it), screenshots (carried over by Apple).
 
+### A64. iPhone as fast as WhatsApp (15 Dec 2026, 19:43; "Yes add" 19:45) — pipeline, NOT STARTED. Build in this order, each tested on real iPhones first.
+1. **Notifications from the relay** for connected iPhones (= A61 item 2): APNs direct, high priority, encrypted preview; the same message must not also banner through iCloud.
+2. **The notification stores the message**: the notification extension (or a background wake on the push) saves the message into the shared store, so the chat is already up to date when it is tapped — no fetch-on-open wait. Needs the store reachable from the extension (app group) and the same de-duplication by record name.
+3. **Receive / apply off the screen thread** (= A60 item 5): no hitching while a sync runs.
+4. **Full move off iCloud for sends** (= A60 "LATER"): only when nearly all iPhones are connected, the server is 2 GB, and there is a fallback to iCloud for an iPhone the relay does not know.
+- Already done: live line while the app is open (build 178).
+- Told him: with all four, messaging should feel like WhatsApp; module screens stay heavier than a plain chat app.
+
 ### A63. Modules screen tidy (15 Dec 2026, 19:27) — WRITTEN both platforms, not uploaded
 - His words: remove Views and Rooms from Modules (already on the chat screen), remove Approvals too (also on the chat screen), arrange modules in alphabetical order.
 - iPhone: ModulesHubView.gridTabs hides .views/.rooms/.approvals tiles and sorts by the shown name. They still open from Chats, the bottom bar and links (router.hubOpen untouched).

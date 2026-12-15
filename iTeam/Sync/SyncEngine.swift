@@ -102,11 +102,36 @@ final class SyncEngine: ObservableObject {
     func setForeground(_ active: Bool) {
         timer?.invalidate()
         timer = nil
+        liveLine?.cancel(); liveLine = nil
         guard active else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { _ in
             Task { @MainActor in await SyncEngine.shared.sync() }
         }
+        // Live line to the server (15 Dec 2026): a held-open request that answers the moment a message arrives,
+        // so it shows in about a second instead of waiting for the 20-second check or a late push.
+        liveLine = Task { @MainActor [weak self] in
+            var lastSeq: Int64 = -1, stuck = 0
+            while !Task.isCancelled {
+                guard let self, self.isSetUp, RelayClient.shared.isOn else { try? await Task.sleep(for: .seconds(15)); continue }
+                do {
+                    let got = try await RelayClient.shared.waitForNew(seconds: 50)
+                    if Task.isCancelled { break }
+                    guard got else { continue }
+                    // The same message announced again and again means the sync could not fetch it: slow down.
+                    let at = RelayClient.shared.cursor
+                    if at == lastSeq { stuck += 1; if stuck >= 3 { try? await Task.sleep(for: .seconds(10)); stuck = 0 } } else { stuck = 0; lastSeq = at }
+                    await self.sync()
+                    // A sync that was already running takes this one on at its end: wait for it, then listen again.
+                    while self.running && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
+                    try? await Task.sleep(for: .milliseconds(300))
+                } catch {
+                    if Task.isCancelled { break }
+                    try? await Task.sleep(for: .seconds(6))
+                }
+            }
+        }
     }
+    private var liveLine: Task<Void, Never>?
 
     func saveIdentity(id: String, name: String, avatar: Data?) {
         me = id

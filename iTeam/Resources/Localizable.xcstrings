@@ -19249,6 +19249,22 @@
     }
    }
   },
+  "Faster messages, and chat with other phones": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तेज़ संदेश, और दूसरे फ़ोन से चैट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जलद संदेश, आणि इतर फोनशी चॅट"
+     }
+    }
+   }
+  },
   "Father": {
    "localizations": {
     "hi": {
@@ -55581,6 +55597,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमच्या Apple ID ने एकदा चालू करा — मेसेज एंड-टू-एंड एन्क्रिप्टेड राहतात."
+     }
+    }
+   }
+  },
+  "Turn on once with your Apple ID. Messages arrive at once while iTeam is open, and you can chat with people on Android. Everything stays end-to-end encrypted.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपनी Apple ID से एक बार चालू करें। iTeam खुला रहने पर संदेश तुरंत आते हैं, और आप Android वालों से चैट कर सकते हैं। सब कुछ एंड-टू-एंड एन्क्रिप्टेड रहता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्या Apple ID ने एकदा चालू करा. iTeam उघडे असताना संदेश लगेच येतात, आणि तुम्ही Android वरील लोकांशी चॅट करू शकता. सर्व काही एंड-टू-एंड एन्क्रिप्टेड राहते."
      }
     }
    }

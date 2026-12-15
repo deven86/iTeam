@@ -36,6 +36,12 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - His words: "why is WhatsApp so smooth and our is so lagging and slow also receive message so slow it has to be like instant".
 - Found in the code: Android checked every 8 s (3 s after sending); iPhone every 20 s plus Apple's silent push; the relay's hold-open inbox (`/v1/inbox?wait=`) was used by neither app. Android bumped `app.tick` on every check, so every open screen re-read its lists every 8 s.
 - Step 1 done (Android, relay builds only): `RelayCloud.waitForNew` holds one request open (50 s); MainActivity live-line loop sets `nextPoll = 0` when the server answers; main loop looks every 250 ms; while the live line works the timed check drops to every 25 s (fewer full refreshes); falls back to 8 s if the line is down; slows down if the same message keeps being announced. It fetches nothing itself, so it cannot lose or repeat messages.
+- Step 2 WRITTEN for iPhone (17:30, his words "Now move ios device to server"), not uploaded, not phone-tested. Done the SAFE way, not a hard move:
+  - iCloud stays the real delivery for iPhone→iPhone. After the iCloud save, a QUIET copy of each envelope also goes to the relay for iPhone recipients (CloudService.save → RelayClient.sendCopies). Recipients the relay does not know are remembered for 6 h and skipped.
+  - RelayClient.waitForNew + SyncEngine live-line task: while the app is open and the iPhone is connected to the relay, a held-open request triggers sync() the moment something arrives. The 20-second timer stays.
+  - Same envelope id on both paths; the receive step already drops repeats by record name. Copies are never "loud", so the notification still comes once, from iCloud.
+  - ONLY for iPhones that are connected to the relay (Apple sign-in once). The chat-list card was reworded ("Faster messages, and chat with other phones") and is shown once more to people who dismissed it. It cannot be done silently: Apple's sign-in sheet needs a tap.
+  - Why not a hard move: an iPhone that is not connected (or whose session ended) would silently lose messages. Revisit once most iPhones are connected.
 - NOT done: refresh only what changed (the unconditional tick is still there, just rarer); iPhones onto the relay with the same live line (step 2 — big; do a 2 GB server first); iPhone sync off the main thread (step 3); check server push priority for closed-app delivery.
 - Server cost: one waiting request per open Android phone. Fine for ~83 devices on 909 MB; watch memory.
 

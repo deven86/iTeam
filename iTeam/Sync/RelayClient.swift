@@ -309,6 +309,52 @@ final class RelayClient {
         return out
     }
 
+    // MARK: Live line (15 Dec 2026)
+
+    /// Instant delivery: keeps one request open on the server for up to `seconds`. The server answers the moment
+    /// something arrives for me, or with nothing when the time is up. It fetches nothing itself — the normal sync
+    /// does — so it cannot lose or repeat a message. True = something is waiting.
+    func waitForNew(seconds: Int = 50) async throws -> Bool {
+        guard isOn else { return false }
+        var comps = URLComponents(url: Self.base.appendingPathComponent("v1/inbox"), resolvingAgainstBaseURL: false)!
+        comps.queryItems = [URLQueryItem(name: "after", value: String(seq)), URLQueryItem(name: "limit", value: "1"),
+                            URLQueryItem(name: "wait", value: String(seconds))]
+        var req = URLRequest(url: comps.url!)
+        req.timeoutInterval = TimeInterval(seconds + 25)
+        req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        Self.addMeta(&req)
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 401 { token = ""; return false }
+        guard (200..<300).contains(code) else { throw RelayError.server("Server error \(code)") }
+        let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        return !((o["envelopes"] as? [[String: Any]] ?? []).isEmpty)
+    }
+    /// How far this iPhone has read its mailbox on the server.
+    var cursor: Int64 { seq }
+
+    // MARK: Copies for iPhone people (15 Dec 2026)
+
+    /// iPhone people the server does not know (they have not connected): not asked again for 6 hours.
+    private var notHere: [String: Date] = [:]
+    func mayBeHere(_ user: String) -> Bool {
+        if let t = notHere[user], Date.now.timeIntervalSince(t) < 6 * 3600 { return false }
+        return true
+    }
+    /// A copy of what was just saved to iCloud, for iPhone people who are connected to the server: it reaches them
+    /// at once through the live line. iCloud keeps the real copy, so nothing depends on this; the same message
+    /// arriving twice is dropped by its id. Always quiet — the notification still comes from iCloud, once.
+    func sendCopies(_ envs: [OutEnvelope]) async {
+        guard isOn, !envs.isEmpty else { return }
+        var quiet = envs
+        for i in quiet.indices { quiet[i].loud = false; quiet[i].hint = nil }
+        guard let failed = try? await send(quiet) else { return }
+        let rcptOf = Dictionary(envs.map { ($0.id, $0.rcpt) }, uniquingKeysWith: { a, _ in a })
+        for (id, why) in failed where why.localizedDescription.contains("unknown recipient") {
+            if let r = rcptOf[id] { notHere[r] = .now }
+        }
+    }
+
     // MARK: Files
 
     func putBlob(_ id: String, fileURL: URL) async throws {

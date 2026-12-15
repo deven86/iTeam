@@ -533,15 +533,16 @@ struct AppUpdateBanner: View {
 /// Android connection is the default: until it's on, offer it once at the top of Chats (one tap with Apple ID).
 struct AndroidBridgePrompt: View {
     @EnvironmentObject var engine: SyncEngine
-    @AppStorage("bridge.promptDismissed") private var dismissed = false
+    // Asked again once (15 Dec 2026): connecting now also makes messages arrive at once.
+    @AppStorage("bridge.promptDismissed.2") private var dismissed = false
     @State private var busy = false
     @State private var on = RelayClient.shared.isOn
     var body: some View {
         let _ = RenderCount.tick("AndroidPrompt")
         if !on && !dismissed && !engine.me.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Label("Chat with people on other phones too", systemImage: "candybarphone").font(.subheadline.bold())
-                Text("Turn on once with your Apple ID — messages stay end-to-end encrypted.").font(.caption).foregroundStyle(.secondary)
+                Label("Faster messages, and chat with other phones", systemImage: "bolt.fill").font(.subheadline.bold())
+                Text("Turn on once with your Apple ID. Messages arrive at once while iTeam is open, and you can chat with people on Android. Everything stays end-to-end encrypted.").font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Button(busy ? "Connecting…" : "Turn on") {
                         busy = true

@@ -32,6 +32,12 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - 3–6) Stock, Procurement, Vendors, Finance — BUILT 13 Dec, seen in the emulator, not uploaded: stock items as cards (coloured box icon, quantity large on the right, level bar against the reorder point green/orange/red with the reason); "Cancel this requirement…" moved to the end of the requirement page (quiet grey); own icons and colours for quotations, approvals, purchase/work orders, deliveries/challans, contracts, ratings, requisitions; "Who are you here?" only at the top while a module is empty (with records it is a small row at the end — also fixes Law Pro); Finance shows "Due & waiting approval" and the latest 5 entries before the charts, rows with a green ↓ / red ↑ tile and the amount large.
 - Android redesign of the six modules is complete. 7) 13 Dec: Society home opens on a dashboard (flats, dues, open complaints) with a card per society; Care: Add medicine / Add report / Health note as buttons; own icons for tuition attendance/homework and clinic appointments/visits/prescriptions/tests. Gym, CRM, Tuition, Clinic already matched the style (checked in the emulator).
 
+### UPLOADED 15 Dec 2026 (he said "Goahead and upload everywhere", 17:50)
+- Server: recovery-PIN storage deployed 17:16 IST (version 6d4c7ec); check after: active, 0 restarts, ~270 MB.
+- iPhone **build 178 (1.0.4)**: internal testers live; added to external group and submitted to Beta App Review (18:22). Carries A54 (whose money / Book), A57 (link a Not-on-iTeam member), A59 step 2 (live line + quiet relay copies).
+- Android **1.0.389** on the website (18:25). Carries the same plus A58 recovery PIN and A59 step 1 live line.
+- NOTHING in these was tested on a real phone. First things to check: message arrives in ~1 s Android→Android with both open; no doubled messages on iPhone; Settings → Recovery PIN saves; reinstall on a spare Android asks for the PIN and chats still open.
+
 ### A59. Make it as fast as WhatsApp (15 Dec 2026, 17:07–17:15) — STEP 1 (Android live line) WRITTEN, not uploaded, not phone-tested
 - His words: "why is WhatsApp so smooth and our is so lagging and slow also receive message so slow it has to be like instant".
 - Found in the code: Android checked every 8 s (3 s after sending); iPhone every 20 s plus Apple's silent push; the relay's hold-open inbox (`/v1/inbox?wait=`) was used by neither app. Android bumped `app.tick` on every check, so every open screen re-read its lists every 8 s.

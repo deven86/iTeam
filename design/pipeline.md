@@ -38,6 +38,13 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Android **1.0.389** on the website (18:25). Carries the same plus A58 recovery PIN and A59 step 1 live line.
 - NOTHING in these was tested on a real phone. First things to check: message arrives in ~1 s Android→Android with both open; no doubled messages on iPhone; Settings → Recovery PIN saves; reinstall on a spare Android asks for the PIN and chats still open.
 
+### UPLOADED again 15 Dec 2026 ~20:15 IST (his words 19:45: "Yes add and upload everywhere")
+- iPhone **build 179 (1.0.4)**: internal testers live; submitted to Beta App Review for external. Build 178 meanwhile passed beta review (external testers have 178).
+- Android **1.0.394** on the website.
+- New in these over 178 / 1.0.389: A63 Modules screen (alphabetical, no Views/Rooms/Approvals tiles), Android redraw only on change, iPhone relay copy leaves with the iCloud save.
+- App Store review still holds **build 178** (1.0.4, manual release). 179 is NOT in that submission; swapping it in means withdrawing and resubmitting — only if he asks.
+- Still nothing phone-tested.
+
 ### App Store 1.0.4 SUBMITTED 15 Dec 2026 18:44 IST (his words 18:42: "Upload this version to App Store bug fix")
 - ci/appstore_submit.py now creates the version when missing, copies the reviewer contact/notes from the live version, sets What's New from appstore/whats_new.txt, sets MANUAL release.
 - Version 1.0.4, build 178, state WAITING_FOR_REVIEW. Release is MANUAL: after approval it stays "Pending Developer Release" until he presses Release (or says so) — chosen because build 178 was not phone-tested when submitted.

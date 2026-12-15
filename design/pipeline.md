@@ -43,6 +43,21 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Version 1.0.4, build 178, state WAITING_FOR_REVIEW. Release is MANUAL: after approval it stays "Pending Developer Release" until he presses Release (or says so) — chosen because build 178 was not phone-tested when submitted.
 - Did not check: Game Center tick on the build (blocked 1.0.3 until he unticked it), screenshots (carried over by Apple).
 
+### A62. Law module requests (15 Dec 2026, 19:20) — pipeline only, NOT STARTED. Both platforms.
+His words, in short:
+1. Hearing marked **Done** must also offer the next date, not only Adjourned: a switch per hearing; when on and a date is given, a REAL next hearing is created for that date (not a blank one to fill from the start).
+2. Move a case: person → company, company → company.
+3. Add iTeam users to a case over time (people change as the case moves).
+4. Court: a pre-filled list to scroll, by the country chosen at set-up (Indian courts for India, US courts for USA, each country its own system), plus **Custom** for a court not in the list.
+5. Receipt / voucher from a case: the client paying a bill can generate a **voucher** for the advocate; for the client a **bill**.
+What the code already has (iPhone, read 15 Dec — check Android too):
+- Editing a hearing to Done OR Adjourned already shows "Create the next hearing" + date and adds a real hearing carrying the outcome (BizViews.swift `hearingDone`). So his case is probably a SHORTCUT that skips the editor (row swipe / quick Done button / Watch "Court today: Done" / Android). Find every Done path and make them all ask.
+- "Move to company" exists in the matter's row menu (Personal or any company) — probably hard to find; put it inside the matter screen too. Company → company works through the same menu.
+- LawTeamSection adds iTeam users to a matter (owner only, top-level matters). Check it can add/remove at any time and that new people receive the old entries and documents.
+- Finance already makes receipts and payment vouchers (numbered per book). Not offered from inside a matter, and nothing for the client's side.
+To build: the Done shortcuts; move inside the matter screen; court lists per country (India: Supreme Court, 25 High Courts with benches, District & Sessions, Civil/Criminal courts, Family, Consumer commissions, NCLT/NCLAT, DRT, ITAT, CAT, RERA, Labour, MACT, Charity Commissioner, Revenue…; USA: Supreme Court, 13 Circuits, 94 District courts, Bankruptcy, state courts by state; then UK, UAE, etc. — lists must be checked against official sources, not written from memory) + Custom saved for reuse; bill / receipt / voucher from a matter entry, both sides.
+My suggestions given to him: see chat of 15 Dec 19:20.
+
 ### A61. "Can't we make all users live 24 hours" (15 Dec 2026, 19:09) — he said keep in pipeline (19:13). NOT STARTED
 1. Android "always connected": a foreground service keeps the relay live line open with the app closed (Android requires a permanent small notification). A switch, ON by default for people who are staff of a company. Helper screen to exempt iTeam from battery saving (Xiaomi / Oppo / Vivo / Realme kill background apps). Must reuse the same poll path (no second way of fetching), and stop cleanly on sign-out.
 2. iPhone cannot stay connected (iOS suspends apps; WhatsApp cannot either). Instead: for iPhones connected to the relay, send the NOTIFICATION from the relay too (high priority, carries the encrypted preview) and make sure the same message does not also notify through iCloud — no doubled banners. Today the relay copy of iPhone→iPhone messages is deliberately quiet.

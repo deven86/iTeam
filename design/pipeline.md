@@ -53,10 +53,11 @@ STILL TO DO: Android owner removes a member (group-key rotation).
 6. "Next date awaited". 7. Purpose of hearing. 8. Deadline alerts (advocate enters the date; no limitation maths). 9. Order received → file + notify. 10. Case no. + CNR. 11. Fees line (billed / received / balance). 12. Hearing history PDF. 13. Clash warning.
 14. Opt out of a case (member removes self); owner removes a member; key rotates; "You opted out on …".
 ### Batch 3 — NOT STARTED
-- A68 PDFs with QR: all tasks (group / personal / mine), requirements per company, QR on Stock / Procurement / Vendors / Accounts reports; only members can open what they scan ("You are not a member").
+- A68 PDFs with QR — WRITTEN 16 Dec, both platforms, not uploaded: Tasks → "Share task list (PDF with QR)" (all my tasks / group by group / person by person), one QR per task (`iteam://task/<id>`); Stock → "Requirements list (PDF with QR)" for the store shown (`iteam://item/build/<id>`); a QR at the top of the Stock, record-module (Procurement, Vendors, Legal…) and Finance reports that opens that module (`iteam://open/<module>`). A phone that does not hold the item shows "You are not a member". Android now accepts these links from the phone camera (it accepted only invite links). Shared pieces: iPhone `QRListPDF`, `PDFMaker.make(qr:)`; Android `QRListPdf`, `Reports.share(qr:)`.
+  Limits: the list holds what the SENDER's phone holds; requirements are per store (not one list for a whole company); the report QR opens the module, not that one report; the QR is not on the Stock Pro audit trail, vouchers, salary or attendance PDFs; nothing was scanned on a real phone.
 - A66 part 2: Settings → auto-download Photos / Documents / Videos (Wi-Fi only option), blurred preview until tapped; warn about 45 / 30-day file expiry.
 - A53: same delivery guarantees for Attendance, Finance, CRM, Law, Society, Clinic, Tuition, Shop, Rent, Approvals, Meetings, company Tasks; owner phone re-publishes member lists.
-- A54 leftover: Watch "Speak" expense still chooses the company by itself (Counter sale now asks — done 16 Dec).
+- A54 leftover: CLOSED 16 Dec. Counter sale now asks "Whose money". Watch "Speak" expense was read again: it goes to Personal unless the company's name is spoken, and the reply names the company — it never used the open company.
 ### Batch 4 — speed (A60 / A61), needs phone tests, NOT STARTED
 1. Android: sent message shows at once; "sending / failed — tap to retry"; outbox must not jam on one refused item.
 2. Chat messages before bulk module data in the outbox (keys first).

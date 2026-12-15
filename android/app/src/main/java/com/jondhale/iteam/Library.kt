@@ -8,6 +8,8 @@ import android.graphics.pdf.PdfDocument
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.SnapshotStateMap
@@ -195,4 +197,100 @@ fun BookScanBlock(values: SnapshotStateMap<BK, String>, extras: SnapshotStateMap
         Text(tr("The barcode gives the ISBN. Title, author and publisher are then looked up in free public book catalogues (Open Library, Google Books); only the ISBN is sent. Not every book is listed — type the rest if it isn't found."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** A list on A4 with a QR code beside every line (tasks, requirements…): scan a line to open that item in iTeam.
+ *  A phone that is not part of the item's chat or company does not hold it, so it opens as "not a member". Same sheet as the iPhone. */
+object QRListPdf {
+    class Row(val code: String, val title: String, val lines: List<String>)
+
+    fun share(ctx: Context, title: String, subtitle: String, sections: List<Pair<String, List<Row>>>, fileName: String) {
+        if (sections.all { it.second.isEmpty() }) return
+        val doc = PdfDocument()
+        val pw = 595; val ph = 842; val left = 40f; val right = 555f; val rowH = 58f
+        val bold = android.text.TextPaint().apply { textSize = 10.5f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true; color = android.graphics.Color.BLACK }
+        val small = android.text.TextPaint().apply { textSize = 8.5f; isAntiAlias = true; color = 0xFF444444.toInt() }
+        val gray = Paint().apply { textSize = 7.5f; isAntiAlias = true; color = 0xFF888888.toInt() }
+        var page: PdfDocument.Page? = null; var pageNo = 0; var y = 0f
+        fun block(text: String, p: android.text.TextPaint, lines: Int) =
+            android.text.StaticLayout.Builder.obtain(text, 0, text.length, p, 455).setMaxLines(lines).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+        fun newPage() {
+            page?.let { doc.finishPage(it) }; pageNo++
+            page = doc.startPage(PdfDocument.PageInfo.Builder(pw, ph, pageNo).create())
+            val c = page!!.canvas
+            c.drawText("iTeam", left, 42f, Paint(bold).apply { textSize = 13f })
+            c.drawText("Page $pageNo", right - 40, 42f, gray)
+            c.drawText(tr("Scan a code with the phone camera or in iTeam. Only people who are part of it can open it."), left, 820f, gray)
+            y = 62f
+            if (pageNo == 1) {
+                c.drawText(title, left, y + 14, Paint(bold).apply { textSize = 17f }); y += 26
+                c.drawText(subtitle, left, y + 8, Paint(small).apply { textSize = 9f }); y += 20
+            }
+        }
+        newPage()
+        sections.filter { it.second.isNotEmpty() }.forEach { (head, rows) ->
+            if (y > 760) newPage()
+            page!!.canvas.drawText("$head (${rows.size})", left, y + 14, Paint(bold).apply { textSize = 12f }); y += 24
+            rows.forEach { r ->
+                if (y + rowH > 800) newPage()
+                val c = page!!.canvas
+                runCatching { com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap(r.code, com.google.zxing.BarcodeFormat.QR_CODE, 240, 240) }.getOrNull()
+                    ?.let { c.drawBitmap(it, null, RectF(left, y, left + 48, y + 48), null) }
+                val t = block(r.title, bold, 1); val s = block(r.lines.filter { it.isNotEmpty() }.joinToString("\n"), small, 3)
+                c.save(); c.translate(left + 58, y + 1); t.draw(c); c.translate(0f, t.height + 2f); s.draw(c); c.restore()
+                c.drawLine(left, y + rowH - 5, right, y + rowH - 5, Paint().apply { color = 0xFFDDDDDD.toInt(); strokeWidth = 0.5f })
+                y += rowH
+            }
+            y += 6
+        }
+        page?.let { doc.finishPage(it) }
+        val dir = File(ctx.cacheDir, "open").apply { mkdirs() }
+        val f = File(dir, "$fileName.pdf".replace("/", "-"))
+        f.outputStream().use { doc.writeTo(it) }
+        doc.close()
+        InAppShare.offer(f, "application/pdf", fileName)
+    }
+}
+
+/** Tasks home: the task list on paper with a QR per task — all mine, group by group, or person by person. */
+@Composable
+fun TaskQRButton(app: AppState, open: List<TaskRec>) {
+    val ctx = LocalContext.current
+    var menu by remember { mutableStateOf(false) }
+    val me = app.store.me
+    fun make(how: Int) {
+        menu = false
+        val convs = app.store.convList()
+        fun chat(id: String?) = convs.firstOrNull { it.id == id }?.let { if (it.isGroup) it.title else app.store.name(app.sync.peerOf(it.id) ?: "") } ?: tr("Personal")
+        fun row(t: TaskRec) = QRListPdf.Row("iteam://task/" + t.id, t.title, listOf(
+            listOf(tr(when (t.status) { "done" -> "Done"; "inProgress" -> "In progress"; else -> "To do" }), t.due?.let { tr("Due") + " " + dateText(it) } ?: "").filter { it.isNotEmpty() }.joinToString(" · "),
+            listOf(if (t.assignees.isEmpty()) "" else tr("Assigned to") + " " + t.assignees.joinToString { if (it == me) app.store.myName else app.store.name(it) }, chat(t.conv)).filter { it.isNotEmpty() }.joinToString(" · ")))
+        val sorted = open.sortedBy { it.due ?: Long.MAX_VALUE }
+        val name = tr(when (how) { 0 -> "My tasks"; 1 -> "Tasks by group"; else -> "Tasks by person" })
+        val sections = if (how == 0) listOf(name to sorted.filter { me in it.assignees || it.createdBy == me }.map(::row))
+            else convs.filter { (how == 1) == it.isGroup }.map { c -> chat(c.id) to sorted.filter { it.conv == c.id }.map(::row) }.filter { it.second.isNotEmpty() }.sortedBy { it.first.lowercase() }
+        if (sections.all { it.second.isEmpty() }) { app.toast = tr("No open tasks to list"); return }
+        runCatching { QRListPdf.share(ctx, name, app.store.myName + " · " + dateText(System.currentTimeMillis()), sections, name) }
+    }
+    Box {
+        IconButton({ menu = true }) { Icon(Icons.Default.QrCode, tr("Share task list (PDF with QR)")) }
+        DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem({ Text(tr("All my tasks")) }, { make(0) })
+            DropdownMenuItem({ Text(tr("Group by group")) }, { make(1) })
+            DropdownMenuItem({ Text(tr("Person by person")) }, { make(2) })
+        }
+    }
+}
+
+/** A store's requirements on paper, open ones first, each with its QR. */
+fun shareReqList(ctx: Context, app: AppState, place: Rec, reqs: List<Rec>) {
+    fun row(r: Rec) = QRListPdf.Row("iteam://item/build/" + r.id, listOf(r.f("code"), r.btitle).filter { it.isNotEmpty() }.joinToString(" "), listOf(
+        listOf(r.status, if (r.f("qty").isEmpty()) "" else r.f("qty") + " " + r.f("unit")).filter { it.isNotEmpty() }.joinToString(" · "),
+        tr("Raised by") + " " + r.f("raisedBy").ifEmpty { app.store.name(r.owner) } + " · " + dateText(r.created)))
+    val list = reqs.sortedByDescending { it.created }
+    if (list.isEmpty()) { app.toast = tr("No requirements in this store yet"); return }
+    val company = app.store.attRec(place.companyID)?.d?.optString("name").orEmpty()
+    val name = tr("Requirements") + " — " + place.btitle
+    runCatching { QRListPdf.share(ctx, name, listOf(company, dateText(System.currentTimeMillis())).filter { it.isNotEmpty() }.joinToString(" · "),
+        listOf(tr("Open") to list.filter { ReqFlow.isOpen(it) }.map(::row), tr("Closed") to list.filter { !ReqFlow.isOpen(it) }.take(60).map(::row)), name) }
 }

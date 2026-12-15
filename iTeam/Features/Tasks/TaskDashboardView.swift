@@ -10,6 +10,35 @@ struct TaskDashboardView: View {
     @Query(sort: \TaskItem.createdAt, order: .reverse) private var allTasks: [TaskItem]
     private var tasks: [TaskItem] { allTasks.filter { !$0.deleted } }
     @Query private var conversations: [Conversation]
+    @State private var qrShare: ShareItems?
+
+    /// Task lists on paper with a QR per task. 0 = every open task of mine, 1 = one part per group, 2 = one part per person.
+    /// The list holds what this phone holds; scanning a task opens it only for the people of that chat.
+    private func shareTasks(_ how: Int) {
+        let me = engine.me
+        let open = allTasks.filter { !$0.deleted && $0.status != .done }
+        func row(_ t: TaskItem) -> QRListPDF.Row {
+            let who = t.assignees.map { $0 == me ? engine.myName : engine.name(of: $0) }.joined(separator: ", ")
+            let chat = t.convID.flatMap { id in conversations.first { $0.id == id } }.map { $0.title } ?? String(localized: "Personal")
+            return QRListPDF.Row(code: "iteam://task/" + t.id, title: t.title,
+                                 lines: [[t.status.title, t.dueAt.map { String(localized: "Due") + " " + $0.formatted(date: .abbreviated, time: .omitted) } ?? ""].filter { !$0.isEmpty }.joined(separator: " · "),
+                                         [who.isEmpty ? "" : String(localized: "Assigned to") + " " + who, chat].filter { !$0.isEmpty }.joined(separator: " · ")])
+        }
+        var sections: [(title: String, rows: [QRListPDF.Row])] = []
+        var name = String(localized: "My tasks")
+        if how == 0 {
+            sections = [(name, open.filter { $0.assignees.contains(me) || $0.createdBy == me }.sorted { ($0.dueAt ?? .distantFuture) < ($1.dueAt ?? .distantFuture) }.map(row))]
+        } else {
+            name = how == 1 ? String(localized: "Tasks by group") : String(localized: "Tasks by person")
+            for c in conversations.filter({ (how == 1) == $0.isGroup && !$0.isDemo }).sorted(by: { $0.title < $1.title }) {
+                let rows = open.filter { $0.convID == c.id }.sorted { ($0.dueAt ?? .distantFuture) < ($1.dueAt ?? .distantFuture) }.map(row)
+                if !rows.isEmpty { sections.append((c.title, rows)) }
+            }
+        }
+        guard sections.contains(where: { !$0.rows.isEmpty }),
+              let url = QRListPDF.make(title: name, subtitle: "\(engine.myName) · \(Date.now.formatted(date: .abbreviated, time: .shortened))", sections: sections, fileName: name) else { Haptics.warning(); return }
+        qrShare = ShareItems(items: [url])
+    }
     @Query private var approvals: [Approval]
 
     private var approvalsWaiting: Int {
@@ -154,6 +183,13 @@ struct TaskDashboardView: View {
                     .accessibilityLabel("Reports")
                 }
                 ToolbarItem(placement: .secondaryAction) {
+                    Menu("Share task list (PDF with QR)", systemImage: "qrcode") {
+                        Button("All my tasks") { shareTasks(0) }
+                        Button("Group by group") { shareTasks(1) }
+                        Button("Person by person") { shareTasks(2) }
+                    }
+                }
+                ToolbarItem(placement: .secondaryAction) {
                     Button("Loan & EMI calculator", systemImage: "percent") { if store.proUnlocked { showEMI = true } else { showProPage = true } }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -163,6 +199,7 @@ struct TaskDashboardView: View {
                     Button { showNew = true } label: { Image(systemName: "plus") }.accessibilityLabel("New task")
                 }
             }
+            .shareSheet($qrShare)
             .sheet(isPresented: $showNew) { NavigationStack { TaskEditorView(conv: nil, source: nil) } }
             .sheet(isPresented: $showMeetings) { MeetingsHomeView() }
             .onChange(of: router.openTask) { _, id in

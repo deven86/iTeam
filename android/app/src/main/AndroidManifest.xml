@@ -26,6 +26,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="iteam" android:host="add" />
+                <!-- A scanned QR from a task list, a requirement list or a report. -->
+                <data android:scheme="iteam" android:host="task" />
+                <data android:scheme="iteam" android:host="item" />
+                <data android:scheme="iteam" android:host="open" />
             </intent-filter>
             <!-- Apple ID sign-in returns here from the browser (CloudKit token "URL Redirect"). -->
             <intent-filter>

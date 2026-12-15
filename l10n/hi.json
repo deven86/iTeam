@@ -4202,5 +4202,21 @@
 "District & subordinate courts (add the place)": "ज़िला और अधीनस्थ न्यायालय (जगह जोड़ें)",
 "Tribunals & commissions (add the bench / place)": "अधिकरण और आयोग (पीठ / जगह जोड़ें)",
 "Tribunals": "अधिकरण",
-"Kinds of court (add the name / place)": "न्यायालय के प्रकार (नाम / जगह जोड़ें)"
+"Kinds of court (add the name / place)": "न्यायालय के प्रकार (नाम / जगह जोड़ें)",
+"Share task list (PDF with QR)": "टास्क सूची शेयर करें (QR के साथ PDF)",
+"All my tasks": "मेरे सभी टास्क",
+"Group by group": "ग्रुप के अनुसार",
+"Person by person": "व्यक्ति के अनुसार",
+"My tasks": "मेरे टास्क",
+"Tasks by group": "ग्रुप के अनुसार टास्क",
+"Tasks by person": "व्यक्ति के अनुसार टास्क",
+"No open tasks to list": "सूची के लिए कोई खुला टास्क नहीं",
+"Scan a code with the phone camera or in iTeam. Only people who are part of it can open it.": "कोड को फ़ोन के कैमरे से या iTeam में स्कैन करें। केवल वही लोग खोल सकते हैं जो उसका हिस्सा हैं।",
+"You are not a member": "आप सदस्य नहीं हैं",
+"This task belongs to a chat or group you are not part of, or it was deleted. Ask the person who shared it to add you.": "यह टास्क ऐसी चैट या ग्रुप का है जिसमें आप नहीं हैं, या इसे हटा दिया गया है। जिसने शेयर किया उनसे आपको जोड़ने को कहें।",
+"This belongs to a store, site or company you are not part of, or it was deleted.": "यह ऐसे स्टोर, साइट या कंपनी का है जिसमें आप नहीं हैं, या इसे हटा दिया गया है।",
+"this belongs to a store, site or company you are not part of, or it was deleted.": "यह ऐसे स्टोर, साइट या कंपनी का है जिसमें आप नहीं हैं, या इसे हटा दिया गया है।",
+"Requirements list (PDF with QR)": "आवश्यकताओं की सूची (QR के साथ PDF)",
+"No requirements in this store yet": "इस स्टोर में अभी कोई आवश्यकता नहीं",
+"Scan: open in iTeam": "स्कैन करें: iTeam में खोलें"
 }

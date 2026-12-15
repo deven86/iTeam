@@ -64,6 +64,8 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
                     "You have ${today.size} task${if (today.size == 1) "" else "s"} today") {
                     Row {
                     IconButton({ open(Page.Meetings) }) { Icon(Icons.Default.Groups, "Meetings", tint = Brand) }
+                    // The same lists with a QR per task: scan one to open that task (members of its chat only).
+                    TaskQRButton(app, open)
                     // All open and finished tasks as a PDF (with the company logo when a company is selected).
                     PdfButton("Tasks", tr("Tasks report"), charts = { listOf(Chart(Chart.Kind.PIE, tr("Open vs done"),
                         listOf(tr("Open"), tr("Done")), listOf(open.size.toDouble(), all.count { it.status == "done" && !it.deleted }.toDouble()))) }) {
@@ -161,7 +163,13 @@ fun priorityColor(p: Int) = when (p) { 3 -> Color(0xFFE5484D); 2 -> Color(0xFFF5
 @Composable
 fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Unit) {
     val ctxR = androidx.compose.ui.platform.LocalContext.current
-    val t = remember(app.tick, id) { app.store.task(id) } ?: return
+    val t = remember(app.tick, id) { app.store.task(id) } ?: run {
+        // Opened from a link or a scanned code on a phone that does not hold the task.
+        Scaffold(topBar = { TopAppBar(title = { Text(tr("Task")) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+            Box(Modifier.padding(pad)) { Centered(tr("You are not a member") + "\n\n" + tr("This task belongs to a chat or group you are not part of, or it was deleted. Ask the person who shared it to add you.")) }
+        }
+        return
+    }
     val me = app.store.me
     val scope = rememberCoroutineScope()
     var comment by remember { mutableStateOf("") }

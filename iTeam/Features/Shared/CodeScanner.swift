@@ -117,3 +117,53 @@ enum QRLabels {
         } catch { return nil }
     }
 }
+
+/// A list on A4 with a QR code beside every line (tasks, requirements…): scan a line to open that item in iTeam.
+/// A phone that is not part of the item's chat or company does not hold it, so it opens as "not a member".
+enum QRListPDF {
+    struct Row { let code: String; let title: String; let lines: [String] }
+
+    @MainActor static func make(title: String, subtitle: String, sections: [(title: String, rows: [Row])], fileName: String) -> URL? {
+        let page = CGRect(x: 0, y: 0, width: 595, height: 842)
+        let left: CGFloat = 40, right: CGFloat = 555, rowH: CGFloat = 58
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName.replacingOccurrences(of: "/", with: "-") + ".pdf")
+        let renderer = UIGraphicsPDFRenderer(bounds: page)
+        do {
+            try renderer.writePDF(to: url) { ctx in
+                var y: CGFloat = 0, pageNo = 0
+                func text(_ s: String, _ p: CGPoint, _ font: UIFont, _ color: UIColor = .black, width: CGFloat = 430) {
+                    (s as NSString).draw(with: CGRect(x: p.x, y: p.y, width: width, height: 30), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+                                         attributes: [.font: font, .foregroundColor: color], context: nil)
+                }
+                func newPage() {
+                    ctx.beginPage(); pageNo += 1
+                    PDFMaker.logo.draw(in: CGRect(x: left, y: 24, width: 26, height: 26))
+                    text("iTeam", CGPoint(x: left + 32, y: 30), .boldSystemFont(ofSize: 13))
+                    text("Page \(pageNo)", CGPoint(x: right - 50, y: 32), .systemFont(ofSize: 8), .gray, width: 50)
+                    text(String(localized: "Scan a code with the phone camera or in iTeam. Only people who are part of it can open it."), CGPoint(x: left, y: 812), .systemFont(ofSize: 7.5), .gray, width: 515)
+                    y = 62
+                    if pageNo == 1 {
+                        text(title, CGPoint(x: left, y: y), .boldSystemFont(ofSize: 17), width: 515); y += 24
+                        text(subtitle, CGPoint(x: left, y: y), .systemFont(ofSize: 9), .darkGray, width: 515); y += 20
+                    }
+                }
+                newPage()
+                for s in sections where !s.rows.isEmpty {
+                    if y > 760 { newPage() }
+                    text("\(s.title) (\(s.rows.count))", CGPoint(x: left, y: y + 4), .boldSystemFont(ofSize: 12), width: 515); y += 24
+                    for r in s.rows {
+                        if y + rowH > 800 { newPage() }
+                        QRCode.image(r.code)?.draw(in: CGRect(x: left, y: y, width: 48, height: 48))
+                        text(r.title, CGPoint(x: left + 58, y: y + 2), .boldSystemFont(ofSize: 10.5), width: 455)
+                        text(r.lines.filter { !$0.isEmpty }.joined(separator: "\n"), CGPoint(x: left + 58, y: y + 17), .systemFont(ofSize: 8.5), .darkGray, width: 455)
+                        UIColor(white: 0.88, alpha: 1).setStroke()
+                        let line = UIBezierPath(); line.move(to: CGPoint(x: left, y: y + rowH - 5)); line.addLine(to: CGPoint(x: right, y: y + rowH - 5)); line.lineWidth = 0.5; line.stroke()
+                        y += rowH
+                    }
+                    y += 6
+                }
+            }
+            return url
+        } catch { return nil }
+    }
+}

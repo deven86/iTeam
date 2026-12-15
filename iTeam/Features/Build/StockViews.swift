@@ -33,6 +33,7 @@ struct StockHomeView: View {
     @State private var raising: RaiseTarget?
     @State private var search = ""
     @State private var deadFor: BuildRecord?
+    @State private var qrShare: ShareItems?
 
     private func canSee(_ p: BuildRecord) -> Bool { p.ownerID == engine.me || p.d.team.contains(engine.me) || p.d.admins.contains(engine.me) }
     private var stores: [BuildRecord] { recs.filter { $0.kind == "store" && canSee($0) }.sorted { $0.title < $1.title } }
@@ -82,6 +83,7 @@ struct StockHomeView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .shareSheet($qrShare)
             .lookScreen()
             .navigationTitle("Stock Pro")
             .searchable(text: $search, prompt: "Item, category, serial")
@@ -230,13 +232,30 @@ struct StockHomeView: View {
         }
     }
 
+    /// This store's requirements on paper, open ones first, each with its QR.
+    private func shareReqs(_ place: BuildRecord) {
+        let reqs = recs.filter { $0.kind == "req" && $0.projectID == place.id }.sorted { $0.createdAt > $1.createdAt }
+        func row(_ r: BuildRecord) -> QRListPDF.Row {
+            QRListPDF.Row(code: "iteam://item/build/" + r.id, title: [r.f("code"), r.title].filter { !$0.isEmpty }.joined(separator: " "),
+                          lines: [[r.status, r.f("qty").isEmpty ? "" : r.f("qty") + " " + r.f("unit")].filter { !$0.isEmpty }.joined(separator: " · "),
+                                  String(localized: "Raised by") + " " + (r.f("raisedBy").isEmpty ? engine.name(of: r.ownerID) : r.f("raisedBy")) + " · " + r.createdAt.formatted(date: .abbreviated, time: .omitted)])
+        }
+        let company = engine.attRecord(place.companyID)?.company.name ?? ""
+        let name = String(localized: "Requirements") + " — " + place.title
+        guard !reqs.isEmpty, let url = QRListPDF.make(title: name, subtitle: [company, Date.now.formatted(date: .abbreviated, time: .shortened)].filter { !$0.isEmpty }.joined(separator: " · "),
+                                 sections: [(String(localized: "Open"), reqs.filter { ReqFlow.isOpen($0) }.map(row)), (String(localized: "Closed"), reqs.filter { !ReqFlow.isOpen($0) }.prefix(60).map(row))],
+                                 fileName: name) else { Haptics.warning(); return }
+        qrShare = ShareItems(items: [url])
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) { Button { sheet = .scan } label: { Image(systemName: "qrcode.viewfinder") } }
         if let place {
             ToolbarItem(placement: .secondaryAction) { Button("QR sticker sheet", systemImage: "printer") { sheet = .labels(place) } }
+            ToolbarItem(placement: .secondaryAction) { Button("Requirements list (PDF with QR)", systemImage: "qrcode") { shareReqs(place) } }
             ToolbarItem(placement: .secondaryAction) {
                 ShareMenu(title: "Stock — \(place.title)", text: { report(place) }, html: { reportHTML(place) }, label: "Export report (PDF)",
-                          module: "Stock & Inventory", icon: "shippingbox.fill", colors: ModuleRegistry.stock.colors, charts: { charts(place) })
+                          module: "Stock & Inventory", icon: "shippingbox.fill", colors: ModuleRegistry.stock.colors, charts: { charts(place) }, qr: "iteam://open/stock")
             }
         }
         ToolbarItem(placement: .secondaryAction) { Button("New store / warehouse", systemImage: "building.2") { sheet = .store(nil) } }

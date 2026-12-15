@@ -40,7 +40,7 @@ struct TaskDetailView: View {
         } else if let t = found.first {
             content(t)
         } else {
-            EmptyStateView(icon: "checklist", title: "Task not found", message: "It may have been deleted.")
+            EmptyStateView(icon: "checklist", title: "You are not a member", message: "This task belongs to a chat or group you are not part of, or it was deleted. Ask the person who shared it to add you.")
         }
     }
 

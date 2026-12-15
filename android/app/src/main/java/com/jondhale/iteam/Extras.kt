@@ -199,7 +199,7 @@ object Reports {
     /** Builds an A4 PDF (logo, module name, title, date, then the lines) and opens the share sheet. */
     /** [extras]: files appended after the report as pages — PDFs page by page, photos one per page (whole-workflow PDF). */
     fun share(ctx: Context, module: String, title: String, lines: List<String>, colors: List<Long> = listOf(0xFF5B5BF7, 0xFF00B4D8), charts: List<Chart> = emptyList(),
-              extras: List<Pair<File, String>> = emptyList(), cover: android.graphics.Bitmap? = null) {
+              extras: List<Pair<File, String>> = emptyList(), cover: android.graphics.Bitmap? = null, qr: String? = null) {
         val doc = PdfDocument()
         val w = 595; val h = 842; val left = 40f
         // The selected company's logo, when it has one (it arrives with the company from the iPhone that set it).
@@ -237,6 +237,11 @@ object Reports {
             // Module name on the right, in the module's colour
             val mp = Paint(bold).apply { textSize = 12f; color = colors.first().toInt() }
             c.drawText(module, w - left - mp.measureText(module), 44f, mp)
+            // A code at the top of the first page that opens this module in iTeam.
+            if (pageNo == 1 && qr != null) runCatching { com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap(qr, com.google.zxing.BarcodeFormat.QR_CODE, 200, 200) }.getOrNull()?.let {
+                c.drawBitmap(it, null, RectF(w / 2f - 17, 22f, w / 2f + 17, 56f), null)
+                c.drawText(tr("Scan: open in iTeam"), w / 2f + 20, 42f, Paint(body).apply { textSize = 6.5f; color = 0xFF888888.toInt() })
+            }
             c.drawLine(left, 62f, w - left, 62f, Paint().apply { color = 0xFFDDDDDD.toInt() })
             c.drawText("Page $pageNo", w - left - 40, h - 24f, Paint(body).apply { textSize = 9f; color = 0xFF888888.toInt() })
             y = 82f
@@ -352,10 +357,10 @@ fun InAppShareDialog(app: AppState) {
 
 /** Toolbar button: "Export report (PDF)". */
 @Composable
-fun PdfButton(module: String, title: String, charts: () -> List<Chart> = { emptyList() }, cover: (() -> android.graphics.Bitmap?)? = null, lines: () -> List<String>) {
+fun PdfButton(module: String, title: String, charts: () -> List<Chart> = { emptyList() }, cover: (() -> android.graphics.Bitmap?)? = null, qr: String? = null, lines: () -> List<String>) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    IconButton({ scope.launch { runCatching { Reports.share(ctx, module, title, lines(), charts = charts(), cover = cover?.invoke()) } } }) { Icon(Icons.Default.PictureAsPdf, "Export report (PDF)") }
+    IconButton({ scope.launch { runCatching { Reports.share(ctx, module, title, lines(), charts = charts(), cover = cover?.invoke(), qr = qr) } } }) { Icon(Icons.Default.PictureAsPdf, "Export report (PDF)") }
 }
 
 /** Report text for each module. */

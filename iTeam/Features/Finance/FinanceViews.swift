@@ -193,7 +193,7 @@ struct FinanceHomeView: View {
             Button("Export report (PDF)", systemImage: "doc.richtext") {
                 if let u = PDFMaker.make(title: "\(bookName) — \(month.formatted(.dateTime.month(.wide).year()))", bodyHTML: FinExport.html(ls, month: month),
                                          fileName: "Finance \(bookName)", module: "Finance", icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92],
-                                         charts: PDFCharts.finance(ls, month: month)) { shareItems = ShareItems(items: [u]) }
+                                         charts: PDFCharts.finance(ls, month: month), qr: "iteam://open/finance") { shareItems = ShareItems(items: [u]) }
             }
         }
         ToolbarItem(placement: .secondaryAction) {
@@ -781,7 +781,7 @@ struct FinProList: View {
         if isCompany { UserDefaults.standard.set(book, forKey: "activeCompanyID") }
         defer { if isCompany { UserDefaults.standard.set(old, forKey: "activeCompanyID") } }
         if let u = PDFMaker.make(title: "\(listTitle) — \(bookName)", bodyHTML: h, fileName: "Finance Pro \(listTitle)", module: "Finance Pro",
-                                 icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92], charts: list.isEmpty ? [] : [chart]) {
+                                 icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92], charts: list.isEmpty ? [] : [chart], qr: "iteam://open/finance") {
             share = ShareItems(items: [u]); Haptics.success()
         }
     }

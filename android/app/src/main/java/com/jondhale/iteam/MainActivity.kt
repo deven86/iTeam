@@ -110,6 +110,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         if (i?.getBooleanExtra("approvals", false) == true) openConv.value = "@approvals"
         if (i?.getBooleanExtra("signin", false) == true) openSignIn.value = true
         i?.data?.toString()?.takeIf { it.startsWith("iteam://add") }?.let { pastedInvite.value = it }
+        // A scanned code: iteam://task/<id>, iteam://item/build/<id>, iteam://open/<module>.
+        i?.data?.toString()?.takeIf { it.startsWith("iteam://task/") || it.startsWith("iteam://item/") || it.startsWith("iteam://open/") }?.let { openConv.value = "@link:$it" }
         // Back from Apple ID sign-in in the browser.
         i?.data?.toString()?.let { u ->
             val t = android.net.Uri.parse(u).getQueryParameter("ckWebAuthToken")
@@ -472,6 +474,18 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
 
     LaunchedEffect(openConv.value) { openConv.value?.let {
         if (it == "@approvals") { stack.clear(); stack.add(Page.Approvals) }
+        else if (it.startsWith("@link:")) {
+            // Opens only what this phone holds: a task of a chat I am in, a requirement of my store or company.
+            val u = it.removePrefix("@link:")
+            val page: Page? = when {
+                u.startsWith("iteam://task/") -> Page.Task(u.removePrefix("iteam://task/").substringBefore('?'))
+                u.startsWith("iteam://item/build/") -> scanPage(app, "iteam-build:" + u.removePrefix("iteam://item/build/").substringBefore('?'))
+                u.startsWith("iteam://item/biz/") -> u.removePrefix("iteam://item/biz/").split("/").takeIf { p -> p.size >= 2 && app.store.bizRec(p[1]) != null }?.let { p -> Page.BizParent(p[0], p[1]) }
+                u.startsWith("iteam://open/") -> u.removePrefix("iteam://open/").let { m -> ModuleLinks.page(m) ?: if (BizSpecs.spec(m) != null) Page.BizModule(m) else null }
+                else -> null
+            }
+            if (page != null) { stack.clear(); stack.add(page) } else app.toast = tr("You are not a member") + " — " + tr("this belongs to a store, site or company you are not part of, or it was deleted.")
+        }
         else if (app.store.conv(it) != null) { stack.clear(); stack.add(Page.Chat(it)) }
         openConv.value = null } }
 

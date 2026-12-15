@@ -437,7 +437,7 @@ struct BizHomeView: View {
                 }
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Export report (PDF)", systemImage: "doc.richtext") {
-                        if let url = PDFMaker.make(title: spec.title, bodyHTML: reportHTML, fileName: spec.title + " report", module: spec.title, icon: spec.icon, colors: spec.colors, charts: PDFCharts.biz(spec, records: mine)) { shareItems = ShareItems(items: [url]) }
+                        if let url = PDFMaker.make(title: spec.title, bodyHTML: reportHTML, fileName: spec.title + " report", module: spec.title, icon: spec.icon, colors: spec.colors, charts: PDFCharts.biz(spec, records: mine), qr: "iteam://open/" + spec.tab.rawValue) { shareItems = ShareItems(items: [url]) }
                     }
                 }
             }

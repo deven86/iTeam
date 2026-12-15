@@ -739,12 +739,29 @@ struct OpenItemView: View {
         case "game": GameOpenView(gameID: item.id)
         case "crm": NavigationStack { CRMLeadDetailView(leadID: item.id) }
         case "approvals": ApprovalsSheet(focus: item.id)
+        case "build": BuildOpenView(id: item.id)
         default: ContentUnavailableView("Not found", systemImage: "questionmark")
         }
     }
 }
 
 
+
+/// A scanned requirement / stock / Builder code: opens it when this phone holds it — only people of its store, site
+/// or company do.
+struct BuildOpenView: View {
+    let id: String
+    @EnvironmentObject var engine: SyncEngine
+    var body: some View {
+        NavigationStack {
+            if let r = engine.bRecord(id), !r.deleted {
+                if r.kind == "req" { ReqDetailView(r: r) } else { BuildDetail(r: r) }
+            } else {
+                ContentUnavailableView("You are not a member", systemImage: "lock", description: Text("This belongs to a store, site or company you are not part of, or it was deleted."))
+            }
+        }
+    }
+}
 
 /// The Approvals inbox opened on top (from the bell, a notification or a link).
 struct ApprovalsSheet: View {

@@ -179,7 +179,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     Scaffold(topBar = { TopAppBar(title = { Text(spec.title) }, navigationIcon = { onBack?.let { b -> IconButton(b) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } } },
         // A module that shows one company reports and charts that company only (they used to cover every company,
         // so the numbers did not match the list on the screen).
-        actions = { PdfButton(spec.title, "${spec.title} report", charts = { ModuleCharts.biz(app, spec, if (byCompany) mine else null) }) { ReportText.biz(app, spec, if (byCompany) mine else null) } }) },
+        actions = { PdfButton(spec.title, "${spec.title} report", charts = { ModuleCharts.biz(app, spec, if (byCompany) mine else null) }, qr = "iteam://open/" + spec.tab) { ReportText.biz(app, spec, if (byCompany) mine else null) } }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { newISBN = ""; adding = spec.parent ?: spec.flat }, icon = { Icon(Icons.Default.Add, null) },
                 text = { Text("New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}") }, modifier = Modifier.semantics { contentDescription = "New ${(spec.parent ?: spec.flat)?.label?.lowercase() ?: "entry"}" })

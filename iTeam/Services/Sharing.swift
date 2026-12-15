@@ -21,7 +21,7 @@ enum PDFMaker {
 
     /// `module` and `icon`/`colors` brand every page: iTeam logo on the left, the module's icon and name on the right.
     @MainActor static func make(title: String, bodyHTML: String, fileName: String, module: String = "", icon: String = "doc.richtext",
-                     colors: [UInt32] = [0xF0567A, 0x7B3FE4], charts: [PDFChart] = []) -> URL? {
+                     colors: [UInt32] = [0xF0567A, 0x7B3FE4], charts: [PDFChart] = [], qr: String? = nil) -> URL? {
         let html = """
         <html><head><meta charset="utf-8"><style>
         body { font-family: -apple-system, Helvetica; font-size: 11pt; color: #111; }
@@ -37,6 +37,8 @@ enum PDFMaker {
         let page = CGRect(x: 0, y: 0, width: 595.2, height: 841.8)   // A4 in points
         let chartPages = charts.isEmpty ? 0 : (charts.count + 1) / 2
         let renderer = BrandedRenderer(module: module, icon: icon, colors: colors, offset: chartPages, logo: logo)
+        // A code at the top of the first page that opens this module (or record) in iTeam.
+        renderer.qr = qr.flatMap { QRCode.image($0) }
         renderer.addPrintFormatter(UIMarkupTextPrintFormatter(markupText: html), startingAtPageAt: 0)
         renderer.headerHeight = 46
         renderer.footerHeight = 26
@@ -73,6 +75,7 @@ enum PDFMaker {
     final class BrandedRenderer: UIPrintPageRenderer {
         let module: String, icon: String, colors: [UInt32], offset: Int, logo: UIImage
         var total = 1
+        var qr: UIImage?
         init(module: String, icon: String, colors: [UInt32], offset: Int, logo: UIImage) {
             self.module = module; self.icon = icon; self.colors = colors; self.offset = offset; self.logo = logo
         }
@@ -103,6 +106,10 @@ enum PDFMaker {
                 let tile = CGRect(x: page.width - 40 - 26, y: y + 2, width: 26, height: 26)
                 PDFMaker.drawTile(icon: icon, colors: colors, in: tile)
                 PDFMaker.drawText(module, at: CGPoint(x: tile.minX - 8 - w, y: y + 8), font: font, color: UIColor(hexValue: colors.first ?? 0x333333))
+            }
+            if pageNumber == 0, let qr {
+                qr.draw(in: CGRect(x: page.midX - 17, y: y - 3, width: 34, height: 34))
+                PDFMaker.drawText("Scan: open in iTeam", at: CGPoint(x: page.midX + 20, y: y + 10), font: .systemFont(ofSize: 6.5), color: .gray)
             }
             let line = UIBezierPath()
             line.move(to: CGPoint(x: 40, y: y + 36)); line.addLine(to: CGPoint(x: page.width - 40, y: y + 36))
@@ -385,6 +392,8 @@ struct ShareMenu: View {
     var icon: String = "doc.richtext"
     var colors: [UInt32] = [0xF0567A, 0x7B3FE4]
     var charts: (() -> [PDFChart])? = nil
+    /// A link drawn as a QR at the top of the PDF (opens the module or record in iTeam).
+    var qr: String? = nil
     @State private var items: ShareItems?
 
     var body: some View {
@@ -396,7 +405,7 @@ struct ShareMenu: View {
             Button("Send in iTeam or share…", systemImage: "square.and.arrow.up") { items = ShareItems(items: [Attribution.text(text(), module: module)]) }
             Button("Share as PDF…", systemImage: "doc.richtext") {
                 let body = html?() ?? PDFMaker.paragraphs(text())
-                if let url = PDFMaker.make(title: title, bodyHTML: body, fileName: title, module: module, icon: icon, colors: colors, charts: charts?() ?? []) { items = ShareItems(items: [url]) }
+                if let url = PDFMaker.make(title: title, bodyHTML: body, fileName: title, module: module, icon: icon, colors: colors, charts: charts?() ?? [], qr: qr) { items = ShareItems(items: [url]) }
             }
         } label: {
             Label(label, systemImage: "square.and.arrow.up")

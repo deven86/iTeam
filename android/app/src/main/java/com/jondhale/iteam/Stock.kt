@@ -59,8 +59,12 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     }
     Scaffold(topBar = { PremiumTopBar(tr("Stock Pro"), onBack) {
             IconButton({ scanReq.launch(com.journeyapps.barcodescanner.ScanOptions().setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE).setPrompt(tr("Scan a requirement or item QR")).setBeepEnabled(false)) }) { Icon(androidx.compose.material.icons.Icons.Default.QrCodeScanner, tr("Scan")) }
+            if (place != null) {
+                val ctxQ = androidx.compose.ui.platform.LocalContext.current
+                IconButton({ shareReqList(ctxQ, app, place, all.filter { it.bkind == "req" && it.projectID == place.id }) }) { Icon(androidx.compose.material.icons.Icons.Default.QrCode, tr("Requirements list (PDF with QR)")) }
+            }
             // This store / site: items in stock and every entry (received, issued, returned, transferred, corrected).
-            if (place != null) PdfButton("Stock Pro", tr("Stock") + " — " + place.btitle) {
+            if (place != null) PdfButton("Stock Pro", tr("Stock") + " — " + place.btitle, qr = "iteam://open/stock") {
                 fun fmtNum(v: Double) = if (v == Math.rint(v) && kotlin.math.abs(v) < 1e15) v.toLong().toString() else String.format(java.util.Locale.US, "%.2f", v)
                 val moves = items.flatMap { m -> all.filter { it.bkind == "move" && it.parentID == m.id }.map { m to it } }.sortedByDescending { it.second.created }
                 listOf(tr("Stock value") + ": " + money(value), "", "## " + tr("Items") + " (${items.size})") +

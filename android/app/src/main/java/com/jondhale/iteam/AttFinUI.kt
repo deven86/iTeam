@@ -686,7 +686,7 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     Scaffold(topBar = { PremiumTopBar(tr("Finance"), onBack) { IconButton({ pro = true }) { Icon(Icons.Default.WorkspacePremium, tr("Finance Pro")) }
             IconButton({ emi = true }) { Icon(Icons.Default.Percent, tr("Loan & EMI calculator")) }
             IconButton({ voucher = true }) { Icon(Icons.Default.Receipt, tr("New receipt / voucher")) }
-            PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }) { ReportText.finance(app, book) } } },
+            PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }, qr = "iteam://open/finance") { ReportText.finance(app, book) } } },
         floatingActionButton = { Row {
             ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.ArrowDownward, null) }, text = { Text(tr("Income")) },
                 containerColor = Color(0xFFD7F5DD), contentColor = Color(0xFF0B5D2A), modifier = Modifier.semantics { contentDescription = tr("Income") })     // dark text: in dark mode it was white on pale green

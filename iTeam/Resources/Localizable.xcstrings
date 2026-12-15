@@ -4097,6 +4097,22 @@
     }
    }
   },
+  "All my tasks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे सभी टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे सर्व टास्क"
+     }
+    }
+   }
+  },
   "All time": {
    "localizations": {
     "hi": {
@@ -23425,6 +23441,22 @@
     }
    }
   },
+  "Group by group": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप के अनुसार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुपनुसार"
+     }
+    }
+   }
+  },
   "Group info": {
    "localizations": {
     "hi": {
@@ -32369,6 +32401,22 @@
     }
    }
   },
+  "My tasks": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझे टास्क"
+     }
+    }
+   }
+  },
   "My tasks by status": {
    "localizations": {
     "hi": {
@@ -34753,6 +34801,22 @@
     }
    }
   },
+  "No open tasks to list": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूची के लिए कोई खुला टास्क नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यादीसाठी खुले टास्क नाहीत"
+     }
+    }
+   }
+  },
   "No other contacts to recommend yet.": {
    "localizations": {
     "hi": {
@@ -34925,6 +34989,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून विनंत्या नाहीत."
+     }
+    }
+   }
+  },
+  "No requirements in this store yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस स्टोर में अभी कोई आवश्यकता नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या स्टोअरमध्ये अजून मागण्या नाहीत"
      }
     }
    }
@@ -40541,6 +40621,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "व्यक्ती"
+     }
+    }
+   }
+  },
+  "Person by person": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यक्ति के अनुसार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यक्तीनुसार"
      }
     }
    }
@@ -47089,6 +47185,22 @@
     }
    }
   },
+  "Requirements list (PDF with QR)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवश्यकताओं की सूची (QR के साथ PDF)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागण्यांची यादी (QR सह PDF)"
+     }
+    }
+   }
+  },
   "Requisitions": {
    "localizations": {
     "hi": {
@@ -48977,6 +49089,22 @@
     }
    }
   },
+  "Scan a code with the phone camera or in iTeam. Only people who are part of it can open it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड को फ़ोन के कैमरे से या iTeam में स्कैन करें। केवल वही लोग खोल सकते हैं जो उसका हिस्सा हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड फोनच्या कॅमेऱ्याने किंवा iTeam मध्ये स्कॅन करा. जे त्याचा भाग आहेत तेच ते उघडू शकतात."
+     }
+    }
+   }
+  },
   "Scan a requirement or item QR": {
    "localizations": {
     "hi": {
@@ -49261,6 +49389,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आमच्याशी चॅट करण्यासाठी iTeam ने स्कॅन करा"
+     }
+    }
+   }
+  },
+  "Scan: open in iTeam": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्कैन करें: iTeam में खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्कॅन करा: iTeam मध्ये उघडा"
      }
     }
    }
@@ -51309,6 +51453,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्टेटमेंट शेअर करा (PDF)"
+     }
+    }
+   }
+  },
+  "Share task list (PDF with QR)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क सूची शेयर करें (QR के साथ PDF)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क यादी शेअर करा (QR सह PDF)"
      }
     }
    }
@@ -55089,6 +55249,38 @@
     }
    }
   },
+  "Tasks by group": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप के अनुसार टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुपनुसार टास्क"
+     }
+    }
+   }
+  },
+  "Tasks by person": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यक्ति के अनुसार टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्यक्तीनुसार टास्क"
+     }
+    }
+   }
+  },
   "Tasks finished per day": {
    "localizations": {
     "hi": {
@@ -56577,6 +56769,22 @@
     }
    }
   },
+  "This belongs to a store, site or company you are not part of, or it was deleted.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह ऐसे स्टोर, साइट या कंपनी का है जिसमें आप नहीं हैं, या इसे हटा दिया गया है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे अशा स्टोअर, साइट किंवा कंपनीचे आहे ज्यात तुम्ही नाही, किंवा ते हटवले आहे."
+     }
+    }
+   }
+  },
   "This build": {
    "localizations": {
     "hi": {
@@ -56909,6 +57117,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हा सर्वे बंद आहे."
+     }
+    }
+   }
+  },
+  "This task belongs to a chat or group you are not part of, or it was deleted. Ask the person who shared it to add you.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह टास्क ऐसी चैट या ग्रुप का है जिसमें आप नहीं हैं, या इसे हटा दिया गया है। जिसने शेयर किया उनसे आपको जोड़ने को कहें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा टास्क अशा चॅट किंवा ग्रुपचा आहे ज्यात तुम्ही नाही, किंवा तो हटवला आहे. ज्यांनी शेअर केला त्यांना तुम्हाला जोडायला सांगा."
      }
     }
    }
@@ -63745,6 +63969,22 @@
     }
    }
   },
+  "You are not a member": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप सदस्य नहीं हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्ही सदस्य नाही"
+     }
+    }
+   }
+  },
   "You both revealed": {
    "localizations": {
     "hi": {
@@ -66461,6 +66701,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "ते फक्त त्यांचे रेकॉर्ड पाहतात"
+     }
+    }
+   }
+  },
+  "this belongs to a store, site or company you are not part of, or it was deleted.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह ऐसे स्टोर, साइट या कंपनी का है जिसमें आप नहीं हैं, या इसे हटा दिया गया है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे अशा स्टोअर, साइट किंवा कंपनीचे आहे ज्यात तुम्ही नाही, किंवा ते हटवले आहे."
      }
     }
    }

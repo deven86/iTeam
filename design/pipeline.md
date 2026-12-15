@@ -56,6 +56,14 @@ Cleaned 15 Dec 2026 (21:46, his words: "Check what is done already and remove th
 7. Android per-screen refresh instead of one app-wide tick. 8. Blurred photo previews.
 9. Later: full move of iPhones off iCloud (most iPhones connected + 2 GB server + fallback).
 
+### Batch 5 — older leftovers he approved 15 Dec 21:50 ("Do all this and then we upload"), NOT STARTED
+1. Library: ISBN scan (camera barcode → fills the book), QR labels for books and shelves.
+2. Shop & Khata: barcode scan at the counter, stock deducted on sale, sales returns, day-end report.
+3. Gym: nutrition on Android (iPhone has it) — and with it the other Android gaps on that line: leave comments, Roster PDF, changes-only backup, Business Tasks Pro, scan-a-bill. He named Gym; do Gym first, then ask or continue down the line.
+4. Linked devices on one account, sync health screen, restore an iPhone backup on Android and back. The cross-platform restore needs one account that works on both platforms — design first, tell him the limits before building.
+5. Trail / Money / Comments inside Finance screens (then Attendance and Society).
+Kiosk-only pairing: he did not pick it; still waiting for his yes.
+
 ## 3. On hold until he says
 - A67 audio / video / group calls (needs a second, bigger server: TURN + SFU; CallKit / Android call service).
 - Web, Windows and Mac versions (Mac tick-box first, then desktop from the Android code, then web chat-only).

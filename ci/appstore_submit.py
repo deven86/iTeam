@@ -10,8 +10,34 @@ def call(m, p, body=None, ok=(200, 201, 204)):
         print(f"::error title={m} {p.split('?')[0]}::{r.status_code}"); print(r.text[:3000]); return None
     return r.json() if r.text else {}
 aid = call("GET", "/apps?filter[bundleId]=com.jondhale.iteam")["data"][0]["id"]
-v = next(x for x in call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS")["data"] if x["attributes"]["versionString"] == E["VERSION"])
+vers = call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=20")["data"]
+v = next((x for x in vers if x["attributes"]["versionString"] == E["VERSION"]), None)
+if v is None and E.get("ACTION") != "list":
+    # The version does not exist yet: make it. MANUAL release = after approval it waits for him to press Release.
+    made = call("POST", "/appStoreVersions", {"data": {"type": "appStoreVersions",
+        "attributes": {"platform": "IOS", "versionString": E["VERSION"], "releaseType": "MANUAL"},
+        "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}})
+    if made is None: raise SystemExit(1)
+    v = made["data"]; print("::notice title=Version::" + E["VERSION"] + " created (manual release)")
+    # The reviewer's contact and notes: copied from the version that is live.
+    live = next((x for x in vers if x["attributes"]["appStoreState"] == "READY_FOR_SALE"), None)
+    old = call("GET", f"/appStoreVersions/{live['id']}/appStoreReviewDetail") if live else None
+    if old and old.get("data"):
+        at = {k: val for k, val in old["data"]["attributes"].items() if val is not None}
+        if call("POST", "/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": at,
+                "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}}, ok=(200, 201, 204, 409)) is None:
+            print("::warning title=Review notes::could not copy the reviewer contact and notes")
+if v is None: print("::notice title=Version::" + E["VERSION"] + " does not exist yet"); raise SystemExit(0)
 vid = v["id"]; print("version state:", v["attributes"]["appStoreState"])
+# What's New, in every language of the listing, while the version can still be edited.
+if E.get("ACTION") != "list" and v["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"):
+    new = open("appstore/whats_new.txt").read().strip()
+    for loc in call("GET", f"/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]:
+        if call("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"],
+                "attributes": {"whatsNew": new}}}) is None: raise SystemExit(1)
+        print("::notice title=What's New::set for " + loc["attributes"]["locale"])
+    if v["attributes"].get("releaseType") != "MANUAL":
+        call("PATCH", f"/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid, "attributes": {"releaseType": "MANUAL"}}})
 if E.get("ACTION") == "list":
     for st in ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES", "CANCELING", "COMPLETING"):
         for d in call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]={st}")["data"]:

@@ -1,7 +1,6 @@
-• Cleaner Settings: Shop, Module Store (Core and Add-ons) and Bottom bar on the main screen
-• Salary module linked to attendance, with salary-day reminders and a performance score
-• Roster: set work at any minute, punch photos in the weekly PDF
-• Prices shown in your own country's currency
-• Secret heart in Rooms and chats – revealed only if it's mutual
-• Bigger backups to your own private server
-• Speed and stability fixes
+• Faster messages: turn on once in Settings → Talk to users on other phones, and messages arrive at once while iTeam is open
+• Money entries on a record now ask whose money it is – Personal or a company
+• Finance: choose the book for an entry, and move an entry to the right book
+• Attendance: link a person added without iTeam to their iTeam account, history kept
+• Stock and Builder: records now reach everyone in the store
+• Fixes for chats that stayed locked after a restore, punch-out, and syncing

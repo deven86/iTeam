@@ -59,6 +59,12 @@ STILL TO DO: 4–13, Android owner-remove.
 7. Android per-screen refresh instead of one app-wide tick. 8. Blurred photo previews.
 9. Later: full move of iPhones off iCloud (most iPhones connected + 2 GB server + fallback).
 
+### A69. Leave notice rule not applied (15 Dec 2026, 22:00) — CAUSE FOUND, fix NOT started (he said: find the cause, then we plan)
+His screenshots: VJCOP KHONI, "Apply before 7 days". Trupti kale asked on 15 Dec for Casual leave on 19 Dec (4 days ahead); the owner's phone shows it as "paid", with the Paid leave switch, no late warning.
+- By design (the setting's own footer) a late request is ALLOWED but UNPAID; it is not blocked. He expected it to be refused.
+- Bug: lateness is decided ONLY on the employee's phone, from that phone's copy of the company rules (iPhone LeaveRule.isLate / Android AttFinUI `late`), and stored as `late` + `paid=false` in the request. The owner's / admin's phone never checks again (AttendanceTools.swift shows the warning only when `d.late == true`). So a phone with an old app, or with a company record that has no leaveNoticeDays yet (rule set after its last copy, or the copy never arrived), sends a normal paid request. Also the employee could simply have the rule missing after a reinstall. Which of these it was for Trupti: not known (need her app version and whether her phone shows the rule on the Apply screen).
+- Plan to offer: (1) owner and admin phones work out lateness themselves from the request's date and their own rule — warning + unpaid whatever the request says; the applier on staff phones forces paid=false for a late pending request; (2) a company choice "Late requests: unpaid / not allowed"; with "not allowed" the employee's phone refuses and staff phones auto-flag anything that slips through; (3) who may override (owner only?); (4) emergencies: Sick leave exempt? Needs his answers.
+
 ### Batch 5 — older leftovers he approved 15 Dec 21:50 ("Do all this and then we upload"), NOT STARTED
 1. Library: ISBN scan (camera barcode → fills the book), QR labels for books and shelves.
 2. Shop & Khata: barcode scan at the counter, stock deducted on sale, sales returns, day-end report.

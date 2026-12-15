@@ -38,6 +38,23 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Android **1.0.389** on the website (18:25). Carries the same plus A58 recovery PIN and A59 step 1 live line.
 - NOTHING in these was tested on a real phone. First things to check: message arrives in ~1 s Android→Android with both open; no doubled messages on iPhone; Settings → Recovery PIN saves; reinstall on a spare Android asks for the PIN and chats still open.
 
+### UPLOADED 15 Dec 2026 ~21:30 IST (his words 20:43 / 20:45: "Add this and upload internal external tester ios and android")
+- iPhone **build 180 (1.0.4)**: internal live; submitted to Beta App Review for external. Android **1.0.397** on the website.
+- Carries A64 (stock from delivered requirements, fixed asset, custody, dead stock register) and A65 (Finance attachments). Compile checks passed on both. NOT phone-tested.
+- App Store review still holds build 178.
+
+### A68. PDFs with QR codes (15 Dec 2026, 21:27) — pipeline, NOT STARTED. Both platforms.
+His words, in short: a "share all tasks" PDF with a QR code per task — for the group-wise list (a group's tasks), the personal / one-to-one list, and "my all tasks". The list has all details + QR so it can be handed out on paper and people scan to check. ACCESS RULE: only a member of that group (or that one-to-one chat) sees the task on scanning; anyone else sees "You are not a member". Same for requirements raised: company-wise PDF with details + QR. Also a QR on every generated report (Stock, Procurement, Vendors, Accounts) to open the details quickly.
+- Notes for building: the QR must carry only an iTeam link with the record id (no task text), opened inside iTeam; the app checks membership locally (task's chat members / store team / company staff) and otherwise shows "You are not a member of this group". Requirements already have a QR (scanPage); tasks need one. A report's QR opens that module/company/store screen.
+
+### A67. Audio calls, video calls, group calls, video conference (15 Dec 2026, 21:18) — QUESTION answered in chat; NOT in the build queue until he says
+- Today calls use FaceTime links (iPhone only). Own calls need: signalling over the relay, WebRTC in both apps, a TURN server (coturn) for the calls that cannot connect directly, an SFU (e.g. LiveKit / mediasoup) for group calls, CallKit + VoIP push on iPhone, a call service + full-screen notification on Android.
+- Cost drivers: one-to-one calls go phone-to-phone when they can (no server traffic); relayed calls and all group calls use server data transfer and CPU. Needs a separate, bigger server than the 909 MB relay. Prices looked up 15 Dec: see chat.
+
+### A66. Opening files: spinner; download media only when wanted (15 Dec 2026, 21:18) — pipeline, NOT STARTED. Both platforms.
+1. Spinner everywhere outside chat when a file is opened (task attachments, documents, finance, HR, stock…): "Opening…" until the viewer appears; today a tap does nothing for seconds. One shared open function per platform (iPhone DocOpen.file / Presenter.preview; Android Media.load + Media.open) so every screen gets it.
+2. Settings → auto-download: Photos / Documents / Videos, each on or off (and Wi-Fi only). Off = a blurred preview; tap downloads and shows, like WhatsApp. Saves data and space, and makes sync lighter. Note: iCloud and the relay keep files 45 / 30 days, so a file not downloaded in time is gone — warn in the setting, and keep documents of case files / company papers downloading as now.
+
 ### A64. Stock: delivered requirements must show in the store; fixed asset choice; custody; dead stock register (15 Dec 2026, 20:43) — WRITTEN both platforms
 His report (screenshots): "Camera cctv" requirement shows "Delivered and added to stock", but the store lists only Inverter (0) and Library Books (0); nothing can be transferred.
 - Cause found in code: the item and its "Received" entry are created ONLY by the phone that finishes the last step, as two separate records with random ids. If they do not reach another phone (older version, refused before the 14 Dec member fix, lost on the way), that phone shows the requirement as delivered and the store empty, for ever. NOT proven which of these happened on his phone.

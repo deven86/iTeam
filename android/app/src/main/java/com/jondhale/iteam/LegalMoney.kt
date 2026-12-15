@@ -54,15 +54,29 @@ fun Sync.legalBridge(p: JSONObject) {
 }
 
 @Composable
-fun LegalMoneyCard(kids: List<Rec>) {
+fun LegalMoneyCard(kids: List<Rec>, app: AppState? = null, matter: Rec? = null) {
     val t = LegalMoney.totals(kids)
     if (t.feesDue + t.feesPaid + t.spent <= 0) return
+    var asking by remember { mutableStateOf(false) }
+    var sent by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(tr("Money on this matter"), fontWeight = FontWeight.Bold)
             listOf("Fees due" to t.feesDue, "Expenses to recover" to t.toRecover, "Total due from client" to t.totalDue,
                 "Received (fees + expenses)" to t.feesPaid + t.recovered, "All case expenses" to t.spent).forEach { (l, v) ->
                 Row { Text(tr(l), Modifier.weight(1f), fontWeight = if (l.startsWith("Total")) FontWeight.Bold else null); Text(money(v), fontWeight = if (l.startsWith("Total")) FontWeight.Bold else null) }
+            }
+            // The advocate may remind the client: in our own chat when the client is on iTeam, else through another app.
+            if (app != null && matter != null && t.totalDue > 0) {
+                val parts = listOfNotNull(if (t.feesDue > 0) "fees " + money(t.feesDue) else null, if (t.toRecover > 0) "case expenses " + money(t.toRecover) else null)
+                val text = "Reminder: " + money(t.totalDue) + " is due on \"" + matter.title + "\"" + (if (parts.isEmpty()) "" else " (" + parts.joinToString(", ") + ")") + ". Kindly arrange the payment. — " + app.store.myName
+                val onITeam = matter.subjectID.isNotEmpty() && matter.subjectID != app.store.me
+                TextButton({ if (onITeam) asking = true else ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null)) },
+                    enabled = !sent) { Text("🔔 " + tr(if (sent) "Reminder sent" else if (onITeam) "Remind the client" else "Send a reminder to the client")) }
+                if (asking) AlertDialog(onDismissRequest = { asking = false }, title = { Text(tr("Send this in your chat?")) }, text = { Text(text) },
+                    confirmButton = { TextButton({ asking = false; sent = true; app.bg { app.sync.sendText(app.sync.directID(app.store.me, matter.subjectID), text) } }) { Text(tr("Send reminder")) } },
+                    dismissButton = { TextButton({ asking = false }) { Text(tr("Cancel")) } })
             }
         }
     }

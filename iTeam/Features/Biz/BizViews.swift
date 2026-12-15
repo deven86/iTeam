@@ -719,7 +719,7 @@ struct BizParentView: View {
                 .lookRows()
             }
             if spec.module == "procurement" && r.parentID.isEmpty && !r.deleted && !isClient { ProcItemsSection(req: r, children: Array(children), mine: mine).lookRows() }
-            if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LegalMoneySection(kids: isClient ? children.filter(LegalMoney.clientCanSee) : Array(children)).lookRows() }
+            if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LegalMoneySection(kids: isClient ? children.filter(LegalMoney.clientCanSee) : Array(children), matter: mine && !isClient ? r : nil).lookRows() }
             ForEach(spec.children, id: \.id) { k in
                 let list = children.filter { $0.kind == k.id && (!isClient || spec.module != "legal" || LegalMoney.clientCanSee($0)) }.sorted { ($0.date ?? $0.due ?? $0.createdAt) > ($1.date ?? $1.due ?? $1.createdAt) }
                 if !list.isEmpty || mine || (isClient && k.clientCanAdd) {
@@ -1146,6 +1146,9 @@ struct BizEditor: View {
                     Text("Write what happened above. The next hearing is added with that as its last outcome.")
                 }
             }
+            if spec.module == "legal" && kind.id == "order" && existing == nil {
+                Section { EmptyView() } footer: { Text("Attach the order paper below. On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told.") }
+            }
             Section("Attachments (receipt, bill, order, draft, agreement, photos)") {
                 ForEach(files) { f in Label(f.name, systemImage: f.kind == "image" ? "photo" : f.kind == "video" ? "video" : "doc") }
                     .onDelete { files.remove(atOffsets: $0) }
@@ -1306,6 +1309,15 @@ struct BizEditor: View {
             let last = "Last hearing \(date.formatted(date: .abbreviated, time: .omitted)) (\(status))" + (notes.isEmpty ? "" : ": " + notes)
             n.notes = last; n.at = .now
             engine.saveBiz(n, convID: parent?.convID ?? r?.convID ?? "")
+        }
+        // Law: the paper attached to a new Order is filed under Documents → "Orders & judgments" in the same step,
+        // which also tells the matter's chat (the team, and the client when the matter is in the client's chat).
+        if spec.module == "legal", kind.id == "order", existing == nil, let m = parent {
+            let name = "Order " + date.formatted(date: .abbreviated, time: .omitted) + (p.title.isEmpty ? "" : " — " + p.title)
+            for (i, f) in files.enumerated() {
+                engine.docSave(nil, module: "legal", recordID: m.id, recordOwner: m.ownerID, convID: m.convID, title: files.count > 1 ? "\(name) (\(i + 1))" : name,
+                               folder: "Orders & judgments", date: date, notes: notes, ref: f, linkedID: p.id)
+            }
         }
         if spec.module == "petcare" { engine.petBridge(p) }
         if spec.module == "kids" { engine.kidsBridge(p) }

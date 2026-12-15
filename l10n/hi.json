@@ -4177,5 +4177,14 @@
 "Pre-Workout": "वर्कआउट से पहले",
 "Post-Workout": "वर्कआउट के बाद",
 "Drinks & Beverages": "पेय",
-"Money entry": "पैसे की एंट्री"
+"Money entry": "पैसे की एंट्री",
+"Remind the client": "मुवक्किल को याद दिलाएँ",
+"Reminder sent": "रिमाइंडर भेज दिया",
+"Send a reminder to the client": "मुवक्किल को रिमाइंडर भेजें",
+"Send reminder": "रिमाइंडर भेजें",
+"Send this in your chat?": "क्या इसे आपकी चैट में भेजें?",
+"Send this to %@ in your chat?": "क्या इसे %@ को आपकी चैट में भेजें?",
+"Attach the order paper": "आदेश की प्रति जोड़ें",
+"On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told.": "सहेजने पर यह Documents → Orders & judgments में भी फ़ाइल होती है, और केस के सभी लोगों को सूचना जाती है।",
+"Attach the order paper below. On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told.": "नीचे आदेश की प्रति जोड़ें। सहेजने पर यह Documents → Orders & judgments में भी फ़ाइल होती है, और केस के सभी लोगों को सूचना जाती है।"
 }

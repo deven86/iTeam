@@ -6257,6 +6257,38 @@
     }
    }
   },
+  "Attach the order paper": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश की प्रति जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेशाची प्रत जोडा"
+     }
+    }
+   }
+  },
+  "Attach the order paper below. On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नीचे आदेश की प्रति जोड़ें। सहेजने पर यह Documents → Orders & judgments में भी फ़ाइल होती है, और केस के सभी लोगों को सूचना जाती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खाली आदेशाची प्रत जोडा. जतन केल्यावर ते Documents → Orders & judgments मध्येही फाइल होते, आणि प्रकरणातील सर्वांना कळवले जाते."
+     }
+    }
+   }
+  },
   "Attach the scanned pages": {
    "localizations": {
     "hi": {
@@ -37265,6 +37297,22 @@
     }
    }
   },
+  "On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सहेजने पर यह Documents → Orders & judgments में भी फ़ाइल होती है, और केस के सभी लोगों को सूचना जाती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जतन केल्यावर ते Documents → Orders & judgments मध्येही फाइल होते, आणि प्रकरणातील सर्वांना कळवले जाते."
+     }
+    }
+   }
+  },
   "On a new phone, sign in and everything comes back.": {
    "localizations": {
     "hi": {
@@ -45617,6 +45665,22 @@
     }
    }
   },
+  "Remind the client": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुवक्किल को याद दिलाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पक्षकाराला आठवण करा"
+     }
+    }
+   }
+  },
   "Remind the whole group": {
    "localizations": {
     "hi": {
@@ -45645,6 +45709,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "रिमाइंडर"
+     }
+    }
+   }
+  },
+  "Reminder sent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिमाइंडर भेज दिया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आठवण पाठवली"
      }
     }
    }
@@ -49745,6 +49825,22 @@
     }
    }
   },
+  "Send a reminder to the client": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मुवक्किल को रिमाइंडर भेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पक्षकाराला आठवण पाठवा"
+     }
+    }
+   }
+  },
   "Send challenge & enter the arena": {
    "localizations": {
     "hi": {
@@ -49905,6 +50001,22 @@
     }
    }
   },
+  "Send reminder": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिमाइंडर भेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आठवण पाठवा"
+     }
+    }
+   }
+  },
   "Send request": {
    "localizations": {
     "hi": {
@@ -49933,6 +50045,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "डाउनलोड लिंक WhatsApp, SMS किंवा ईमेलने पाठवा"
+     }
+    }
+   }
+  },
+  "Send this in your chat?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या इसे आपकी चैट में भेजें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे तुमच्या चॅटमध्ये पाठवायचे?"
+     }
+    }
+   }
+  },
+  "Send this to %@ in your chat?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या इसे %@ को आपकी चैट में भेजें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे %@ यांना तुमच्या चॅटमध्ये पाठवायचे?"
      }
     }
    }

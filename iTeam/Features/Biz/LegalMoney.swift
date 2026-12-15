@@ -71,6 +71,21 @@ extension SyncEngine {
 /// Fees, expenses, received and balance — on the matter.
 struct LegalMoneySection: View {
     let kids: [BizRecord]
+    /// The matter, when the person looking may remind the client (the advocate who owns it).
+    var matter: BizRecord? = nil
+    @EnvironmentObject var engine: SyncEngine
+    @State private var asking = false
+    @State private var sent = false
+
+    private func reminder(_ t: LegalMoney.Totals, _ m: BizRecord) -> String {
+        var s = "Reminder: \(BizSpecs.money(t.totalDue)) is due on \"\(m.title)\""
+        var parts: [String] = []
+        if t.feesDue > 0 { parts.append("fees \(BizSpecs.money(t.feesDue))") }
+        if t.toRecover > 0 { parts.append("case expenses \(BizSpecs.money(t.toRecover))") }
+        if !parts.isEmpty { s += " (" + parts.joined(separator: ", ") + ")" }
+        return s + ". Kindly arrange the payment. — \(engine.myName)"
+    }
+
     var body: some View {
         let t = LegalMoney.totals(kids)
         if t.feesDue + t.feesPaid + t.spent > 0 {
@@ -80,6 +95,20 @@ struct LegalMoneySection: View {
                 LabeledContent("Total due from client", value: BizSpecs.money(t.totalDue)).font(.headline)
                 LabeledContent("Received (fees + expenses)", value: BizSpecs.money(t.feesPaid + t.recovered))
                 LabeledContent("All case expenses", value: BizSpecs.money(t.spent))
+                if let m = matter, t.totalDue > 0 {
+                    // The client on iTeam gets it in our own chat; anyone else through the share sheet (WhatsApp, SMS…).
+                    if !m.subjectID.isEmpty, m.subjectID != engine.me, engine.contact(m.subjectID) != nil {
+                        Button { asking = true } label: { Label(sent ? "Reminder sent" : "Remind the client", systemImage: sent ? "checkmark.circle.fill" : "bell.badge") }
+                            .disabled(sent)
+                            .confirmationDialog("Send this to \(engine.name(of: m.subjectID)) in your chat?", isPresented: $asking, titleVisibility: .visible) {
+                                Button("Send reminder") {
+                                    if let c = engine.contact(m.subjectID) { engine.sendText(reminder(t, m), in: engine.directConversation(with: c)); sent = true; Haptics.success() }
+                                }
+                            } message: { Text(reminder(t, m)) }
+                    } else {
+                        ShareLink(item: reminder(t, m)) { Label("Send a reminder to the client", systemImage: "square.and.arrow.up") }
+                    }
+                }
             } header: { Text("Money on this matter") }
         }
     }

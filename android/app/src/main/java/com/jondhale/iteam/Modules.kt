@@ -610,7 +610,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                 }
             }
             if (parent != null && module == "legal" && !parent.deleted) item(key = "legalmoney") {
-                LegalMoneyCard(if (parent.subjectID == me && parent.owner != me) kids.filter { LegalMoney.clientCanSee(it) } else kids)
+                LegalMoneyCard(if (parent.subjectID == me && parent.owner != me) kids.filter { LegalMoney.clientCanSee(it) } else kids, app, if (parent.owner == me) parent else null)
                 (parent.subjectID == me && parent.owner != me).let { cl -> LegalPapersCard(app, parent, if (cl) kids.filter { LegalMoney.clientCanSee(it) } else kids, isClient = cl) }
             }
             if (parent != null && module == "legal") item { LawShareCard(app, parent, kids) }
@@ -680,6 +680,11 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
     var subject by remember { mutableStateOf(p0.optString("subjectID")) }
     var pickDate by remember { mutableStateOf<BK?>(null) }
     var pickPerson by remember { mutableStateOf(false) }
+    // Law: the paper of a new Order — filed under Documents → "Orders & judgments" on Save, which tells the case team.
+    val orderPaper = spec.module == "legal" && kind.id == "order" && existing == null && parent != null
+    val papers = remember { mutableStateListOf<android.net.Uri>() }
+    val ctxE = androidx.compose.ui.platform.LocalContext.current
+    val pickPapers = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { uris -> papers.addAll(uris.take(10 - papers.size)) }
     // Legal: marking a hearing Done / Adjourned offers the next date and adds the next hearing with the last outcome.
     var nextDays by remember { mutableIntStateOf(14) }
     val wasClosed = existing?.status in listOf("Done", "Adjourned")
@@ -725,6 +730,10 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                     }
                 }
                 kind.extras.forEach { x -> OutlinedTextField(extras[x] ?: "", { extras[x] = it }, label = { Text(x) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), singleLine = true) }
+                if (orderPaper) {
+                    OutlinedButton({ runCatching { pickPapers.launch(arrayOf("*/*")) } }, Modifier.padding(top = 6.dp)) { Text("📎 " + tr("Attach the order paper") + (if (papers.isEmpty()) "" else " (${papers.size})")) }
+                    Text(tr("On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (kind.linkable && parent == null)
                     PickRow("Link to an iTeam contact", if (subject.isEmpty()) tr("Not linked — they would see their own records") else app.store.name(subject), icon = Icons.Default.Link) { pickPerson = true }
             }
@@ -758,7 +767,16 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 val next = if (hearingDone && nextDays > 0) Biz.new(spec.module, kind.id, p.optString("parentID")).put("subjectID", p.optString("subjectID"))
                     .put("title", p.optString("title")).put("status", "Upcoming").put("date", SwiftDate.from(System.currentTimeMillis() + nextDays * 86_400_000L))
                     .put("notes", "Last hearing " + (dates[BK.date]?.let { dateText(it) } ?: "") + " (" + (values[BK.status] ?: "") + ")" + (values[BK.notes].orEmpty().trim().let { if (it.isEmpty()) "" else ": $it" })) else null
-                app.run(scope) { app.sync.saveBiz(p, conv); if (next != null) app.sync.saveBiz(next, conv) }
+                val toFile = if (orderPaper) papers.toList() else emptyList()
+                val orderName = "Order " + (dates[BK.date]?.let { dateText(it) } ?: "") + (p.optString("title").let { if (it.isEmpty()) "" else " — $it" })
+                val orderDate = dates[BK.date]; val orderNotes = p.optString("notes")
+                app.run(scope) {
+                    app.sync.saveBiz(p, conv); if (next != null) app.sync.saveBiz(next, conv)
+                    toFile.forEachIndexed { i, u ->
+                        val pr = Media.file(ctxE.applicationContext, u)
+                        app.sync.docSave("legal", parent!!.id, parent.owner, parent.conv, if (toFile.size > 1) "$orderName (${i + 1})" else orderName, "Orders & judgments", orderDate, orderNotes, pr.att, files = mapOf(pr.blob))
+                    }
+                }
                 onDone()
                 if (existing == null) onSaved(p.optString("id"))
             }, enabled = kind.fields.none { it.key == BK.title } || !values[BK.title].isNullOrBlank() || !values[BK.amount].isNullOrBlank()) { Text(tr("Save")) }

@@ -79,6 +79,12 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val locPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) {
         val next = afterPerm; afterPerm = null; next?.invoke()
     }
+    var farAsk by remember { mutableStateOf<Pair<String, suspend () -> Unit>?>(null) }   // far from the office: message + the punch
+    farAsk?.let { (msg, punch) ->
+        AlertDialog({ farAsk = null }, title = { Text(tr("Away from the office")) }, text = { Text(msg) },
+            confirmButton = { TextButton({ farAsk = null; app.run(scope) { punch() } }) { Text(tr("Punch anyway")) } },
+            dismissButton = { TextButton({ farAsk = null }) { Text(tr("Cancel")) } })
+    }
     fun finish(photo: String, known: android.location.Location? = null) {
         val (m, comp) = pending ?: return
         val qr = scanned
@@ -91,9 +97,20 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             val oLat = c.optDouble("lat", 0.0); val oLon = c.optDouble("lon", 0.0)
             val dist = if (loc != null && (oLat != 0.0 || oLon != 0.0)) FloatArray(1).also { android.location.Location.distanceBetween(loc.latitude, loc.longitude, oLat, oLon, it) }[0].toDouble() else null
             val radius = c.optDouble("radius", 200.0).takeIf { it > 0 } ?: 200.0
-            if (c.optBoolean("needGeo") && dist != null && dist > radius) { app.toast = "You're ${dist.toInt()} m from the office (allowed ${radius.toInt()} m). Move closer and try again."; return@run }
-            val w = app.sync.attPunch(m, comp, qr, photo, loc?.latitude, loc?.longitude, dist)
-            app.toast = if (w == "in") "✅ Punched in" else if (w == "out") "✅ Punched out" else if (w == "soon") tr("You punched in just now. Punch out is possible after a minute.") else "Already punched out today"
+            val punch: suspend () -> Unit = {
+                val w = app.sync.attPunch(m, comp, qr, photo, loc?.latitude, loc?.longitude, dist)
+                app.toast = if (w == "in") "✅ Punched in" else if (w == "out") "✅ Punched out" else if (w == "soon") tr("You punched in just now. Punch out is possible after a minute.") else "Already punched out today"
+            }
+            // 15 Dec 2026: every teacher of a school was blocked ("Away from the school 54 …", read as minutes). Indoors the
+            // phone's fix is often 30–100 m off, so the fix's own accuracy (up to 100 m) is allowed for. Past that, the punch
+            // is no longer blocked: as on the iPhone, the person may punch anyway and the day is flagged ⚠️ for the manager.
+            val slack = loc?.takeIf { it.hasAccuracy() }?.accuracy?.toDouble()?.coerceIn(0.0, 100.0) ?: 0.0
+            if (c.optBoolean("needGeo") && dist != null && dist - slack > radius) {
+                farAsk = "You're about ${dist.toInt()} metres from the office (allowed ${radius.toInt()} metres). " +
+                    "If you are at the office, the phone's location may be off. Punch anyway? Your manager will see it flagged ⚠️." to punch
+                return@run
+            }
+            punch()
         } finally { punching = false } }
         pending = null; scanned = ""
     }
@@ -787,7 +804,9 @@ fun AttQRDialog(comp: Rec, onSite: Boolean = false, onDone: () -> Unit) {
                 val l = runCatching { Nearby.locate(ctx, precise = true) }.getOrNull()
                 if (l == null) "Couldn't get your location. Turn on Location for iTeam and try again."
                 else { val dist = FloatArray(1).also { android.location.Location.distanceBetween(l.latitude, l.longitude, oLat, oLon, it) }[0]
-                    if (dist <= radius) "" else "You are about ${dist.toInt()} m from the office (allowed ${radius.toInt()} m). The QR appears when you are at the office." }
+                    // The fix's own accuracy (up to 100 m) is allowed for: indoors the phone is often 30–100 m off (15 Dec 2026).
+                    val slack = if (l.hasAccuracy()) l.accuracy.coerceIn(0f, 100f) else 0f
+                    if (dist - slack <= radius) "" else "You are about ${dist.toInt()} metres from the office (allowed ${radius.toInt()} metres). The QR appears when you are at the office." }
             }
             kotlinx.coroutines.delay(30_000)
         }
@@ -914,6 +933,10 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                                 if (d.has("more")) Text(attPairs(d).joinToString(", ") { (a, b) -> time(a) + "–" + (b?.let { time(it) } ?: "?") } + " · " + AttHoursK.hm(attWorked(d)),
                                     style = MaterialTheme.typography.bodySmall)
                                 Text(listOfNotNull(inT?.let { "In $it" }, outT?.let { "Out $it" }, d.optString("method").takeIf { it.isNotEmpty() }?.let { "by $it" },
+                                    // Same as the iPhone: a punch farther than the allowed distance is flagged for the manager.
+                                    d.optDouble("distance").takeIf { !it.isNaN() }?.let { dist ->
+                                        val r = c.optDouble("radius", 200.0).takeIf { it > 0 } ?: 200.0
+                                        if ((c.optDouble("lat", 0.0) != 0.0 || c.optDouble("lon", 0.0) != 0.0) && dist > r) "⚠️ ${dist.toInt()} m from office" else "📍 ${dist.toInt()} m" },
                                     d.optString("markedBy").takeIf { it.isNotEmpty() && it != m.d.optString("userID") }?.let { "marked by ${app.store.name(it)}" }).joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall)
                                 d.optString("note").takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

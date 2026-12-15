@@ -124,7 +124,7 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
                         Sw("Roster: photo at the start and end of each work", rosterPhotos) { rosterPhotos = it }
                         Sw("Visiting staff: selfie at punch in and out", visitingSelfie) { visitingSelfie = it }
                     }
-                    Box("Office location", "Punches farther than the allowed distance are blocked when location is required, and flagged ⚠️ otherwise.") {
+                    Box("Office location", "Punches farther than the allowed distance ask the person to confirm, and are flagged ⚠️ for you. Indoors a phone's location is often 30–100 m off, so 200–300 m works best.") {
                         Text(if (lat == 0.0 && lon == 0.0) tr("Not set") else String.format(java.util.Locale.US, "%.5f, %.5f", lat, lon), style = MaterialTheme.typography.bodyMedium)
                         Button({
                             locating = true
@@ -138,6 +138,7 @@ fun AttRulesDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
                         OutlinedButton({ mapOpen = true }) { Text("📍 " + tr("Choose the office on a map")) }
                         if (mapOpen) OfficePinPicker(lat, lon, radius, onPick = { a, b -> lat = a; lon = b; mapOpen = false }, onCancel = { mapOpen = false })
                         Step(tr("Allowed distance") + ": ${radius.toInt()} m", radius.toInt(), 50, 50..2000) { radius = it.toDouble() }
+                        if (radius < 150) Text(tr("Under 150 m, staff inside the building may be shown as away. 200–300 m is safer."), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                     Box("Leave types (comma separated)") { OutlinedTextField(types, { types = it }, placeholder = { Text("Casual, Sick, Earned") }, modifier = Modifier.fillMaxWidth()) }
                     Box("QR key", "Changing the QR key makes old printed or photographed codes useless.") {

@@ -3,6 +3,7 @@ package com.jondhale.iteam
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -301,4 +302,39 @@ fun LawTeamCard(app: AppState, m: Rec, open: (Page) -> Unit) {
             }, enabled = chosen.isNotEmpty()) { Text(tr(if (group == null) "Make team" else "Add") + if (chosen.isEmpty()) "" else " (${chosen.size})") }
         }, dismissButton = { TextButton({ pick = false }) { Text(tr("Cancel")) } })
     }
+}
+
+
+/** In the matter form: pick the court from the list for a country, from my own saved courts, or type it (same as the iPhone). */
+@Composable
+fun CourtPickDialog(app: AppState, current: String, onPick: (String) -> Unit, onDone: () -> Unit) {
+    var mine by remember { mutableStateOf(app.store.pref("law.myCourts", "").split("\n").filter { it.isNotBlank() }) }
+    var country by remember { mutableStateOf(app.store.pref("law.country", LawCourts.countries.first().first)) }
+    val typed = current.trim()
+    fun saveMine(list: List<String>) { mine = list; app.store.setPref("law.myCourts", list.joinToString("\n")) }
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("Pick the court")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    LawCourts.countries.forEach { (name, _) -> FilterChip(country == name, { country = name; app.store.setPref("law.country", name) }, { Text(tr(name)) }, Modifier.padding(end = 6.dp)) }
+                }
+                if (typed.isNotEmpty() && typed !in mine) TextButton({ saveMine(mine + typed) }) { Text("☆ " + tr("Save to My courts") + ": " + typed) }
+                if (mine.isNotEmpty()) {
+                    Text(tr("My courts"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                    mine.forEach { c ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(c, Modifier.weight(1f).clickable { onPick(c); onDone() }.padding(vertical = 8.dp))
+                            TextButton({ saveMine(mine - c) }) { Text("✕") }
+                        }
+                    }
+                }
+                LawCourts.countries.firstOrNull { it.first == country }?.second?.forEach { (title, courts) ->
+                    Text(tr(title), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    courts.forEach { c -> Text(c.trimEnd(',', ' '), Modifier.fillMaxWidth().clickable { onPick(c); onDone() }.padding(vertical = 8.dp)) }
+                }
+                Text(tr("Picking fills the court box below; a court that ends with a comma waits for the place (type it after the comma). Any court can simply be typed, and saved to My courts for next time."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+            }
+        },
+        confirmButton = { TextButton(onDone) { Text(tr("Close")) } })
 }

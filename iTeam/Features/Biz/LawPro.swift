@@ -462,3 +462,38 @@ struct LawShareSection: View {
         }
     }
 }
+
+
+/// In the matter form: pick the court from the list for a country, from my own saved courts, or type it (15 Dec 2026).
+struct CourtPickSection: View {
+    /// The box the court goes into ("Court & case no." or, with Law Pro, "Court / bench").
+    @Binding var court: String
+    @AppStorage("law.myCourts") private var mineRaw = ""
+
+    private var mine: [String] { mineRaw.split(separator: "\n").map(String.init) }
+    private var typed: String { court.trimmingCharacters(in: .whitespaces) }
+
+    var body: some View {
+        Section {
+            Menu {
+                if !mine.isEmpty {
+                    Menu("My courts") { ForEach(mine, id: \.self) { c in Button(c) { court = c } } }
+                }
+                ForEach(LawCourts.countries, id: \.name) { country in
+                    Menu(LocalizedStringKey(country.name)) {
+                        ForEach(country.groups, id: \.title) { g in
+                            Menu(LocalizedStringKey(g.title)) { ForEach(g.courts, id: \.self) { c in Button(c.trimmingCharacters(in: CharacterSet(charactersIn: ", "))) { court = c } } }
+                        }
+                    }
+                }
+            } label: { Label("Pick the court", systemImage: "building.columns") }
+            if !typed.isEmpty && !mine.contains(typed) {
+                Button { mineRaw = (mine + [typed]).joined(separator: "\n"); Haptics.success() } label: { Label("Save “\(typed)” to My courts", systemImage: "star") }
+            } else if mine.contains(typed) {
+                Button(role: .destructive) { mineRaw = mine.filter { $0 != typed }.joined(separator: "\n") } label: { Label("Remove from My courts", systemImage: "star.slash") }
+            }
+        } footer: {
+            Text("Picking fills the court box below; a court that ends with a comma waits for the place (type it after the comma). Any court can simply be typed, and saved to My courts for next time.")
+        }
+    }
+}

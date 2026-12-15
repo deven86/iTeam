@@ -680,6 +680,9 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
     var subject by remember { mutableStateOf(p0.optString("subjectID")) }
     var pickDate by remember { mutableStateOf<BK?>(null) }
     var pickPerson by remember { mutableStateOf(false) }
+    // Law: the court from the list for a country, my own saved courts, or typed.
+    var pickCourt by remember { mutableStateOf(false) }
+    val courtInExtra = "Court / bench" in kind.extras
     // Law: the paper of a new Order — filed under Documents → "Orders & judgments" on Save, which tells the case team.
     val orderPaper = spec.module == "legal" && kind.id == "order" && existing == null && parent != null
     val papers = remember { mutableStateListOf<android.net.Uri>() }
@@ -701,6 +704,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                     }
                     if (nextDays > 0) Text(dateText(System.currentTimeMillis() + nextDays * 86_400_000L) + " — " + tr("you can change the exact date in the new hearing"), style = MaterialTheme.typography.bodySmall)
                 }
+                if (spec.module == "legal" && kind.id == "case") OutlinedButton({ pickCourt = true }, Modifier.padding(bottom = 4.dp)) { Text("🏛️ " + tr("Pick the court")) }
                 if (spec.module == "library" && kind.id == "book") BookScanBlock(values, extras, if (existing == null) presetExtra["ISBN"] ?: "" else "")
                 kind.fields.forEach { f ->
                     when (f.key) {
@@ -794,6 +798,8 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
             dismissButton = { TextButton({ dates[k] = null; pickDate = null }) { Text(tr("No date")) } }) { DatePicker(state) }
     }
     if (pickPerson) PersonPicker(app, onPick = { subject = it ?: ""; pickPerson = false })
+    if (pickCourt) CourtPickDialog(app, if (courtInExtra) extras["Court / bench"] ?: "" else values[BK.subtitle] ?: "",
+        { c -> if (courtInExtra) extras["Court / bench"] = c else values[BK.subtitle] = c }) { pickCourt = false }
 }
 
 /** Pick one contact (or none). */

@@ -4609,6 +4609,22 @@
     }
    }
   },
+  "Another country": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई और देश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इतर देश"
+     }
+    }
+   }
+  },
   "Answer": {
    "localizations": {
     "hi": {
@@ -16785,6 +16801,22 @@
     }
    }
   },
+  "District & subordinate courts (add the place)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज़िला और अधीनस्थ न्यायालय (जगह जोड़ें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिल्हा आणि कनिष्ठ न्यायालये (ठिकाण जोडा)"
+     }
+    }
+   }
+  },
   "Diwali Night": {
    "localizations": {
     "hi": {
@@ -24193,6 +24225,22 @@
     }
    }
   },
+  "High Courts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उच्च न्यायालय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उच्च न्यायालये"
+     }
+    }
+   }
+  },
   "Hindi": {
    "localizations": {
     "hi": {
@@ -25633,6 +25681,22 @@
     }
    }
   },
+  "India": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भारत"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भारत"
+     }
+    }
+   }
+  },
   "Injuries": {
    "localizations": {
     "hi": {
@@ -26845,6 +26909,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "प्रकार"
+     }
+    }
+   }
+  },
+  "Kinds of court (add the name / place)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न्यायालय के प्रकार (नाम / जगह जोड़ें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न्यायालयांचे प्रकार (नाव / ठिकाण जोडा)"
      }
     }
    }
@@ -31869,6 +31949,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "माझे संपर्क"
+     }
+    }
+   }
+  },
+  "My courts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे न्यायालय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझी न्यायालये"
      }
     }
    }
@@ -41169,6 +41265,22 @@
     }
    }
   },
+  "Pick the court": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न्यायालय चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न्यायालय निवडा"
+     }
+    }
+   }
+  },
   "Pick the day and time. It appears for them at that moment.": {
    "localizations": {
     "hi": {
@@ -41213,6 +41325,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुमचा फायटर निवडा, मग प्रतिस्पर्धी. सराव कॉम्प्युटरविरुद्ध आहे — ऑनलाइन लढती iPhone वर राहतात."
+     }
+    }
+   }
+  },
+  "Picking fills the court box below; a court that ends with a comma waits for the place (type it after the comma). Any court can simply be typed, and saved to My courts for next time.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चुनने पर नीचे का न्यायालय बॉक्स भर जाता है; जिस नाम के अंत में कॉमा है उसके बाद जगह लिखें। कोई भी न्यायालय सीधे लिखा जा सकता है, और अगली बार के लिए मेरे न्यायालयों में सहेजा जा सकता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निवडल्यावर खालील न्यायालयाची चौकट भरते; ज्या नावाच्या शेवटी स्वल्पविराम आहे त्यानंतर ठिकाण लिहा. कोणतेही न्यायालय थेट लिहिता येते, आणि पुढच्या वेळेसाठी माझ्या न्यायालयांमध्ये जतन करता येते."
      }
     }
    }
@@ -45889,6 +46017,22 @@
     }
    }
   },
+  "Remove from My courts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे न्यायालयों से हटाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्या न्यायालयांमधून काढा"
+     }
+    }
+   }
+  },
   "Remove from all modules": {
    "localizations": {
     "hi": {
@@ -48513,6 +48657,22 @@
     }
    }
   },
+  "Save to My courts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे न्यायालयों में सहेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्या न्यायालयांमध्ये जतन करा"
+     }
+    }
+   }
+  },
   "Save to My sessions": {
    "localizations": {
     "hi": {
@@ -48557,6 +48717,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वर्कआउट सेव्ह करा"
+     }
+    }
+   }
+  },
+  "Save “%@” to My courts": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“%@” को मेरे न्यायालयों में सहेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“%@” माझ्या न्यायालयांमध्ये जतन करा"
      }
     }
    }
@@ -53937,6 +54113,22 @@
     }
    }
   },
+  "Supreme Court": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वोच्च न्यायालय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वोच्च न्यायालय"
+     }
+    }
+   }
+  },
   "Survey": {
    "localizations": {
     "hi": {
@@ -57905,6 +58097,38 @@
     }
    }
   },
+  "Tribunals": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अधिकरण"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न्यायाधिकरणे"
+     }
+    }
+   }
+  },
+  "Tribunals & commissions (add the bench / place)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अधिकरण और आयोग (पीठ / जगह जोड़ें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "न्यायाधिकरणे आणि आयोग (खंडपीठ / ठिकाण जोडा)"
+     }
+    }
+   }
+  },
   "Trip": {
    "localizations": {
     "hi": {
@@ -58669,6 +58893,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "एकक, अटी"
+     }
+    }
+   }
+  },
+  "United Kingdom (England & Wales)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यूनाइटेड किंगडम (इंग्लैंड और वेल्स)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "युनायटेड किंगडम (इंग्लंड आणि वेल्स)"
+     }
+    }
+   }
+  },
+  "United States": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "संयुक्त राज्य अमेरिका"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अमेरिका"
      }
     }
    }

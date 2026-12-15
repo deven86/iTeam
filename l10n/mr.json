@@ -4186,5 +4186,21 @@
 "Send this to %@ in your chat?": "हे %@ यांना तुमच्या चॅटमध्ये पाठवायचे?",
 "Attach the order paper": "आदेशाची प्रत जोडा",
 "On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told.": "जतन केल्यावर ते Documents → Orders & judgments मध्येही फाइल होते, आणि प्रकरणातील सर्वांना कळवले जाते.",
-"Attach the order paper below. On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told.": "खाली आदेशाची प्रत जोडा. जतन केल्यावर ते Documents → Orders & judgments मध्येही फाइल होते, आणि प्रकरणातील सर्वांना कळवले जाते."
+"Attach the order paper below. On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told.": "खाली आदेशाची प्रत जोडा. जतन केल्यावर ते Documents → Orders & judgments मध्येही फाइल होते, आणि प्रकरणातील सर्वांना कळवले जाते.",
+"Pick the court": "न्यायालय निवडा",
+"My courts": "माझी न्यायालये",
+"Save “%@” to My courts": "“%@” माझ्या न्यायालयांमध्ये जतन करा",
+"Save to My courts": "माझ्या न्यायालयांमध्ये जतन करा",
+"Remove from My courts": "माझ्या न्यायालयांमधून काढा",
+"Picking fills the court box below; a court that ends with a comma waits for the place (type it after the comma). Any court can simply be typed, and saved to My courts for next time.": "निवडल्यावर खालील न्यायालयाची चौकट भरते; ज्या नावाच्या शेवटी स्वल्पविराम आहे त्यानंतर ठिकाण लिहा. कोणतेही न्यायालय थेट लिहिता येते, आणि पुढच्या वेळेसाठी माझ्या न्यायालयांमध्ये जतन करता येते.",
+"India": "भारत",
+"United States": "अमेरिका",
+"United Kingdom (England & Wales)": "युनायटेड किंगडम (इंग्लंड आणि वेल्स)",
+"Another country": "इतर देश",
+"High Courts": "उच्च न्यायालये",
+"Supreme Court": "सर्वोच्च न्यायालय",
+"District & subordinate courts (add the place)": "जिल्हा आणि कनिष्ठ न्यायालये (ठिकाण जोडा)",
+"Tribunals & commissions (add the bench / place)": "न्यायाधिकरणे आणि आयोग (खंडपीठ / ठिकाण जोडा)",
+"Tribunals": "न्यायाधिकरणे",
+"Kinds of court (add the name / place)": "न्यायालयांचे प्रकार (नाव / ठिकाण जोडा)"
 }

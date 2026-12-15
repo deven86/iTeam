@@ -1093,6 +1093,10 @@ struct BizEditor: View {
         Form {
             AIScanSection(spec: scanSpec, onApply: applyScan)
             NotifyTeamSection()
+            if spec.module == "legal" && kind.id == "case" {
+                // With Law Pro the court has its own box; without it, the court shares the "Court & case no." box.
+                CourtPickSection(court: kind.extras.contains("Court / bench") ? Binding(get: { extra["Court / bench"] ?? "" }, set: { extra["Court / bench"] = $0 }) : $subtitle)
+            }
             if spec.module == "library" && kind.id == "book" { BookScanSection(title: $title, author: $subtitle, notes: $notes, extra: $extra, autoISBN: existing == nil ? (presetExtra["ISBN"] ?? "") : "") }
             if existing == nil && parent == nil && kind.linkable {
                 Section {

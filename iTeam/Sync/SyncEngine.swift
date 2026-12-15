@@ -193,6 +193,7 @@ final class SyncEngine: ObservableObject {
                 // New messages first, so a big upload (a video) never holds back what others sent me.
                 try await receive()
                 bResendRecentOnce()
+                reqRepairStock()
                 try await flush()
                 try await receive()
                 try await sendReceipts()

@@ -110,18 +110,102 @@ fun Sync.reqAdvance(r: Rec, d: JSONObject, actor: String = me, actorName: String
                     .put("mode", d.fget("mode").ifEmpty { "Bank" }).put("reference", d.fget("ref")))
         }
     }
-    if (i == ReqFlow.stages.size - 1) {
-        val qty = d.fget("recvQty").ifEmpty { d.fget("qty") }
-        if (num(qty) > 0) {
-            var itemID = d.fget("itemID")
-            if (itemID.isEmpty() || store.buildRec(itemID) == null)
-                itemID = bSave("material", null, r.companyID, r.projectID, "", "", BuildData.new(mapOf("name" to d.fget("name"), "unit" to d.fget("unit"), "rate" to d.fget("rate"))))
-            bSave("move", null, r.companyID, r.projectID, itemID, "", BuildData.new(mapOf("type" to "Received", "qty" to qty, "rate" to d.fget("rate"),
-                "date" to BuildData.dateString(System.currentTimeMillis()), "party" to d.fget("vendor"), "challan" to d.fget("challan"), "title" to "Requirement ${d.fget("code")}")))
-        }
-    }
+    if (i == ReqFlow.stages.size - 1) { reqStockIn(r, d); store.setPref("req.stocked." + r.id, "1") }
     val next = if (i + 1 < ReqFlow.stages.size) ReqFlow.stages[i + 1] else ReqFlow.done
     bSave("req", r, r.companyID, r.projectID, "", next, d, loud = true)
+}
+
+/**
+ * The stockist's check: what was received goes into the store (15 Dec 2026: delivered requirements did not show in the
+ * store on the owner's phone). The entries have ids made from the requirement, so every phone that writes them writes
+ * the SAME records: nothing is added twice, and the owner's phone can write them again when the first ones never
+ * arrived ([reqRepairStock]). "Fixed asset" → an asset in the store, in the receiver's custody. Otherwise an item with
+ * a "Received" entry. Same as the iPhone.
+ */
+fun Sync.reqStockIn(r: Rec, d: JSONObject) {
+    val qty = d.fget("recvQty").ifEmpty { d.fget("qty") }
+    if (num(qty) <= 0) return
+    val code = d.fget("code"); val raiser = d.fget("an_r"); val receiver = d.fget("an_4").ifEmpty { raiser }
+    val today = BuildData.dateString(System.currentTimeMillis())
+    if (d.fget("asAsset") == "Yes") {
+        val id = REQ_ASSET + r.id
+        val old = store.buildRec(id)
+        val a = old?.let { JSONObject(it.d.toString()) } ?: BuildData.new()
+        val total = if (num(d.fget("amount")) > 0) num(d.fget("amount")) else num(d.fget("rate")) * num(qty)
+        a.fset("name", d.fget("name")).fset("serial", code).fset("holder", receiver).fset("raisedBy", raiser)
+            .fset("where", store.buildRec(r.projectID)?.btitle.orEmpty()).fset("bought", today)
+            .fset("qty", "$qty ${d.fget("unit")}".trim()).fset("req", code)
+        if (total > 0) a.fset("value", total.toString())
+        if (a.fget("category").isEmpty()) a.fset("category", "Other")
+        bSave("asset", old, r.companyID, r.projectID, "", old?.status ?: "In store", a, id = id)
+        return
+    }
+    var itemID = d.fget("itemID")
+    if (itemID.isEmpty() || store.buildRec(itemID) == null) {
+        // Same name already in this store: the stock goes there, not into a second item of that name.
+        val name = d.fget("name").trim().lowercase()
+        val same = store.buildList().firstOrNull { it.bkind == "material" && it.projectID == r.projectID && !it.deleted && it.btitle.trim().lowercase() == name }
+        itemID = same?.id ?: bSave("material", store.buildRec(REQ_ITEM + r.id), r.companyID, r.projectID, "", "",
+            BuildData.new(mapOf("name" to d.fget("name"), "unit" to d.fget("unit"), "rate" to d.fget("rate"), "holder" to receiver, "raisedBy" to raiser)), id = REQ_ITEM + r.id)
+    }
+    store.buildRec(itemID)?.let { it0 ->
+        if (it0.f("holder").isEmpty() && receiver.isNotEmpty()) {
+            val m = JSONObject(it0.d.toString()).fset("holder", receiver)
+            if (it0.f("raisedBy").isEmpty()) m.fset("raisedBy", raiser)
+            bSave(it0.bkind, it0, it0.companyID, it0.projectID, it0.s("parentID"), it0.status, m)
+        }
+    }
+    val moveID = REQ_MOVE + r.id
+    val old = store.buildRec(moveID)
+    val mv = old?.let { JSONObject(it.d.toString()) } ?: BuildData.new()
+    mv.fset("type", "Received").fset("qty", qty).fset("rate", d.fget("rate")).fset("party", d.fget("vendor")).fset("challan", d.fget("challan"))
+        .fset("title", "Requirement $code").fset("req", code).fset("by", receiver)
+    if (mv.fget("date").isEmpty()) mv.fset("date", d.fget("t_4").ifEmpty { today })
+    bSave("move", old, r.companyID, r.projectID, itemID, "", mv, id = moveID)
+}
+
+/** The store owner's phone writes the stock of delivered requirements that never reached it (once per requirement,
+ *  10 minutes after delivery, so the normal entries can arrive first). Same as the iPhone. */
+fun Sync.reqRepairStock() {
+    val now = System.currentTimeMillis()
+    if (now - (store.pref("req.repairAt").toLongOrNull() ?: 0L) < 300_000) return
+    store.setPrefQuiet("req.repairAt", now.toString())
+    val all = store.buildList()
+    for (r in all) {
+        if (r.bkind != "req" || r.deleted || r.status != ReqFlow.done || store.pref("req.stocked." + r.id) == "1") continue
+        val place = store.buildRec(r.projectID) ?: continue
+        if (place.ownerID != me) continue
+        val done = BuildData.date(r.f("t_4")) ?: continue
+        if (now - done < 600_000) continue
+        val title = "Requirement ${r.f("code")}"
+        val have = store.buildRec(REQ_MOVE + r.id) != null || store.buildRec(REQ_ASSET + r.id) != null ||
+            all.any { it.bkind == "move" && it.projectID == r.projectID && !it.deleted && it.f("title") == title }
+        if (!have) runCatching { reqStockIn(r, JSONObject(r.d.toString())) }.onFailure { return }
+        store.setPref("req.stocked." + r.id, "1")
+    }
+}
+
+// MARK: Dead stock register
+
+val deadReasons = listOf("Damaged / broken", "Obsolete / no more in use", "Consumed", "Expired", "Lost / stolen", "Sold / scrapped", "Other")
+
+/** Moves an item to the dead stock register (it leaves the store's list), or brings it back when [reason] is null. */
+fun Sync.stockSetDead(r: Rec, reason: String?, note: String = "") {
+    val d = JSONObject(r.d.toString())
+    if (reason != null) {
+        d.fset("dead", "Yes").fset("deadReason", reason).fset("deadNote", note).fset("deadOn", BuildData.dateString(System.currentTimeMillis())).fset("deadBy", store.myName)
+            .fset("deadQty", if (r.bkind == "material") "${fmtQty(bStock(r))} ${r.f("unit")}".trim() else r.f("qty"))
+    } else listOf("dead", "deadReason", "deadNote", "deadOn", "deadBy", "deadQty").forEach { d.fset(it, "") }
+    bSave(r.bkind, r, r.companyID, r.projectID, r.s("parentID"), r.status, d, loud = reason != null)
+}
+
+/** Why an item is in the dead stock register, or null when it is live stock (same rules as the iPhone). */
+fun Sync.stockDeadWhy(r: Rec): String? {
+    if (r.f("dead") == "Yes") return r.f("deadReason").ifEmpty { "Dead stock" }
+    if (r.bkind == "asset") return r.status.takeIf { it == "Lost" || it == "Disposed" }
+    if (r.bkind != "material" || r.f("always") == "Yes") return null
+    val got = bChildren(r.id, "move").any { it.f("type") in listOf("Received", "Returned") && it.fnum("qty") > 0 }
+    return if (got && bStock(r) <= 0) "Consumed (stock finished)" else null
 }
 
 fun Sync.reqFollowUp(r: Rec) {
@@ -328,16 +412,25 @@ fun ReqActDialog(app: AppState, r: Rec, actor: String? = null, actorName: String
     if (i == 2 && d.fget("amount").isEmpty() && r.fnum("rate") > 0) d.fset("amount", (r.fnum("rate") * r.fnum("qty")).toString())
     if (i == 4 && d.fget("recvQty").isEmpty()) d.fset("recvQty", r.f("qty"))
     val values = remember { mutableStateMapOf<String, String>().apply { fields.forEach { put(it.first, d.fget(it.first)) } } }
+    var asAsset by remember { mutableStateOf(d.fget("asAsset") == "Yes") }
     AlertDialog(onDismissRequest = onDone, title = { Text(r.status) }, text = {
         Column {
             Text("${r.btitle} · ${r.f("qty")} ${r.f("unit")}", fontWeight = FontWeight.SemiBold)
             fields.forEach { (k, label) -> OutlinedTextField(values[k] ?: "", { values[k] = it }, label = { Text(tr(label)) }, singleLine = true) }
             if (i == 2) Text(tr("This payment is added to the company's Finance book as a purchase."), fontSize = 12.sp)
-            if (i == 4) Text(tr("The received quantity is added to this store's stock."), fontSize = 12.sp)
+            if (i == 4) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(asAsset, { asAsset = it })
+                    Text(tr("This is a fixed asset"))
+                }
+                Text(tr(if (asAsset) "It is added to this store's fixed assets, in your custody, with its own QR sticker. It is not counted as stock to issue."
+                        else "The received quantity is added to this store's stock, in your custody, with a QR sticker."), fontSize = 12.sp)
+            }
         }
     }, confirmButton = {
         TextButton({
             values.forEach { (k, v) -> d.fset(k, v) }
+            if (i == 4) d.fset("asAsset", if (asAsset) "Yes" else "")
             if (i == 1 && num(d.fget("rate")) > 0 && d.fget("amount").isEmpty()) d.fset("amount", (num(d.fget("rate")) * r.fnum("qty")).toString())
             val a = actor ?: app.sync.me; val an = actorName ?: app.store.myName; app.bg { app.sync.reqAdvance(r, d, a, an) }; onDone()
         }) { Text(tr("Done")) }

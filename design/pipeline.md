@@ -38,6 +38,20 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Android **1.0.389** on the website (18:25). Carries the same plus A58 recovery PIN and A59 step 1 live line.
 - NOTHING in these was tested on a real phone. First things to check: message arrives in ~1 s Android→Android with both open; no doubled messages on iPhone; Settings → Recovery PIN saves; reinstall on a spare Android asks for the PIN and chats still open.
 
+### A64. Stock: delivered requirements must show in the store; fixed asset choice; custody; dead stock register (15 Dec 2026, 20:43) — WRITTEN both platforms
+His report (screenshots): "Camera cctv" requirement shows "Delivered and added to stock", but the store lists only Inverter (0) and Library Books (0); nothing can be transferred.
+- Cause found in code: the item and its "Received" entry are created ONLY by the phone that finishes the last step, as two separate records with random ids. If they do not reach another phone (older version, refused before the 14 Dec member fix, lost on the way), that phone shows the requirement as delivered and the store empty, for ever. NOT proven which of these happened on his phone.
+- Fix: `reqStockIn` writes records whose ids come from the requirement (bmat_req_/bmov_req_/bass_req_ + requirement id) so any phone writes the SAME records; `reqRepairStock` on the STORE OWNER's phone writes them again for delivered requirements with no stock here (once each, 10 min after delivery, every 5 min at most). Old random-id entries: where both exist, the repeated one is not counted (bStock) and a repeated item of the same name is not listed.
+- Fixed asset: switch on the last step → an asset in the store (status In store, serial = requirement code, value, quantity as text) instead of stock.
+- Custody: receiver's name on the item/asset ("In custody of"), raiser kept ("Raised by"); shown in the Stock list and the item's fields. QR sticker as for any item.
+- Dead stock register: swipe / hold an item → reason; also automatic for used-up items (received once, now 0, not "always") and assets Lost / Disposed. Register per store, bring back, PDF. Dead items are not listed, counted or valued as live stock.
+- Android Stock screen now lists fixed assets too.
+- LIMITS: his two items at 0 are filled only if they came from requirements (then the repair writes their entries); stock received by hand on another phone that never arrived is NOT recovered. One asset record per requirement, not one per piece. Not phone-tested.
+
+### A65. Finance attachments (15 Dec 2026, 20:45) — WRITTEN
+- iPhone already had "Receipt, bill, invoice" (file or camera) on an entry; now each attachment opens on tap (editor and approval screen).
+- Android: new — take photo / choose files (up to 10) on income and expense, open on tap, remove; files encrypted and uploaded once, references in the entry (same format as the iPhone). Personal book uploads the files too.
+
 ### UPLOADED again 15 Dec 2026 ~20:15 IST (his words 19:45: "Yes add and upload everywhere")
 - iPhone **build 179 (1.0.4)**: internal testers live; submitted to Beta App Review for external. Build 178 meanwhile passed beta review (external testers have 178).
 - Android **1.0.394** on the website.

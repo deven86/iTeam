@@ -7729,6 +7729,22 @@
     }
    }
   },
+  "Bring back": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस लाएँ"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परत आणा"
+     }
+    }
+   }
+  },
   "Bring back old history": {
    "localizations": {
     "hi": {
@@ -12433,6 +12449,22 @@
     }
    }
   },
+  "Consumed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उपयोग हो गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापरून संपले"
+     }
+    }
+   }
+  },
   "Contact": {
    "localizations": {
     "hi": {
@@ -14017,6 +14049,22 @@
     }
    }
   },
+  "Damaged / broken": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खराब / टूटा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खराब / तुटलेले"
+     }
+    }
+   }
+  },
   "Damaged or rejected goods are recorded but not added to stock.": {
    "localizations": {
     "hi": {
@@ -14333,6 +14381,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "दिवस — एडिट करण्यासाठी टॅप करा"
+     }
+    }
+   }
+  },
+  "Dead stock": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉक"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉक"
+     }
+    }
+   }
+  },
+  "Dead stock register": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉक रजिस्टर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉक नोंदवही"
+     }
+    }
+   }
+  },
+  "Dead stock…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉक…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉक…"
      }
     }
    }
@@ -20097,6 +20193,22 @@
     }
    }
   },
+  "Fixed assets": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्थायी संपत्ति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्थिर मालमत्ता"
+     }
+    }
+   }
+  },
   "Flat": {
    "localizations": {
     "hi": {
@@ -24497,6 +24609,22 @@
     }
    }
   },
+  "In custody of": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज़िम्मेदारी में"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ताब्यात"
+     }
+    }
+   }
+  },
   "In person": {
    "localizations": {
     "hi": {
@@ -25089,6 +25217,22 @@
     }
    }
   },
+  "It is added to this store's fixed assets, in your custody, with its own QR sticker. It is not counted as stock to issue.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह इस स्टोर की स्थायी संपत्ति में, आपकी ज़िम्मेदारी में, अपने QR स्टिकर के साथ जुड़ेगा। इसे जारी करने वाले स्टॉक में नहीं गिना जाता।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हे या स्टोअरच्या स्थिर मालमत्तेत, तुमच्या ताब्यात, स्वतःच्या QR स्टिकरसह जोडले जाईल. ते देण्याच्या स्टॉकमध्ये मोजले जात नाही."
+     }
+    }
+   }
+  },
   "It stays visible as deleted to anyone it was shared with.": {
    "localizations": {
     "hi": {
@@ -25229,6 +25373,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वस्तू / टीप"
+     }
+    }
+   }
+  },
+  "Items no longer in use, used up, lost or disposed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जो वस्तुएँ अब उपयोग में नहीं, खत्म, खोई या निपटाई गई हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ज्या वस्तू आता वापरात नाहीत, संपल्या, हरवल्या किंवा निकाली काढल्या"
      }
     }
    }
@@ -27565,6 +27725,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हरवले-सापडले"
+     }
+    }
+   }
+  },
+  "Lost / stolen": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "खोया / चोरी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हरवले / चोरीला"
      }
     }
    }
@@ -30257,6 +30433,22 @@
     }
    }
   },
+  "Move": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डालें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हलवा"
+     }
+    }
+   }
+  },
   "Move back to Due?": {
    "localizations": {
     "hi": {
@@ -30301,6 +30493,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "टप्पा बदला"
+     }
+    }
+   }
+  },
+  "Move to dead stock": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉक में डालें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉकमध्ये हलवा"
+     }
+    }
+   }
+  },
+  "Move to dead stock…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉक में डालें…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉकमध्ये हलवा…"
      }
     }
    }
@@ -35041,6 +35265,22 @@
     }
    }
   },
+  "Nothing in the dead stock register.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉक रजिस्टर में कुछ नहीं है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डेड स्टॉक नोंदवहीत काही नाही."
+     }
+    }
+   }
+  },
   "Nothing in this folder.": {
    "localizations": {
     "hi": {
@@ -35501,6 +35741,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मूळ"
+     }
+    }
+   }
+  },
+  "Obsolete / no more in use": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुराना / अब उपयोग में नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कालबाह्य / आता वापरात नाही"
      }
     }
    }
@@ -49457,6 +49713,38 @@
     }
    }
   },
+  "Shown here: items moved to dead stock, items that were received and are now fully used up, and fixed assets marked Lost or Disposed.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यहाँ दिखता है: डेड स्टॉक में डाली गई वस्तुएँ, जो मिलीं और अब पूरी खत्म हो गईं, और खोई या निपटाई गई स्थायी संपत्ति।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इथे दिसते: डेड स्टॉकमध्ये हलवलेल्या वस्तू, मिळून आता पूर्ण संपलेल्या वस्तू, आणि हरवलेली किंवा निकाली काढलेली स्थिर मालमत्ता."
+     }
+    }
+   }
+  },
+  "Shown here: items moved to dead stock, items that were received and are now fully used up, and fixed assets marked Lost or Disposed. Swipe a marked item to bring it back.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यहाँ दिखता है: डेड स्टॉक में डाली गई वस्तुएँ, जो मिलीं और अब पूरी खत्म हो गईं, और खोई या निपटाई गई स्थायी संपत्ति। वापस लाने के लिए वस्तु को स्वाइप करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इथे दिसते: डेड स्टॉकमध्ये हलवलेल्या वस्तू, मिळून आता पूर्ण संपलेल्या वस्तू, आणि हरवलेली किंवा निकाली काढलेली स्थिर मालमत्ता. परत आणण्यासाठी वस्तू स्वाइप करा."
+     }
+    }
+   }
+  },
   "Shown in Settings → Help & grievances. Indian IT Rules require intermediaries to publish a Grievance Officer, acknowledge within 24 hours and resolve within 15 days.": {
    "localizations": {
     "hi": {
@@ -49981,6 +50269,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "विकले"
+     }
+    }
+   }
+  },
+  "Sold / scrapped": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बेचा / कबाड़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विकले / भंगार"
      }
     }
    }
@@ -53297,6 +53601,22 @@
     }
    }
   },
+  "The item leaves this store's list and shows in the dead stock register, with your name and today's date. It can be brought back from there.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तु इस स्टोर की सूची से हटकर डेड स्टॉक रजिस्टर में, आपके नाम और आज की तारीख के साथ दिखेगी। वहाँ से वापस लाई जा सकती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू या स्टोअरच्या यादीतून निघून डेड स्टॉक नोंदवहीत, तुमच्या नावासह आणि आजच्या तारखेसह दिसेल. तिथून परत आणता येते."
+     }
+    }
+   }
+  },
   "The map needs internet. Check the connection and open it again, or go back and use “Use my current location as the office”.": {
    "localizations": {
     "hi": {
@@ -53437,6 +53757,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "गुणोत्तर तुमच्या स्थानिक झोनिंग प्लॅनमधून येते (US FAR, UK plot ratio, Dubai affection plan, Singapore GPR, Japan 容積率…)."
+     }
+    }
+   }
+  },
+  "The received quantity is added to this store's stock, in your custody, with a QR sticker.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिली हुई मात्रा इस स्टोर के स्टॉक में, आपकी ज़िम्मेदारी में, QR स्टिकर के साथ जुड़ेगी।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मिळालेले प्रमाण या स्टोअरच्या स्टॉकमध्ये, तुमच्या ताब्यात, QR स्टिकरसह जोडले जाईल."
      }
     }
    }
@@ -53885,6 +54221,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हे iCloud खाते दुसऱ्या डिव्हाइसवर आधीच iTeam वापरते. तुमची सुरक्षा की iCloud Keychain मधून येते — ती चालू आहे याची खात्री करा (सेटिंग्ज → तुमचे नाव → iCloud → पासवर्ड आणि Keychain), मग पुन्हा प्रयत्न करा."
+     }
+    }
+   }
+  },
+  "This is a fixed asset": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह एक स्थायी संपत्ति (फिक्स्ड एसेट) है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ही स्थिर मालमत्ता (फिक्स्ड ॲसेट) आहे"
      }
     }
    }

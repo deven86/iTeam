@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Inventory2
@@ -34,7 +35,20 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val places = all.filter { (it.bkind == "store" || it.bkind == "project") && canSee(it) }.sortedBy { it.btitle }
     var placeID by remember { mutableStateOf(places.firstOrNull()?.id ?: "") }
     val place = places.firstOrNull { it.id == placeID } ?: places.firstOrNull()
-    val items = all.filter { it.bkind == "material" && it.projectID == place?.id }.sortedBy { it.btitle }
+    // Items and fixed assets of this place. One the owner's phone wrote again for a delivered requirement is left out
+    // where the first item of that name is here too. What is in the dead stock register is not live stock.
+    val every = all.filter { (it.bkind == "material" || it.bkind == "asset") && it.projectID == place?.id }.let { list ->
+        val firsts = list.filter { !it.id.startsWith(REQ_ITEM) }.map { it.btitle.lowercase() }.toSet()
+        list.filter { !(it.id.startsWith(REQ_ITEM) && it.btitle.lowercase() in firsts) }
+    }.sortedBy { it.btitle }
+    val deadWhy = remember(app.tick, place?.id) { every.associate { it.id to app.sync.stockDeadWhy(it) } }
+    val dead = every.filter { deadWhy[it.id] != null }
+    val live = every.filter { deadWhy[it.id] == null }
+    val items = live.filter { it.bkind == "material" }
+    val assets = live.filter { it.bkind == "asset" }
+    val canEdit = place != null && (app.sync.bIsAdmin(place) || me in place.team)
+    var deadFor by remember { mutableStateOf<Rec?>(null) }
+    var deadOpen by remember { mutableStateOf(false) }
     val low = remember(app.tick, place?.id) { items.filter { app.sync.stockRisk(it) != 0 }.sortedByDescending { app.sync.stockRisk(it) } }
     var reorder by remember { mutableStateOf<Rec?>(null) }
     val value = items.sumOf { maxOf(app.sync.bStock(it), 0.0) * it.fnum("rate") }
@@ -109,7 +123,22 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             }
             if (items.isNotEmpty()) {
                 item { SectionTitle(tr("Items"), items.size) }
-                items(items, key = { it.id }) { r -> StockRow(app, r) { open(Page.BuildRec(r.id)) } }
+                items(items, key = { it.id }) { r -> StockRow(app, r, onLong = if (canEdit) ({ deadFor = r }) else null) { open(Page.BuildRec(r.id)) } }
+            }
+            if (assets.isNotEmpty()) {
+                item { SectionTitle(tr("Fixed assets"), assets.size) }
+                items(assets, key = { it.id }) { r ->
+                    ListItem(modifier = Modifier.clickable { open(Page.BuildRec(r.id)) },
+                        leadingContent = { Icon(Icons.Default.Inventory2, null, tint = MaterialTheme.colorScheme.primary) },
+                        trailingContent = { if (canEdit) TextButton({ deadFor = r }) { Text(tr("Dead stock…")) } },
+                        headlineContent = { Text(r.btitle, fontWeight = FontWeight.SemiBold) },
+                        supportingContent = { Text(listOf(r.status, r.f("qty"), if (r.f("holder").isEmpty()) "" else tr("In custody of") + " " + r.f("holder")).filter { it.isNotEmpty() }.joinToString(" · ")) })
+                }
+            }
+            if (place != null && (dead.isNotEmpty() || canEdit)) item {
+                ListItem(modifier = Modifier.clickable { deadOpen = true }, leadingContent = { Icon(Icons.Default.Inventory2, null) },
+                    headlineContent = { Text(tr("Dead stock register") + if (dead.isEmpty()) "" else " · ${dead.size}") },
+                    supportingContent = { Text(tr("Items no longer in use, used up, lost or disposed")) })
             }
             // Requirements grow without end, so they sit at the bottom: newest first, more while scrolling.
             if (place != null) item(key = "reqs") { ReqSection(app, place, open) }
@@ -127,13 +156,43 @@ fun StockHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             dismissButton = { TextButton({ newStore = false }) { Text(tr("Cancel")) } })
     }
     reorder?.let { m -> if (place != null) ReqRaiseDialog(app, place, prefill = m) { reorder = null } }
+    deadFor?.let { r ->
+        var reason by remember(r.id) { mutableStateOf(deadReasons[0]) }
+        var note by remember(r.id) { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { deadFor = null }, title = { Text(tr("Move to dead stock")) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(r.btitle, fontWeight = FontWeight.SemiBold)
+                deadReasons.forEach { x -> Row(Modifier.fillMaxWidth().clickable { reason = x }, verticalAlignment = Alignment.CenterVertically) { RadioButton(reason == x, { reason = x }); Text(tr(x)) } }
+                OutlinedTextField(note, { note = it }, label = { Text(tr("Note")) }, modifier = Modifier.fillMaxWidth())
+                Text(tr("The item leaves this store's list and shows in the dead stock register, with your name and today's date. It can be brought back from there."), fontSize = 12.sp)
+            }
+        }, confirmButton = { TextButton({ val x = reason; val n = note; deadFor = null; app.bg { app.sync.stockSetDead(r, x, n) } }) { Text(tr("Move")) } },
+            dismissButton = { TextButton({ deadFor = null }) { Text(tr("Cancel")) } })
+    }
+    if (deadOpen && place != null) {
+        fun line(r: Rec) = listOf(deadWhy[r.id].orEmpty(), r.f("deadQty"), BuildData.date(r.f("deadOn"))?.let { dateText(it) }.orEmpty(), r.f("deadBy"), r.f("deadNote")).filter { it.isNotEmpty() }.joinToString(" · ")
+        AlertDialog(onDismissRequest = { deadOpen = false }, title = { Text(tr("Dead stock register")) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (dead.isEmpty()) Text(tr("Nothing in the dead stock register."))
+                dead.forEach { r ->
+                    Column(Modifier.fillMaxWidth().clickable { deadOpen = false; open(Page.BuildRec(r.id)) }.padding(vertical = 6.dp)) {
+                        Text(r.btitle, fontWeight = FontWeight.SemiBold)
+                        Text(line(r), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (canEdit && r.f("dead") == "Yes") TextButton({ app.bg { app.sync.stockSetDead(r, null) } }) { Text(tr("Bring back")) }
+                    }
+                }
+                Text(tr("Shown here: items moved to dead stock, items that were received and are now fully used up, and fixed assets marked Lost or Disposed."), fontSize = 12.sp)
+                if (dead.isNotEmpty()) PdfButton("Stock Pro", tr("Dead stock register") + " — " + place.btitle) { dead.map { "• " + it.btitle + "  ·  " + line(it) } }
+            }
+        }, confirmButton = { TextButton({ deadOpen = false }) { Text(tr("Done")) } })
+    }
     if (newItem && place != null) BuildEditor(app, "material", null, place.companyID, place.id, "") { newItem = false }
 }
 
 /** 13 Dec 2026 redesign: a card per item — coloured box icon, name, rate, the quantity big on the right and a level bar
  *  against the reorder point (green fine, orange about to finish, red finished), with the reason under it. */
 @Composable
-private fun StockRow(app: AppState, r: Rec, onClick: () -> Unit) {
+private fun StockRow(app: AppState, r: Rec, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val q = app.sync.bStock(r); val reorder = r.fnum("reorder")
     val risk = runCatching { app.sync.stockRisk(r) }.getOrDefault(0)
     val c = when (risk) { 2 -> Color(0xFFDC2626); 1 -> Color(0xFFEA580C); else -> Color(0xFF16A34A) }
@@ -153,6 +212,8 @@ private fun StockRow(app: AppState, r: Rec, onClick: () -> Unit) {
                 }
             }
             if (risk > 0 && why.isNotEmpty()) Text(why, style = MaterialTheme.typography.labelSmall, color = c, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+            if (r.f("holder").isNotEmpty()) Text(tr("In custody of") + " " + r.f("holder"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            if (onLong != null) Text(tr("Dead stock…"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onLong() }.padding(top = 2.dp))
         }
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 10.dp)) {
             Text(fmtQty(q), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = if (risk > 0) c else MaterialTheme.colorScheme.onSurface)

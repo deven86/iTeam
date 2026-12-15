@@ -856,16 +856,24 @@ val Rec.finDate: Long get() = p.optDoubleOrNull("date")?.let { SwiftDate.toMilli
 fun Sync.finBooks(): List<Pair<String, String>> = listOf("personal" to "Personal") +
     store.attList().filter { it.ak == "company" && !it.deleted && isStaff(it.d, me) }.map { it.id to it.d.optString("name") }
 
+/** [files]: the encrypted bytes of attachments just added (blob name → bytes); their references are already in data.files. */
 fun Sync.finSave(existing: Rec?, book: String, date: Long, amount: Double, direction: String, status: String, category: String, data: JSONObject,
-                 deleted: Boolean = false, kind: String = "entry", id: String? = null) {
+                 deleted: Boolean = false, kind: String = "entry", id: String? = null, files: Map<String, ByteArray> = emptyMap()) {
     val item = JSONObject().put("id", existing?.id ?: id ?: ("fin_" + newID())).put("kind", kind).put("book", book).put("date", SwiftDate.from(date))
         .put("amount", amount).put("direction", direction).put("status", status).put("category", category).put("deleted", deleted)
         .put("at", SwiftDate.now()).put("data", E2E.b64(data.toString().toByteArray()))
     val ask = status == "pending" && existing?.status != "pending"
     val body = ev("finance", JSONObject().put("items", JSONArray().put(item)))
     val g = if (book != "personal") attCompany(book)?.optString("adminConvID")?.let { store.conv(it) } else null
-    if (g != null && !g.left) send(g.id, body, loud = ask, hintText = if (ask) "💸 Approval needed: ${money(amount)} — ${data.optString("title").ifEmpty { category }}" else null)
-    else synchronized(store) { applyFinance(JSONObject().put("items", JSONArray().put(item)), me, "") {}; store.save() }
+    if (g != null && !g.left) send(g.id, body, loud = ask, hintText = if (ask) "💸 Approval needed: ${money(amount)} — ${data.optString("title").ifEmpty { category }}" else null, files = files)
+    else {
+        // Personal book: nobody to send to, but the files still go up so my other devices and a restore can open them.
+        // Offline: kept in the outbox folder and uploaded by the next check, like chat files.
+        files.forEach { (name, bytes) ->
+            try { cloudKit.uploadBlob(name, bytes) } catch (e: java.io.IOException) { java.io.File(store.dir, "outbox").apply { mkdirs() }.let { java.io.File(it, name).writeBytes(bytes) } }
+        }
+        synchronized(store) { applyFinance(JSONObject().put("items", JSONArray().put(item)), me, "") {}; store.save() }
+    }
 }
 
 fun Sync.finDelete(r: Rec) = finSave(r, r.s("book"), r.finDate, r.amount, r.s("direction"), r.status, r.s("category"), JSONObject(r.d.toString()), deleted = true, kind = r.s("kind"))

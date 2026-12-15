@@ -746,6 +746,17 @@ private fun FinEditor(app: AppState, existing: Rec?, from: String, isIn: Boolean
     var voucher by remember { mutableStateOf(false) }
     if (voucher && existing != null) VoucherDialog(app, book, existing) { voucher = false }
     val scope = rememberCoroutineScope()
+    val ctxF = androidx.compose.ui.platform.LocalContext.current
+    val kept = remember { mutableStateListOf<JSONObject>().apply { d0?.optJSONArray("files")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { add(it) } } } }
+    val added = remember { mutableStateListOf<android.net.Uri>() }
+    var shot by remember { mutableStateOf<android.net.Uri?>(null) }
+    val pickFiles = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uris.forEach { u -> if (u !in added && kept.size + added.size < 10) added.add(u) }
+    }
+    val takeShot = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
+        val u = shot; shot = null
+        if (ok && u != null && kept.size + added.size < 10) added.add(u)
+    }
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + if (isIn) "income" else "expense") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             if (canMove && books.size > 1) {
@@ -771,6 +782,32 @@ private fun FinEditor(app: AppState, existing: Rec?, from: String, isIn: Boolean
             SwitchRow("Not paid yet (due)", due) { due = it }
             FormLabel("Repeats")
             FlowRow { Fin.repeats.forEach { c -> FilterChip(repeat == c, { repeat = c }, label = { Text(if (c == "none") "Once" else c.replaceFirstChar { it.uppercase() }) }, modifier = Modifier.padding(end = 4.dp)) } }
+            // Receipt, bill, invoice (15 Dec 2026): photos and papers on the entry, same as the iPhone.
+            FormLabel("Receipt, bill, invoice")
+            kept.forEach { o ->
+                val att = Att.from(o)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("📎 " + att.name, Modifier.weight(1f).clickable { app.run(scope) { val f = Media.load(ctxF, app.sync.cloudKit, att); Media.open(ctxF, f, att) } }.padding(vertical = 6.dp),
+                        color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    TextButton({ kept.remove(o) }) { Text(tr("Remove")) }
+                }
+            }
+            added.forEachIndexed { n, u ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("📎 " + finAttachName(ctxF, u, n), Modifier.weight(1f), maxLines = 1)
+                    TextButton({ added.remove(u) }) { Text(tr("Remove")) }
+                }
+            }
+            Row {
+                OutlinedButton({
+                    runCatching {
+                        val f = java.io.File(java.io.File(ctxF.cacheDir, "open").apply { mkdirs() }, "fin-" + System.currentTimeMillis() + ".jpg")
+                        val u = androidx.core.content.FileProvider.getUriForFile(ctxF, ctxF.packageName + ".files", f)
+                        shot = u; takeShot.launch(u)
+                    }
+                }, enabled = kept.size + added.size < 10, modifier = Modifier.padding(end = 8.dp)) { Text("📷 " + tr("Take photo")) }
+                OutlinedButton({ runCatching { pickFiles.launch(arrayOf("*/*")) } }, enabled = kept.size + added.size < 10) { Text("📎 " + tr("Choose files")) }
+            }
             if (!isOwner) NoteCard(tr("Company money you add goes to the owner for approval."), inset = false)
             if (existing != null) FilledTonalButton({ voucher = true }, Modifier.padding(top = 8.dp)) { Text(tr(if (isIn) "Receipt (PDF)" else "Payment voucher (PDF)")) }
             // Comments: seen by the company's owner and admins (the people who share this book).
@@ -783,9 +820,18 @@ private fun FinEditor(app: AppState, existing: Rec?, from: String, isIn: Boolean
             .apply { if (mode == "Cheque") { put("chequeNo", chequeNo.trim()).put("chequeBank", chequeBank.trim()); if (optString("chequeStatus").isEmpty()) put("chequeStatus", "issued") } }
         val status = if (!isOwner && existing == null) "pending" else if (due) "due" else "paid"
         val to = book
+        val keep = kept.toList(); val fresh = added.toList(); val appCtx = ctxF.applicationContext
         app.run(scope) {
-            if (existing != null && to != from) { app.sync.finDelete(existing); app.sync.finSave(null, to, date, num(amount), if (isIn) "in" else "out", status, category, data) }
-            else app.sync.finSave(existing, to, date, num(amount), if (isIn) "in" else "out", status, category, data)
+            // New photos and papers are encrypted here and uploaded once; the entry carries their references.
+            val blobs = HashMap<String, ByteArray>()
+            val refs = JSONArray(); keep.forEach { refs.put(it) }
+            fresh.forEachIndexed { n, u ->
+                val pr = Media.file(appCtx, u)
+                refs.put(pr.att.json().put("name", finAttachName(appCtx, u, n))); blobs[pr.blob.first] = pr.blob.second
+            }
+            data.put("files", refs)
+            if (existing != null && to != from) { app.sync.finDelete(existing); app.sync.finSave(null, to, date, num(amount), if (isIn) "in" else "out", status, category, data, files = blobs) }
+            else app.sync.finSave(existing, to, date, num(amount), if (isIn) "in" else "out", status, category, data, files = blobs)
         }
         onDone()
     }, enabled = num(amount) > 0) { Text(tr("Save")) } }, dismissButton = { Row {
@@ -1015,4 +1061,10 @@ private fun VisitDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
         }
         onDone()
     }, enabled = place.isNotBlank()) { Text(tr("Send")) } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
+}
+
+
+private fun finAttachName(ctx: android.content.Context, u: android.net.Uri, n: Int): String {
+    val name = runCatching { ctx.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull().orEmpty()
+    return if (name.isEmpty() || name.startsWith("fin-")) "Photo ${n + 1}.jpg" else name
 }

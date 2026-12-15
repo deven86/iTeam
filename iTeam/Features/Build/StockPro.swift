@@ -91,7 +91,7 @@ extension SyncEngine {
         d["an_\(i)"] = actorName ?? myName
         if i == 2 { d["paid"] = "Yes" }
         let next = i + 1 < ReqFlow.stages.count ? ReqFlow.stages[i + 1] : ReqFlow.done
-        if i == ReqFlow.stages.count - 1 { reqAddToStock(r, data: d) }
+        if i == ReqFlow.stages.count - 1 { reqStockIn(r, data: d); UserDefaults.standard.set(true, forKey: "req.stocked." + r.id) }
         bSave(kind: "req", existing: r, company: r.companyID, project: r.projectID, status: next, data: d, loud: true)
         Haptics.success()
     }
@@ -114,21 +114,100 @@ extension SyncEngine {
         bSave(kind: "req", existing: r, company: r.companyID, project: r.projectID, status: ReqFlow.cancelled, data: d, loud: true)
     }
 
-    /// The stockist's check: received quantity goes into the store's stock (the item is created if new).
-    private func reqAddToStock(_ r: BuildRecord, data: BuildData) {
+    /// The stockist's check: what was received goes into the store (15 Dec 2026, his report: delivered requirements
+    /// did not show in the store on his phone). The entries have ids made from the requirement, so every phone that
+    /// writes them writes the SAME records: nothing can be added twice, and the owner's phone can write them again
+    /// when the first ones never arrived (`reqRepairStock`).
+    /// "Fixed asset" → an asset in the store, in the custody of the person who received it. Otherwise → an item with
+    /// a "Received" entry. Both get a QR sticker like any other item.
+    func reqStockIn(_ r: BuildRecord, data: BuildData) {
         let qty = data["recvQty"].isEmpty ? data["qty"] : data["recvQty"]
         guard BuildData.number(qty) > 0 else { return }
+        let code = data["code"], raiser = data["an_r"], receiver = data["an_4"].isEmpty ? data["an_r"] : data["an_4"]
+        if data["asAsset"] == "Yes" {
+            let id = Self.reqAssetPrefix + r.id
+            let old = bRecord(id)
+            var a = old?.d ?? BuildData()
+            a["name"] = data["name"]; a["serial"] = code; a["holder"] = receiver; a["raisedBy"] = raiser
+            a["where"] = bRecord(r.projectID)?.title ?? ""; a["bought"] = BuildData.dateString(.now)
+            a["qty"] = "\(qty) \(data["unit"])".trimmingCharacters(in: .whitespaces)
+            let total = BuildData.number(data["amount"]) > 0 ? BuildData.number(data["amount"]) : BuildData.number(data["rate"]) * BuildData.number(qty)
+            if total > 0 { a["value"] = String(total) }
+            a["req"] = code
+            if a["category"].isEmpty { a["category"] = "Other" }
+            bSave(kind: "asset", existing: old, company: r.companyID, project: r.projectID, status: old?.status ?? "In store", data: a, id: id)
+            return
+        }
         var itemID = data["itemID"]
         if itemID.isEmpty || bRecord(itemID) == nil {
-            var m = BuildData()
-            m["name"] = data["name"]; m["unit"] = data["unit"]; m["rate"] = data["rate"]
-            itemID = bSave(kind: "material", existing: nil, company: r.companyID, project: r.projectID, status: "", data: m)
+            // Same name already in this store: the stock goes there, not into a second item of that name.
+            let name = data["name"].trimmingCharacters(in: .whitespaces).lowercased()
+            let same = bRecords(project: r.projectID, kind: "material").first { !$0.deleted && $0.title.trimmingCharacters(in: .whitespaces).lowercased() == name }
+            if let same { itemID = same.id } else {
+                var m = BuildData()
+                m["name"] = data["name"]; m["unit"] = data["unit"]; m["rate"] = data["rate"]
+                m["holder"] = receiver; m["raisedBy"] = raiser
+                itemID = bSave(kind: "material", existing: bRecord(Self.reqItemPrefix + r.id), company: r.companyID, project: r.projectID, status: "", data: m,
+                               id: Self.reqItemPrefix + r.id)
+            }
         }
-        var mv = BuildData()
-        mv["type"] = "Received"; mv["qty"] = qty; mv["rate"] = data["rate"]; mv["date"] = BuildData.dateString(.now)
+        if let it = bRecord(itemID), it.f("holder").isEmpty, !receiver.isEmpty {
+            var m = it.d; m["holder"] = receiver; if m["raisedBy"].isEmpty { m["raisedBy"] = raiser }
+            bSave(kind: it.kind, existing: it, company: it.companyID, project: it.projectID, parent: it.parentID, status: it.status, data: m)
+        }
+        let moveID = Self.reqMovePrefix + r.id
+        var mv = bRecord(moveID)?.d ?? BuildData()
+        mv["type"] = "Received"; mv["qty"] = qty; mv["rate"] = data["rate"]
+        if mv["date"].isEmpty { mv["date"] = data["t_4"].isEmpty ? BuildData.dateString(.now) : data["t_4"] }
         mv["party"] = data["vendor"]; mv["challan"] = data["challan"]
-        mv["title"] = "Requirement \(data["code"])"
-        bSave(kind: "move", existing: nil, company: r.companyID, project: r.projectID, parent: itemID, status: "", data: mv)
+        mv["title"] = "Requirement \(code)"; mv["req"] = code; mv["by"] = receiver
+        bSave(kind: "move", existing: bRecord(moveID), company: r.companyID, project: r.projectID, parent: itemID, status: "", data: mv, id: moveID)
+    }
+
+    /// The store owner's phone looks at delivered requirements whose stock never reached it (the stockist's phone
+    /// was on an older version, or its entries were lost on the way) and writes them — the same records, see above.
+    /// A requirement is looked at once; it waits 10 minutes after delivery so the normal entries can arrive first.
+    func reqRepairStock() {
+        if let t = Self.reqRepairAt, Date.now.timeIntervalSince(t) < 300 { return }
+        Self.reqRepairAt = .now
+        let all = (try? context.fetch(FetchDescriptor<BuildRecord>(predicate: #Predicate { $0.kind == "req" && !$0.deleted && $0.status == "Completed" }))) ?? []
+        for r in all where !UserDefaults.standard.bool(forKey: "req.stocked." + r.id) {
+            guard let store = bRecord(r.projectID), store.ownerID == me else { continue }
+            guard let done = BuildData.date(r.f("t_4")), Date.now.timeIntervalSince(done) > 600 else { continue }
+            let title = "Requirement \(r.f("code"))"
+            let have = bRecord(Self.reqMovePrefix + r.id) != nil || bRecord(Self.reqAssetPrefix + r.id) != nil
+                || bRecords(project: r.projectID, kind: "move").contains { !$0.deleted && $0.f("title") == title }
+            if !have {
+                reqStockIn(r, data: r.d)
+                CrashReporter.shared.crumb("stock written again for a delivered requirement: \(r.f("code"))")
+            }
+            UserDefaults.standard.set(true, forKey: "req.stocked." + r.id)
+        }
+    }
+    nonisolated(unsafe) static var reqRepairAt: Date?
+
+    // MARK: Dead stock register
+
+    static let deadReasons = ["Damaged / broken", "Obsolete / no more in use", "Consumed", "Expired", "Lost / stolen", "Sold / scrapped", "Other"]
+    /// Moves an item to the dead stock register (it leaves the store's list), or brings it back.
+    func stockSetDead(_ r: BuildRecord, reason: String?, note: String = "") {
+        var d = r.d
+        if let reason {
+            d["dead"] = "Yes"; d["deadReason"] = reason; d["deadNote"] = note; d["deadOn"] = BuildData.dateString(.now); d["deadBy"] = myName
+            d["deadQty"] = r.kind == "material" ? "\(BuildFmt.fmtQty(bStock(r))) \(r.f("unit"))" : r.f("qty")
+        } else { d["dead"] = ""; d["deadReason"] = ""; d["deadNote"] = ""; d["deadOn"] = ""; d["deadBy"] = ""; d["deadQty"] = "" }
+        bSave(kind: r.kind, existing: r, company: r.companyID, project: r.projectID, parent: r.parentID, status: r.status, data: d, loud: reason != nil)
+        Haptics.success()
+    }
+    /// Why an item is in the dead stock register, or nil when it is live stock. Marked by a person; or a fixed asset
+    /// that is Lost / Disposed; or an item that was received once and is now fully used up (not an "always" item).
+    func stockDeadWhy(_ r: BuildRecord) -> String? {
+        if r.f("dead") == "Yes" { return r.f("deadReason").isEmpty ? "Dead stock" : r.f("deadReason") }
+        if r.kind == "asset" { return ["Lost", "Disposed"].contains(r.status) ? r.status : nil }
+        guard r.kind == "material", r.f("always") != "Yes" else { return nil }
+        let moves = bChildren(r.id, kind: "move")
+        let got = moves.contains { ["Received", "Returned"].contains($0.f("type")) && $0.num("qty") > 0 }
+        return got && bStock(r) <= 0 ? "Consumed (stock finished)" : nil
     }
 
     /// Loud nudge in the store's team chat to whoever holds the stage.
@@ -564,8 +643,12 @@ struct ReqActView: View {
                     Section("Check & add to stock") {
                         TextField("Quantity received in good condition", text: bind("recvQty")).keyboardType(.decimalPad)
                         TextField("Remarks (short, damaged…)", text: bind("recvNote"))
+                        Toggle("This is a fixed asset", isOn: Binding(get: { d["asAsset"] == "Yes" }, set: { d["asAsset"] = $0 ? "Yes" : "" }))
                     }
-                    Section { Text("The received quantity is added to this store's stock.").font(.caption).foregroundStyle(.secondary) }
+                    Section {
+                        Text(d["asAsset"] == "Yes" ? "It is added to this store's fixed assets, in your custody, with its own QR sticker. It is not counted as stock to issue."
+                                                    : "The received quantity is added to this store's stock, in your custody, with a QR sticker.").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
             .navigationTitle(r.status)

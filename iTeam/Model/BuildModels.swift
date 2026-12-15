@@ -276,6 +276,8 @@ enum BuildKinds {
         .init(key: "rate", label: "Rate per unit", type: .money),
         .init(key: "supplier", label: "Usual supplier"),
         .init(key: "store", label: "Store / yard location"),
+        .init(key: "holder", label: "In custody of"),
+        .init(key: "raisedBy", label: "Raised by"),
         .init(key: "notes", label: "Notes", type: .long),
     ], operational: true, qr: true)
 
@@ -322,7 +324,9 @@ enum BuildKinds {
         .init(key: "category", label: "Category", type: .choice, options: ["Site office / container", "Furniture", "Computer / IT", "Tools", "Safety equipment", "Scaffolding / shuttering", "Survey instrument", "Vehicle", "Other"]),
         .init(key: "serial", label: "Serial / tag no."),
         .init(key: "where", label: "Location"),
-        .init(key: "holder", label: "Assigned to"),
+        .init(key: "holder", label: "Assigned to / in custody of"),
+        .init(key: "raisedBy", label: "Raised by"),
+        .init(key: "qty", label: "Quantity"),
         .init(key: "bought", label: "Purchase date", type: .date),
         .init(key: "value", label: "Value", type: .money),
         .init(key: "notes", label: "Notes", type: .long),

@@ -175,6 +175,8 @@ object BuildKinds {
         F(key = "rate", label = "Rate per unit", type = BT.money),
         F(key = "supplier", label = "Usual supplier"),
         F(key = "store", label = "Store / yard location"),
+        F(key = "holder", label = "In custody of"),
+        F(key = "raisedBy", label = "Raised by"),
         F(key = "notes", label = "Notes", type = BT.long),
     ), operational = true, qr = true)
 
@@ -221,7 +223,9 @@ object BuildKinds {
         F(key = "category", label = "Category", type = BT.choice, options = listOf("Site office / container", "Furniture", "Computer / IT", "Tools", "Safety equipment", "Scaffolding / shuttering", "Survey instrument", "Vehicle", "Other")),
         F(key = "serial", label = "Serial / tag no."),
         F(key = "where", label = "Location"),
-        F(key = "holder", label = "Assigned to"),
+        F(key = "holder", label = "Assigned to / in custody of"),
+        F(key = "raisedBy", label = "Raised by"),
+        F(key = "qty", label = "Quantity"),
         F(key = "bought", label = "Purchase date", type = BT.date),
         F(key = "value", label = "Value", type = BT.money),
         F(key = "notes", label = "Notes", type = BT.long),

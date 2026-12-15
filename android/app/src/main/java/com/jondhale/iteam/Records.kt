@@ -218,9 +218,19 @@ private fun buildItem(id: String, kind: String, company: String, project: String
 fun Sync.bChildren(parent: String, kind: String? = null) = store.buildList().filter { it.s("parentID") == parent && !it.deleted && (kind == null || it.bkind == kind) }
 fun Sync.bIsAdmin(project: Rec?) = project == null || project.ownerID == me || project.admins.contains(me)
 
-fun Sync.bStock(material: Rec): Double = bChildren(material.id, "move").sumOf { m ->
-    val q = m.fnum("qty")
-    when (m.f("type")) { "Received", "Returned", "Count correction" -> q; else -> -q }
+const val REQ_MOVE = "bmov_req_"
+const val REQ_ITEM = "bmat_req_"
+const val REQ_ASSET = "bass_req_"
+
+fun Sync.bStock(material: Rec): Double {
+    val moves = bChildren(material.id, "move")
+    // A stock entry the owner's phone made again for a delivered requirement (see reqRepairStock) does not count
+    // where the first entry for that requirement is present too.
+    val firsts = moves.filter { !it.id.startsWith(REQ_MOVE) }.map { it.f("title") }.toSet()
+    return moves.filter { !(it.id.startsWith(REQ_MOVE) && it.f("title") in firsts) }.sumOf { m ->
+        val q = m.fnum("qty")
+        when (m.f("type")) { "Received", "Returned", "Count correction" -> q; else -> -q }
+    }
 }
 
 private fun Sync.bSubject(it: JSONObject, data: JSONObject): String {
@@ -268,8 +278,10 @@ fun Sync.bSend(items: List<JSONObject>, loud: Boolean = false, preview: String? 
         hintText = if (loud) preview ?: "🏗️ ${store.myName} updated your ${BuildKinds.of(kind).label.lowercase()}" else null)
 }
 
-fun Sync.bSave(kind: String, existing: Rec?, company: String, project: String, parent: String = "", status: String, data: JSONObject, loud: Boolean = false): String {
-    val id = existing?.id ?: ("b${kind.take(3)}_" + newID())
+/** [id]: a record that must be the same on every phone that may write it (stock added from a requirement). */
+fun Sync.bSave(kind: String, existing: Rec?, company: String, project: String, parent: String = "", status: String, data: JSONObject, loud: Boolean = false, id: String? = null): String {
+    val fixed = id
+    val id = existing?.id ?: fixed ?: ("b${kind.take(3)}_" + newID())
     val owner = existing?.ownerID ?: store.buildRec(project)?.ownerID ?: me
     val it = buildItem(id, kind, company, project, parent, status, owner, data)
     val isNew = existing == null

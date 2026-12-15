@@ -115,6 +115,11 @@ extension SyncEngine {
         return kind.map { k in all.filter { $0.kind == k } } ?? all
     }
 
+    /// Every record of one kind in a store or project (deleted ones included: the caller decides).
+    func bRecords(project: String, kind: String) -> [BuildRecord] {
+        (try? context.fetch(FetchDescriptor<BuildRecord>(predicate: #Predicate { $0.projectID == project && $0.kind == kind }))) ?? []
+    }
+
     func bIsAdmin(_ project: BuildRecord?) -> Bool {
         guard let project else { return true }
         return project.ownerID == me || project.d.admins.contains(me)
@@ -122,7 +127,11 @@ extension SyncEngine {
 
     /// Stock on hand from stock entries.
     func bStock(_ material: BuildRecord) -> Double {
-        bChildren(material.id, kind: "move").reduce(0) { sum, m in
+        let moves = bChildren(material.id, kind: "move")
+        // A stock entry the owner's phone made again for a delivered requirement (see reqRepairStock) does not count
+        // where the first entry for that requirement is present too.
+        let firsts = Set(moves.filter { !$0.id.hasPrefix(Self.reqMovePrefix) }.map { $0.f("title") })
+        return moves.filter { !($0.id.hasPrefix(Self.reqMovePrefix) && firsts.contains($0.f("title"))) }.reduce(0) { sum, m in
             let q = m.num("qty")
             switch m.f("type") {
             case "Received", "Returned", "Count correction": return sum + q
@@ -130,6 +139,8 @@ extension SyncEngine {
             }
         }
     }
+
+    static let reqMovePrefix = "bmov_req_", reqItemPrefix = "bmat_req_", reqAssetPrefix = "bass_req_"
 
     private func item(_ id: String, kind: String, company: String, project: String, parent: String, status: String, owner: String,
                       data: BuildData, deleted: Bool = false) -> BuildItem {
@@ -217,8 +228,9 @@ extension SyncEngine {
 
     @discardableResult
     func bSave(kind: String, existing: BuildRecord?, company: String, project: String, parent: String = "", status: String, data: BuildData,
-               uploads: [String: String] = [:], loud: Bool = false) -> String {
-        let id = existing?.id ?? "b\(kind.prefix(3))_" + UUID().uuidString
+               uploads: [String: String] = [:], loud: Bool = false, id fixedID: String? = nil) -> String {
+        // `id`: a record that must be the same on every phone that may write it (stock added from a requirement).
+        let id = existing?.id ?? fixedID ?? "b\(kind.prefix(3))_" + UUID().uuidString
         let owner = existing?.ownerID ?? bRecord(project)?.ownerID ?? me
         let it = item(id, kind: kind, company: company, project: project, parent: parent, status: status, owner: owner, data: data)
         let isNew = existing == nil

@@ -32,6 +32,7 @@ struct StockHomeView: View {
     @State private var sheet: StockSheet?
     @State private var raising: RaiseTarget?
     @State private var search = ""
+    @State private var deadFor: BuildRecord?
 
     private func canSee(_ p: BuildRecord) -> Bool { p.ownerID == engine.me || p.d.team.contains(engine.me) || p.d.admins.contains(engine.me) }
     private var stores: [BuildRecord] { recs.filter { $0.kind == "store" && canSee($0) }.sorted { $0.title < $1.title } }
@@ -39,7 +40,16 @@ struct StockHomeView: View {
     private var places: [BuildRecord] { stores + sites }
     private var place: BuildRecord? { places.first { $0.id == placeID } ?? places.first }
     private var placeIDs: Set<String> { Set(places.map(\.id)) }
-    private var allItems: [BuildRecord] { recs.filter { ["material", "asset"].contains($0.kind) && placeIDs.contains($0.projectID) } }
+    /// Every item of my stores and sites. An item the owner's phone wrote again for a delivered requirement is left
+    /// out where the first item of that name is present too (see `reqRepairStock`).
+    private var everyItem: [BuildRecord] {
+        let list = recs.filter { ["material", "asset"].contains($0.kind) && placeIDs.contains($0.projectID) }
+        let firsts = Set(list.filter { !$0.id.hasPrefix(SyncEngine.reqItemPrefix) }.map { $0.projectID + "|" + $0.title.lowercased() })
+        return list.filter { !($0.id.hasPrefix(SyncEngine.reqItemPrefix) && firsts.contains($0.projectID + "|" + $0.title.lowercased())) }
+    }
+    /// Live stock: what is in the dead stock register is not listed, counted or valued here.
+    private var allItems: [BuildRecord] { everyItem.filter { engine.stockDeadWhy($0) == nil } }
+    private var deadItems: [BuildRecord] { everyItem.filter { $0.projectID == place?.id && engine.stockDeadWhy($0) != nil }.sorted { $0.title < $1.title } }
     private var items: [BuildRecord] {
         guard let place else { return [] }
         return allItems.filter { $0.projectID == place.id }
@@ -78,6 +88,7 @@ struct StockHomeView: View {
             .refreshable { await engine.sync() }
             .toolbar { toolbar }
             .sheet(item: $sheet) { s in sheetView(s) }
+            .sheet(item: $deadFor) { r in DeadStockMark(r: r) }
             .navigationDestination(item: $raising) { t in ReqRaiseView(store: t.store, prefill: t.item, pushed: true) }
         }
     }
@@ -181,14 +192,27 @@ struct StockHomeView: View {
                             Image(systemName: r.kind == "asset" ? "qrcode" : "shippingbox.fill").foregroundStyle(low(r) ? .red : look.accent).frame(width: 26)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(r.title).font(.body.weight(.medium))
-                                Text([r.f("category"), r.kind == "asset" ? r.status : nil, r.f("store"), r.f("where")].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                                Text([r.f("category"), r.kind == "asset" ? r.status : nil, r.kind == "asset" ? r.f("qty") : nil, r.f("store"), r.f("where")].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(look.textSecondary)
+                                if !r.f("holder").isEmpty {
+                                    Text("In custody of \(r.f("holder"))" + (r.f("raisedBy").isEmpty || r.f("raisedBy") == r.f("holder") ? "" : " · raised by \(r.f("raisedBy"))"))
+                                        .font(.caption2).foregroundStyle(look.textSecondary)
+                                }
                             }
                             Spacer()
                             if r.kind == "material" {
                                 Text("\(BuildFmt.fmtQty(stock(r))) \(r.f("unit"))").font(.callout.monospacedDigit().bold()).foregroundStyle(low(r) ? .red : .primary)
                             }
                         }
+                    }
+                    .swipeActions(edge: .trailing) {
+                        if canAdd { Button { deadFor = r } label: { Label("Dead stock", systemImage: "archivebox") }.tint(.gray) }
+                    }
+                    .contextMenu { if canAdd { Button("Move to dead stock…", systemImage: "archivebox") { deadFor = r } } }
+                }
+                if !deadItems.isEmpty || canAdd {
+                    NavigationLink { DeadStockView(place: place, items: deadItems, canEdit: canAdd) } label: {
+                        Label("Dead stock register" + (deadItems.isEmpty ? "" : " · \(deadItems.count)"), systemImage: "archivebox.fill")
                     }
                 }
                 if canAdd {
@@ -200,7 +224,7 @@ struct StockHomeView: View {
                     .listRowBackground(Color.clear)
                 }
             } header: { Text("\(place.title) · \(items.count) items") } footer: {
-                Text("Open an item to receive or issue stock and print its QR sticker. Items marked “Paid now” go to the company's Finance book.")
+                Text("Open an item to receive or issue stock and print its QR sticker. Items marked “Paid now” go to the company's Finance book. Swipe an item left to move it to the dead stock register.")
             }
             .lookRows()
         }
@@ -419,5 +443,80 @@ struct StockTransferView: View {
         engine.bSave(kind: "move", existing: nil, company: to.companyID, project: to.id, parent: destID, status: "", data: inn)
         Haptics.big()
         dismiss()
+    }
+}
+
+
+// MARK: - Dead stock register (15 Dec 2026)
+
+/// Why an item is leaving live stock.
+struct DeadStockMark: View {
+    let r: BuildRecord
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var reason = SyncEngine.deadReasons[0]
+    @State private var note = ""
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section { Text(r.title).bold() }
+                Picker("Reason", selection: $reason) { ForEach(SyncEngine.deadReasons, id: \.self) { Text($0) } }
+                TextField("Note", text: $note, axis: .vertical)
+                Section { Text("The item leaves this store's list and shows in the dead stock register, with your name and today's date. It can be brought back from there.").font(.caption).foregroundStyle(.secondary) }
+            }
+            .navigationTitle("Move to dead stock").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Move") { engine.stockSetDead(r, reason: reason, note: note); dismiss() } }
+            }
+        }
+    }
+}
+
+/// Items no longer in use: marked dead, used up, or a fixed asset that is lost or disposed.
+struct DeadStockView: View {
+    let place: BuildRecord
+    let items: [BuildRecord]
+    let canEdit: Bool
+    @EnvironmentObject var engine: SyncEngine
+
+    private func line(_ r: BuildRecord) -> [String] {
+        [r.title, engine.stockDeadWhy(r) ?? "", r.f("deadQty"),
+         BuildData.date(r.f("deadOn"))?.formatted(date: .abbreviated, time: .omitted) ?? "", r.f("deadBy"), r.f("deadNote")]
+    }
+    private var text: String {
+        "Dead stock register — \(place.title) — \(Date.now.formatted(date: .abbreviated, time: .omitted))\n" +
+        items.map { line($0).filter { !$0.isEmpty }.joined(separator: " · ") }.joined(separator: "\n")
+    }
+    private var html: String {
+        "<table><tr><th>Item</th><th>Reason</th><th>Quantity</th><th>Date</th><th>By</th><th>Note</th></tr>" +
+        items.map { "<tr>" + line($0).map { "<td>\(PDFMaker.esc($0))</td>" }.joined() + "</tr>" }.joined() + "</table>"
+    }
+
+    var body: some View {
+        List {
+            if items.isEmpty { Text("Nothing in the dead stock register.").foregroundStyle(.secondary) }
+            ForEach(items) { r in
+                NavigationLink { BuildDetail(r: r) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(r.title).font(.body.weight(.medium))
+                        Text(line(r).dropFirst().filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .swipeActions {
+                    if canEdit, r.f("dead") == "Yes" { Button("Bring back") { engine.stockSetDead(r, reason: nil) }.tint(.green) }
+                }
+            }
+            Section { Text("Shown here: items moved to dead stock, items that were received and are now fully used up, and fixed assets marked Lost or Disposed. Swipe a marked item to bring it back.").font(.caption).foregroundStyle(.secondary) }
+        }
+        .listStyle(.insetGrouped)
+        .lookScreen()
+        .navigationTitle("Dead stock register").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                ShareMenu(title: "Dead stock register — \(place.title)", text: { text }, html: { html }, label: "Export (PDF)",
+                          module: "Stock & Inventory", icon: "archivebox.fill", colors: ModuleRegistry.stock.colors)
+            }
+        }
     }
 }

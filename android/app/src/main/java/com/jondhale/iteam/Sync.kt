@@ -520,6 +520,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         // Deven's Web Network: ask newly learned people while recovering; once a day compare company data with the other owner / admins.
         runCatching { webAskEveryone(); webDailyCheck() }
         runCatching { bResendRecentOnce() }
+        runCatching { reqRepairStock() }
         return out
     }
 

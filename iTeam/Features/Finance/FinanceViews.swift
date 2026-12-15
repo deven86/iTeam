@@ -331,8 +331,13 @@ struct FinEntryEditor: View {
                 }
             }
             Section("Receipt, bill, invoice") {
-                ForEach(d.files) { f in Label(f.name, systemImage: f.kind == "image" ? "photo" : "doc") }
-                    .onDelete { d.files.remove(atOffsets: $0) }
+                // Tap to open (15 Dec 2026): a file just added and not saved yet has nothing to download.
+                ForEach(d.files) { f in
+                    Button {
+                        Task { @MainActor in if let u = try? await DocOpen.file(f) { Presenter.preview(u) } else { Haptics.warning() } }
+                    } label: { Label(f.name, systemImage: f.kind == "image" ? "photo" : "doc").foregroundStyle(Color.primary) }
+                }
+                .onDelete { d.files.remove(atOffsets: $0) }
                 Button("Add document or photo", systemImage: "paperclip") {
                     Presenter.file(types: [.pdf, .image, .data]) { url in
                         if let p = try? Attachments.prepareFile(url) { d.files.append(p.ref); uploads[p.upload.0] = p.upload.1 }
@@ -424,7 +429,9 @@ struct FinApproveView: View {
                 LabeledContent("Mode", value: record.d.mode + (record.d.chequeNo.isEmpty ? "" : " · \(record.d.chequeNo)"))
                 LabeledContent("Asked by", value: engine.name(of: record.by))
                 if !record.d.note.isEmpty { Text(record.d.note) }
-                ForEach(record.d.files) { f in Label(f.name, systemImage: "paperclip") }
+                ForEach(record.d.files) { f in
+                    Button { Task { @MainActor in if let u = try? await DocOpen.file(f) { Presenter.preview(u) } else { Haptics.warning() } } } label: { Label(f.name, systemImage: "paperclip") }
+                }
             }
             Section { TextField("Note (optional)", text: $note) }
             Button("Approve", systemImage: "checkmark.seal.fill") { engine.finDecide(record, approve: true, note: note); Haptics.success(); dismiss() }

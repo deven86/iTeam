@@ -234,6 +234,14 @@ fun LawTeamCard(app: AppState, m: Rec, open: (Page) -> Unit) {
     val mine = m.owner == app.store.me
     if (group == null && !mine) return
     var pick by remember { mutableStateOf(false) }
+    var optOut by remember { mutableStateOf(false) }
+    if (optOut && group != null) AlertDialog(onDismissRequest = { optOut = false }, title = { Text(tr("Opt out of this case?")) },
+        text = { Text(tr("You stop getting anything new from this case, and the team is told. What you already have stays on this phone. The owner can add you again.")) },
+        confirmButton = { TextButton({
+            optOut = false
+            app.bg { runCatching { app.sync.sendText(group.id, "↩️ ${app.store.myName} opted out of the case “${m.title}”.") }; app.sync.leave(group.id) }
+        }) { Text(tr("Opt out"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton({ optOut = false }) { Text(tr("Cancel")) } })
     Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(14.dp)) {
             Text(tr("Case team"), fontWeight = FontWeight.Bold)
@@ -243,6 +251,8 @@ fun LawTeamCard(app: AppState, m: Rec, open: (Page) -> Unit) {
                     FilledTonalButton({ open(Page.Chat(group.id)) }) { Text(tr("Team chat")) }
                     if (mine || group.owner == app.store.me) FilledTonalButton({ pick = true }) { Text(tr("Add people")) }
                 }
+                // A member who no longer works on the case removes themselves (15 Dec 2026). The owner cannot opt out.
+                if (group.owner != app.store.me && app.store.me in group.members && !group.left) TextButton({ optOut = true }) { Text(tr("Opt out of this case"), color = MaterialTheme.colorScheme.error) }
                 Text(tr("Everyone here sees the whole matter and can add hearings, orders, deadlines and papers. People you add later get the matter and everything in it."),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {

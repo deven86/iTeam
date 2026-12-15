@@ -591,6 +591,7 @@ struct BizParentView: View {
     @AppStorage("biz.upi") private var upi = ""
     @State private var adding: BizKind?
     @State private var editing: BizRecord?
+    @State private var doneFor: BizRecord?
     @State private var editParent = false
     @State private var linking = false
     @State private var sharingChat = false
@@ -635,7 +636,20 @@ struct BizParentView: View {
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LawShareSection(matter: r, children: children).lookRows() }
             if spec.module == "legal" && LawPro.on && !isClient { LawSheetSection(matter: r).lookRows() }
             // A team works on any matter, also with Law Pro off (personal matters).
-            if spec.module == "legal" && !isClient && mine && r.parentID.isEmpty && !r.deleted { LawTeamSection(matter: r).lookRows() }
+            // The owner manages the team; a team member sees it too and can opt out of the case.
+            if spec.module == "legal" && !isClient && (mine || engine.conversation(r.convID)?.isGroup == true) && r.parentID.isEmpty && !r.deleted { LawTeamSection(matter: r).lookRows() }
+            // Person ↔ company, company ↔ company (was only in the long-press menu of the matters list).
+            if spec.module == "legal" && r.ownerID == engine.me && r.parentID.isEmpty && !r.deleted {
+                Section {
+                    Menu {
+                        Button("Personal") { moveCase(r, to: "") }
+                        ForEach(engine.crmCompanies(), id: \.id) { c in Button(c.name) { moveCase(r, to: c.id) } }
+                    } label: {
+                        Label("Move this case · now in \(engine.crmCompanies().first { $0.id == (r.extra["company"] ?? "") }?.name ?? "Personal")", systemImage: "arrow.left.arrow.right.square")
+                    }
+                } footer: { Text("A case belongs to you personally or to one of your companies. Moving it changes where it is listed; its team and papers stay.") }
+                .lookRows()
+            }
             if spec.module == "procurement" && r.parentID.isEmpty && !r.deleted && !isClient { ProcItemsSection(req: r, children: Array(children), mine: mine).lookRows() }
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LegalMoneySection(kids: isClient ? children.filter(LegalMoney.clientCanSee) : Array(children)).lookRows() }
             ForEach(spec.children, id: \.id) { k in
@@ -698,6 +712,9 @@ struct BizParentView: View {
             NavigationStack { BizEditor(spec: spec, kind: box.kind, parent: r, existing: nil) }
         }
         .sheet(item: $editing) { c in NavigationStack { BizEditor(spec: spec, kind: spec.kind(c.kind) ?? spec.children[0], parent: r, existing: c) } }
+        .sheet(item: $doneFor) { c in
+            NavigationStack { BizEditor(spec: spec, kind: spec.kind(c.kind) ?? spec.children[0], parent: r, existing: c, presetStatus: spec.kind(c.kind)?.doneStatuses.first) }
+        }
         .sheet(isPresented: $editParent) { NavigationStack { BizEditor(spec: spec, kind: spec.parent ?? spec.children[0], parent: nil, existing: r) } }
         .sheet(isPresented: $linking) { NavigationStack { BizLinkContact(record: r) } }
         .sheet(item: $viewing) { c in NavigationStack { BizRecordViewer(record: c, spec: spec) } }
@@ -745,9 +762,19 @@ struct BizParentView: View {
         }
         .swipeActions {
             if mine, let done = k.doneStatuses.first, c.status != done {
-                Button(done) { var p = BizPayload(c); p.status = done; engine.saveBiz(p, convID: c.convID) }.tint(.green)
+                // 15 Dec 2026: "Done" on a hearing used to close it at once, with no next date. It now opens the
+                // hearing on Done, where "Create the next hearing" and the outcome are asked, like Adjourned.
+                Button(done) {
+                    if spec.module == "legal" && c.kind == "hearing" { doneFor = c }
+                    else { var p = BizPayload(c); p.status = done; engine.saveBiz(p, convID: c.convID) }
+                }.tint(.green)
             }
         }
+    }
+
+    private func moveCase(_ r: BizRecord, to id: String) {
+        var p = BizPayload(r); var x = r.extra; x["company"] = id; p.extra = x; p.at = .now
+        engine.saveBiz(p, convID: r.convID); Haptics.success()
     }
 
     private func answer(_ c: BizRecord, _ status: String) {
@@ -915,6 +942,8 @@ struct BizEditor: View {
     let kind: BizKind
     let parent: BizRecord?
     let existing: BizRecord?
+    /// Opened from a "Done" shortcut: the form starts on this status, so a hearing still asks for its next date.
+    var presetStatus: String? = nil
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
@@ -1096,6 +1125,7 @@ struct BizEditor: View {
         if let d = r.date { date = d }
         if let d = r.due { due = d }
         if !r.status.isEmpty { status = r.status }
+        if let presetStatus { status = presetStatus }
         files = r.files; extra = r.extra
     }
 

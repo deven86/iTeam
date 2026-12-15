@@ -609,6 +609,22 @@
     }
    }
   },
+  "A case belongs to you personally or to one of your companies. Moving it changes where it is listed; its team and papers stay.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस आपका निजी या आपकी किसी कंपनी का होता है। इसे ले जाने से सिर्फ़ सूची बदलती है; टीम और काग़ज़ वही रहते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस तुमची वैयक्तिक किंवा तुमच्या एखाद्या कंपनीची असते. ती हलवल्याने फक्त यादी बदलते; टीम आणि कागदपत्रे तशीच राहतात."
+     }
+    }
+   }
+  },
   "A credit sale needs a customer: it is added to what they owe you.": {
    "localizations": {
     "hi": {
@@ -37473,6 +37489,54 @@
     }
    }
   },
+  "Opt out": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बाहेर पडा"
+     }
+    }
+   }
+  },
+  "Opt out of this case": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस केस से हटें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या केसमधून बाहेर पडा"
+     }
+    }
+   }
+  },
+  "Opt out of this case?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस केस से हटना है?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या केसमधून बाहेर पडायचे?"
+     }
+    }
+   }
+  },
   "Optional. Without this, each line is fetched the first time a session plays it, then saved. Keep iLife open while preparing.": {
    "localizations": {
     "hi": {
@@ -61517,6 +61581,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हा ग्रुप तुम्ही चालवता, त्यामुळे वर पाठवण्यासाठी कोणीही नाही."
+     }
+    }
+   }
+  },
+  "You stop getting anything new from this case, and the team is told. What you already have stays on this phone. The owner can add you again.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपको इस केस की नई जानकारी मिलना बंद हो जाएगी, और टीम को बताया जाएगा। जो पहले से है वह इस फ़ोन पर रहेगा। मालिक आपको फिर जोड़ सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुम्हाला या केसची नवी माहिती मिळणे थांबेल, आणि टीमला कळवले जाईल. आधीचे जे आहे ते या फोनवर राहील. मालक तुम्हाला पुन्हा जोडू शकतात."
      }
     }
    }

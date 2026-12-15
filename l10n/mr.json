@@ -4044,5 +4044,10 @@
 "It leaves the totals and moves to “Deleted entries” here, with your name and the time. If it was confirmed, it leaves Finance too. You can restore it.": "ही एकूण बेरजेतून निघून इथे “हटवलेल्या नोंदी” मध्ये तुमच्या नावासह आणि वेळेसह जाईल. खात्री झाली असेल तर Finance मधूनही निघेल. तुम्ही ती परत आणू शकता.",
 "Delete (kept in Deleted entries)": "हटवा (हटवलेल्या नोंदीत राहील)",
 "Can't delete this here": "हे इथून हटवता येत नाही",
-"It is already confirmed and in Finance. Ask Accounts or the owner to delete it in Finance first.": "याची खात्री झाली आहे आणि हे Finance मध्ये आहे. आधी Accounts किंवा मालकाला Finance मधून हटवायला सांगा."
+"It is already confirmed and in Finance. Ask Accounts or the owner to delete it in Finance first.": "याची खात्री झाली आहे आणि हे Finance मध्ये आहे. आधी Accounts किंवा मालकाला Finance मधून हटवायला सांगा.",
+"Opt out of this case": "या केसमधून बाहेर पडा",
+"Opt out of this case?": "या केसमधून बाहेर पडायचे?",
+"Opt out": "बाहेर पडा",
+"You stop getting anything new from this case, and the team is told. What you already have stays on this phone. The owner can add you again.": "तुम्हाला या केसची नवी माहिती मिळणे थांबेल, आणि टीमला कळवले जाईल. आधीचे जे आहे ते या फोनवर राहील. मालक तुम्हाला पुन्हा जोडू शकतात.",
+"A case belongs to you personally or to one of your companies. Moving it changes where it is listed; its team and papers stay.": "केस तुमची वैयक्तिक किंवा तुमच्या एखाद्या कंपनीची असते. ती हलवल्याने फक्त यादी बदलते; टीम आणि कागदपत्रे तशीच राहतात."
 }

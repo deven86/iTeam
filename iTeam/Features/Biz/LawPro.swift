@@ -205,6 +205,7 @@ struct LawTeamSection: View {
     @EnvironmentObject var router: Router
     @State private var picking = false
     @State private var removing: MemberInfo?
+    @State private var optingOut = false
 
     var body: some View {
         let conv = engine.conversation(matter.convID)
@@ -230,6 +231,10 @@ struct LawTeamSection: View {
                 if canEdit {
                     Button { picking = true } label: { Label("Add people to the team", systemImage: "person.badge.plus") }
                 }
+                // A member who no longer works on the case removes themselves (15 Dec 2026). The owner cannot opt out.
+                if group.ownerID != engine.me, group.members.contains(where: { $0.id == engine.me }), !group.left {
+                    Button(role: .destructive) { optingOut = true } label: { Label("Opt out of this case", systemImage: "rectangle.portrait.and.arrow.right") }
+                }
             } else if matter.ownerID == engine.me {
                 Button { picking = true } label: { Label("Add a team (iTeam users)", systemImage: "person.3.sequence.fill") }
             }
@@ -243,6 +248,14 @@ struct LawTeamSection: View {
             }
         }
         .sheet(isPresented: $picking) { LawTeamPicker(matter: matter, existing: Set(group?.members.map(\.id) ?? [])) }
+        .confirmationDialog("Opt out of this case?", isPresented: $optingOut, titleVisibility: .visible) {
+            Button("Opt out", role: .destructive) {
+                if let g = group {
+                    engine.sendText("↩️ \(engine.myName) opted out of the case “\(matter.title)”.", in: g)
+                    engine.leave(g); Haptics.success()
+                }
+            }
+        } message: { Text("You stop getting anything new from this case, and the team is told. What you already have stays on this phone. The owner can add you again.") }
         .alert("Remove from the team?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
             Button("Remove", role: .destructive) {
                 if let m = removing, let g = group { engine.removeMember(g, m.id); Haptics.success() }

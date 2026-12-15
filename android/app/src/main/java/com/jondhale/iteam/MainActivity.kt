@@ -144,8 +144,6 @@ class AppState(val store: Store, val sync: Sync) {
  *  "The coroutine scope left the composition" (seen in the emulator, 10 Dec 2026). */
 private val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
 
-/** Runs [block] off the main thread and shows any error. It always runs to the end ([scope] is kept for the callers). */
-@Suppress("UNUSED_PARAMETER")
 /** Opens an attachment anywhere outside chat: "Opening…" shows while it is fetched and unlocked. */
 @Suppress("UNUSED_PARAMETER")
 fun AppState.openFile(scope: kotlinx.coroutines.CoroutineScope, ctx: android.content.Context, att: Att) {
@@ -160,6 +158,8 @@ fun AppState.openFile(scope: kotlinx.coroutines.CoroutineScope, ctx: android.con
     }
 }
 
+/** Runs [block] off the main thread and shows any error. It always runs to the end ([scope] is kept for the callers). */
+@Suppress("UNUSED_PARAMETER")
 fun AppState.run(scope: kotlinx.coroutines.CoroutineScope, block: suspend () -> Unit) {
     appScope.launch {
         try { withContext(Dispatchers.IO) { block() }; changed() }

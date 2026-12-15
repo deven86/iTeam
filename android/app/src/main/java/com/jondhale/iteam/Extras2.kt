@@ -337,6 +337,21 @@ object Reminders {
                 if (Calendar.getInstance().apply { timeInMillis = base }.get(Calendar.DAY_OF_WEEK) in off) continue
                 val at = base + 11 * 3_600_000L; if (at > now) out += Triple(at, tr("Attendance check"), tr("See who hasn't punched in today") + " · " + c.d.optString("name")) }
         }
+        // Law deadlines (reply, limitation, compliance), status Open: 7 days before, 1 day before and on the day, 9 am —
+        // for the person who made it and everyone on the case team (15 Dec 2026; Android did not remind these at all).
+        run {
+            val legal = store.bizList("legal").filter { !it.deleted }
+            legal.filter { it.kind == "deadline" && it.status == "Open" && it.due != null }.forEach { r ->
+                val team = store.conv(r.conv)?.let { it.isGroup && !it.left && me in it.members } == true
+                if (r.owner != me && !team) return@forEach
+                val matter = legal.firstOrNull { it.id == r.parentID }?.title.orEmpty()
+                val day = AttData.date(AttData.key(r.due!!)) + 9 * 3_600_000L
+                listOf(7 to "Deadline in 7 days", 1 to "Deadline in 1 day", 0 to "Deadline today").forEach { (ahead, label) ->
+                    val at = day - ahead * 86_400_000L
+                    if (at in now..horizon) out += Triple(at, "⚖️ $label: ${r.title.ifEmpty { matter }}", matter)
+                }
+            }
+        }
         // Bills, fees, rent, instalments due (9 am on the day).
         store.bizList().filter { !it.deleted && it.owner == me && it.status in listOf("Due", "Upcoming", "Booked") }.forEach { r ->
             (r.due ?: r.date)?.let { d -> val at = AttData.date(AttData.key(d)) + 9 * 3_600_000L; if (at in now..horizon) out += Triple(at, "📒 ${BizSpecs.spec(r.module)?.title}: ${r.title.ifEmpty { r.status }}", if (r.amount != 0.0) money(r.amount) else "") }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 
 /** Legal: case expenses (separate from fees) and the case discussion — same as the iPhone's LegalMoney.swift. */
@@ -62,6 +63,52 @@ fun LegalMoneyCard(kids: List<Rec>) {
             listOf("Fees due" to t.feesDue, "Expenses to recover" to t.toRecover, "Total due from client" to t.totalDue,
                 "Received (fees + expenses)" to t.feesPaid + t.recovered, "All case expenses" to t.spent).forEach { (l, v) ->
                 Row { Text(tr(l), Modifier.weight(1f), fontWeight = if (l.startsWith("Total")) FontWeight.Bold else null); Text(money(v), fontWeight = if (l.startsWith("Total")) FontWeight.Bold else null) }
+            }
+        }
+    }
+}
+
+
+/** A one-page paper for a fee or a case expense: Bill while it is due, Receipt once paid; on the client's phone the
+ *  paid one is a Payment voucher (15 Dec 2026, same as the iPhone). */
+object LegalPaper {
+    fun paid(c: Rec) = c.status in listOf("Paid", "Recovered")
+    fun name(c: Rec, isClient: Boolean) = if (paid(c)) (if (isClient) "Payment voucher" else "Receipt") else "Bill"
+    fun lines(app: AppState, matter: Rec, c: Rec, isClient: Boolean): List<String> {
+        val me = app.store.me
+        val advocate = if (matter.owner == me) app.store.myName else app.store.name(matter.owner)
+        val client = matter.subjectID.let { if (it.isEmpty()) "" else if (it == me) app.store.myName else app.store.name(it) }
+        val court = listOf(matter.s("subtitle"), matter.extra("Case number"), matter.extra("CNR")).filter { it.isNotEmpty() }.joinToString(" · ")
+        val what = (if (c.kind == "fee") "Professional fee" else "Case expense" + c.s("subtitle").let { if (it.isEmpty()) "" else " — $it" }) + c.title.let { if (it.isEmpty()) "" else ": $it" }
+        val whenMs = if (paid(c)) (c.date ?: c.created) else (c.due ?: c.date ?: c.created)
+        fun row(k: String, v: String) = if (v.isEmpty()) null else "$k: $v"
+        return listOfNotNull(
+            "## " + name(c, isClient) + " L-" + c.id.takeLast(6).uppercase(),
+            row("Matter", matter.title), row("Court / case no.", court),
+            row(if (paid(c)) (if (isClient) "Paid to" else "Received by") else "From", advocate),
+            row(if (paid(c)) (if (isClient) "Paid by" else "Received from") else "To", client),
+            row("For", what), row("Amount", money(c.amount)), row(if (paid(c)) "Date" else "Due by", dateText(whenMs)),
+            row("Status", c.status), row("Note", c.s("notes")), "", "Signature: ______________________", "",
+            "Made from the matter's records in iTeam. Not a tax invoice.")
+    }
+}
+
+/** Fees and case expenses of a matter, each with its Bill / Receipt / Payment voucher as a PDF. */
+@Composable
+fun LegalPapersCard(app: AppState, matter: Rec, kids: List<Rec>, isClient: Boolean) {
+    val items = kids.filter { !it.deleted && it.kind in listOf("fee", "expense") && it.amount > 0 && it.status != "Not recoverable" }.sortedByDescending { it.created }
+    if (items.isEmpty()) return
+    Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.padding(14.dp)) {
+            Text(tr("Bills, receipts and vouchers"), fontWeight = FontWeight.Bold)
+            items.forEach { c ->
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text((c.title.ifEmpty { if (c.kind == "fee") tr("Fee") else tr("Case expense") }) + " · " + money(c.amount), maxLines = 1)
+                        Text(tr(LegalPaper.name(c, isClient)) + " · " + tr(c.status), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    PdfButton("Law", tr(LegalPaper.name(c, isClient)) + " L-" + c.id.takeLast(6).uppercase()) { LegalPaper.lines(app, matter, c, isClient) }
+                }
             }
         }
     }

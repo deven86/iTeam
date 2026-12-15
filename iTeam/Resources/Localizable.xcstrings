@@ -7041,6 +7041,22 @@
     }
    }
   },
+  "Bill (PDF)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल (PDF)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल (PDF)"
+     }
+    }
+   }
+  },
   "Bill (electricity meter, water, insurance…)": {
    "localizations": {
     "hi": {
@@ -7277,6 +7293,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "देय बिले"
+     }
+    }
+   }
+  },
+  "Bills, receipts and vouchers": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल, रसीद और वाउचर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिले, पावत्या आणि व्हाउचर"
      }
     }
    }

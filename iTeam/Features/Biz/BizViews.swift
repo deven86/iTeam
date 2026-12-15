@@ -156,9 +156,23 @@ enum BizReminders {
             let me = engine.me
             let all = (try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { !$0.deleted }))) ?? []
             var items: [(Date, String, String)] = []
-            for r in all where r.ownerID == me || r.subjectID == me {
+            // Law (15 Dec 2026): everyone on the case team is reminded, not only the person who made the entry.
+            let teamChats = Set(all.filter { $0.module == "legal" && !$0.convID.isEmpty }.map(\.convID)).filter { id in
+                guard let c = engine.conversation(id) else { return false }
+                return c.isGroup && !c.left
+            }
+            for r in all where r.ownerID == me || r.subjectID == me || (r.module == "legal" && teamChats.contains(r.convID)) {
                 guard let spec = BizSpecs.spec(r.module), let kind = spec.kind(r.kind), !kind.doneStatuses.contains(r.status) else { continue }
                 let parent = all.first { $0.id == r.parentID }?.title ?? ""
+                // A legal deadline (reply, limitation, compliance) also warns 7 days and 1 day before.
+                if r.module == "legal", kind.id == "deadline", let due = r.due {
+                    for ahead in [7, 1] {
+                        if let day = Calendar.current.date(byAdding: .day, value: -ahead, to: due),
+                           let fire = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: day), fire > .now {
+                            items.append((fire, "Deadline in \(ahead) day\(ahead == 1 ? "" : "s"): \(r.title.isEmpty ? parent : r.title)", parent))
+                        }
+                    }
+                }
                 if let due = r.due, kind.fields.contains(where: { $0.key == .due }) {
                     let fire = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: due) ?? due
                     if fire > .now { items.append((fire, "\(kind.label) due: \(r.title.isEmpty ? parent : r.title)", [parent, r.amount > 0 ? BizSpecs.money(r.amount) : ""].filter { !$0.isEmpty }.joined(separator: " · "))) }
@@ -739,6 +753,14 @@ struct BizParentView: View {
             Button { if mine || c.ownerID == engine.me { editing = c } else { viewing = c } } label: { BizRow(record: c, spec: spec, showParent: false) }
                 .buttonStyle(.plain)
             if !c.files.isEmpty { Label("\(c.files.count) attachment\(c.files.count == 1 ? "" : "s")", systemImage: "paperclip").font(.caption2).foregroundStyle(.secondary) }
+            // Law (15 Dec 2026): a bill while it is due, a receipt once paid; the client's side gets a payment voucher.
+            if spec.module == "legal", ["fee", "expense"].contains(c.kind), c.amount > 0, c.status != "Not recoverable" {
+                let paper = LegalPaper.name(c, isClient: isClient)
+                Button { if let u = LegalPaper.pdf(c, isClient: isClient, engine: engine) { shareItems = ShareItems(items: [u]) } } label: {
+                    Label(LocalizedStringKey(paper + " (PDF)"), systemImage: "doc.text").font(.caption.bold())
+                }
+                .buttonStyle(.bordered).controlSize(.small)
+            }
             if isClient && k.clientAnswers && !k.doneStatuses.contains(c.status) {
                 HStack {
                     let yes = k.statuses.count > 1 ? k.statuses[1] : "Done"

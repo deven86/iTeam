@@ -84,3 +84,37 @@ struct LegalMoneySection: View {
         }
     }
 }
+
+
+/// A one-page paper for a fee or a case expense: Bill while it is due, Receipt once paid (15 Dec 2026).
+/// On the client's phone the paid one is called a Payment voucher — the same facts, from the payer's side.
+@MainActor
+enum LegalPaper {
+    static func paid(_ c: BizRecord) -> Bool { ["Paid", "Recovered"].contains(c.status) }
+    static func name(_ c: BizRecord, isClient: Bool) -> String { paid(c) ? (isClient ? "Payment voucher" : "Receipt") : "Bill" }
+
+    static func pdf(_ c: BizRecord, isClient: Bool, engine: SyncEngine) -> URL? {
+        let pid = c.parentID
+        let matter = try? engine.context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == pid })).first
+        let advocate = matter.map { $0.ownerID == engine.me ? engine.myName : engine.name(of: $0.ownerID) } ?? ""
+        let client = matter.map { $0.subjectID.isEmpty ? "" : ($0.subjectID == engine.me ? engine.myName : engine.name(of: $0.subjectID)) } ?? ""
+        let title = name(c, isClient: isClient)
+        let no = "L-" + String(c.id.suffix(6)).uppercased()
+        let x = matter?.extra ?? [:]
+        let court = [matter?.subtitle, x["Case number"], x["CNR"]].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let what = c.kind == "fee" ? "Professional fee" : "Case expense" + (c.subtitle.isEmpty ? "" : " — \(c.subtitle)")
+        let when = (paid(c) ? (c.date ?? c.updatedAt) : (c.due ?? c.date ?? c.createdAt)).formatted(date: .abbreviated, time: .omitted)
+        func row(_ k: String, _ v: String) -> String { v.isEmpty ? "" : "<tr><th style='text-align:left;width:34%'>\(k)</th><td>\(PDFMaker.esc(v))</td></tr>" }
+        let body = "<h2>\(title) \(no)</h2><table>"
+            + row("Matter", matter?.title ?? "") + row("Court / case no.", court)
+            + row(paid(c) ? (isClient ? "Paid to" : "Received by") : "From", advocate)
+            + row(paid(c) ? (isClient ? "Paid by" : "Received from") : "To", client)
+            + row("For", [what, c.title].filter { !$0.isEmpty }.joined(separator: ": "))
+            + row("Amount", BizSpecs.money(c.amount))
+            + row(paid(c) ? "Date" : "Due by", when)
+            + row("Status", c.status) + row("Note", c.notes)
+            + "</table><p style='margin-top:28pt'>Signature: ______________________</p>"
+            + "<p style='font-size:9pt;color:#666'>Made from the matter's records in iTeam. Not a tax invoice.</p>"
+        return PDFMaker.make(title: "\(title) \(no)", bodyHTML: body, fileName: "\(title) \(no)", module: "Law", icon: "building.columns.fill", colors: BizSpecs.legalBase.colors)
+    }
+}

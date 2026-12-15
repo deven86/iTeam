@@ -604,6 +604,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
             }
             if (parent != null && module == "legal" && !parent.deleted) item(key = "legalmoney") {
                 LegalMoneyCard(if (parent.subjectID == me && parent.owner != me) kids.filter { LegalMoney.clientCanSee(it) } else kids)
+                (parent.subjectID == me && parent.owner != me).let { cl -> LegalPapersCard(app, parent, if (cl) kids.filter { LegalMoney.clientCanSee(it) } else kids, isClient = cl) }
             }
             if (parent != null && module == "legal") item { LawShareCard(app, parent, kids) }
             if (parent != null && module == "legal" && !parent.deleted) item { LawTeamCard(app, parent, open) }

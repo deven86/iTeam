@@ -23569,6 +23569,38 @@
     }
    }
   },
+  "Hearing history": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुनवाई का इतिहास"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुनावणीचा इतिहास"
+     }
+    }
+   }
+  },
+  "Hearing history (PDF)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुनवाई का इतिहास (PDF)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुनावणीचा इतिहास (PDF)"
+     }
+    }
+   }
+  },
   "Hearings": {
    "localizations": {
     "hi": {

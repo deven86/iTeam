@@ -571,6 +571,16 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                     }
                     next?.whenMs()?.let { DayChip(it) }
                 }
+                // Every date of the matter on one sheet, oldest first: for the client or a senior (15 Dec 2026).
+                if (hearings.isNotEmpty()) Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("Hearing history (PDF)"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    PdfButton(spec.title, tr("Hearing history") + " — " + parent.title) {
+                        listOf(parent.title, listOf(parent.s("subtitle"), parent.extra("Case number"), parent.extra("CNR"), parent.extra("Court / bench")).filter { it.isNotEmpty() }.joinToString(" · "), "") +
+                            hearings.sortedBy { it.whenMs() ?: 0L }.map { h ->
+                                "• " + listOf(h.whenMs()?.let { dateText(it) } ?: "—", h.title.ifEmpty { tr("Hearing") }, tr(h.status), h.s("notes")).filter { it.isNotEmpty() }.joinToString("  ·  ")
+                            }
+                    }
+                }
             }
             // Order (9 Dec redesign): the entries of the record first; money, sharing, team, papers and links after them.
             if (parent != null && module == "procurement" && !parent.deleted && (owner || parent.subjectID != me)) item(key = "procitems") { ProcItemsCard(app, parent, kids, owner) }

@@ -632,7 +632,7 @@ struct BizParentView: View {
                 .lookRows()
             }
             header(r, mine: mine, balance: bal)
-            if spec.module == "legal" && r.parentID.isEmpty && !r.deleted && r.status != "Disposed" { nextDateCard(children.filter { $0.kind == "hearing" }, canAdd: mine || engine.conversation(r.convID)?.isGroup == true) }
+            if spec.module == "legal" && r.parentID.isEmpty && !r.deleted && r.status != "Disposed" { nextDateCard(children.filter { $0.kind == "hearing" }, canAdd: mine || engine.conversation(r.convID)?.isGroup == true, matter: r) }
             if spec.module == "procurement" { QuoteCompareSection(quotes: children.filter { $0.kind == "quote" }, canPick: mine).lookRows() }
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LawShareSection(matter: r, children: children).lookRows() }
             if spec.module == "legal" && LawPro.on && !isClient { LawSheetSection(matter: r).lookRows() }
@@ -776,7 +776,7 @@ struct BizParentView: View {
     /// Law: the next date in court, or "Next date awaited" when the last hearing is over and no new one is set —
     /// so a matter cannot quietly fall off the board (15 Dec 2026).
     @ViewBuilder
-    private func nextDateCard(_ hearings: [BizRecord], canAdd: Bool) -> some View {
+    private func nextDateCard(_ hearings: [BizRecord], canAdd: Bool, matter: BizRecord) -> some View {
         let today = Calendar.current.startOfDay(for: .now)
         let next = hearings.filter { $0.status == "Upcoming" && ($0.date ?? .distantPast) >= today }.min { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) }
         let last = hearings.filter { ($0.date ?? .distantFuture) < today || $0.status != "Upcoming" }.max { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
@@ -796,8 +796,29 @@ struct BizParentView: View {
                     } } icon: { Image(systemName: "calendar.badge.exclamationmark").foregroundStyle(.red) }
                 }
             }
+            // Every date of the matter on one sheet, oldest first: for the client or a senior (15 Dec 2026).
+            if !hearings.isEmpty {
+                ShareMenu(title: "Hearing history — \(matter.title)", text: { Self.historyText(matter, hearings) }, html: { Self.historyHTML(matter, hearings) },
+                          label: "Hearing history (PDF)", module: "Law", icon: "building.columns.fill", colors: spec.colors)
+            }
         }
         .lookRows()
+    }
+
+    private static func historyRows(_ hearings: [BizRecord]) -> [[String]] {
+        hearings.sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }.map { h in
+            [h.date?.formatted(date: .abbreviated, time: .omitted) ?? "—", h.title.isEmpty ? "Hearing" : h.title, h.status, h.notes]
+        }
+    }
+    private static func historyText(_ m: BizRecord, _ hearings: [BizRecord]) -> String {
+        ([m.title, m.subtitle].filter { !$0.isEmpty } + [""] + historyRows(hearings).map { $0.filter { !$0.isEmpty }.joined(separator: " · ") }).joined(separator: "\n")
+    }
+    private static func historyHTML(_ m: BizRecord, _ hearings: [BizRecord]) -> String {
+        let x = m.extra
+        let head = [m.subtitle, x["Case number"].map { "Case no. " + $0 }, x["CNR"].map { "CNR " + $0 }, x["Court / bench"]].compactMap { $0 }.filter { !$0.isEmpty && $0 != "Case no. " && $0 != "CNR " }
+        return "<p><b>\(PDFMaker.esc(m.title))</b><br>\(head.map(PDFMaker.esc).joined(separator: " · "))</p>"
+            + "<table><tr><th>Date</th><th>Purpose</th><th>Status</th><th>What happened / next step</th></tr>"
+            + historyRows(hearings).map { "<tr>" + $0.map { "<td>\(PDFMaker.esc($0))</td>" }.joined() + "</tr>" }.joined() + "</table>"
     }
 
     private func moveCase(_ r: BizRecord, to id: String) {

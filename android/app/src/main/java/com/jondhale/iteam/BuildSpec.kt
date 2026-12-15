@@ -173,6 +173,8 @@ object BuildKinds {
         F(key = "usual", label = "Usual order quantity", type = BT.number),
         F(key = "expiry", label = "Expiry date", type = BT.date),
         F(key = "rate", label = "Rate per unit", type = BT.money),
+        F(key = "sell", label = "Selling price per unit (counter sale)", type = BT.money),
+        F(key = "barcode", label = "Barcode (number printed on the pack)"),
         F(key = "supplier", label = "Usual supplier"),
         F(key = "store", label = "Store / yard location"),
         F(key = "holder", label = "In custody of"),

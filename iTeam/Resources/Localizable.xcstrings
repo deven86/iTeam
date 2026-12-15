@@ -321,6 +321,22 @@
     }
    }
   },
+  "2 days ago": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "2 दिन पहले"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "2 दिवसांपूर्वी"
+     }
+    }
+   }
+  },
   "2 · Remove these files from this phone": {
    "localizations": {
     "hi": {
@@ -621,6 +637,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "केस तुमची वैयक्तिक किंवा तुमच्या एखाद्या कंपनीची असते. ती हलवल्याने फक्त यादी बदलते; टीम आणि कागदपत्रे तशीच राहतात."
+     }
+    }
+   }
+  },
+  "A credit note needs a customer: it reduces what they owe you.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रेडिट नोट के लिए ग्राहक चुनना ज़रूरी है: इससे उनका बकाया घटता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रेडिट नोटसाठी ग्राहक निवडणे आवश्यक आहे: त्यामुळे त्यांची थकबाकी कमी होते."
      }
     }
    }
@@ -3629,6 +3661,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुन्हा इंस्टॉलनंतर: मालक किंवा ॲडमिन परत पाठवतो"
+     }
+    }
+   }
+  },
+  "Against bill no. (if known)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "किस बिल नंबर के लिए (अगर पता हो)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणत्या बिल क्रमांकासाठी (माहीत असल्यास)"
      }
     }
    }
@@ -6897,6 +6945,22 @@
     }
    }
   },
+  "Barcode (number printed on the pack)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बारकोड (पैक पर छपा नंबर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बारकोड (पॅकवर छापलेला क्रमांक)"
+     }
+    }
+   }
+  },
   "Basic FSI is on the net plot; premium and TDR on the gross plot.": {
    "localizations": {
     "hi": {
@@ -7165,6 +7229,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "क्लायंटला बिल करा"
+     }
+    }
+   }
+  },
+  "Bill type": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिल का प्रकार"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिलाचा प्रकार"
      }
     }
    }
@@ -9229,6 +9309,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मला मिळणारी रोख"
+     }
+    }
+   }
+  },
+  "Cash that should be in the drawer": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गल्ले में होना चाहिए नकद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गल्ल्यात असायला हवी रोख"
      }
     }
    }
@@ -13329,6 +13425,22 @@
     }
    }
   },
+  "Counts the counter bills and returns saved on this day in this book. Cash in the drawer = cash sales minus cash refunds; money you put in or took out of the drawer is not counted.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस दिन इस खाते में सहेजे गए काउंटर बिल और वापसी गिने जाते हैं। गल्ले का नकद = नकद बिक्री − नकद रिफ़ंड; गल्ले में डाला या निकाला पैसा नहीं गिना जाता।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या दिवशी या खात्यात जतन केलेली काउंटर बिले आणि परतावे मोजले जातात. गल्ल्यातील रोख = रोख विक्री − रोख परतावा; गल्ल्यात टाकलेले किंवा काढलेले पैसे मोजले जात नाहीत."
+     }
+    }
+   }
+  },
   "Courier & postage": {
    "localizations": {
     "hi": {
@@ -13837,6 +13949,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "उधार (नंतर पैसे)"
+     }
+    }
+   }
+  },
+  "Credit (to pay later)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उधार (बाद में भुगतान)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उधार (नंतर पेमेंट)"
+     }
+    }
+   }
+  },
+  "Credit note": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रेडिट नोट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रेडिट नोट"
+     }
+    }
+   }
+  },
+  "Credit note (reduce what they owe)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रेडिट नोट (उनका बकाया घटाएँ)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रेडिट नोट (त्यांची थकबाकी कमी करा)"
      }
     }
    }
@@ -14589,6 +14749,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दिवसाचे नियोजन"
+     }
+    }
+   }
+  },
+  "Day-end report": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिन के अंत की रिपोर्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिवसअखेर अहवाल"
      }
     }
    }
@@ -25121,6 +25297,22 @@
     }
    }
   },
+  "In stock: %@ %@": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक में: %1$@ %2$@"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉकमध्ये: %1$@ %2$@"
+     }
+    }
+   }
+  },
   "In which chat?": {
    "localizations": {
     "hi": {
@@ -32225,6 +32417,22 @@
     }
    }
   },
+  "Net sales": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुल बिक्री (वापसी घटाकर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निव्वळ विक्री"
+     }
+    }
+   }
+  },
   "Never share money, OTPs or your address with strangers.": {
    "localizations": {
     "hi": {
@@ -33873,6 +34081,22 @@
     }
    }
   },
+  "No item with this code in the chosen store. Open the item in Stock and fill in its barcode, or print its QR sticker.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चुने हुए स्टोर में इस कोड का कोई सामान नहीं। Stock में सामान खोलकर उसका बारकोड भरें, या उसका QR स्टिकर छापें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निवडलेल्या स्टोअरमध्ये या कोडची वस्तू नाही. Stock मध्ये वस्तू उघडून तिचा बारकोड भरा, किंवा तिचा QR स्टिकर छापा."
+     }
+    }
+   }
+  },
   "No items here yet.": {
    "localizations": {
     "hi": {
@@ -34365,6 +34589,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून शेल्फ लेबल नाहीत: आधी पुस्तकांमध्ये \"Shelf / rack\" भरा."
+     }
+    }
+   }
+  },
+  "No stock (type the items)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक नहीं (सामान लिखें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक नाही (वस्तू लिहा)"
      }
     }
    }
@@ -40401,6 +40641,22 @@
     }
    }
   },
+  "Pick a store from Stock & Inventory and each sale takes its items out of that store's stock; a return puts them back.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stock & Inventory से स्टोर चुनें: हर बिक्री पर सामान उस स्टोर के स्टॉक से घटता है; वापसी पर वापस जुड़ता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stock & Inventory मधून स्टोअर निवडा: प्रत्येक विक्रीत वस्तू त्या स्टोअरच्या स्टॉकमधून कमी होतात; परताव्यात परत जमा होतात."
+     }
+    }
+   }
+  },
   "Pick a time": {
    "localizations": {
     "hi": {
@@ -40461,6 +40717,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पोस्ट करण्यासाठी किमान एक चॅट निवडा."
+     }
+    }
+   }
+  },
+  "Pick from stock": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक से चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉकमधून निवडा"
      }
     }
    }
@@ -44561,6 +44833,38 @@
     }
    }
   },
+  "Refund": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिफ़ंड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परतावा रक्कम"
+     }
+    }
+   }
+  },
+  "Refund by": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिफ़ंड किससे"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परतावा कशाने"
+     }
+    }
+   }
+  },
   "Refund in": {
    "localizations": {
     "hi": {
@@ -46673,6 +46977,22 @@
     }
    }
   },
+  "Return": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापसी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परतावा"
+     }
+    }
+   }
+  },
   "Return by": {
    "localizations": {
     "hi": {
@@ -46685,6 +47005,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "परत करण्याची तारीख"
+     }
+    }
+   }
+  },
+  "Returned items go back into this store's stock.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस आया सामान इस स्टोर के स्टॉक में वापस जुड़ता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परत आलेल्या वस्तू या स्टोअरच्या स्टॉकमध्ये परत जमा होतात."
+     }
+    }
+   }
+  },
+  "Returns": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापसी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परतावे"
      }
     }
    }
@@ -47601,6 +47953,22 @@
     }
    }
   },
+  "Save return": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापसी सहेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परतावा जतन करा"
+     }
+    }
+   }
+  },
   "Save review": {
    "localizations": {
     "hi": {
@@ -47949,6 +48317,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुन्हा स्कॅन करा"
+     }
+    }
+   }
+  },
+  "Scan an item": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सामान स्कैन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू स्कॅन करा"
+     }
+    }
+   }
+  },
+  "Scan an item (barcode or QR sticker)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सामान स्कैन करें (बारकोड या QR स्टिकर)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वस्तू स्कॅन करा (बारकोड किंवा QR स्टिकर)"
      }
     }
    }
@@ -48813,6 +49213,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "सेल्फी तपासणी"
+     }
+    }
+   }
+  },
+  "Selling more than the stock shows.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक में जितना दिखता है उससे ज़्यादा बेच रहे हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉकमध्ये दिसते त्यापेक्षा जास्त विकत आहात."
+     }
+    }
+   }
+  },
+  "Selling price per unit (counter sale)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रति यूनिट बिक्री मूल्य (काउंटर बिक्री)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रति युनिट विक्री किंमत (काउंटर विक्री)"
      }
     }
    }
@@ -50013,6 +50445,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अहवाल शेअर करा (PDF)"
+     }
+    }
+   }
+  },
+  "Share report / PDF": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिपोर्ट / PDF शेयर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अहवाल / PDF शेअर करा"
      }
     }
    }
@@ -51265,6 +51713,22 @@
     }
    }
   },
+  "Sold items are taken out of this store's stock (an Issued entry with the bill number).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बिका सामान इस स्टोर के स्टॉक से घटता है (बिल नंबर के साथ Issued एंट्री)।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "विकलेल्या वस्तू या स्टोअरच्या स्टॉकमधून कमी होतात (बिल क्रमांकासह Issued नोंद)."
+     }
+    }
+   }
+  },
   "Sold on": {
    "localizations": {
     "hi": {
@@ -52157,6 +52621,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्टॉक नोंदी"
+     }
+    }
+   }
+  },
+  "Stock from": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक कहाँ से"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "स्टॉक कुठून"
      }
     }
    }
@@ -54577,6 +55057,38 @@
     }
    }
   },
+  "The barcode printed on the pack, or the item's iTeam QR sticker": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैक पर छपा बारकोड, या सामान का iTeam QR स्टिकर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पॅकवर छापलेला बारकोड, किंवा वस्तूचा iTeam QR स्टिकर"
+     }
+    }
+   }
+  },
+  "The barcode printed on the pack, or the item's iTeam QR sticker.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैक पर छपा बारकोड, या सामान का iTeam QR स्टिकर।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पॅकवर छापलेला बारकोड, किंवा वस्तूचा iTeam QR स्टिकर."
+     }
+    }
+   }
+  },
   "The camera scanner isn't available on this device. Ask them to share their invite link and paste it instead.": {
    "localizations": {
     "hi": {
@@ -54861,6 +55373,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मिळालेले प्रमाण या स्टोअरच्या स्टॉकमध्ये, तुमच्या ताब्यात, QR स्टिकरसह जोडले जाईल."
+     }
+    }
+   }
+  },
+  "The refund is written in Finance as a refund paid.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिफ़ंड Finance में \"दिया गया रिफ़ंड\" के रूप में लिखा जाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "परतावा Finance मध्ये \"दिलेला परतावा\" म्हणून नोंदवला जातो."
      }
     }
    }
@@ -55521,6 +56049,22 @@
     }
    }
   },
+  "This store has no items yet. Add them in Stock & Inventory.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस स्टोर में अभी कोई सामान नहीं। Stock & Inventory में जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या स्टोअरमध्ये अजून वस्तू नाहीत. Stock & Inventory मध्ये जोडा."
+     }
+    }
+   }
+  },
   "This survey is closed.": {
    "localizations": {
     "hi": {
@@ -56125,6 +56669,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "फक्त आजचा QR"
+     }
+    }
+   }
+  },
+  "Today's bills, money by payment mode, returns and the cash that should be in the drawer.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज के बिल, भुगतान के तरीके से रकम, वापसी और गल्ले में कितना नकद होना चाहिए।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजची बिले, पेमेंट प्रकारानुसार रक्कम, परतावे आणि गल्ल्यात किती रोख असायला हवी."
      }
     }
    }
@@ -62221,6 +62781,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हो, दाखवा"
+     }
+    }
+   }
+  },
+  "Yesterday": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कल"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काल"
      }
     }
    }

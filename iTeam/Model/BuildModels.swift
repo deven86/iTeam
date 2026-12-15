@@ -274,6 +274,8 @@ enum BuildKinds {
         .init(key: "usual", label: "Usual order quantity", type: .number),
         .init(key: "expiry", label: "Expiry date", type: .date),
         .init(key: "rate", label: "Rate per unit", type: .money),
+        .init(key: "sell", label: "Selling price per unit (counter sale)", type: .money),
+        .init(key: "barcode", label: "Barcode (number printed on the pack)"),
         .init(key: "supplier", label: "Usual supplier"),
         .init(key: "store", label: "Store / yard location"),
         .init(key: "holder", label: "In custody of"),

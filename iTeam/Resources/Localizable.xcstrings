@@ -24785,6 +24785,22 @@
     }
    }
   },
+  "Invitation sent. Their attendance shows here once they accept.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "निमंत्रण भेजा गया। स्वीकार करने पर उनकी हाज़िरी यहाँ दिखेगी।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आमंत्रण पाठवले. त्यांनी स्वीकारल्यावर त्यांची हजेरी इथे दिसेल."
+     }
+    }
+   }
+  },
   "Invite": {
    "localizations": {
     "hi": {
@@ -26989,6 +27005,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "त्यांच्या iTeam शी जोडा"
+     }
+    }
+   }
+  },
+  "Link to their iTeam account": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उनके iTeam खाते से जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांच्या iTeam खात्याशी जोडा"
      }
     }
    }

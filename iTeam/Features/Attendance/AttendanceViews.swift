@@ -984,7 +984,7 @@ struct AttMemberEditor: View {
 
     var body: some View {
         Form {
-            if existing == nil {
+            if existing == nil || (existing?.member.isUser == false && company.company.ownerID == engine.me) {
                 Section {
                     Picker("Who", selection: $onITeam) { Text("Not on iTeam").tag(false); Text("iTeam contact").tag(true) }.pickerStyle(.segmented)
                     if onITeam {

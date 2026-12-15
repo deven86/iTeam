@@ -266,9 +266,13 @@ fun Sync.attSaveMember(company: Rec, existing: Rec?, d: JSONObject) {
         if (!d.has("joined")) d.put("joined", SwiftDate.now())
         if (user.isNotEmpty() && user != me) d.remove("accepted") else d.put("accepted", true)
     }
+    // A person first added without iTeam is linked to their iTeam account later: same record, history stays (like the iPhone).
+    val linkedNow = existing != null && existing.d.optString("userID").isEmpty() && user.isNotEmpty() && user != me
+    if (linkedNow) d.remove("accepted")
     val item = attItem(id, "member", company.id, status = existing?.status ?: "employee", data = d, by = me)
-    if (existing == null && user.isNotEmpty() && user != me) {
+    if ((existing == null || linkedNow) && user.isNotEmpty() && user != me) {
         attSend(listOf(item), c)
+        if (linkedNow) runCatching { attRestore(user, quiet = true) }
         if (c.optString("ownerID") == me && store.contacts[user] != null) {
             val holidays = attAll("holiday", company.id).filter { it.status == "approved" && !it.deleted }.map { it.attItem() }
             val bundle = forEmployee(listOf(company.attItem())) + item + holidays

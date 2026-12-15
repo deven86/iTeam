@@ -524,11 +524,16 @@ extension SyncEngine {
         let id = existing?.id ?? "attm_" + UUID().uuidString
         var d = d
         if existing == nil { d.joined = d.joined ?? .now; if d.isUser && d.userID != me { d.accepted = nil } else { d.accepted = true } }
+        // 15 Dec 2026: a person first added as "Not on iTeam" is linked to their iTeam account later. Same record, so
+        // the history stays; they get the invitation and their own days. Before, the only way was remove and add again.
+        let linkedNow = existing != nil && existing?.member.isUser == false && d.isUser && d.userID != me
+        if linkedNow { d.accepted = nil }
         let item = AttItem(id: id, kind: "member", companyID: company.id, status: existing?.status ?? "employee", data: AttItem.enc(d), by: me)
-        if existing == nil, d.isUser, d.userID != me {
+        if (existing == nil || linkedNow), d.isUser, d.userID != me {
             attSend([item], company: c)
             // The owner's phone sends the invitation (company without secrets, profile, holidays).
             if c.ownerID == me, let rec = attRecord(id) { attSendInvite(company: company, member: rec) }
+            if linkedNow { let u = d.userID; Task { @MainActor in _ = self.attRestore(for: u, quiet: true) } }
         } else {
             attSend([item], company: c, about: d.userID)
         }

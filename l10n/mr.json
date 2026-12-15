@@ -3993,5 +3993,7 @@
 "Goes to this company's book in Finance, after its Accounts confirm it.": "Accounts ने खात्री केल्यावर हे Finance मधील या कंपनीच्या खात्यात जाईल.",
 "Saving moves this entry out of the old book and into this one.": "सेव्ह केल्यावर ही नोंद जुन्या खात्यातून निघून या खात्यात येईल.",
 "Personal: only on your own devices.": "Personal: फक्त तुमच्या स्वतःच्या डिव्हाइसवर.",
-"Seen by this company's owner and admins.": "या कंपनीचे मालक आणि ॲडमिन यांना दिसेल."
+"Seen by this company's owner and admins.": "या कंपनीचे मालक आणि ॲडमिन यांना दिसेल.",
+"Link to their iTeam account": "त्यांच्या iTeam खात्याशी जोडा",
+"Invitation sent. Their attendance shows here once they accept.": "आमंत्रण पाठवले. त्यांनी स्वीकारल्यावर त्यांची हजेरी इथे दिसेल."
 }

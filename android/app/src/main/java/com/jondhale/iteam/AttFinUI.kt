@@ -430,6 +430,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     val statusOf = members.associate { it.id to attStatus(it, c, day, entries[it.id], leaves, hol) }
     val pending = all.filter { !it.deleted && it.status == "pending" && (it.ak == "leave" || it.ak == "visit" || (owner && it.ak in listOf("change", "holiday"))) }
     var marking by remember { mutableStateOf<Rec?>(null) }
+    var linking by remember { mutableStateOf<Rec?>(null) }
     var adding by remember { mutableStateOf(false) }
     var holiday by remember { mutableStateOf(false) }
     var pickDay by remember { mutableStateOf(false) }
@@ -532,6 +533,15 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
         }
     }
     detailFor?.let { m -> MemberDetail(app, comp, m, onMark = { detailFor = null; marking = m }) { detailFor = null } }
+    linking?.let { m ->
+        PersonPicker(app) { picked ->
+            linking = null
+            if (!picked.isNullOrEmpty()) app.run(scope) {
+                app.sync.attSaveMember(comp, m, JSONObject(m.d.toString()).put("userID", picked))
+                app.toast = tr("Invitation sent. Their attendance shows here once they accept.")
+            }
+        }
+    }
     marking?.let { m ->
         AlertDialog(onDismissRequest = { marking = null }, title = { Text("${m.memberName} · ${dateText(day)}") }, text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -541,6 +551,8 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 TextButton({ leaveFor = m; marking = null }) { Text(tr("Record leave…")) }
                 val u = m.d.optString("userID")
                 if (owner && u.isNotEmpty() && m.d.optBoolean("accepted")) TextButton({ app.run(scope) { app.sync.attSetAdmin(comp, m, m.status != "admin") }; marking = null }) { Text(if (m.status == "admin") "Remove as admin" else "Make admin") }
+                // Added without iTeam, now on iTeam: link the same record to their account (history stays).
+                if (owner && u.isEmpty()) TextButton({ linking = m; marking = null }) { Text(tr("Link to their iTeam account")) }
                 // Send their company data again (reinstall / new phone).
                 if (u.isNotEmpty() && u != app.store.me) TextButton({ app.run(scope) { val n = app.sync.attRestore(u); app.toast = if (n > 0) "Sent $n records — they arrive when their phone syncs" else tr("Nothing sent — add them as a contact first") }; marking = null }) { Text(tr("Send company data to their phone")) }
                 // An earlier (removed) record of the same person: join it back so the history stays together.

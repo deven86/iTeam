@@ -164,6 +164,19 @@ final class CloudService {
         }
         let relayNames = Set(relayEnvs.map(\.recordID.recordName))
         let records = all.filter { !relayNames.contains($0.recordID.recordName) }
+        // iPhone people connected to the server also get a quiet copy there, so it shows at once on their phone
+        // (15 Dec 2026). It leaves together with the iCloud save, not after it. iCloud stays the real delivery; a copy
+        // that fails changes nothing, and a message saved twice is dropped by its id.
+        if RelayClient.shared.isOn {
+            let copies: [RelayClient.OutEnvelope] = records.compactMap { r in
+                guard r.recordType == "Envelope", let body = r["body"] as? Data, body.count < 900_000 else { return nil }
+                let rcpt = r["rcpt"] as? String ?? ""
+                guard !rcpt.isEmpty, RelayClient.shared.mayBeHere(rcpt) else { return nil }
+                return RelayClient.OutEnvelope(id: r.recordID.recordName, rcpt: rcpt, conv: r["conv"] as? String ?? "",
+                                               kind: r["kind"] as? Int ?? 0, loud: false, body: body, hint: nil)
+            }
+            if !copies.isEmpty { Task { await RelayClient.shared.sendCopies(copies) } }
+        }
         var i = 0
         while i < records.count {
             let batch = Array(records[i..<min(i + 300, records.count)])
@@ -172,18 +185,6 @@ final class CloudService {
                 if case .failure(let e) = r { failed[id.recordName] = e }
             }
             i += 300
-        }
-        // iPhone people connected to the server also get a quiet copy there, so it shows at once on their phone
-        // (15 Dec 2026). iCloud stays the real delivery; a copy that fails changes nothing.
-        if RelayClient.shared.isOn {
-            let copies: [RelayClient.OutEnvelope] = records.compactMap { r in
-                guard r.recordType == "Envelope", failed[r.recordID.recordName] == nil, let body = r["body"] as? Data, body.count < 900_000 else { return nil }
-                let rcpt = r["rcpt"] as? String ?? ""
-                guard !rcpt.isEmpty, RelayClient.shared.mayBeHere(rcpt) else { return nil }
-                return RelayClient.OutEnvelope(id: r.recordID.recordName, rcpt: rcpt, conv: r["conv"] as? String ?? "",
-                                               kind: r["kind"] as? Int ?? 0, loud: false, body: body, hint: nil)
-            }
-            if !copies.isEmpty { Task { await RelayClient.shared.sendCopies(copies) } }
         }
         return failed
     }

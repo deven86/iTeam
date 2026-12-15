@@ -23,6 +23,7 @@ jobs:
           scp -i key -o StrictHostKeyChecking=accept-new ci/relay_check.py ubuntu@$HOST:/tmp/relay_check.py
           {
             echo "== machine"; $SSH 'uptime; df -h --output=size,used,avail,pcent / | tail -1; free -m | sed -n 2,3p; nproc'
+            echo "== where the server is"; $SSH 'T=$(curl -s -m 3 -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60"); curl -s -m 3 -H "X-aws-ec2-metadata-token: $T" http://169.254.169.254/latest/meta-data/placement/availability-zone; echo' || true
             echo "== service"; $SSH 'systemctl show iteam-relay -p ActiveState -p SubState -p ActiveEnterTimestamp -p NRestarts -p MemoryCurrent; /opt/iteam-relay/iteam-relay -version 2>/dev/null | head -1'
             echo "== restarts and errors, last 3 days"; $SSH 'sudo journalctl -u iteam-relay --since "3 days ago" --no-pager -o short-iso 2>/dev/null | grep -iE "relay 20|shutting|panic|fatal|error|failed|killed|oom|Started|Stopped|certificate|compact|backup|push " | cut -c1-200 | tail -60'
             echo "== killed for memory"; $SSH 'sudo dmesg -T 2>/dev/null | grep -iE "out of memory|oom-kill|killed process" | tail -8'

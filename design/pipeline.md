@@ -43,6 +43,21 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - Version 1.0.4, build 178, state WAITING_FOR_REVIEW. Release is MANUAL: after approval it stays "Pending Developer Release" until he presses Release (or says so) — chosen because build 178 was not phone-tested when submitted.
 - Did not check: Game Center tick on the build (blocked 1.0.3 until he unticked it), screenshots (carried over by Apple).
 
+### A60. "Develop everything which will make the app fast and smooth, data must not suffer, module data ultra fast too" (15 Dec 2026, 19:01)
+Order agreed with myself: only changes that cannot lose data go in without a phone test. Each item: both platforms unless noted.
+- DONE in code (not uploaded): Android redraws only when something changed, or once a minute (was every check). iPhone: the relay copy leaves together with the iCloud save, not after it. relay-check prints the server's AWS zone.
+- FACT for him: module data (attendance, stock, finance, tasks…) travels as the same envelopes as chat, so the live line already makes it instant on Android 1.0.389 / iPhone 178.
+- NEXT, needs care + a phone test (do NOT rush):
+  1. Android: show my sent message at once, upload behind (today the bubble appears only after the upload returns). Needs a "sending / failed — tap to retry" state so a refused message is never shown as sent, and the outbox must not jam on one refused item.
+  2. Outbox order: chat messages before bulk module data when a lot is waiting (keys still first).
+  3. Live ticks (sent / delivered / read) and typing indicator over the live line.
+  4. Keep the live line ~60 s after the app goes to the background (both).
+  5. iPhone: receive/apply off the screen thread (largest, riskiest).
+  6. Android screens: per-screen change counters instead of one app-wide tick.
+  7. Photos: blurred preview first.
+- LATER: full move of iPhones off iCloud — only when (a) nearly all iPhones are connected, (b) 2 GB server, (c) the app can fall back to iCloud for an iPhone the relay does not know. Gain is mostly simplicity; the quiet copy already gives the speed.
+- Server: if the zone is not Mumbai (ap-south-1), moving there shortens every round trip; moving = new server + data transfer, plan with the 2 GB upgrade.
+
 ### A59. Make it as fast as WhatsApp (15 Dec 2026, 17:07–17:15) — STEP 1 (Android live line) WRITTEN, not uploaded, not phone-tested
 - His words: "why is WhatsApp so smooth and our is so lagging and slow also receive message so slow it has to be like instant".
 - Found in the code: Android checked every 8 s (3 s after sending); iPhone every 20 s plus Apple's silent push; the relay's hold-open inbox (`/v1/inbox?wait=`) was used by neither app. Android bumped `app.tick` on every check, so every open screen re-read its lists every 8 s.

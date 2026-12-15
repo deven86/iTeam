@@ -266,6 +266,8 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
     LaunchedEffect(signedIn) {
         var wasActive = false
         var roomsAt = 0L
+        var lastTick = 0L
+        var shownError: String? = null
         withContext(Dispatchers.IO) { app.rooms.loadBans(); runCatching { store.pruneAttPhotos() } }
         while (true) {
             val active = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
@@ -283,7 +285,10 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
                 } catch (e: Exception) { error = e.message ?: "No connection"; 15_000L }
                 // A message that arrived during this check asks for the next one at once.
                 app.nextPoll.longValue = System.currentTimeMillis() + wait
-                app.tick++
+                // Every tick makes each open screen read its lists again (the stutter). When the check brought nothing
+                // new there is nothing to redraw; once a minute is enough for times shown on screen.
+                val nowT = System.currentTimeMillis()
+                if (error != shownError || nowT - lastTick > 60_000) { shownError = error; lastTick = nowT; app.tick++ }
             }
             wasActive = active
             delay(250)

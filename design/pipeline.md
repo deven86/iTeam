@@ -86,6 +86,11 @@ My suggestions — he said "Done great add all this to pipeline" (19:22), so all
 2. iPhone cannot stay connected (iOS suspends apps; WhatsApp cannot either). Instead: for iPhones connected to the relay, send the NOTIFICATION from the relay too (high priority, carries the encrypted preview) and make sure the same message does not also notify through iCloud — no doubled banners. Today the relay copy of iPhone→iPhone messages is deliberately quiet.
 3. Server: one open line per Android phone all day. Fine for ~83 devices on 909 MB; go to 2 GB before a few hundred. Server is in Mumbai (ap-south-1a), checked 15 Dec.
 - Both need tests on real phones, especially battery on his staff's Android models.
+- Added 15 Dec 19:45 ("How can we make even iPhone as fast as WhatsApp" → "Yes add"): iPhone order of work —
+  (a) item 2 above: notification from the relay, iCloud one silenced;
+  (b) the notification extension STORES the message when the push arrives, so the chat is already up to date when opened (today the app fetches after opening). Needs the shared app-group store to be safe for two writers;
+  (c) receive / apply off the screen thread;
+  (d) full move off iCloud for sends, last (most iPhones connected + 2 GB server + iCloud fallback for unknown iPhones).
 
 ### A60. "Develop everything which will make the app fast and smooth, data must not suffer, module data ultra fast too" (15 Dec 2026, 19:01)
 Order agreed with myself: only changes that cannot lose data go in without a phone test. Each item: both platforms unless noted.

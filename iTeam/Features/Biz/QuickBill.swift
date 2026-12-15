@@ -47,7 +47,7 @@ struct QuickBillView: View {
 
     /// Adds a stock item to the bill; the same item again adds one more.
     private func add(_ m: BuildRecord) {
-        if let i = lines.firstIndex(where: { $0.itemID == m.id }) { lines[i].qty = (n(lines[i].qty) + 1).wholeText }
+        if let i = lines.firstIndex(where: { $0.itemID == m.id }) { lines[i].qty = BuildFmt.fmtQty(n(lines[i].qty) + 1) }
         else {
             let l = Line(name: m.title, qty: "1", rate: price(m), itemID: m.id)
             if let i = lines.firstIndex(where: { $0.name.isEmpty && $0.rate.isEmpty }) { lines[i] = l } else { lines.append(l) }
@@ -83,7 +83,7 @@ struct QuickBillView: View {
                 if !storeID.isEmpty {
                     Button { scanning = true } label: { Label("Scan an item (barcode or QR sticker)", systemImage: "barcode.viewfinder") }
                     Menu {
-                        ForEach(items.prefix(150)) { m in Button("\(m.title) · \(engine.bStock(m).wholeText) \(m.f("unit"))") { add(m) } }
+                        ForEach(items.prefix(150)) { m in Button("\(m.title) · \(BuildFmt.fmtQty(engine.bStock(m))) \(m.f("unit"))") { add(m) } }
                     } label: { Label("Pick from stock", systemImage: "shippingbox") }
                     if !scanNote.isEmpty { Text(scanNote).font(.footnote).foregroundStyle(.orange) }
                 }
@@ -99,7 +99,7 @@ struct QuickBillView: View {
                         }
                         if let m = item(l.itemID) {
                             let have = engine.bStock(m)
-                            Text("In stock: \(have.wholeText) \(m.f("unit"))").font(.caption).foregroundStyle(.secondary)
+                            Text("In stock: \(BuildFmt.fmtQty(have)) \(m.f("unit"))").font(.caption).foregroundStyle(.secondary)
                             if !isReturn && n(l.qty) > have { Text("Selling more than the stock shows.").font(.caption).foregroundStyle(.orange) }
                         }
                     }

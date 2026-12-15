@@ -82,7 +82,8 @@ WRITTEN, both platforms unless said:
   Limits: a credit-note return does not change the original due sale in Finance; no hold bill, no reprint, no named taxes (one Tax %), no cashier-wise split; low stock does not raise a requirement by itself; drawer cash ignores money put in / taken out.
 - 3 Gym → "Nutrition & Diet" on Android: food diary by meal, the iPhone's 190-food list (`FoodLibrary.kt` generated from the Swift file), own foods, servings, calories / protein / water goals, share as text. Private to the phone (kept in the app's store, 400 days). No supplements card, no AI tips, no photos, not shared with a trainer (same as iPhone: local only).
   Also WRITTEN 16 Dec: Android leave comments (owner and admins, the same "att:" thread as the iPhone, on the leave request in "Needs your approval").
-  NOT done from that line: Android Roster PDF, changes-only backup, Business Tasks Pro, scan-a-bill.
+  Android Roster PDF: already in the code (Roster top bar, with the week's punch photos, 13 Dec) — removed from the open list.
+  NOT done from that line: Android changes-only backup, Business Tasks Pro, scan-a-bill.
 - 5 Finance: Comments were already there (both). NEW: Trail on a money entry (connect the task, meeting, case or order it was for); a money entry can be a step in any trail ("fin:" key). Money (ledger) is NOT put inside a Finance entry — it would write the same money twice. Attendance and Society: comments exist on iPhone (leave, complaints); Trail there not built.
 NOT STARTED: 4 (linked devices, sync health, cross-platform restore — design and limits first).
 Original list:
@@ -109,8 +110,8 @@ Kiosk-only pairing: he did not pick it; still waiting for his yes.
 ## 5. Older leftovers — keyword check of the code on 15 Dec only, NOT a full audit (details in the history)
 Not found in the code (still open):
 - Kiosk-only pairing (QR, no owner chats) — waiting for his yes since 9 Dec.
-- Library: ISBN scan, QR labels. Shop & Khata: barcode scan, stock deduction, returns, day-end report.
-- Android: gym nutrition; leave comments; changes-only backup; Roster PDF export; Business Tasks Pro; AI assistant (scan a bill).
+- (Library ISBN scan + QR labels and the Shop & Khata counter were written 16 Dec — see batch 5.)
+- Android: changes-only backup; Business Tasks Pro; AI assistant (scan a bill). (Gym nutrition and leave comments written 16 Dec; Roster PDF was already there.)
 - Linked devices on one account; sync health screen; cross-platform restore (iPhone backup ↔ Android).
 - Trail / Money / Comments inside Finance, Attendance and Society screens; automatic stock return on cancel.
 - Poster / flyer maker with auto-posting (needs Meta APIs) — partly there (2 files mention it).

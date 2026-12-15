@@ -32,6 +32,12 @@ Rule for every item: iPhone/iPad AND Android, guide PDF updated, compile-checked
 - 3–6) Stock, Procurement, Vendors, Finance — BUILT 13 Dec, seen in the emulator, not uploaded: stock items as cards (coloured box icon, quantity large on the right, level bar against the reorder point green/orange/red with the reason); "Cancel this requirement…" moved to the end of the requirement page (quiet grey); own icons and colours for quotations, approvals, purchase/work orders, deliveries/challans, contracts, ratings, requisitions; "Who are you here?" only at the top while a module is empty (with records it is a small row at the end — also fixes Law Pro); Finance shows "Due & waiting approval" and the latest 5 entries before the charts, rows with a green ↓ / red ↑ tile and the amount large.
 - Android redesign of the six modules is complete. 7) 13 Dec: Society home opens on a dashboard (flats, dues, open complaints) with a card per society; Care: Add medicine / Add report / Health note as buttons; own icons for tuition attendance/homework and clinic appointments/visits/prescriptions/tests. Gym, CRM, Tuition, Clinic already matched the style (checked in the emulator).
 
+### A55. Delete a money entry, kept in an archive (15 Dec 2026, 15:18) — NOT STARTED
+- His words: "Also add to delet the entries in pipeline. But will be saved in archive."
+- Today: Finance entries already have "Delete (kept in archive)". The Money section inside records (Pet Care, Gym, Tasks, CRM, Stock, Builder — module "ledger") has NO delete at all.
+- To build, both platforms: Delete on a ledger entry (who entered it, or the company owner / Accounts); tombstone only, never a hard delete; if it was Confirmed, its Finance entry is deleted to the archive too; an "Archive / Deleted" list on the record and in Finance showing "Deleted by X · date", with Restore; a change-log line in the record's chat.
+- Ask him if unclear: should this cover every module's entries (attendance, stock, etc.) or money entries only? Assumed money entries.
+
 ### A54. Money entry went to the wrong company (15 Dec 2026, 14:50) — FIX WRITTEN, not uploaded
 - His report: a ₹1,45,000 payment entered in Pet Care (personal pet) appeared in VJLC's Finance. He never chose a company.
 - Cause (both platforms): the Money section of record modules passed the company last opened in the company switcher (`activeCompanyID`) — BizViews.swift / Modules.kt. Pet Care has no switcher, so it silently used VJLC.

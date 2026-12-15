@@ -7,6 +7,7 @@ import androidx.credentials.GetCredentialRequest
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
@@ -32,6 +33,10 @@ suspend fun googleIdToken(activity: Activity): String {
  * it until every device of the recipient has it.
  */
 class RelayCloud(private val store: Store) : CloudKit(store) {
+    companion object {
+        /** For the held-open request: it must outlive the server's wait. */
+        private val waitHttp: OkHttpClient by lazy { CloudKit.http.newBuilder().readTimeout(75, java.util.concurrent.TimeUnit.SECONDS).build() }
+    }
     private val base = BuildConfig.RELAY_URL.trimEnd('/')
     private val json = "application/json".toMediaType()
 
@@ -203,6 +208,27 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
             if (r.code == 404) throw CloudError(tr("File not found (files are kept 45 days)"))
             if (!r.isSuccessful) throw CloudError("download ${r.code}")
             r.body?.bytes() ?: ByteArray(0)
+        }
+    }
+
+    /**
+     * Instant delivery (15 Dec 2026): keeps one request open on the server for up to [seconds]. The server answers
+     * the moment something arrives for me, or with nothing when the time is up. Fetches nothing itself — the
+     * normal check does that — so it cannot lose or repeat a message. True = something is waiting.
+     */
+    /** How far this phone has read its mailbox. */
+    val cursor: Long get() = seq
+
+    fun waitForNew(seconds: Int = 50): Boolean {
+        if (store.webToken.isEmpty()) throw AuthNeeded("")
+        val req = Request.Builder().url("$base/v1/inbox?after=$seq&limit=1&wait=$seconds")
+            .header("Authorization", "Bearer " + store.webToken)
+            .header("X-iTeam-Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})").build()
+        waitHttp.newCall(req).execute().use { r ->
+            if (r.code == 401) throw AuthNeeded("")
+            if (!r.isSuccessful) throw CloudError("Server error ${r.code}")
+            val o = runCatching { JSONObject(r.body?.string() ?: "") }.getOrElse { JSONObject() }
+            return (o.optJSONArray("envelopes")?.length() ?: 0) > 0
         }
     }
 

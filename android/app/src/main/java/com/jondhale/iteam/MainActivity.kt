@@ -126,6 +126,8 @@ class AppState(val store: Store, val sync: Sync) {
     var tick by mutableIntStateOf(0)
     val fastUntil = mutableLongStateOf(0L)
     val nextPoll = mutableLongStateOf(0L)
+    /** When the live line to the server last answered (0 = not working: fall back to the 8-second check). */
+    val liveAt = mutableLongStateOf(0L)
     var toast by mutableStateOf<String?>(null)
     /** Set when the Apple ID sign-in expired: a banner on every screen offers "Sign in again". */
     var reconnect by mutableStateOf<String?>(null)
@@ -238,6 +240,27 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
     var setupDone by remember { mutableStateOf(store.pref("onboard.done", "") == "1") }
     if (!setupDone) { WelcomeSetup(store) { store.setPref("onboard.done", "1"); setupDone = true }; return }
 
+    // Live line (iTeam Next): one request stays open on the server and returns the moment a message arrives,
+    // so it shows in under a second instead of waiting for the next timed check.
+    LaunchedEffect(signedIn) {
+        if (!signedIn || !BuildConfig.RELAY) return@LaunchedEffect
+        val relay = sync.cloudKit as? RelayCloud ?: return@LaunchedEffect
+        var lastSeq = -1L; var stuck = 0
+        while (true) {
+            if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) || store.me.isEmpty()) { delay(1000); continue }
+            val got = try { withContext(Dispatchers.IO) { relay.waitForNew(50) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { delay(6000); null }
+            if (got != null) app.liveAt.longValue = System.currentTimeMillis()
+            if (got == true) {
+                // The same message announced again and again means the check could not fetch it: slow down.
+                if (relay.cursor == lastSeq) { stuck++; if (stuck >= 3) { delay(10_000); stuck = 0 } } else { stuck = 0; lastSeq = relay.cursor }
+                app.nextPoll.longValue = 0
+                // Give the check a moment to fetch it, so this loop does not ask again for the same message.
+                var n = 0; while (app.nextPoll.longValue == 0L && n < 40) { delay(100); n++ }
+                delay(300)
+            }
+        }
+    }
+
     // Checks the mailbox only while the app is on screen: every 3 s just after you chat, otherwise every 8 s.
     // In the background Android's worker checks every 15 minutes.
     LaunchedEffect(signedIn) {
@@ -254,14 +277,16 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
                     if (sync.changed) app.tick++
                     if (now - roomsAt > 30_000) { roomsAt = now; if (withContext(Dispatchers.IO) { runCatching { app.rooms.pollDMs() }.getOrDefault(0) } > 0) app.tick++ }
                     error = null; app.reconnect = null
-                    if (System.currentTimeMillis() < app.fastUntil.longValue) 3_000L else 8_000L
+                    // With the live line open the timer is only a safety net; without it, as before.
+                    if (System.currentTimeMillis() < app.fastUntil.longValue) 3_000L else if (System.currentTimeMillis() - app.liveAt.longValue < 90_000) 25_000L else 8_000L
                 } catch (e: AuthNeeded) { app.reconnect = e.redirectURL; 60_000L
                 } catch (e: Exception) { error = e.message ?: "No connection"; 15_000L }
+                // A message that arrived during this check asks for the next one at once.
                 app.nextPoll.longValue = System.currentTimeMillis() + wait
                 app.tick++
             }
             wasActive = active
-            delay(1000)
+            delay(250)
         }
     }
 

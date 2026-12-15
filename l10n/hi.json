@@ -4049,5 +4049,20 @@
 "Opt out of this case?": "इस केस से हटना है?",
 "Opt out": "हटें",
 "You stop getting anything new from this case, and the team is told. What you already have stays on this phone. The owner can add you again.": "आपको इस केस की नई जानकारी मिलना बंद हो जाएगी, और टीम को बताया जाएगा। जो पहले से है वह इस फ़ोन पर रहेगा। मालिक आपको फिर जोड़ सकते हैं।",
-"A case belongs to you personally or to one of your companies. Moving it changes where it is listed; its team and papers stay.": "केस आपका निजी या आपकी किसी कंपनी का होता है। इसे ले जाने से सिर्फ़ सूची बदलती है; टीम और काग़ज़ वही रहते हैं।"
+"A case belongs to you personally or to one of your companies. Moving it changes where it is listed; its team and papers stay.": "केस आपका निजी या आपकी किसी कंपनी का होता है। इसे ले जाने से सिर्फ़ सूची बदलती है; टीम और काग़ज़ वही रहते हैं।",
+"Asked later than this": "इसके बाद माँगी गई छुट्टी",
+"Allowed, but unpaid": "मान्य, पर बिना वेतन",
+"Not allowed": "मान्य नहीं",
+"Late: allowed, but unpaid": "देर से: मान्य, पर बिना वेतन",
+"Late: not allowed": "देर से: मान्य नहीं",
+"Sick leave is exempt, but needs the medical certificate attached. The owner or an admin can approve a late request as paid when they decide to.": "बीमारी की छुट्टी पर यह नियम लागू नहीं, पर मेडिकल सर्टिफ़िकेट लगाना ज़रूरी है। मालिक या एडमिन चाहें तो देर से माँगी छुट्टी को वेतन सहित मंज़ूर कर सकते हैं।",
+"Sick leave needs the medical certificate attached before you can send it.": "बीमारी की छुट्टी भेजने से पहले मेडिकल सर्टिफ़िकेट लगाना ज़रूरी है।",
+"Sick leave with no medical certificate attached. Ask for it before approving.": "बीमारी की छुट्टी के साथ मेडिकल सर्टिफ़िकेट नहीं लगा है। मंज़ूरी से पहले माँगें।",
+"Applied late — this leave will be unpaid, unless the owner or an admin makes an exception.": "देर से आवेदन — यह छुट्टी बिना वेतन की होगी, जब तक मालिक या एडमिन छूट न दें।",
+"Too late to apply: the company needs %d days' notice. Pick a later date, or speak to your admin.": "आवेदन के लिए देर हो गई: कंपनी को %d दिन पहले सूचना चाहिए। बाद की तारीख चुनें, या अपने एडमिन से बात करें।",
+"Asked later than the company's notice rule, which does not allow late requests. Reject it, or approve it as an exception.": "कंपनी के नोटिस नियम के बाद माँगी गई, और नियम देर से आवेदन मान्य नहीं करता। अस्वीकार करें, या छूट के रूप में मंज़ूर करें।",
+"Asked later than the company's notice rule — unpaid unless you approve it as paid.": "कंपनी के नोटिस नियम के बाद माँगी गई — बिना वेतन, जब तक आप वेतन सहित मंज़ूर न करें।",
+"Asked later than the company's notice rule — unpaid unless you switch Paid on as an exception.": "कंपनी के नोटिस नियम के बाद माँगी गई — बिना वेतन, जब तक आप छूट के रूप में Paid चालू न करें।",
+"Approve as paid (exception)": "वेतन सहित मंज़ूर करें (छूट)",
+"Paid leave (exception to the rule)": "वेतन सहित छुट्टी (नियम से छूट)"
 }

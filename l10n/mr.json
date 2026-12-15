@@ -4049,5 +4049,20 @@
 "Opt out of this case?": "या केसमधून बाहेर पडायचे?",
 "Opt out": "बाहेर पडा",
 "You stop getting anything new from this case, and the team is told. What you already have stays on this phone. The owner can add you again.": "तुम्हाला या केसची नवी माहिती मिळणे थांबेल, आणि टीमला कळवले जाईल. आधीचे जे आहे ते या फोनवर राहील. मालक तुम्हाला पुन्हा जोडू शकतात.",
-"A case belongs to you personally or to one of your companies. Moving it changes where it is listed; its team and papers stay.": "केस तुमची वैयक्तिक किंवा तुमच्या एखाद्या कंपनीची असते. ती हलवल्याने फक्त यादी बदलते; टीम आणि कागदपत्रे तशीच राहतात."
+"A case belongs to you personally or to one of your companies. Moving it changes where it is listed; its team and papers stay.": "केस तुमची वैयक्तिक किंवा तुमच्या एखाद्या कंपनीची असते. ती हलवल्याने फक्त यादी बदलते; टीम आणि कागदपत्रे तशीच राहतात.",
+"Asked later than this": "यानंतर मागितलेली रजा",
+"Allowed, but unpaid": "मान्य, पण बिनपगारी",
+"Not allowed": "मान्य नाही",
+"Late: allowed, but unpaid": "उशिरा: मान्य, पण बिनपगारी",
+"Late: not allowed": "उशिरा: मान्य नाही",
+"Sick leave is exempt, but needs the medical certificate attached. The owner or an admin can approve a late request as paid when they decide to.": "आजारपणाच्या रजेला हा नियम लागू नाही, पण वैद्यकीय प्रमाणपत्र जोडणे आवश्यक आहे. मालक किंवा ॲडमिन ठरवल्यास उशिरा मागितलेली रजा पगारी म्हणून मंजूर करू शकतात.",
+"Sick leave needs the medical certificate attached before you can send it.": "आजारपणाची रजा पाठवण्यापूर्वी वैद्यकीय प्रमाणपत्र जोडणे आवश्यक आहे.",
+"Sick leave with no medical certificate attached. Ask for it before approving.": "आजारपणाच्या रजेसोबत वैद्यकीय प्रमाणपत्र जोडलेले नाही. मंजुरीपूर्वी मागा.",
+"Applied late — this leave will be unpaid, unless the owner or an admin makes an exception.": "उशिरा अर्ज — ही रजा बिनपगारी असेल, जोपर्यंत मालक किंवा ॲडमिन सूट देत नाहीत.",
+"Too late to apply: the company needs %d days' notice. Pick a later date, or speak to your admin.": "अर्जासाठी उशीर झाला: कंपनीला %d दिवस आधी सूचना हवी. नंतरची तारीख निवडा, किंवा तुमच्या ॲडमिनशी बोला.",
+"Asked later than the company's notice rule, which does not allow late requests. Reject it, or approve it as an exception.": "कंपनीच्या नोटीस नियमानंतर मागितली, आणि नियम उशिराचे अर्ज मान्य करत नाही. नाकारा, किंवा सूट म्हणून मंजूर करा.",
+"Asked later than the company's notice rule — unpaid unless you approve it as paid.": "कंपनीच्या नोटीस नियमानंतर मागितली — बिनपगारी, जोपर्यंत तुम्ही पगारी म्हणून मंजूर करत नाही.",
+"Asked later than the company's notice rule — unpaid unless you switch Paid on as an exception.": "कंपनीच्या नोटीस नियमानंतर मागितली — बिनपगारी, जोपर्यंत तुम्ही सूट म्हणून Paid चालू करत नाही.",
+"Approve as paid (exception)": "पगारी म्हणून मंजूर करा (सूट)",
+"Paid leave (exception to the rule)": "पगारी रजा (नियमाला सूट)"
 }

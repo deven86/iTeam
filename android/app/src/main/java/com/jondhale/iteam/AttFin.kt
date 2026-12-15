@@ -521,6 +521,28 @@ fun Sync.leaveMoveDuty(l: Rec, cover: Rec): Int {
     return moved
 }
 
+/** Sick leave cannot be planned: exempt from the notice rule, but needs the medical certificate attached (same as the iPhone). */
+fun leaveIsSick(type: String): Boolean = type.lowercase().let { "sick" in it || "medical" in it || "illness" in it }
+
+/** Whole days between two moments, by this phone's calendar days. */
+private fun dayGap(fromMs: Long, toMs: Long): Long {
+    val z = java.time.ZoneId.systemDefault()
+    return java.time.temporal.ChronoUnit.DAYS.between(java.time.Instant.ofEpochMilli(fromMs).atZone(z).toLocalDate(), java.time.Instant.ofEpochMilli(toMs).atZone(z).toLocalDate())
+}
+
+/** Is leave starting on [fromMs], asked on [askedMs], later than the company's notice rule allows? */
+fun leaveIsLate(comp: JSONObject, fromMs: Long, askedMs: Long = System.currentTimeMillis()): Boolean {
+    val n = comp.optInt("leaveNoticeDays", 0)
+    return n > 0 && dayGap(askedMs, fromMs) < n
+}
+
+/** What the OWNER'S / ADMIN'S phone makes of a request, from its own copy of the rule and the day it was made —
+ *  whatever the employee's phone sent (15 Dec 2026: a phone without the rule sent a late leave as "paid"). */
+fun leaveLateForStaff(comp: JSONObject, r: Rec): Boolean {
+    if (leaveIsSick(r.d.optString("type"))) return false
+    return r.d.optBoolean("late") || leaveIsLate(comp, SwiftDate.toMillis(r.d.optDouble("from")), r.created)
+}
+
 fun Sync.attDecideLeave(l: Rec, approve: Boolean, paid: Boolean) {
     val company = store.attRec(l.s("companyID")) ?: return
     val member = store.attRec(l.s("memberID")) ?: return

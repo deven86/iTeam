@@ -369,10 +369,25 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
     }
     // Company rule: apply at least N days before; later = unpaid even if approved (not applied when staff record leave).
     val notice = comp.d.optInt("leaveNoticeDays", 0)
-    val late = !staff && notice > 0 && ((from / 86_400_000L) - (System.currentTimeMillis() / 86_400_000L)) < notice
+    val sick = leaveIsSick(type)
+    val late = !staff && !sick && leaveIsLate(comp.d, from)
+    // The company may not accept late requests at all; sick leave is exempt but needs the medical certificate.
+    val blocked = late && comp.d.optBoolean("leaveLateBlock")
+    val ctxL = androidx.compose.ui.platform.LocalContext.current
+    val papers = remember { mutableStateListOf<android.net.Uri>() }
+    var shotL by remember { mutableStateOf<android.net.Uri?>(null) }
+    val pickPapers = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uris.forEach { u -> if (u !in papers && papers.size < 5) papers.add(u) }
+    }
+    val takePaper = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
+        val u = shotL; shotL = null
+        if (ok && u != null && papers.size < 5) papers.add(u)
+    }
+    val needsCertificate = !staff && sick && papers.isEmpty()
     AlertDialog(onDismissRequest = onDone, title = { Text(if (staff) "Record leave — ${m.memberName}" else "Apply for leave") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            if (late) NoteCard(tr("Applied late — this leave will be unpaid, even if it is approved."), warn = true, inset = false)
+            if (blocked) NoteCard(tr("Too late to apply: the company needs %d days' notice. Pick a later date, or speak to your admin.").replace("%d", notice.toString()), warn = true, inset = false)
+            else if (late) NoteCard(tr("Applied late — this leave will be unpaid, unless the owner or an admin makes an exception."), warn = true, inset = false)
             else if (notice > 0) NoteCard(tr("Company rule: apply for leave at least %d days before it starts. Leave applied later is unpaid, even if it is approved.").replace("%d", notice.toString()))
             FormLabel("Type of leave")
             FlowRow { types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }, modifier = Modifier.padding(end = 4.dp)) } }
@@ -381,6 +396,24 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
             if (!half) PickRow("To", dateText(to)) { pick = 2 }
             SwitchRow("Half day", half) { half = it }
             OutlinedTextField(reason, { reason = it }, label = { Text(tr("Reason")) }, modifier = Modifier.fillMaxWidth().padding(top = 3.dp))
+            FormLabel("Attachments (medical certificate, letter…)")
+            papers.forEachIndexed { n, u ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("📎 " + finAttachName(ctxL, u, n), Modifier.weight(1f), maxLines = 1)
+                    TextButton({ papers.remove(u) }) { Text(tr("Remove")) }
+                }
+            }
+            Row {
+                OutlinedButton({
+                    runCatching {
+                        val f = java.io.File(java.io.File(ctxL.cacheDir, "open").apply { mkdirs() }, "fin-" + System.currentTimeMillis() + ".jpg")
+                        val u = androidx.core.content.FileProvider.getUriForFile(ctxL, ctxL.packageName + ".files", f)
+                        shotL = u; takePaper.launch(u)
+                    }
+                }, enabled = papers.size < 5, modifier = Modifier.padding(end = 8.dp)) { Text("📷 " + tr("Take photo")) }
+                OutlinedButton({ runCatching { pickPapers.launch(arrayOf("*/*")) } }, enabled = papers.size < 5) { Text("📎 " + tr("Choose files")) }
+            }
+            if (needsCertificate) NoteCard(tr("Sick leave needs the medical certificate attached before you can send it."), warn = true, inset = false)
             if (!staff) {
                 FormLabel("Ask a colleague to take my duty")
                 SwitchRow("Assign my duty (mutual agreement)", swapOn) { swapOn = it }
@@ -392,10 +425,17 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
                 }
             }
         }
-    }, confirmButton = { TextButton(enabled = !swapOn || swapTo.isNotEmpty(), onClick = {
+    }, confirmButton = { TextButton(enabled = (!swapOn || swapTo.isNotEmpty()) && !blocked && !needsCertificate, onClick = {
+        val files = papers.toList(); val appCtx = ctxL.applicationContext
         app.run(scope) {
             val sw = if (!staff && swapOn) swapChoices.firstOrNull { it.first == swapTo } else null
             val lv = AttData.leave(from, if (half) from else maxOf(from, to), half, type, !late, reason.trim()).also { if (late) it.put("late", true) }
+            // Papers are encrypted here and uploaded once; the request carries their references (same as the iPhone).
+            if (files.isNotEmpty()) {
+                val refs = JSONArray()
+                files.forEachIndexed { n, u -> val pr = Media.file(appCtx, u); app.sync.cloudKit.uploadBlob(pr.blob.first, pr.blob.second); refs.put(pr.att.json().put("name", finAttachName(appCtx, u, n))) }
+                lv.put("files", refs)
+            }
             if (sw != null) lv.put("swapUser", sw.second).put("swapName", sw.third)
             val lid = app.sync.attSaveLeave(comp, m, null, lv, if (staff && (comp.d.optString("ownerID") == app.store.me || m.d.optString("userID") != app.store.me)) "approved" else "pending")
             if (sw != null) app.sync.leaveAskSwap(comp, m, lid, lv, sw.second, sw.third, if (sw.first.startsWith("m:")) sw.first.removePrefix("m:") else "")
@@ -436,6 +476,7 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     var pickDay by remember { mutableStateOf(false) }
     var leaveFor by remember { mutableStateOf<Rec?>(null) }
     val scope = rememberCoroutineScope()
+    val ctxA = androidx.compose.ui.platform.LocalContext.current
     Scaffold(topBar = {
         // 9 Dec redesign: the bar keeps the name on one line and one button (PDF). The six bare icons that squeezed the
         // name into "Sunris / e / Trader" are now named buttons under the numbers.
@@ -486,14 +527,28 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                     }
                     ListItem(headlineContent = { Text(text) }, supportingContent = { if (r.ak == "leave") Column {
                             if (r.d.optString("reason").isNotEmpty()) Text(r.d.optString("reason"))
-                            if (r.d.optBoolean("late")) Text("⚠️ " + tr("Applied late — stays unpaid even if you approve."), color = Color(0xFFF57C00))
+                            // This phone decides from its own rule and the day the request was made.
+                            val lateNow = leaveLateForStaff(comp.d, r)
+                            if (lateNow) {
+                                Text("⚠️ " + tr(if (comp.d.optBoolean("leaveLateBlock")) "Asked later than the company's notice rule, which does not allow late requests. Reject it, or approve it as an exception."
+                                                else "Asked later than the company's notice rule — unpaid unless you approve it as paid."), color = Color(0xFFF57C00))
+                                Text(tr("Approve as paid (exception)"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.clickable { app.run(scope) { app.sync.attDecideLeave(r, true, true) } }.padding(vertical = 4.dp))
+                            }
+                            val docs = r.d.optJSONArray("files")
+                            if (docs != null) for (i in 0 until docs.length()) docs.optJSONObject(i)?.let { o ->
+                                val att = Att.from(o)
+                                Text("📎 " + att.name, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { app.openFile(scope, ctxA, att) }.padding(vertical = 3.dp))
+                            }
+                            if (leaveIsSick(r.d.optString("type")) && (docs == null || docs.length() == 0))
+                                Text("🩺 " + tr("Sick leave with no medical certificate attached. Ask for it before approving."), color = MaterialTheme.colorScheme.error)
                             app.sync.leaveSwapCover(r)?.let { cv -> Text("🤝 " + when (cv.status) {
                                 "accepted" -> "${cv.d.optString("toName")} agreed to take the work"
                                 "declined" -> "${cv.d.optString("toName")} declined the duty swap"
                                 else -> "Waiting for ${cv.d.optString("toName")} to agree to the duty swap" }, color = if (cv.status == "waiting") Color(0xFFF57C00) else Color.Unspecified) }
                         } },
                         trailingContent = { Row {
-                            IconButton(enabled = !(r.ak == "leave" && app.sync.leaveSwapCover(r)?.status == "waiting"), onClick = { app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, true, !r.d.optBoolean("late")); "visit" -> app.sync.attDecideVisit(r, true, ""); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "approved"); else -> app.sync.attDecideChange(r, true) } } }) { Icon(Icons.Default.Check, "Approve", tint = Color(0xFF34C759)) }
+                            IconButton(enabled = !(r.ak == "leave" && app.sync.leaveSwapCover(r)?.status == "waiting"), onClick = { app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, true, !leaveLateForStaff(comp.d, r) && r.d.optBoolean("paid", true)); "visit" -> app.sync.attDecideVisit(r, true, ""); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "approved"); else -> app.sync.attDecideChange(r, true) } } }) { Icon(Icons.Default.Check, "Approve", tint = Color(0xFF34C759)) }
                             IconButton({ app.run(scope) { when (r.ak) { "leave" -> app.sync.attDecideLeave(r, false, true); "visit" -> app.sync.attDecideVisit(r, false, ""); "holiday" -> app.sync.attSaveHoliday(comp, AttData.date(r.s("day")), r.d.optString("name"), r, "rejected"); else -> app.sync.attDecideChange(r, false) } } }) { Icon(Icons.Default.Close, "Reject", tint = Color(0xFFFF3B30)) }
                         } })
                 }

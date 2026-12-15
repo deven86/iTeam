@@ -546,16 +546,24 @@ struct AttLeaveDetail: View {
             }
             if staff && l.status == "pending" && !l.deleted {
                 Section("Decision") {
-                    if d.late == true {
-                        Label("Applied later than the company's notice rule — this leave stays unpaid even if you approve it.", systemImage: "exclamationmark.triangle.fill")
+                    // This phone decides from its own rule and the day the request was made.
+                    if LeaveRule.lateForStaff(data.c, d, asked: l.createdAt) {
+                        Label(data.c.leaveLateBlock == true
+                              ? "Asked later than the company's notice rule, which does not allow late requests. Reject it, or approve it as an exception."
+                              : "Asked later than the company's notice rule — unpaid unless you switch Paid on as an exception.", systemImage: "exclamationmark.triangle.fill")
                             .font(.footnote.bold()).foregroundStyle(.orange)
+                        Toggle("Paid leave (exception to the rule)", isOn: $paid)
                     } else {
                         Toggle("Paid leave", isOn: $paid)
+                    }
+                    if LeaveRule.isSick(d.type) && d.files.isEmpty {
+                        Label("Sick leave with no medical certificate attached. Ask for it before approving.", systemImage: "cross.case.fill")
+                            .font(.footnote.bold()).foregroundStyle(.red)
                     }
                     TextField("Note (optional)", text: $note)
 let swapWaiting = recs.first(where: { $0.kind == "roster" && !$0.deleted && $0.roster.leaveID == l.id })?.status == "waiting"
                     if swapWaiting { Label("Waiting for the colleague to agree to the duty swap before you approve.", systemImage: "hourglass").font(.footnote).foregroundStyle(.orange) }
-                                        Button("Approve", systemImage: "checkmark.circle.fill") { engine.attDecideLeave(l, approve: true, note: note, paid: d.late == true ? false : paid); Haptics.success(); dismiss() }.disabled(swapWaiting)
+                                        Button("Approve", systemImage: "checkmark.circle.fill") { engine.attDecideLeave(l, approve: true, note: note, paid: paid); Haptics.success(); dismiss() }.disabled(swapWaiting)
                     Button("Reject", systemImage: "xmark.circle.fill", role: .destructive) { engine.attDecideLeave(l, approve: false, note: note, paid: paid); dismiss() }
                 }
             }
@@ -576,7 +584,7 @@ let swapWaiting = recs.first(where: { $0.kind == "roster" && !$0.deleted && $0.r
                 ShareMenu(title: "Leave — \(data.name(l.memberID, engine))", text: { AttExport.leaveText(data, l, engine: engine) }, module: "Attendance", icon: "person.badge.clock.fill", colors: [0x11998E, 0x38EF7D])
             }
         }
-        .onAppear { if !loaded { loaded = true; paid = d.paid } }
+        .onAppear { if !loaded { loaded = true; paid = LeaveRule.lateForStaff(data.c, d, asked: l.createdAt) ? false : d.paid } }
         .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) { Button("OK") {} }
     }
 
@@ -649,8 +657,11 @@ struct AttLeaveEditor: View {
                 DatePicker("To", selection: $d.to, in: d.from..., displayedComponents: .date)
                 if Calendar.current.isDate(d.from, inSameDayAs: d.to) { Toggle("Half day", isOn: $d.halfDay) }
                 Picker("Type", selection: $d.type) { ForEach(company.company.leaveTypes, id: \.self) { Text($0).tag($0) } }
-                if lateLeave {
-                    Label("Applied late — this leave will be unpaid, even if it is approved.", systemImage: "exclamationmark.triangle.fill")
+                if lateBlocked {
+                    Label("Too late to apply: the company needs \(company.company.leaveNoticeDays ?? 0) days' notice. Pick a later date, or speak to your admin.", systemImage: "xmark.octagon.fill")
+                        .font(.footnote.bold()).foregroundStyle(.red)
+                } else if lateLeave {
+                    Label("Applied late — this leave will be unpaid, unless the owner or an admin makes an exception.", systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote.bold()).foregroundStyle(.orange)
                 } else {
                     Toggle(staff ? "Paid leave" : "Request as paid leave", isOn: $d.paid)
@@ -680,6 +691,9 @@ struct AttLeaveEditor: View {
                         }
                     }
                 }
+                if needsCertificate {
+                    Label("Sick leave needs the medical certificate attached before you can send it.", systemImage: "cross.case.fill").font(.footnote.bold()).foregroundStyle(.red)
+                }
             } header: { Text("Attachments (medical certificate, letter…)") } footer: { FileKeepNote() }
             if staff { Section { Toggle("Approve now", isOn: $approveNow) } footer: { Text("Approved leave shows on the employee's calendar and in payable days.") } }
             if !staff {
@@ -701,14 +715,18 @@ struct AttLeaveEditor: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) { Button(staff ? "Save" : "Send") { save() }.disabled((member == nil && who.isEmpty) || (swapOn && swapTo.isEmpty)) }
+            ToolbarItem(placement: .confirmationAction) { Button(staff ? "Save" : "Send") { save() }.disabled((member == nil && who.isEmpty) || (swapOn && swapTo.isEmpty) || lateBlocked || needsCertificate) }
         }
         .onAppear { if let t = company.company.leaveTypes.first, !company.company.leaveTypes.contains(d.type) { d.type = t } }
         .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) { Button("OK") {} }
     }
 
     /// The company's notice rule applies to this request (the owner / admin recording leave for someone is not bound by it).
-    private var lateLeave: Bool { !staff && LeaveRule.isLate(company.company, from: d.from) }
+    private var lateLeave: Bool { !staff && !LeaveRule.isSick(d.type) && LeaveRule.isLate(company.company, from: d.from) }
+    /// The company does not accept late requests at all.
+    private var lateBlocked: Bool { lateLeave && company.company.leaveLateBlock == true }
+    /// Sick leave is exempt from the notice rule, but the employee must attach the medical certificate.
+    private var needsCertificate: Bool { !staff && LeaveRule.isSick(d.type) && d.files.isEmpty }
 
     private func save() {
         guard let m = member ?? recs.first(where: { $0.id == who }) else { return }
@@ -1030,8 +1048,16 @@ struct AttSettingsView: View {
                 if let n = d.leaveNoticeDays, ![1, 3, 7, 15, 30].contains(n) {
                     Stepper("Custom: \(n) days before", value: Binding(get: { d.leaveNoticeDays ?? 2 }, set: { d.leaveNoticeDays = $0 }), in: 1...180)
                 }
+                if (d.leaveNoticeDays ?? 0) > 0 {
+                    Picker("Asked later than this", selection: Binding(get: { d.leaveLateBlock == true }, set: { d.leaveLateBlock = $0 ? true : nil })) {
+                        Text("Allowed, but unpaid").tag(false)
+                        Text("Not allowed").tag(true)
+                    }
+                }
             } header: { Text("Leave notice") } footer: {
-                Text("Employees can still apply later than this, but that leave is unpaid — even when an admin approves it. They see a warning when applying.")
+                Text(d.leaveLateBlock == true
+                     ? "An employee cannot send a leave request later than this. Sick leave is exempt, but needs the medical certificate attached. The owner and admins can still record leave for someone, and can approve a late request that reached them as paid."
+                     : "Employees can still apply later than this, but that leave is unpaid. Sick leave is exempt, but needs the medical certificate attached. The owner or an admin can approve a late request as paid when they decide to.")
             }
             Section {
                 Toggle("Punch reminders on my phone", isOn: $remind)

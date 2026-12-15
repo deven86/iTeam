@@ -122,6 +122,8 @@ struct AttCompanyData: Codable, Equatable {
     var cancelPct: Double? = nil
     /// Leave must be applied at least this many days before it starts (nil / 0 = no rule). Later = unpaid.
     var leaveNoticeDays: Int? = nil
+    /// Leave asked later than the notice rule: true = not allowed at all; nil/false = allowed but unpaid (15 Dec 2026).
+    var leaveLateBlock: Bool? = nil
     var currency: String? = nil
     /// Punch photos are kept this many days, then deleted from every phone (nil = 60).
     var photoDays: Int? = nil
@@ -188,7 +190,19 @@ enum LeaveRule {
     }
     static func ruleText(_ c: AttCompanyData) -> String? {
         guard let n = c.leaveNoticeDays, n > 0 else { return nil }
-        return "Company rule: apply for leave at least \(n) day\(n == 1 ? "" : "s") before it starts. Leave applied later is unpaid, even if it is approved."
+        let late = c.leaveLateBlock == true ? "Leave asked later is not accepted." : "Leave applied later is unpaid, even if it is approved."
+        return "Company rule: apply for leave at least \(n) day\(n == 1 ? "" : "s") before it starts. \(late) Sick leave is exempt, with a medical certificate attached."
+    }
+    /// Sick leave cannot be planned: it is exempt from the notice rule, but needs the medical certificate attached.
+    static func isSick(_ type: String) -> Bool {
+        let t = type.lowercased()
+        return t.contains("sick") || t.contains("medical") || t.contains("illness")
+    }
+    /// What the OWNER'S / ADMIN'S phone makes of a request, from its own copy of the rule and the day the request was
+    /// made — whatever the employee's phone sent (15 Dec 2026: a phone without the rule sent a late leave as "paid").
+    static func lateForStaff(_ c: AttCompanyData, _ l: AttLeaveData, asked: Date) -> Bool {
+        if isSick(l.type) { return false }
+        return l.late == true || isLate(c, from: l.from, applied: asked)
     }
 }
 

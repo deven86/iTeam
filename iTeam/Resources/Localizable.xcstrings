@@ -4225,6 +4225,22 @@
     }
    }
   },
+  "Allowed, but unpaid": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मान्य, पर बिना वेतन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मान्य, पण बिनपगारी"
+     }
+    }
+   }
+  },
   "Also for": {
    "localizations": {
     "hi": {
@@ -4913,6 +4929,22 @@
     }
    }
   },
+  "Applied late — this leave will be unpaid, unless the owner or an admin makes an exception.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देर से आवेदन — यह छुट्टी बिना वेतन की होगी, जब तक मालिक या एडमिन छूट न दें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उशिरा अर्ज — ही रजा बिनपगारी असेल, जोपर्यंत मालक किंवा ॲडमिन सूट देत नाहीत."
+     }
+    }
+   }
+  },
   "Applies to new messages for everyone in this chat.": {
    "localizations": {
     "hi": {
@@ -5133,6 +5165,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "सर्व मंजूर करा"
+     }
+    }
+   }
+  },
+  "Approve as paid (exception)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेतन सहित मंज़ूर करें (छूट)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पगारी म्हणून मंजूर करा (सूट)"
      }
     }
    }
@@ -5757,6 +5805,70 @@
      "stringUnit": {
       "state": "translated",
       "value": "विचारणारे"
+     }
+    }
+   }
+  },
+  "Asked later than the company's notice rule — unpaid unless you approve it as paid.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी के नोटिस नियम के बाद माँगी गई — बिना वेतन, जब तक आप वेतन सहित मंज़ूर न करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनीच्या नोटीस नियमानंतर मागितली — बिनपगारी, जोपर्यंत तुम्ही पगारी म्हणून मंजूर करत नाही."
+     }
+    }
+   }
+  },
+  "Asked later than the company's notice rule — unpaid unless you switch Paid on as an exception.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी के नोटिस नियम के बाद माँगी गई — बिना वेतन, जब तक आप छूट के रूप में Paid चालू न करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनीच्या नोटीस नियमानंतर मागितली — बिनपगारी, जोपर्यंत तुम्ही सूट म्हणून Paid चालू करत नाही."
+     }
+    }
+   }
+  },
+  "Asked later than the company's notice rule, which does not allow late requests. Reject it, or approve it as an exception.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी के नोटिस नियम के बाद माँगी गई, और नियम देर से आवेदन मान्य नहीं करता। अस्वीकार करें, या छूट के रूप में मंज़ूर करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनीच्या नोटीस नियमानंतर मागितली, आणि नियम उशिराचे अर्ज मान्य करत नाही. नाकारा, किंवा सूट म्हणून मंजूर करा."
+     }
+    }
+   }
+  },
+  "Asked later than this": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसके बाद माँगी गई छुट्टी"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यानंतर मागितलेली रजा"
      }
     }
    }
@@ -26513,6 +26625,38 @@
     }
    }
   },
+  "Late: allowed, but unpaid": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देर से: मान्य, पर बिना वेतन"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उशिरा: मान्य, पण बिनपगारी"
+     }
+    }
+   }
+  },
+  "Late: not allowed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "देर से: मान्य नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उशिरा: मान्य नाही"
+     }
+    }
+   }
+  },
   "Later": {
    "localizations": {
     "hi": {
@@ -34289,6 +34433,22 @@
     }
    }
   },
+  "Not allowed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मान्य नहीं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मान्य नाही"
+     }
+    }
+   }
+  },
   "Not backed up yet": {
    "localizations": {
     "hi": {
@@ -38157,6 +38317,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पगारी रजा"
+     }
+    }
+   }
+  },
+  "Paid leave (exception to the rule)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वेतन सहित छुट्टी (नियम से छूट)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पगारी रजा (नियमाला सूट)"
      }
     }
    }
@@ -50033,6 +50209,54 @@
     }
    }
   },
+  "Sick leave is exempt, but needs the medical certificate attached. The owner or an admin can approve a late request as paid when they decide to.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बीमारी की छुट्टी पर यह नियम लागू नहीं, पर मेडिकल सर्टिफ़िकेट लगाना ज़रूरी है। मालिक या एडमिन चाहें तो देर से माँगी छुट्टी को वेतन सहित मंज़ूर कर सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजारपणाच्या रजेला हा नियम लागू नाही, पण वैद्यकीय प्रमाणपत्र जोडणे आवश्यक आहे. मालक किंवा ॲडमिन ठरवल्यास उशिरा मागितलेली रजा पगारी म्हणून मंजूर करू शकतात."
+     }
+    }
+   }
+  },
+  "Sick leave needs the medical certificate attached before you can send it.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बीमारी की छुट्टी भेजने से पहले मेडिकल सर्टिफ़िकेट लगाना ज़रूरी है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजारपणाची रजा पाठवण्यापूर्वी वैद्यकीय प्रमाणपत्र जोडणे आवश्यक आहे."
+     }
+    }
+   }
+  },
+  "Sick leave with no medical certificate attached. Ask for it before approving.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बीमारी की छुट्टी के साथ मेडिकल सर्टिफ़िकेट नहीं लगा है। मंज़ूरी से पहले माँगें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजारपणाच्या रजेसोबत वैद्यकीय प्रमाणपत्र जोडलेले नाही. मंजुरीपूर्वी मागा."
+     }
+    }
+   }
+  },
   "Side by side": {
    "localizations": {
     "hi": {
@@ -55325,6 +55549,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "उद्या"
+     }
+    }
+   }
+  },
+  "Too late to apply: the company needs %d days' notice. Pick a later date, or speak to your admin.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवेदन के लिए देर हो गई: कंपनी को %d दिन पहले सूचना चाहिए। बाद की तारीख चुनें, या अपने एडमिन से बात करें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अर्जासाठी उशीर झाला: कंपनीला %d दिवस आधी सूचना हवी. नंतरची तारीख निवडा, किंवा तुमच्या ॲडमिनशी बोला."
      }
     }
    }

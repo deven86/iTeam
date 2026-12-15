@@ -603,7 +603,14 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
                     FilterChip(cur !in listOf(0, 1, 3, 7, 15, 30), { val nd = JSONObject(c.toString()).put("leaveNoticeDays", if (cur in listOf(0, 1, 3, 7, 15, 30)) 2 else cur + 1); app.bg { app.sync.attSaveCompany(rec, nd) } },
                         { Text(if (cur !in listOf(0, 1, 3, 7, 15, 30)) "$cur " + tr("days") + " (+)" else tr("Custom")) })
                 }
-                Text(tr("Employees can still apply later than this, but that leave is unpaid — even when an admin approves it."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (cur > 0) {
+                    val block = c.optBoolean("leaveLateBlock")
+                    Row(Modifier.horizontalScrollSafe().padding(top = 4.dp)) {
+                        FilterChip(!block, { val nd = JSONObject(c.toString()); nd.remove("leaveLateBlock"); app.bg { app.sync.attSaveCompany(rec, nd) } }, { Text(tr("Late: allowed, but unpaid")) }, Modifier.padding(end = 6.dp))
+                        FilterChip(block, { val nd = JSONObject(c.toString()).put("leaveLateBlock", true); app.bg { app.sync.attSaveCompany(rec, nd) } }, { Text(tr("Late: not allowed")) })
+                    }
+                }
+                Text(tr("Sick leave is exempt, but needs the medical certificate attached. The owner or an admin can approve a late request as paid when they decide to."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (canEdit) item {
                 SectionTitle(tr("Money rules"))

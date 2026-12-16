@@ -63,6 +63,10 @@ NEXT: he makes the repo public → compile checks (Android + iPhone) → fix →
   Plan: (1) the moment someone is made admin, the owner's or an admin's phone sends the whole company history (attendance, finance, stock, procurement, every module record, documents) through the server, with a progress line; (2) a new employee gets the old records of the modules they work in, never other people's salary, HR or private records; (3) "Hand over" when someone resigns: the owner picks who takes over, and the leaver's open tasks, clients, leads, matters and documents move to that person with their history; (4) old group messages: optional "share past messages" when adding someone.
   Decide with him: is (2) all module data or only the modules the owner ticks; (4) yes or no.
 
+- A74 A QR on EVERY PDF (his words 16 Dec 19:19: "when a receipt or voucher is generated or any pdf is generated that should have a qr … directly get to that destination … only the member connected or associated can have access, rest see not a member").
+  Today (checked): iPhone has ~56 PDF places, 2 carry a QR (Finance month report → Finance; Stock report). Android 13 places, 4 with a QR. Receipts and payment vouchers have none.
+  Plan: (1) every PDF gets a QR by default, pointing at its module; (2) single-record PDFs (receipt, voucher, bill, statement, prescription, task, stock item, requirement, matter, member, tenant…) point at that exact record: new links iteam://item/fin/<id>, iteam://item/voucher/<book>/<number> etc.; (3) every link checks membership before opening, as the task and stock scans do (current member of the company / book / group / store; anyone else "You are not a member"); (4) iPhone and Android the same. Large: ~70 places on two platforms.
+
 ## 1. Waiting for his phone test (built and uploaded; remove once he confirms)
 - A47/A53 Stock Pro entries reaching his iPhone (JOURNAL, Manupatra) — builds 177+.
 - "wrong key" between his iPhone and his Android accounts — key tied to public key (177 / 1.0.378).

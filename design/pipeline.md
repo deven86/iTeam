@@ -55,6 +55,9 @@ NEXT: he makes the repo public → compile checks (Android + iPhone) → fix →
   Same id on several phones is the "linked devices" item already open (batch 5 item 4): each phone has its own key today, so a second phone with the same id replaces the first. Different ids marked "this is me" = an alias: everything sent to one is also sent to the others, and what any of them does counts as him.
   To design first: keys (share one key between his phones, or encrypt to each); read / done state across phones; removing a lost phone; Android ↔ iPhone; server cost. Large work; needs his answers before building.
 
+- A72 Android groups: "Remove from group" (owner and admins). iPhone has it. Needs: hand-over of the removed person's open tasks in that group (same rule as Leave), a new group key so they read nothing afterwards, the change line in the chat. Added 16 Dec 19:12 ("Add to pipeline").
+- Done, not yet built (repo private): Android "Make admin / Remove admin" in group info (commit after 476917c). Scan button + member-only scan opening: iPhone 184 internal, Android 1.0.438; 184 still to be sent to external review.
+
 ## 1. Waiting for his phone test (built and uploaded; remove once he confirms)
 - A47/A53 Stock Pro entries reaching his iPhone (JOURNAL, Manupatra) — builds 177+.
 - "wrong key" between his iPhone and his Android accounts — key tied to public key (177 / 1.0.378).

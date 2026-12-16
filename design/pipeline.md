@@ -49,7 +49,7 @@ Also WRITTEN, NOT COMPILED (16 Dec ~11:15):
 NEXT: he makes the repo public → compile checks (Android + iPhone) → fix → then ask before uploading.
 
 ## NEW REQUESTS 16 Dec 10:54 — pipeline only ("add this in pipeline"), not designed, not started
-- A70 Co-owners of a company: the creator adds another iTeam user as an owner. The added owner gets the company's data on his phone (through the server / "Deven's web" restore path) and can back it up. The added owner CANNOT remove the creator; the creator CAN remove an added owner.
+- A70 CANCELLED by him 16 Dec 19:18 ("Ok cancel that"); replaced by A73. Was: Co-owners of a company: the creator adds another iTeam user as an owner. The added owner gets the company's data on his phone (through the server / "Deven's web" restore path) and can back it up. The added owner CANNOT remove the creator; the creator CAN remove an added owner.
   To design first: what "owner" may do that an admin may not (delete the company? billing? add other owners?); every module's "owner only" rule reads one owner id today (`ownerID == me`) on both platforms — this touches every module; how old records reach the new owner (they were encrypted for the people who had them then — the existing resend / "ask teammates for my data" path, or a full resend from the creator's phone); what happens to his copy when he is removed (it stays on his phone — it cannot be pulled back).
 - A71 "This user is me" — one person on 2–5 phones, with the same or different sign-in ids, each a full copy of the main app.
   Same id on several phones is the "linked devices" item already open (batch 5 item 4): each phone has its own key today, so a second phone with the same id replaces the first. Different ids marked "this is me" = an alias: everything sent to one is also sent to the others, and what any of them does counts as him.
@@ -57,6 +57,11 @@ NEXT: he makes the repo public → compile checks (Android + iPhone) → fix →
 
 - A72 Android groups: "Remove from group" (owner and admins). iPhone has it. Needs: hand-over of the removed person's open tasks in that group (same rule as Leave), a new group key so they read nothing afterwards, the change line in the chat. Added 16 Dec 19:12 ("Add to pipeline").
 - Done, not yet built (repo private): Android "Make admin / Remove admin" in group info (commit after 476917c). Scan button + member-only scan opening: iPhone 184 internal, Android 1.0.438; 184 still to be sent to external review.
+
+- A73 Old company data for a new admin or a new employee (his words 16 Dec 19:18: "if I add a new member and make him admin then he should receive all the back data of the company … if someone resigns … new employee … should get access to the old data also").
+  Today (checked in code): a new admin gets old ATTENDANCE and FINANCE only, and only through the once-a-day owner/admin compare (Deven's Web step 3), so up to a day late; stock/builder history only when their phone asks after a reinstall; tasks, other modules, documents and old group messages never. A new employee gets nothing old.
+  Plan: (1) the moment someone is made admin, the owner's or an admin's phone sends the whole company history (attendance, finance, stock, procurement, every module record, documents) through the server, with a progress line; (2) a new employee gets the old records of the modules they work in, never other people's salary, HR or private records; (3) "Hand over" when someone resigns: the owner picks who takes over, and the leaver's open tasks, clients, leads, matters and documents move to that person with their history; (4) old group messages: optional "share past messages" when adding someone.
+  Decide with him: is (2) all module data or only the modules the owner ticks; (4) yes or no.
 
 ## 1. Waiting for his phone test (built and uploaded; remove once he confirms)
 - A47/A53 Stock Pro entries reaching his iPhone (JOURNAL, Manupatra) — builds 177+.

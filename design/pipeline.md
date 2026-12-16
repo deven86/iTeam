@@ -67,6 +67,9 @@ NEXT: he makes the repo public → compile checks (Android + iPhone) → fix →
   Today (checked): iPhone has ~56 PDF places, 2 carry a QR (Finance month report → Finance; Stock report). Android 13 places, 4 with a QR. Receipts and payment vouchers have none.
   Plan: (1) every PDF gets a QR by default, pointing at its module; (2) single-record PDFs (receipt, voucher, bill, statement, prescription, task, stock item, requirement, matter, member, tenant…) point at that exact record: new links iteam://item/fin/<id>, iteam://item/voucher/<book>/<number> etc.; (3) every link checks membership before opening, as the task and stock scans do (current member of the company / book / group / store; anyone else "You are not a member"); (4) iPhone and Android the same. Large: ~70 places on two platforms.
 
+- A75 Finance export and month picker (his words 16 Dec 20:11, screenshot of Finance → menu: "export entire data … now it only exports data of that month … spinning date like Apple has … I have to click for every month").
+  (1) Export report (PDF), Excel (CSV) and Tally (XML) ask first: This month / Choose months (from–to) / All data. (2) The month bar opens an Apple-style wheel picker (month + year) to jump straight to any month, instead of tapping back one month at a time. iPhone and Android the same.
+
 ## 1. Waiting for his phone test (built and uploaded; remove once he confirms)
 - A47/A53 Stock Pro entries reaching his iPhone (JOURNAL, Manupatra) — builds 177+.
 - "wrong key" between his iPhone and his Android accounts — key tied to public key (177 / 1.0.378).

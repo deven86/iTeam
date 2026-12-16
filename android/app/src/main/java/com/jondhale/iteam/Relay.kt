@@ -81,6 +81,7 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
             val text = r.body?.string() ?: ""
             val o = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
             if (r.code == 401 && auth) { store.webToken = ""; throw AuthNeeded("") }
+            if (r.code >= 500 || r.code == 429) throw ServerBusy(tr("The iTeam server is busy. It will be tried again by itself."))
             if (!r.isSuccessful) throw CloudError(o.optString("error").ifEmpty { "Server error ${r.code}" })
             return o
         }
@@ -168,22 +169,26 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         // Nearby, rooms, crash reports…: public records kept by the relay (iPhones read them there too).
         val pubs = ops.filter { !it.has("relayEnvelope") }
         pubs.chunked(200).forEach { call("POST", "/v1/pub/save", JSONObject().put("operations", JSONArray(it))) }
+        // Every piece is sent before anything is reported (the first refusal used to stop the pieces after it).
+        var refused: String? = null
         envs.chunked(300).forEach { chunk ->
             val o = call("POST", "/v1/send", JSONObject().put("envelopes", JSONArray(chunk)))
             val failed = o.optJSONObject("failed")
-            if (failed != null && failed.length() > 0) {
+            if (failed != null && failed.length() > 0 && refused == null) {
                 // Say who missed it and why, in words a person can act on ("Not delivered: unknown recipient" told nobody
                 // anything, 16 Dec 2026). "unknown recipient" = that person's phone has never connected to the iTeam server.
                 val missed = chunk.filter { failed.has(it.optString("id")) }
                 val names = missed.map { it.optString("rcpt") }.distinct().map { id -> runCatching { store.name(id) }.getOrDefault(tr("someone")) }.distinct()
                 val unknown = failed.keys().asSequence().all { failed.optString(it) == "unknown recipient" }
-                val why = if (unknown) tr("Not delivered to") + " " + names.take(3).joinToString(", ") + (if (names.size > 3) " +${names.size - 3}" else "") + ": " +
+                refused = if (unknown) tr("Not delivered to") + " " + names.take(3).joinToString(", ") + (if (names.size > 3) " +${names.size - 3}" else "") + ": " +
                         tr("their iTeam has not connected to the server yet. Ask them to update iTeam and open it (on iPhone: Chats → Turn on).")
                     else tr("Not delivered: ") + failed.getString(failed.keys().next())
-                // Delivered to others: the message counts as sent (shown in my chat), with a note about who missed it.
-                if (failed.length() < chunk.size) throw PartialDelivery(why) else throw CloudError(why)
             }
         }
+        // The server refused it for someone: sending the same thing again cannot help, so it counts as sent — it stays
+        // in my own chat and records, with a note about who missed it. (When everyone was refused it used to be thrown
+        // away as an error: my own task or record was not saved either, and a waiting message blocked the ones behind it.)
+        refused?.let { throw PartialDelivery(it) }
     }
 
     /** iPhone records from iCloud (read-only token) + Android records from the relay, newest first. */

@@ -13,6 +13,9 @@ class AuthNeeded(val redirectURL: String) : Exception("Sign in with your Apple I
 open class CloudError(msg: String) : Exception(msg)
 /** Some people got it, some didn't (e.g. an iPhone member who hasn't turned on Android chat). */
 class PartialDelivery(msg: String) : CloudError(msg)
+/** The server answered but cannot serve right now (restarting, overloaded). Handled like "no network": what was being
+ *  sent waits on this phone and goes by itself a little later (16 Dec 2026: it used to be shown as an error and lost). */
+class ServerBusy(msg: String) : java.io.IOException(msg)
 
 /** CloudKit Web Services for the iPhone app's public database — the same encrypted mailbox, no server of ours. */
 open class CloudKit(private val store: Store) {

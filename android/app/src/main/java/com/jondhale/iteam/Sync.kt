@@ -501,7 +501,10 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     fun flushOutbox() {
         val obDir = java.io.File(store.dir, "outbox")
         obDir.listFiles()?.sortedBy { it.lastModified() }?.forEach { f ->
-            cloud.uploadBlob(f.name, f.readBytes())
+            try { cloud.uploadBlob(f.name, f.readBytes()) }
+            catch (e: java.io.IOException) { throw e }          // no network, or the server is busy: everything waits
+            catch (e: AuthNeeded) { throw e }                   // signed out: everything waits
+            catch (e: Throwable) { /* the server refused this file (too big, bad name): it can never go, and must not hold up everything behind it */ }
             f.renameTo(java.io.File(store.dir, "outbox-sent.tmp"))
         }
         while (true) {

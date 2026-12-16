@@ -26849,6 +26849,22 @@
     }
    }
   },
+  "Keeps going when the phone is locked or you switch apps (see the notification).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोन लॉक होने या ऐप बदलने पर भी चलता रहता है (नोटिफ़िकेशन देखें)।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फोन लॉक झाला किंवा अ‍ॅप बदलले तरी चालू राहते (नोटिफिकेशन पहा)."
+     }
+    }
+   }
+  },
   "Keeps going when the phone is locked or you switch apps (see the notification). If it stops, pick the same file again — it continues from where it stopped.": {
    "localizations": {
     "hi": {
@@ -35585,6 +35601,22 @@
     }
    }
   },
+  "Not delivered to": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नहीं पहुँचा:"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पोहोचले नाही:"
+     }
+    }
+   }
+  },
   "Not delivered: ": {
    "localizations": {
     "hi": {
@@ -38845,6 +38877,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "उघडे विरुद्ध पूर्ण"
+     }
+    }
+   }
+  },
+  "Opening your data…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका डेटा खुल रहा है…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचा डेटा उघडत आहे…"
      }
     }
    }
@@ -56337,6 +56385,22 @@
     }
    }
   },
+  "The iTeam server is busy. It will be tried again by itself.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam सर्वर व्यस्त है। यह अपने आप फिर कोशिश करेगा।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam सर्व्हर व्यस्त आहे. ते आपोआप पुन्हा प्रयत्न करेल."
+     }
+    }
+   }
+  },
   "The illustrated user guide (PDF)": {
    "localizations": {
     "hi": {
@@ -62801,6 +62865,22 @@
     }
    }
   },
+  "Where is my backup? In the app and account you pick on the next screen, under the name iTeam-backup-(date).itb. With Google Drive, the file appears only after Drive itself has uploaded it: open Drive, check you are in the same Google account, and wait until the upload finishes. For a large backup, \"Chats & data only\" is much smaller and faster.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरा बैकअप कहाँ है? अगली स्क्रीन पर आप जो ऐप और खाता चुनते हैं उसमें, iTeam-backup-(तारीख).itb नाम से। Google Drive में फ़ाइल तभी दिखती है जब Drive खुद उसे अपलोड कर ले: Drive खोलें, वही Google खाता जाँचें, और अपलोड पूरा होने तक रुकें। बड़े बैकअप के लिए \"Chats & data only\" बहुत छोटा और तेज़ है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझा बॅकअप कुठे आहे? पुढील स्क्रीनवर तुम्ही निवडलेल्या अ‍ॅप आणि खात्यात, iTeam-backup-(तारीख).itb या नावाने. Google Drive मध्ये फाइल Drive ने स्वतः अपलोड केल्यावरच दिसते: Drive उघडा, तेच Google खाते तपासा, आणि अपलोड पूर्ण होईपर्यंत थांबा. मोठ्या बॅकअपसाठी \"Chats & data only\" खूप लहान आणि जलद आहे."
+     }
+    }
+   }
+  },
   "Where it happened (last step before a crash)": {
    "localizations": {
     "hi": {
@@ -66145,6 +66225,22 @@
     }
    }
   },
+  "iTeam could not open its data on this phone. Restart the phone and open iTeam again.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam इस फ़ोन पर अपना डेटा नहीं खोल सका। फ़ोन रीस्टार्ट करें और iTeam फिर खोलें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam या फोनवर आपला डेटा उघडू शकले नाही. फोन रीस्टार्ट करा आणि iTeam पुन्हा उघडा."
+     }
+    }
+   }
+  },
   "iTeam data on this phone": {
    "localizations": {
     "hi": {
@@ -66801,6 +66897,22 @@
     }
    }
   },
+  "someone": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोणीतरी"
+     }
+    }
+   }
+  },
   "tap to add the next date": {
    "localizations": {
     "hi": {
@@ -66845,6 +66957,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "टीम सदस्य"
+     }
+    }
+   }
+  },
+  "their iTeam has not connected to the server yet. Ask them to update iTeam and open it (on iPhone: Chats → Turn on).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उनका iTeam अभी सर्वर से नहीं जुड़ा है। उनसे iTeam अपडेट करके खोलने को कहें (iPhone पर: Chats → Turn on)।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांचे iTeam अजून सर्व्हरशी जोडलेले नाही. त्यांना iTeam अपडेट करून उघडायला सांगा (iPhone वर: Chats → Turn on)."
      }
     }
    }

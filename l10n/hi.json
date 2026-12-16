@@ -4228,5 +4228,13 @@
 "One group": "एक ग्रुप",
 "Open tasks": "खुले टास्क",
 "The PDF holds only this chat's open tasks, so it is safe to share there.": "PDF में केवल इसी चैट के खुले टास्क हैं, इसलिए इसे वहाँ शेयर करना सुरक्षित है।",
-"The server did not keep the whole file. Try again on Wi-Fi.": "सर्वर ने पूरी फ़ाइल नहीं रखी। Wi-Fi पर फिर कोशिश करें।"
+"The server did not keep the whole file. Try again on Wi-Fi.": "सर्वर ने पूरी फ़ाइल नहीं रखी। Wi-Fi पर फिर कोशिश करें।",
+"Opening your data…": "आपका डेटा खुल रहा है…",
+"iTeam could not open its data on this phone. Restart the phone and open iTeam again.": "iTeam इस फ़ोन पर अपना डेटा नहीं खोल सका। फ़ोन रीस्टार्ट करें और iTeam फिर खोलें।",
+"The iTeam server is busy. It will be tried again by itself.": "iTeam सर्वर व्यस्त है। यह अपने आप फिर कोशिश करेगा।",
+"Not delivered to": "नहीं पहुँचा:",
+"their iTeam has not connected to the server yet. Ask them to update iTeam and open it (on iPhone: Chats → Turn on).": "उनका iTeam अभी सर्वर से नहीं जुड़ा है। उनसे iTeam अपडेट करके खोलने को कहें (iPhone पर: Chats → Turn on)।",
+"someone": "कोई",
+"Keeps going when the phone is locked or you switch apps (see the notification).": "फ़ोन लॉक होने या ऐप बदलने पर भी चलता रहता है (नोटिफ़िकेशन देखें)।",
+"Where is my backup? In the app and account you pick on the next screen, under the name iTeam-backup-(date).itb. With Google Drive, the file appears only after Drive itself has uploaded it: open Drive, check you are in the same Google account, and wait until the upload finishes. For a large backup, \\\"Chats & data only\\\" is much smaller and faster.": "मेरा बैकअप कहाँ है? अगली स्क्रीन पर आप जो ऐप और खाता चुनते हैं उसमें, iTeam-backup-(तारीख).itb नाम से। Google Drive में फ़ाइल तभी दिखती है जब Drive खुद उसे अपलोड कर ले: Drive खोलें, वही Google खाता जाँचें, और अपलोड पूरा होने तक रुकें। बड़े बैकअप के लिए \"Chats & data only\" बहुत छोटा और तेज़ है।"
 }

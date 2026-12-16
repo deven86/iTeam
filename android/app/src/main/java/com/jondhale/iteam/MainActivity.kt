@@ -366,7 +366,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
         }
     }
     app.toast?.let { msg ->
-        LaunchedEffect(msg) { delay(3500); app.toast = null }
+        LaunchedEffect(msg) { delay((3500L + msg.length * 45L).coerceAtMost(10_000L)); app.toast = null }      // a long note stays long enough to read
         Box(Modifier.fillMaxSize().padding(bottom = 96.dp), contentAlignment = Alignment.BottomCenter) {
             Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 6.dp) {
                 Text(msg, color = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))

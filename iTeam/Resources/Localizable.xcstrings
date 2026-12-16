@@ -65809,6 +65809,22 @@
     }
    }
   },
+  "has not connected iTeam to the server yet. They will get this when they do (on iPhone: Chats → Turn on).": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ने अभी iTeam को सर्वर से नहीं जोड़ा है। जोड़ते ही उन्हें यह मिल जाएगा (iPhone पर: Chats → Turn on)।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यांनी अजून iTeam सर्व्हरशी जोडलेले नाही. जोडल्यावर त्यांना हे मिळेल (iPhone वर: Chats → Turn on)."
+     }
+    }
+   }
+  },
   "https://facetime.apple.com/join#…": {
    "localizations": {
     "hi": {

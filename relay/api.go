@@ -492,6 +492,10 @@ type envIn struct {
 	Loud bool   `json:"loud"`
 	Body []byte `json:"body"`
 	Hint []byte `json:"hint"`
+	// Hold: the sender has no other way to reach this person (an Android phone writing to an iPhone user), so if
+	// they have not connected to this server yet the message may wait for them. iPhones do not ask for it: their
+	// messages also travel through iCloud.
+	Hold bool `json:"hold"`
 }
 
 func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
@@ -507,6 +511,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		return
 	}
 	accepted := []string{}
+	held := []string{} // accepted, but waiting for someone who has not connected yet
 	failed := map[string]string{}
 	var jobs []pushJob
 	s.st.mu.Lock()
@@ -515,7 +520,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		case !idRe.MatchString(e.ID):
 			failed[e.ID] = "bad id"
 			continue
-		case s.st.users[e.Rcpt] == nil && !s.holdForLaterLocked(e.Rcpt):
+		case s.st.users[e.Rcpt] == nil && !(e.Hold && s.holdForLaterLocked(e.Rcpt)):
 			failed[e.ID] = "unknown recipient"
 			continue
 		case len(e.Body) == 0 || len(e.Body) > maxEnvelope || len(e.Hint) > maxHint:
@@ -533,6 +538,9 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 			continue
 		}
 		accepted = append(accepted, e.ID)
+		if s.st.users[e.Rcpt] == nil {
+			held = append(held, e.ID)
+		}
 		s.st.notify(e.Rcpt)
 		for _, d := range s.st.devices {
 			if d.UserID == e.Rcpt && d.PushToken != "" && d.ID != a.device {
@@ -548,7 +556,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		default: // queue full: the message is still delivered on next open
 		}
 	}
-	writeJSON(w, 200, map[string]any{"accepted": accepted, "failed": failed})
+	writeJSON(w, 200, map[string]any{"accepted": accepted, "failed": failed, "held": held})
 }
 
 // holdForLaterLocked: may a message wait for someone who has not connected to this server yet? (16 Dec 2026)

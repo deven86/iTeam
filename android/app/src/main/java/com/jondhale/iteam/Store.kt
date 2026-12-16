@@ -313,6 +313,11 @@ class Store private constructor(private val ctx: Context) {
     }
     /** How long the last write of the data file took. */
     @Volatile private var lastWriteMs = 0L
+
+    private val afterSave = mutableListOf<() -> Unit>()
+    /** Runs [f] once the store, as it is now, is safely on disk (after its next write). Used to tell the server
+     *  "collected" only for messages that can no longer be lost on this phone. */
+    fun onSaved(f: () -> Unit) { synchronized(afterSave) { afterSave += f }; save() }
     private fun later(ms: Long) { saver.schedule({ runCatching { flush() } }, ms, java.util.concurrent.TimeUnit.MILLISECONDS) }
 
     /** Writes the store to disk now. Never call it while holding the store's lock (inside synchronized(store)). */
@@ -322,6 +327,7 @@ class Store private constructor(private val ctx: Context) {
             // The data file was there but unreadable: never write an empty store over it.
             if (loadFailed && contacts.isEmpty() && convs.isEmpty() && att.isEmpty()) return
             changed.set(false)                    // a change made from here on asks for its own write
+            val waiting = synchronized(afterSave) { afterSave.toList().also { afterSave.clear() } }
             try {
                 val t0 = android.os.SystemClock.elapsedRealtime()
                 val tmp = File(file.path + ".tmp")
@@ -338,9 +344,11 @@ class Store private constructor(private val ctx: Context) {
                     prevFile.delete(); file.renameTo(prevFile)
                 }
                 if (!tmp.renameTo(file)) throw java.io.IOException("Couldn't replace the data file")
+                waiting.forEach { runCatching(it) }
             } catch (e: Throwable) {
                 // A full phone or a busy file must not lose the change (it used to crash whoever asked for the save):
                 // it stays waiting and is tried again shortly.
+                synchronized(afterSave) { afterSave.addAll(0, waiting) }
                 changed.set(true); later(5000)
                 throw e
             }

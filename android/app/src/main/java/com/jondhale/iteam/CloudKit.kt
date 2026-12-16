@@ -172,6 +172,13 @@ open class CloudKit(private val store: Store) {
     data class Incoming(val name: String, val from: String, val creator: String, val conv: String, val kind: Int, val body: ByteArray, val created: Long)
 
     /** Envelopes addressed to me, newer than [sinceMs], oldest first. */
+    /** How far [inbox] has read (a place in the server's queue). */
+    open fun inboxMark(): Long = 0
+    /** Everything read up to [mark] is safely stored on this phone: the server may now forget it. */
+    open fun inboxCommit(mark: Long) {}
+    /** True when the last [inbox] call stopped early and more is waiting on the server. */
+    open val moreWaiting: Boolean get() = false
+
     open fun inbox(me: String, sinceMs: Long): List<Incoming> {
         val out = mutableListOf<Incoming>()
         var marker: String? = null

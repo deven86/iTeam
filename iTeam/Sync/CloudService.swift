@@ -200,8 +200,21 @@ final class CloudService {
             do { fromRelay = try await RelayClient.shared.inbox(me: me); Self.relayInboxProblem = nil }
             catch { Self.relayInboxProblem = error.localizedDescription; CrashReporter.shared.crumb("relay inbox failed: \(error.localizedDescription)") }
         }
-        return try await cloudInbox(for: me, since: since) + fromRelay
+        // iCloud failing must not throw away what the server just handed over (16 Dec 2026): those are used now, and
+        // iCloud's error shows on the next round.
+        do {
+            let fromCloud = try await cloudInbox(for: me, since: since)
+            Self.newestFromCloud = fromCloud.map(\.created).max()
+            return fromCloud + fromRelay
+        } catch {
+            if fromRelay.isEmpty { throw error }
+            Self.newestFromCloud = nil
+            CrashReporter.shared.crumb("iCloud inbox failed, server messages used: \(error.localizedDescription)")
+            return fromRelay
+        }
     }
+    /// iCloud's time on the newest envelope the last `inbox` call got from iCloud (nil: none, or iCloud failed).
+    nonisolated(unsafe) static var newestFromCloud: Date?
 
     private func cloudInbox(for me: String, since: Date) async throws -> [Incoming] {
         let predicate = NSPredicate(format: "rcpt == %@ AND creationDate > %@", me, since as NSDate)

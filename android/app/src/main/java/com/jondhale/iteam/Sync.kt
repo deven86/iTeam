@@ -519,7 +519,10 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         runCatching { flushOutbox() }
         // Network first, outside the lock, so the screen never waits on it.
         val fresh = cloud.inbox(me, store.since)
-        val out = synchronized(store) { pollLocked(fresh) }
+        val mark = cloud.inboxMark()
+        val out = pollInPieces(fresh)
+        // Only once these are written to the phone's disk is the server told they were collected.
+        if (fresh.isNotEmpty()) store.onSaved { cloud.inboxCommit(mark) }
         // Deven's Web Network: ask newly learned people while recovering; once a day compare company data with the other owner / admins.
         runCatching { webAskEveryone(); webDailyCheck() }
         runCatching { bResendRecentOnce() }
@@ -527,21 +530,32 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         return out
     }
 
-    private fun pollLocked(fresh: List<CloudKit.Incoming>): List<Notice> {
+    /** Applies what arrived a few entries at a time. The store's lock is let go between the pieces, so the screen —
+     *  which reads the store while it draws — never waits for a whole catch-up (16 Dec 2026: it all ran under one
+     *  lock, and a phone catching up on thousands of entries stopped answering). */
+    private fun pollInPieces(fresh: List<CloudKit.Incoming>): List<Notice> {
         val notices = mutableListOf<Notice>()
-        val retry = store.pending.toList()
-        val incoming = retry + fresh.filter { f -> retry.none { it.name == f.name } }
-        store.lastSync = System.currentTimeMillis()
-        if (incoming.isEmpty()) { changed = false; return notices }
-        store.pending.clear()
-        for (inc in incoming) {
-            if (inc.created > store.since) store.since = inc.created
-            if (inc.creator.isNotEmpty() && inc.creator != inc.from) continue
-            val ok = runCatching { process(inc, notices) }.getOrDefault(true)
-            if (!ok && System.currentTimeMillis() - inc.created < 7L * 86_400_000) store.pending += inc
+        val incoming = synchronized(store) {
+            val retry = store.pending.toList()
+            val names = retry.mapTo(HashSet()) { it.name }
+            store.lastSync = System.currentTimeMillis()
+            val all = retry + fresh.filter { it.name !in names }
+            if (all.isNotEmpty()) store.pending.clear()
+            all
         }
-        settleGroupTasks()
-        store.save()
+        if (incoming.isEmpty()) { changed = false; return notices }
+        for (part in incoming.chunked(20)) {
+            synchronized(store) {
+                for (inc in part) {
+                    if (inc.created > store.since) store.since = inc.created
+                    if (inc.creator.isNotEmpty() && inc.creator != inc.from) continue
+                    val ok = runCatching { process(inc, notices) }.getOrDefault(true)
+                    if (!ok && System.currentTimeMillis() - inc.created < 7L * 86_400_000) store.pending += inc
+                }
+            }
+            Thread.yield()
+        }
+        synchronized(store) { settleGroupTasks(); store.save() }
         changed = true
         return notices
     }

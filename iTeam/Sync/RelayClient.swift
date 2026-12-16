@@ -281,7 +281,25 @@ final class RelayClient {
         return failed
     }
 
-    /// New envelopes from the relay. The previous batch is acknowledged first (it has been processed by then).
+    /// How far `inbox` has read in this run. `seq` — the place kept across launches, which is what the server is told
+    /// was collected — follows only on `commitInbox`.
+    private var fetched: Int64 = 0
+    /// The place in the server's queue that the last `inbox` call reached.
+    var inboxMark: Int64 { fetched }
+    /// True when the last `inbox` call stopped early because a lot is waiting.
+    private(set) var moreWaiting = false
+
+    /// Everything `inbox` returned up to `mark` has been handled and saved on this iPhone.
+    func commitInbox(upTo mark: Int64) { if mark > seq { seq = mark } }
+
+    /// New envelopes from the relay.
+    ///
+    /// 16 Dec 2026: the kept place in the queue used to move as each message was read from the network, and the next
+    /// call told the server "collected". Two ways to lose messages for good: iCloud failing right after this call
+    /// (the batch was thrown away with the error), and iOS closing iTeam in the middle of a long catch-up. Now the
+    /// place moves only when the engine says the batch is saved (`commitInbox`); until then the same messages are
+    /// simply fetched again, and the engine skips the ones it has already handled.
+    /// One call brings at most about 24 MB (it used to hold up to 2,000 messages in memory at once).
     func inbox(me: String) async throws -> [CloudService.Incoming] {
         guard isOn else { return [] }
         if seq > acked { _ = try await call("POST", "v1/ack", json: ["upTo": seq]); acked = seq }
@@ -289,23 +307,27 @@ final class RelayClient {
         let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let iso2 = ISO8601DateFormatter()
         var more = false
+        var at = seq, bytes = 0
         var comps = URLComponents(url: Self.base.appendingPathComponent("v1/inbox"), resolvingAgainstBaseURL: false)!
         repeat {
-            comps.queryItems = [URLQueryItem(name: "after", value: String(seq)), URLQueryItem(name: "limit", value: "200")]
+            comps.queryItems = [URLQueryItem(name: "after", value: String(at)), URLQueryItem(name: "limit", value: "200")]
             var req = URLRequest(url: comps.url!); req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
             let (data, resp) = try await URLSession.shared.data(for: req)
             if (resp as? HTTPURLResponse)?.statusCode == 401 { token = ""; return out }
             let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-            for e in o["envelopes"] as? [[String: Any]] ?? [] {
+            let list = o["envelopes"] as? [[String: Any]] ?? []
+            for e in list {
+                if let s = (e["seq"] as? NSNumber)?.int64Value { at = max(at, s) }
                 guard let id = e["id"] as? String, let from = e["sndr"] as? String, let b = e["body"] as? String,
                       let body = Data(base64Encoded: b) else { continue }
                 let created = (e["created"] as? String).flatMap { iso.date(from: $0) ?? iso2.date(from: $0) } ?? .now
                 out.append(CloudService.Incoming(recordName: id, from: from, creator: from, conv: e["conv"] as? String ?? "",
                                                  kind: e["kind"] as? Int ?? 0, body: body, created: created))
-                if let s = (e["seq"] as? NSNumber)?.int64Value { seq = max(seq, s) }
+                bytes += body.count
             }
-            more = o["more"] as? Bool ?? false
-        } while more && out.count < 2000
+            more = (o["more"] as? Bool ?? false) && !list.isEmpty
+        } while more && out.count < 2000 && bytes < 24 << 20
+        fetched = max(fetched, at); moreWaiting = more
         return out
     }
 
@@ -317,7 +339,7 @@ final class RelayClient {
     func waitForNew(seconds: Int = 50) async throws -> Bool {
         guard isOn else { return false }
         var comps = URLComponents(url: Self.base.appendingPathComponent("v1/inbox"), resolvingAgainstBaseURL: false)!
-        comps.queryItems = [URLQueryItem(name: "after", value: String(seq)), URLQueryItem(name: "limit", value: "1"),
+        comps.queryItems = [URLQueryItem(name: "after", value: String(max(seq, fetched))), URLQueryItem(name: "limit", value: "1"),
                             URLQueryItem(name: "wait", value: String(seconds))]
         var req = URLRequest(url: comps.url!)
         req.timeoutInterval = TimeInterval(seconds + 25)
@@ -331,7 +353,7 @@ final class RelayClient {
         return !((o["envelopes"] as? [[String: Any]] ?? []).isEmpty)
     }
     /// How far this iPhone has read its mailbox on the server.
-    var cursor: Int64 { seq }
+    var cursor: Int64 { max(seq, fetched) }
 
     // MARK: Copies for iPhone people (15 Dec 2026)
 

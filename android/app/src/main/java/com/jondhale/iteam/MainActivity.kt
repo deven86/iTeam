@@ -328,7 +328,9 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
                     if (now - roomsAt > 30_000) { roomsAt = now; if (withContext(Dispatchers.IO) { runCatching { app.rooms.pollDMs() }.getOrDefault(0) } > 0) app.tick++ }
                     error = null; app.reconnect = null
                     // With the live line open the timer is only a safety net; without it, as before.
-                    if (System.currentTimeMillis() < app.fastUntil.longValue) 3_000L else if (System.currentTimeMillis() - app.liveAt.longValue < 90_000) 25_000L else 8_000L
+                    // The check stopped early because a lot is waiting: go on at once.
+                    if (sync.cloudKit.moreWaiting) 400L
+                    else if (System.currentTimeMillis() < app.fastUntil.longValue) 3_000L else if (System.currentTimeMillis() - app.liveAt.longValue < 90_000) 25_000L else 8_000L
                 } catch (e: AuthNeeded) { app.reconnect = e.redirectURL; 60_000L
                 } catch (e: Exception) { error = e.message ?: "No connection"; 15_000L }
                 // A message that arrived during this check asks for the next one at once.

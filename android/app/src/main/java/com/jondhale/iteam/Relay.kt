@@ -157,8 +157,10 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
     }
 
     override fun envelope(to: String, from: String, conv: String, kind: Int, loud: Boolean, body: ByteArray, hint: String?): JSONObject {
+        // hold: if this person has not connected to the server yet (an iPhone that has not tapped Turn on), the
+        // server keeps the message for them instead of refusing it (server version of 16 Dec 2026 and later).
         val e = JSONObject().put("id", "E" + newID()).put("rcpt", to).put("conv", conv).put("kind", kind)
-            .put("loud", loud).put("body", E2E.b64(body))
+            .put("loud", loud).put("body", E2E.b64(body)).put("hold", true)
         if (hint != null) e.put("hint", E2E.b64(hint.toByteArray()))
         return JSONObject().put("relayEnvelope", e)
     }
@@ -173,6 +175,17 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         var refused: String? = null
         envs.chunked(300).forEach { chunk ->
             val o = call("POST", "/v1/send", JSONObject().put("envelopes", JSONArray(chunk)))
+            // Kept on the server for someone who has not connected yet: said once a day per person, not on every message.
+            o.optJSONArray("held")?.let { h ->
+                val ids = (0 until h.length()).map { h.optString(it) }.toSet()
+                val day = (System.currentTimeMillis() / 86_400_000L).toString()
+                val who = chunk.filter { it.optString("id") in ids }.map { it.optString("rcpt") }.distinct().filter { store.pref("held.note.$it", "") != day }
+                if (who.isNotEmpty() && refused == null) {
+                    who.forEach { store.setPref("held.note.$it", day) }
+                    refused = who.take(3).joinToString(", ") { id -> runCatching { store.name(id) }.getOrDefault(tr("someone")) } + (if (who.size > 3) " +${who.size - 3}" else "") + " — " +
+                        tr("has not connected iTeam to the server yet. They will get this when they do (on iPhone: Chats → Turn on).")
+                }
+            }
             val failed = o.optJSONObject("failed")
             if (failed != null && failed.length() > 0 && refused == null) {
                 // Say who missed it and why, in words a person can act on ("Not delivered: unknown recipient" told nobody
@@ -228,12 +241,12 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
      * the moment something arrives for me, or with nothing when the time is up. Fetches nothing itself — the
      * normal check does that — so it cannot lose or repeat a message. True = something is waiting.
      */
-    /** How far this phone has read its mailbox. */
-    val cursor: Long get() = seq
+    /** How far this phone has read its mailbox (in this run; see [inbox] for what is kept across runs). */
+    val cursor: Long get() = maxOf(seq, fetched)
 
     fun waitForNew(seconds: Int = 50): Boolean {
         if (store.webToken.isEmpty()) throw AuthNeeded("")
-        val req = Request.Builder().url("$base/v1/inbox?after=$seq&limit=1&wait=$seconds")
+        val req = Request.Builder().url("$base/v1/inbox?after=${maxOf(seq, fetched)}&limit=1&wait=$seconds")
             .header("Authorization", "Bearer " + store.webToken)
             .header("X-iTeam-Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})").build()
         waitHttp.newCall(req).execute().use { r ->
@@ -244,23 +257,43 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         }
     }
 
+    /** How far [inbox] has read in this run. Not yet kept: see below. */
+    @Volatile private var fetched = 0L
+    @Volatile private var more = false
+    override val moreWaiting: Boolean get() = more
+    override fun inboxMark(): Long = fetched
+    override fun inboxCommit(mark: Long) { if (mark > seq) seq = mark }
+
     /**
-     * New envelopes since the last call. The previous batch is acknowledged first — by then the app
-     * has saved it — so the relay can delete it once every device of mine has it.
+     * New envelopes since the last call.
+     *
+     * 16 Dec 2026: the place in the queue that is KEPT ([seq]) moves only when the app says the messages are safely
+     * on this phone ([inboxCommit], after the store is written). It used to move as each message was read from the
+     * network: when Android closed iTeam in the middle of a long catch-up, everything read but not yet saved was
+     * told to the server as collected and was gone for good. Now such messages are simply fetched again.
+     * One call brings at most about 24 MB (it used to hold up to 2,000 messages in memory at once); [moreWaiting]
+     * says to call again.
      */
     override fun inbox(me: String, sinceMs: Long): List<Incoming> {
         if (seq > acked) { call("POST", "/v1/ack", JSONObject().put("upTo", seq)); acked = seq }
         val out = mutableListOf<Incoming>()
+        var at = maxOf(seq, fetched); var bytes = 0L; var again: Boolean
         do {
-            val o = call("GET", "/v1/inbox?after=$seq&limit=200")
+            val o = call("GET", "/v1/inbox?after=$at&limit=200")
             val list = o.optJSONArray("envelopes") ?: JSONArray()
             list.forEachObj { e ->
-                val from = e.getString("sndr")
-                val created = runCatching { java.time.Instant.parse(e.getString("created")).toEpochMilli() }.getOrDefault(System.currentTimeMillis())
-                out += Incoming(e.getString("id"), from, from, e.optString("conv"), e.optInt("kind"), E2E.unb64(e.getString("body")), created)
-                seq = maxOf(seq, e.getLong("seq"))
+                at = maxOf(at, e.optLong("seq"))
+                // One entry that cannot be read is passed over; it must not stop everything behind it.
+                runCatching {
+                    val from = e.getString("sndr")
+                    val created = runCatching { java.time.Instant.parse(e.getString("created")).toEpochMilli() }.getOrDefault(System.currentTimeMillis())
+                    val body = E2E.unb64(e.getString("body")); bytes += body.size
+                    out += Incoming(e.getString("id"), from, from, e.optString("conv"), e.optInt("kind"), body, created)
+                }
             }
-        } while (o.optBoolean("more") && out.size < 2000)
+            again = o.optBoolean("more") && list.length() > 0
+        } while (again && out.size < 2000 && bytes < 24L * 1_048_576)
+        fetched = at; more = again
         return out
     }
 }

@@ -932,12 +932,14 @@ func TestHeldForLater(t *testing.T) {
 	ira := login(t, hs.URL, "ira", "ira-iphone", "ios", "")
 	var sr struct {
 		Accepted []string
+		Held     []string
 		Failed   map[string]string
 	}
 	ira.do("POST", "/v1/send", map[string]any{"envelopes": []map[string]any{
-		{"id": "Eheld1", "rcpt": "_legacy0123456789", "conv": "d_x", "body": []byte("for later")},
-		{"id": "Egone1", "rcpt": "u_deletedaccount1", "conv": "d_x", "body": []byte("nobody")}}}, &sr)
-	if len(sr.Accepted) != 1 || sr.Accepted[0] != "Eheld1" || sr.Failed["Egone1"] != "unknown recipient" {
+		{"id": "Eheld1", "rcpt": "_legacy0123456789", "conv": "d_x", "body": []byte("for later"), "hold": true},
+		{"id": "Enohold", "rcpt": "_legacy0123456789", "conv": "d_x", "body": []byte("an iPhone's copy: iCloud carries it")},
+		{"id": "Egone1", "rcpt": "u_deletedaccount1", "conv": "d_x", "body": []byte("nobody"), "hold": true}}}, &sr)
+	if len(sr.Accepted) != 1 || sr.Accepted[0] != "Eheld1" || len(sr.Held) != 1 || sr.Failed["Egone1"] != "unknown recipient" || sr.Failed["Enohold"] != "unknown recipient" {
 		t.Fatalf("send: %+v", sr)
 	}
 	// They connect: the same id becomes a user with a device, and the message is there.
@@ -960,7 +962,7 @@ func TestHeldForLater(t *testing.T) {
 		s.st.inbox["_flood0123456789"] = append(s.st.inbox["_flood0123456789"], &Envelope{Seq: int64(900000 + i), ID: fmt.Sprintf("f%d", i), Rcpt: "_flood0123456789", Size: 1, Created: time.Now()})
 	}
 	s.st.mu.Unlock()
-	ira.do("POST", "/v1/send", map[string]any{"envelopes": []map[string]any{{"id": "Eflood1", "rcpt": "_flood0123456789", "conv": "d_x", "body": []byte("x")}}}, &sr)
+	ira.do("POST", "/v1/send", map[string]any{"envelopes": []map[string]any{{"id": "Eflood1", "rcpt": "_flood0123456789", "conv": "d_x", "body": []byte("x"), "hold": true}}}, &sr)
 	if sr.Failed["Eflood1"] != "unknown recipient" {
 		t.Fatalf("limit per id not kept: %+v", sr)
 	}

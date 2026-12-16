@@ -579,6 +579,8 @@ final class SyncEngine: ObservableObject {
 
     private func receive() async throws {
         let incoming = try await cloud.inbox(for: me, since: lastFetch.addingTimeInterval(-10))
+        // The server is told "collected" only for what has been handled and saved below (see RelayClient.inbox).
+        let relayMark = RelayClient.shared.inboxMark
         var seen = Set(processed)
         var newlySeen: [String] = []
         // Key shares first, so messages in the same batch can be read.
@@ -602,9 +604,13 @@ final class SyncEngine: ObservableObject {
             if now.timeIntervalSince(slice) > 0.08 { try? await Task.sleep(for: .milliseconds(25)); slice = .now }
         }
         if !newlySeen.isEmpty { processed = processed + newlySeen }
-        if let newest = incoming.map(\.created).max(), newest > lastFetch { lastFetch = newest }
+        // "Fetch iCloud from here next time" follows iCloud's own envelopes only. A message from the server carries the
+        // server's time, which runs right up to this second: moving the mark to it skipped iCloud envelopes that
+        // iCloud lists a little late (16 Dec 2026).
+        if let newest = CloudService.newestFromCloud, newest > lastFetch { lastFetch = newest }
         await retryPending()
         save()
+        RelayClient.shared.commitInbox(upTo: relayMark)
     }
 
     private func handle(_ inc: CloudService.Incoming) async {

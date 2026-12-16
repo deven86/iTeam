@@ -16,6 +16,17 @@ Cleaned 15 Dec 2026 (21:46, his words: "Check what is done already and remove th
 - App Store: 1.0.3 live. 1.0.4 with build 178 WAITING FOR REVIEW, manual release (not 180).
 - NOTHING from 14–16 Dec has been confirmed on a real phone.
 
+## WRITTEN, NOT COMPILED, NOT UPLOADED — Android backup (16 Dec, commit 918e8fa). Repo was private: no build ran.
+He reported: users cannot find their backup in Google Drive; his backup stopped with "no internet" on a working line; the upload to the server did not go.
+Causes found by reading the code (not reproduced on a phone):
+- The backup ran on the Backup screen itself and wrote straight to Drive / the server. Screen off or another app open → Android cuts the app's network → Java's "unable to resolve host" error, shown raw.
+- The daily backup ran inside the 15-minute mailbox check (about 10 minutes at most) and opened yesterday's file for writing first: a large backup that did not finish left an empty or broken file.
+- "Backup saved" was shown when the file was handed to Drive, before Drive had uploaded it.
+- The server upload had no retry and no check that the server kept the file.
+Changed: `BackupService` (foreground service, notification, wake lock): 1 build the locked file on the phone, 2 deliver it (4 tries, file not rebuilt), 3 check (size where the place reports it; the server's own list). Daily backup starts when iTeam is opened (Android refuses a foreground service from the background on newer phones) and at most every 3 hours after a failure. "Last backup" shows the file name, place and size. Free-space check before building. Server side unchanged (no deploy needed).
+Limits: an interrupted server upload starts again from zero (resume needs a server change); Drive's own upload after hand-over cannot be watched by iTeam; the daily backup still overwrites one file; iPhone not touched.
+NEXT: he makes the repo public → compile check → fix → then ask before uploading.
+
 ## 1. Waiting for his phone test (built and uploaded; remove once he confirms)
 - A47/A53 Stock Pro entries reaching his iPhone (JOURNAL, Manupatra) — builds 177+.
 - "wrong key" between his iPhone and his Android accounts — key tied to public key (177 / 1.0.378).

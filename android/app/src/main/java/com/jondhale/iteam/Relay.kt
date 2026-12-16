@@ -172,7 +172,14 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
             val o = call("POST", "/v1/send", JSONObject().put("envelopes", JSONArray(chunk)))
             val failed = o.optJSONObject("failed")
             if (failed != null && failed.length() > 0) {
-                val why = tr("Not delivered: ") + failed.getString(failed.keys().next())
+                // Say who missed it and why, in words a person can act on ("Not delivered: unknown recipient" told nobody
+                // anything, 16 Dec 2026). "unknown recipient" = that person's phone has never connected to the iTeam server.
+                val missed = chunk.filter { failed.has(it.optString("id")) }
+                val names = missed.map { it.optString("rcpt") }.distinct().map { id -> runCatching { store.name(id) }.getOrDefault(tr("someone")) }.distinct()
+                val unknown = failed.keys().asSequence().all { failed.optString(it) == "unknown recipient" }
+                val why = if (unknown) tr("Not delivered to") + " " + names.take(3).joinToString(", ") + (if (names.size > 3) " +${names.size - 3}" else "") + ": " +
+                        tr("their iTeam has not connected to the server yet. Ask them to update iTeam and open it (on iPhone: Chats → Turn on).")
+                    else tr("Not delivered: ") + failed.getString(failed.keys().next())
                 // Delivered to others: the message counts as sent (shown in my chat), with a note about who missed it.
                 if (failed.length() < chunk.size) throw PartialDelivery(why) else throw CloudError(why)
             }

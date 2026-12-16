@@ -28,6 +28,9 @@ Limits: an interrupted server upload starts again from zero (resume needs a serv
 Also WRITTEN, NOT COMPILED (16 Dec ~11:15):
 - Android frozen screen (his report was an ANR, not a crash; 1.0.424, Samsung Fold, Android 16): the screen thread waited on the store's lock in `Store.attRec` (Approvals bell on Chats) while a push message was saving the whole store as one JSON text under that lock. Fix: `Store.snapshot()` takes the lock 300 records at a time; the bell's count is worked out off the screen thread. Same file format.
 - iPhone "can't upload to server": the upload used the ordinary URL session, which stops when the phone locks or iTeam leaves the screen. Now a background session (`VaultUploader`), screen kept on, percent shown, and the server's list must show the file at full size. He did not say what message he saw — if this is not it, ask for the red text on the Private server screen.
+- His video (16 Dec 10:57, Fold, 1.0.424): iTeam took about 20 s to open; "iTeam Next isn't responding" twice (tapping the Approvals bell on Chats; after Accept on a task) — the same lock wait as the log, fixed above; toast "Not delivered: unknown recipient" after acting on a task in a group.
+  "unknown recipient" is the server refusing an envelope for someone who has never connected to it (an iPhone that has not tapped Turn on, or an old Android). That person does NOT get it. WRITTEN: the toast now names who missed it and what they must do.
+  NOT FIXED: (a) the server could hold envelopes for people who have not connected yet and hand them over on first sign-in — server change + deploy, needs his OK; (b) the 20-second start (the whole store is read as one JSON file at start) — not looked at.
 NEXT: he makes the repo public → compile checks (Android + iPhone) → fix → then ask before uploading.
 
 ## NEW REQUESTS 16 Dec 10:54 — pipeline only ("add this in pipeline"), not designed, not started

@@ -105,9 +105,19 @@ class Store private constructor(private val ctx: Context) {
 
     val dir: File = ctx.filesDir
     val cacheDir: File = ctx.cacheDir
-    private val secure = EncryptedSharedPreferences.create(ctx, "iteam.keys",
-        MasterKey.Builder(ctx).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV, EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
+    // Android's key store sometimes is not ready right after the phone starts: tried three times before giving up
+    // (one failure used to close the app at once).
+    private val secure: android.content.SharedPreferences = run {
+        var last: Throwable? = null
+        for (n in 1..3) {
+            try {
+                return@run EncryptedSharedPreferences.create(ctx, "iteam.keys",
+                    MasterKey.Builder(ctx).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV, EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
+            } catch (e: Throwable) { last = e; runCatching { Thread.sleep(400L * n) } }
+        }
+        throw last ?: IllegalStateException("key store")
+    }
     private val file = File(ctx.filesDir, "data.json")
     // Copies kept next to the data file: the one before the last write, and one per day. Before, a file that couldn't be
     // read (too big for memory, a half-written field) left an empty store that was then saved over the real data —
@@ -171,13 +181,15 @@ class Store private constructor(private val ctx: Context) {
     var prefs: JSONObject = JSONObject()
     @Volatile var lastSync: Long = 0
 
-    init { load() }
+    /** How long reading the data file took at this start. */
+    @Volatile var loadMs = 0L
+    init { val t0 = android.os.SystemClock.elapsedRealtime(); load(); loadMs = android.os.SystemClock.elapsedRealtime() - t0 }
 
     @Synchronized fun load() {
         if (!file.exists() && !prevFile.exists() && !dayFile.exists()) return
         for (f in listOf(file, prevFile, dayFile)) {
             if (!f.exists() || f.length() == 0L) continue
-            val ok = runCatching { parse(JSONObject(f.readText())); true }.getOrElse { clearAll(); false }
+            val ok = runCatching { parseFile(f); true }.getOrElse { clearAll(); false }
             if (ok) {
                 if (f != file) runCatching { f.copyTo(file, overwrite = true) }   // the good copy becomes the data file again
                 return
@@ -188,47 +200,95 @@ class Store private constructor(private val ctx: Context) {
         loadFailed = true
     }
 
+    /** Entries of the data file that could not be read and were left out at the last start (0 = all read). */
+    @Volatile var loadSkipped = 0
+
+    /** Reads the data file piece by piece (16 Dec 2026). It used to be read as one text and then one tree — about three
+     *  times the file's size in memory at once — and with a lot of data iTeam took 20 seconds to open, or could not
+     *  read its own file at all. The file's format is unchanged. One entry that cannot be read is left out; it no
+     *  longer makes the whole file count as unreadable. */
+    @Synchronized private fun parseFile(f: File) {
+        outbox.clear(); loadSkipped = 0
+        android.util.JsonReader(java.io.InputStreamReader(java.io.BufferedInputStream(java.io.FileInputStream(f), 1 shl 16), Charsets.UTF_8)).use { r ->
+            r.beginObject()
+            while (r.hasNext()) {
+                val key = r.nextName()
+                when {
+                    key == "since" -> since = (jsonValue(r) as? Number)?.toLong() ?: 0L
+                    key == "rooms" -> rooms = jsonValue(r) as? JSONObject ?: JSONObject()
+                    key == "prefs" -> prefs = jsonValue(r) as? JSONObject ?: JSONObject()
+                    r.peek() == android.util.JsonToken.BEGIN_ARRAY -> {
+                        r.beginArray()
+                        while (r.hasNext()) {
+                            val v = jsonValue(r)
+                            if (v is JSONObject) runCatching { element(key, v) }.onFailure { loadSkipped++ }
+                        }
+                        r.endArray()
+                    }
+                    else -> r.skipValue()
+                }
+            }
+            r.endObject()
+        }
+    }
+
+    /** One JSON value from the stream, as the same kinds of object org.json makes (JSONObject, JSONArray, String, Int / Long / Double, Boolean, NULL). */
+    private fun jsonValue(r: android.util.JsonReader): Any = when (r.peek()) {
+        android.util.JsonToken.BEGIN_OBJECT -> { val o = JSONObject(); r.beginObject(); while (r.hasNext()) { val k = r.nextName(); o.put(k, jsonValue(r)) }; r.endObject(); o }
+        android.util.JsonToken.BEGIN_ARRAY -> { val a = JSONArray(); r.beginArray(); while (r.hasNext()) a.put(jsonValue(r)); r.endArray(); a }
+        android.util.JsonToken.STRING -> r.nextString()
+        android.util.JsonToken.NUMBER -> {
+            val t = r.nextString()
+            val whole = if (t.indexOf('.') < 0 && t.indexOf('e') < 0 && t.indexOf('E') < 0) t.toLongOrNull() else null
+            if (whole != null) { if (whole >= Int.MIN_VALUE && whole <= Int.MAX_VALUE) whole.toInt() else whole } else t.toDouble()
+        }
+        android.util.JsonToken.BOOLEAN -> r.nextBoolean()
+        android.util.JsonToken.NULL -> { r.nextNull(); JSONObject.NULL }
+        else -> throw IllegalStateException("unexpected JSON")
+    }
+
     @Synchronized private fun clearAll() {
         contacts.clear(); convs.clear(); msgs.clear(); tasks.clear(); games.clear(); outbox.clear(); pending.clear()
         biz.clear(); build.clear(); att.clear(); fin.clear(); misc.clear(); rooms = JSONObject(); prefs = JSONObject(); since = 0
     }
 
-    @Synchronized private fun parse(o: JSONObject) {
-        since = o.optLong("since")
-        o.optJSONArray("contacts")?.forEachObj { c -> contacts[c.getString("u")] = Contact(c.getString("u"), c.getString("n"), c.getString("k"), c.optString("p"), c.optString("ab"), c.optString("nk"), c.optString("tg")) }
-        o.optJSONArray("convs")?.forEachObj { c ->
-            val rec = mutableMapOf<String, DoubleArray>()
-            c.optJSONObject("rc")?.let { r -> r.keys().forEach { k -> r.optJSONArray(k)?.let { a -> rec[k] = doubleArrayOf(a.optDouble(0, 0.0), a.optDouble(1, 0.0)) } } }
-            convs[c.getString("id")] = Conv(c.getString("id"), c.getString("t"), c.getJSONArray("m").strings(), c.optInt("v"), c.optLong("up"), c.optInt("un"),
-                c.optString("o"), c.optJSONArray("a")?.strings() ?: emptyList(), c.optBoolean("l"), rec, c.optInt("tm"), c.optString("rr"))
+    /** One saved entry of the list [key] put back into memory. */
+    private fun element(key: String, c: JSONObject) {
+        when (key) {
+            "contacts" -> contacts[c.getString("u")] = Contact(c.getString("u"), c.getString("n"), c.getString("k"), c.optString("p"), c.optString("ab"), c.optString("nk"), c.optString("tg"))
+            "convs" -> {
+                val rec = mutableMapOf<String, DoubleArray>()
+                c.optJSONObject("rc")?.let { r -> r.keys().forEach { k -> r.optJSONArray(k)?.let { a -> rec[k] = doubleArrayOf(a.optDouble(0, 0.0), a.optDouble(1, 0.0)) } } }
+                convs[c.getString("id")] = Conv(c.getString("id"), c.getString("t"), c.getJSONArray("m").strings(), c.optInt("v"), c.optLong("up"), c.optInt("un"),
+                    c.optString("o"), c.optJSONArray("a")?.strings() ?: emptyList(), c.optBoolean("l"), rec, c.optInt("tm"), c.optString("rr"))
+            }
+            "msgs" -> {
+                val m = c
+                val r = mutableMapOf<String, String>()
+                m.optJSONObject("r")?.let { x -> x.keys().forEach { k -> r[k] = x.getString(k) } }
+                msgs += Msg(m.getString("id"), m.getString("c"), m.getString("f"), m.getString("t"), m.getLong("at"), m.optBoolean("s"), m.optBoolean("d"),
+                    Att.list(m.optJSONArray("a")), m.optStringOrNull("re"), r, m.optStringOrNull("card"), m.optBoolean("e"),
+                    m.optBoolean("o1"), if (m.has("x")) m.optLong("x") else null, if (m.has("sa")) m.optLong("sa") else null, m.optBoolean("op"))
+            }
+            "tasks" -> {
+                val t = c
+                val acc = mutableMapOf<String, String>(); t.optJSONObject("acc")?.let { x -> x.keys().forEach { acc[it] = x.getString(it) } }
+                val parts = mutableMapOf<String, Double>(); t.optJSONObject("parts")?.let { x -> x.keys().forEach { parts[it] = x.getDouble(it) } }
+                val com = mutableListOf<JSONObject>(); t.optJSONArray("com")?.forEachObj { com += it }
+                tasks[t.getString("id")] = TaskRec(t.getString("id"), t.optStringOrNull("conv"), t.getJSONObject("p"), acc, parts, com, t.optBoolean("del"), t.optLong("up"))
+            }
+            "games" -> {
+                val g = c
+                games[g.getString("id")] = Game(g.getString("id"), g.getString("c"), g.getString("x"), g.getString("o"), g.getString("b"), g.getString("s"),
+                    g.optString("w"), g.optString("by"), g.optDouble("up", 0.0))
+            }
+            "outbox" -> outbox += c
+            "pending" -> pending += CloudKit.Incoming(c.getString("n"), c.getString("f"), c.getString("cr"), c.getString("c"), c.getInt("k"), E2E.unb64(c.getString("b")), c.getLong("at"))
+            "biz", "build", "att", "fin", "misc" -> {
+                val into = when (key) { "biz" -> biz; "build" -> build; "att" -> att; "fin" -> fin; else -> misc }
+                into[c.getString("id")] = Rec(c.getString("id"), c.optString("c"), c.optString("o"), c.optString("by"), c.optLong("cr"), c.getJSONObject("p"), c.optDouble("up", 0.0), c.optString("db"))
+            }
         }
-        o.optJSONArray("msgs")?.forEachObj { m ->
-            val r = mutableMapOf<String, String>()
-            m.optJSONObject("r")?.let { x -> x.keys().forEach { k -> r[k] = x.getString(k) } }
-            msgs += Msg(m.getString("id"), m.getString("c"), m.getString("f"), m.getString("t"), m.getLong("at"), m.optBoolean("s"), m.optBoolean("d"),
-                Att.list(m.optJSONArray("a")), m.optStringOrNull("re"), r, m.optStringOrNull("card"), m.optBoolean("e"),
-                m.optBoolean("o1"), if (m.has("x")) m.optLong("x") else null, if (m.has("sa")) m.optLong("sa") else null, m.optBoolean("op"))
-        }
-        o.optJSONArray("tasks")?.forEachObj { t ->
-            val acc = mutableMapOf<String, String>(); t.optJSONObject("acc")?.let { x -> x.keys().forEach { acc[it] = x.getString(it) } }
-            val parts = mutableMapOf<String, Double>(); t.optJSONObject("parts")?.let { x -> x.keys().forEach { parts[it] = x.getDouble(it) } }
-            val com = mutableListOf<JSONObject>(); t.optJSONArray("com")?.forEachObj { com += it }
-            tasks[t.getString("id")] = TaskRec(t.getString("id"), t.optStringOrNull("conv"), t.getJSONObject("p"), acc, parts, com, t.optBoolean("del"), t.optLong("up"))
-        }
-        o.optJSONArray("games")?.forEachObj { g ->
-            games[g.getString("id")] = Game(g.getString("id"), g.getString("c"), g.getString("x"), g.getString("o"), g.getString("b"), g.getString("s"),
-                g.optString("w"), g.optString("by"), g.optDouble("up", 0.0))
-        }
-        outbox.clear(); o.optJSONArray("outbox")?.forEachObj { outbox += it }
-        o.optJSONArray("pending")?.forEachObj { p ->
-            pending += CloudKit.Incoming(p.getString("n"), p.getString("f"), p.getString("cr"), p.getString("c"), p.getInt("k"), E2E.unb64(p.getString("b")), p.getLong("at"))
-        }
-        rooms = o.optJSONObject("rooms") ?: JSONObject()
-        prefs = o.optJSONObject("prefs") ?: JSONObject()
-        fun recs(key: String, into: MutableMap<String, Rec>) = o.optJSONArray(key)?.forEachObj { r ->
-            into[r.getString("id")] = Rec(r.getString("id"), r.optString("c"), r.optString("o"), r.optString("by"), r.optLong("cr"), r.getJSONObject("p"), r.optDouble("up", 0.0), r.optString("db"))
-        }
-        recs("biz", biz); recs("build", build); recs("att", att); recs("fin", fin); recs("misc", misc)
     }
 
     // ---- Writing to disk -----------------------------------------------------------------------------------------
@@ -247,8 +307,12 @@ class Store private constructor(private val ctx: Context) {
     /** Notes that the store changed; it is written to disk a moment later. Never blocks, safe from any thread. */
     fun save() {
         if (frozen) return
-        if (changed.compareAndSet(false, true)) later(300)
+        // A big store takes longer to write: wait about three times that long, so a run of changes (a hundred
+        // messages arriving) makes a few writes, not a hundred. Never more than 5 seconds; leaving the app writes at once.
+        if (changed.compareAndSet(false, true)) later((lastWriteMs * 3).coerceIn(300L, 5000L))
     }
+    /** How long the last write of the data file took. */
+    @Volatile private var lastWriteMs = 0L
     private fun later(ms: Long) { saver.schedule({ runCatching { flush() } }, ms, java.util.concurrent.TimeUnit.MILLISECONDS) }
 
     /** Writes the store to disk now. Never call it while holding the store's lock (inside synchronized(store)). */
@@ -259,8 +323,15 @@ class Store private constructor(private val ctx: Context) {
             if (loadFailed && contacts.isEmpty() && convs.isEmpty() && att.isEmpty()) return
             changed.set(false)                    // a change made from here on asks for its own write
             try {
-                val text = snapshot()
-                val tmp = File(file.path + ".tmp"); tmp.writeText(text)
+                val t0 = android.os.SystemClock.elapsedRealtime()
+                val tmp = File(file.path + ".tmp")
+                // Written straight to the file, a piece at a time (it used to be built as one text in memory first).
+                java.io.FileOutputStream(tmp).use { fo ->
+                    val w = java.io.BufferedWriter(java.io.OutputStreamWriter(fo, Charsets.UTF_8), 1 shl 16)
+                    snapshotTo(w); w.flush()
+                    runCatching { fo.fd.sync() }          // on the disk before it replaces the old file
+                }
+                lastWriteMs = android.os.SystemClock.elapsedRealtime() - t0
                 // Keep the last good file, and one copy a day, before replacing it.
                 if (file.exists() && file.length() > 0) {
                     if (!dayFile.exists() || System.currentTimeMillis() - dayFile.lastModified() > 86_400_000L) runCatching { file.copyTo(dayFile, overwrite = true) }
@@ -283,23 +354,24 @@ class Store private constructor(private val ctx: Context) {
     /** Stops all writing for the rest of this run: the file on disk now belongs to a restore, or must stay deleted. */
     fun freeze() { synchronized(writeLock) { frozen = true; changed.set(false) } }
 
-    /** The whole store as JSON text. It takes the store's lock only for short pieces (a few hundred records at a time):
-     *  it used to hold the lock for the whole text, and on a large store the screen, which reads the store while it
-     *  draws, waited for seconds — a frozen screen that Android closed (ANR, 16 Dec 2026: Approvals bell on Chats while a
-     *  push was saving). A change that lands between two pieces is in the next save, which that change asks for. */
-    private fun snapshot(): String {
+    /** Writes the whole store as JSON text to [w]. It takes the store's lock only for short pieces (a few hundred
+     *  records at a time): it used to hold the lock for the whole text, and on a large store the screen, which reads the
+     *  store while it draws, waited for seconds — a frozen screen that Android closed (ANR, 16 Dec 2026: Approvals bell
+     *  on Chats while a push was saving). A change that lands between two pieces is in the next save, which that change
+     *  asks for. */
+    private fun snapshotTo(w: java.io.Writer) {
         /** One list as a JSON array, [each] turned to text under the lock, 300 at a time. */
-        fun <T> arr(items: List<T>, each: (T) -> JSONObject): String {
-            val sb = StringBuilder("[")
+        fun <T> arr(name: String, items: List<T>, each: (T) -> JSONObject) {
+            w.write(",\""); w.write(name); w.write("\":[")
             var first = true
             for (part in items.chunked(300)) {
                 val text = synchronized(this) { part.joinToString(",") { each(it).toString() } }
-                if (text.isNotEmpty()) { if (!first) sb.append(','); sb.append(text); first = false }
+                if (text.isNotEmpty()) { if (!first) w.write(","); w.write(text); first = false }
                 Thread.yield()          // let a waiting reader (the screen) in between two pieces
             }
-            return sb.append(']').toString()
+            w.write("]")
         }
-        fun recs(m: Map<String, Rec>) = arr(synchronized(this) { m.values.toList() }) { r ->
+        fun recs(name: String, m: Map<String, Rec>) = arr(name, synchronized(this) { m.values.toList() }) { r ->
             JSONObject().put("id", r.id).put("c", r.conv).put("o", r.owner).put("by", r.by).put("cr", r.created).put("p", r.p).put("up", r.updated).put("db", r.deletedBy)
         }
         val head = synchronized(this) {
@@ -307,15 +379,14 @@ class Store private constructor(private val ctx: Context) {
             msgs.removeAll { it.expires != null && it.expires < nowMs }
             JSONObject().put("since", since).put("outbox", JSONArray(outbox.takeLast(3000))).put("rooms", rooms).put("prefs", prefs).toString()
         }
-        val sb = StringBuilder(head.dropLast(1))        // without the closing brace: the lists follow
-        fun add(name: String, text: String) { sb.append(",\"").append(name).append("\":").append(text) }
-        add("contacts", arr(synchronized(this) { contacts.values.toList() }) { JSONObject().put("u", it.userID).put("n", it.name).put("k", it.pubkey).put("p", it.photo).put("ab", it.about).put("nk", it.nick).put("tg", it.tags) })
-        add("convs", arr(synchronized(this) { convs.values.toList() }) { c ->
+        w.write(head, 0, head.length - 1)               // without the closing brace: the lists follow
+        arr("contacts", synchronized(this) { contacts.values.toList() }) { JSONObject().put("u", it.userID).put("n", it.name).put("k", it.pubkey).put("p", it.photo).put("ab", it.about).put("nk", it.nick).put("tg", it.tags) }
+        arr("convs", synchronized(this) { convs.values.toList() }) { c ->
             val rc = JSONObject(); c.receipts.forEach { (k, v) -> rc.put(k, JSONArray().put(v[0]).put(v[1])) }
             JSONObject().put("id", c.id).put("t", c.title).put("m", JSONArray(c.members)).put("v", c.keyVersion).put("up", c.updated)
                 .put("un", c.unread).put("o", c.owner).put("a", JSONArray(c.admins)).put("l", c.left).put("rc", rc).put("tm", c.timer).put("rr", c.replyRule)
-        })
-        add("msgs", arr(synchronized(this) { msgs.takeLast(8000) }) { m ->
+        }
+        arr("msgs", synchronized(this) { msgs.takeLast(8000) }) { m ->
             val j = JSONObject().put("id", m.id).put("c", m.conv).put("f", m.from).put("t", m.text).put("at", m.at).put("s", m.system).put("d", m.deleted)
             if (m.atts.isNotEmpty()) j.put("a", JSONArray(m.atts.map { it.json() }))
             m.replyTo?.let { j.put("re", it) }; m.card?.let { j.put("card", it) }
@@ -323,17 +394,17 @@ class Store private constructor(private val ctx: Context) {
             if (m.edited) j.put("e", true)
             if (m.once) j.put("o1", true); m.expires?.let { j.put("x", it) }; m.showAt?.let { j.put("sa", it) }; if (m.opened) j.put("op", true)
             j
-        })
-        add("tasks", arr(synchronized(this) { tasks.values.toList() }) { t ->
+        }
+        arr("tasks", synchronized(this) { tasks.values.toList() }) { t ->
             JSONObject().put("id", t.id).put("conv", t.conv).put("p", t.p).put("acc", JSONObject(t.acceptance as Map<*, *>))
                 .put("parts", JSONObject(t.doneBy as Map<*, *>)).put("com", JSONArray(t.comments)).put("del", t.deleted).put("up", t.updated)
-        })
-        add("games", arr(synchronized(this) { games.values.toList() }) { g ->
+        }
+        arr("games", synchronized(this) { games.values.toList() }) { g ->
             JSONObject().put("id", g.id).put("c", g.conv).put("x", g.x).put("o", g.o).put("b", g.board).put("s", g.status).put("w", g.winner).put("by", g.createdBy).put("up", g.updated)
-        })
-        add("pending", arr(synchronized(this) { pending.takeLast(500) }) { JSONObject().put("n", it.name).put("f", it.from).put("cr", it.creator).put("c", it.conv).put("k", it.kind).put("b", E2E.b64(it.body)).put("at", it.created) })
-        add("biz", recs(biz)); add("build", recs(build)); add("att", recs(att)); add("fin", recs(fin)); add("misc", recs(misc))
-        return sb.append('}').toString()
+        }
+        arr("pending", synchronized(this) { pending.takeLast(500) }) { JSONObject().put("n", it.name).put("f", it.from).put("cr", it.creator).put("c", it.conv).put("k", it.kind).put("b", E2E.b64(it.body)).put("at", it.created) }
+        recs("biz", biz); recs("build", build); recs("att", att); recs("fin", fin); recs("misc", misc)
+        w.write("}")
     }
 
     /** Deletes everything iTeam keeps on this phone (data, keys, sign-in). */

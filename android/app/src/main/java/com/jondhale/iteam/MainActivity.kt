@@ -51,7 +51,9 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     /** Fingerprint / face / PIN lock (Settings → Privacy). */
     private var locked = mutableStateOf(false)
     private var stoppedAt = 0L
-    private fun lockOn() = Store.get(this).prefBool("appLock", false)
+    private fun lockOn() = Store.opened()?.prefBool("appLock", false) ?: false
+    /** False while the data file is still being read at a cold start (see onCreate). */
+    private var ready = mutableStateOf(Store.opened() != null)
     private fun unlock() {
         val prompt = androidx.biometric.BiometricPrompt(this, androidx.core.content.ContextCompat.getMainExecutor(this),
             object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
@@ -63,7 +65,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     }
     override fun onStop() {
         super.onStop(); stoppedAt = System.currentTimeMillis()
-        Store.get(this).flushSoon()      // Android may close the app any time after this: write now (in the background, so leaving never stalls)
+        Store.opened()?.flushSoon()      // Android may close the app any time after this: write now (in the background, so leaving never stalls)
     }
     override fun onStart() {
         super.onStart()
@@ -77,17 +79,24 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashReport.install(this)
-        Probe.start(this, Store.get(this))      // test builds in the emulator only; ignored by the app people install
         L10n.load(this, getSharedPreferences("iteam.ui", MODE_PRIVATE).getString("lang", "en") ?: "en")
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        PollWorker.schedule(this)
-        // The daily backup, when one is due: started here because Android lets a foreground service start only while
-        // the app is open (16 Dec 2026).
-        runCatching { BackupService.autoIfDue(this) }
-        Push.register(this)
-        handle(intent)
-        LookState.load(Store.get(this))
+        // The data file is read off the screen's thread (16 Dec 2026). It used to be read right here: with a lot of
+        // data the phone showed the start picture for 20 seconds and then "iTeam isn't responding".
+        if (ready.value) afterStore(cold = false)
+        else Thread({
+            val ok = runCatching { Store.get(applicationContext) }.isSuccess
+            runOnUiThread { if (!isDestroyed) { if (ok) afterStore(cold = true) else openFailed.value = true } }
+        }, "iteam-open").start()
         setContent {
+            if (!ready.value) {
+                // Shown only while the data is read; a second or two on most phones.
+                MaterialTheme { Surface(Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Logo(); Spacer(Modifier.height(18.dp))
+                    if (openFailed.value) Text(tr("iTeam could not open its data on this phone. Restart the phone and open iTeam again."), Modifier.padding(horizontal = 32.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    else { CircularProgressIndicator(); Spacer(Modifier.height(12.dp)); Text(tr("Opening your data…")) }
+                } } }
+            } else {
             // Dark mode at night (8 pm – 5 am), unless turned off in Settings → Appearance.
             var night by remember { mutableStateOf(dayPart() == 3) }
             LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); val n = dayPart() == 3; if (n != night) night = n } }
@@ -103,10 +112,28 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                     }
                 }
             }
+            }
         }
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
+    private val openFailed = mutableStateOf(false)
+    /** Everything that needs the data, once it is in memory. [cold] = it was read just now, in the background. */
+    private fun afterStore(cold: Boolean) {
+        val store = Store.get(this)
+        Probe.start(this, store)      // test builds in the emulator only; ignored by the app people install
+        PollWorker.schedule(this)
+        // The daily backup, when one is due: started here because Android lets a foreground service start only while
+        // the app is open (16 Dec 2026).
+        runCatching { BackupService.autoIfDue(this) }
+        Push.register(this)
+        handle(intent)
+        LookState.load(store)
+        // onStart ran before the data was there, so the app lock is asked for here.
+        if (cold && lockOn()) { locked.value = true; unlock() }
+        ready.value = true
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); if (ready.value) handle(intent) }
     private val openSignIn = mutableStateOf(false)
     private fun handle(i: Intent?) {
         i?.getStringExtra("conv")?.let { openConv.value = it }

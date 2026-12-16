@@ -35,6 +35,42 @@ object Probe {
         if (page.startsWith("wonder")) store.setPref("homeScene", Wonders.SLUG)      // the chat list with the new theme behind it
         note("start from $from")
         note("store at start: " + counts(store))
+        note("store opened in ${store.loadMs} ms, entries left out: ${store.loadSkipped}")
+        if (a.intent.getIntExtra("heavy", 0) > 0) heavy(a, store)
+    }
+
+    /** `--ei heavy 1`: fills the store with about as much as a busy company's phone holds (contacts with photos,
+     *  8,000 messages, 30,000 attendance records…), saves it, and times the save and the old way of reading the file.
+     *  The script then closes the app and opens it again: "store opened in … ms" is the new way of reading it. */
+    private fun heavy(a: Activity, s: Store) {
+        Thread {
+            runCatching {
+                if (synchronized(s) { s.att.size } < 20_000) {
+                    val photo = "QUJD".repeat(5_000)                    // 20 KB, like a small profile picture
+                    val thumb = "RkdI".repeat(1_000)                    // 4 KB, like a picture's preview
+                    val words = "Site visit done, material received and counted. कृपया पुष्टि करें. "
+                    synchronized(s) {
+                        for (i in 0 until 600) s.contacts["hv_c$i"] = Contact("hv_c$i", "Person $i", "k$i", photo)
+                        for (i in 0 until 120) s.convs["g_hv$i"] = Conv("g_hv$i", "Team $i", (0 until 12).map { "hv_c${(i + it) % 600}" } + s.me)
+                        for (i in 0 until 8_000) s.msgs += Msg("hv_m$i", "g_hv${i % 120}", "hv_c${i % 600}", words + i, 1_780_000_000_000L + i * 60_000L,
+                            atts = if (i % 6 == 0) listOf(Att("a$i", "b$i", "k", "photo$i.jpg", "image/jpeg", 250_000, "image", 800.0, 600.0, thumb, null)) else emptyList())
+                        fun rec(i: Int, kind: String) = JSONObject().put("kind", kind).put("title", "Entry $i").put("notes", words).put("amount", i * 10.5).put("date", 8.1e8 + i)
+                            .put("extra", JSONObject().put("company", "hv_co").put("ref", "R-$i")).put("deleted", false)
+                        for (i in 0 until 30_000) s.att["hv_a$i"] = Rec("hv_a$i", "", s.me, s.me, 1_780_000_000_000L + i, rec(i, "punch"), 8.1e8 + i)
+                        for (i in 0 until 10_000) s.biz["hv_b$i"] = Rec("hv_b$i", "g_hv${i % 120}", s.me, s.me, 1_780_000_000_000L + i, rec(i, "case"), 8.1e8 + i)
+                        for (i in 0 until 6_000) s.build["hv_u$i"] = Rec("hv_u$i", "", s.me, s.me, 1_780_000_000_000L + i, rec(i, "material"), 8.1e8 + i)
+                        for (i in 0 until 6_000) s.fin["hv_f$i"] = Rec("hv_f$i", "", s.me, s.me, 1_780_000_000_000L + i, rec(i, "entry"), 8.1e8 + i)
+                    }
+                }
+                val t0 = android.os.SystemClock.elapsedRealtime(); s.flush(); val saveMs = android.os.SystemClock.elapsedRealtime() - t0
+                val f = File(a.filesDir, "data.json")
+                val t1 = android.os.SystemClock.elapsedRealtime()
+                val old = runCatching { JSONObject(f.readText()).length().toString() }.getOrElse { "FAILED " + it.javaClass.simpleName }
+                val oldMs = android.os.SystemClock.elapsedRealtime() - t1
+                val line = "HEAVY file=${f.length() / 1_048_576}MB save=${saveMs}ms old_way_of_reading=${oldMs}ms($old) ${counts(s)} messages=${synchronized(s) { s.msgs.size }}"
+                note(line); File(dir, "probe_heavy.txt").writeText(line)
+            }.onFailure { note("HEAVY FAIL $it"); runCatching { File(dir, "probe_heavy.txt").writeText("HEAVY FAIL $it") } }
+        }.start()
     }
 
     /** How much is in the store: compared before the app is closed and after it is opened again. */

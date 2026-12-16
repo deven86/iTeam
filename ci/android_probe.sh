@@ -202,6 +202,34 @@ if [ "$JUST" = "new10dec" ]; then
   exit 0
 fi
 
+# ---- JUST=heavy: a store as big as a busy company's phone (16 Dec 2026) ------------------------------------------
+# Fills the store (600 contacts with photos, 8,000 messages, 52,000 records), saves it, closes the app and opens it
+# again: how long the save and the opening take, whether everything is still there, and whether the screen answers.
+if [ "$JUST" = "heavy" ]; then
+  echo "--- heavy ---" >> "$OUT/result.txt"
+  adb shell am start -n "$PKG/$ACT" --ez probe true --ei heavy 1 --es page chats >/dev/null 2>&1
+  n=0; while [ $n -lt 150 ]; do h=$(adb shell "run-as $PKG cat files/probe_heavy.txt" 2>/dev/null | tr -d '\r'); [ -n "$h" ] && break; sleep 2; n=$((n+1)); done
+  echo "${h:-HEAVY: no result after 300 s}" | tee -a "$OUT/result.txt"
+  adb shell "run-as $PKG ls -la files" 2>/dev/null | grep "data" >> "$OUT/result.txt"
+  for round in 1 2; do
+    adb shell am force-stop "$PKG"; adb logcat -c; sleep 1
+    adb shell am start -W -n "$PKG/$ACT" --ez probe true --es page chats 2>/dev/null | grep -E "TotalTime|WaitTime" | tr '\n' ' ' | sed "s/^/start $round (first picture on screen): /" | tee -a "$OUT/result.txt"; echo >> "$OUT/result.txt"
+    sleep 1; shot "h${round}_1s_after_start"
+    n=0; while [ $n -lt 90 ]; do o=$(adb logcat -d -s PROBE 2>/dev/null | grep "store opened in" | tail -1 | sed 's/.*store opened/store opened/' | tr -d '\r'); [ -n "$o" ] && break; sleep 1; n=$((n+1)); done
+    echo "start $round: ${o:-the store did not open within 90 s}" | tee -a "$OUT/result.txt"
+    adb logcat -d -s PROBE 2>/dev/null | grep "store at start" | tail -1 | sed 's/.*store at start/   holds/' | tr -d '\r' | tee -a "$OUT/result.txt"
+    sleep 6; shot "h${round}_chats"; check "opening with a large store (start $round)"
+    # the screen must answer while the big store is being saved: press around
+    adb shell input tap 540 1200; sleep 2; shot "h${round}_tap"; adb shell input keyevent KEYCODE_BACK; sleep 1
+    adb shell input swipe 540 1500 540 600 200; sleep 1; shot "h${round}_scrolled"
+  done
+  adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
+  grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in $PKG|OutOfMemory" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
+  grep -c "ANR in $PKG" "$OUT/logcat_press.txt" | sed 's/^/times the app stopped answering (ANR): /' | tee -a "$OUT/result.txt"
+  echo "--- heavy done ---" | tee -a "$OUT/result.txt"
+  exit 0
+fi
+
 # ---- JUST=reqattach: Stock → Raise requirement has "Attach photos or papers" (11 Dec 2026, quick) -------------------
 if [ "$JUST" = "reqattach" ]; then
   echo "--- reqattach ---" >> "$OUT/result.txt"

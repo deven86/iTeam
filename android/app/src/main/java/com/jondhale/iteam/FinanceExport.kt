@@ -56,6 +56,8 @@ data class FinLink(val book: String, val owner: String, val period: FinPeriod, v
     companion object {
         /** Set by a scan or link; FinanceHome opens it. */
         val pending = mutableStateOf<FinLink?>(null)
+        /** A scanned receipt / voucher: the entry FinanceHome opens after switching to its book. */
+        val pendingEntry = mutableStateOf<String?>(null)
         fun parse(u: String): FinLink? {
             val q = android.net.Uri.parse(u)
             val book = q.getQueryParameter("book")?.takeIf { it.isNotEmpty() } ?: return null

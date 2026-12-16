@@ -4262,5 +4262,9 @@
 "No money recorded this month. Add income or an expense.": "इस महीने कोई पैसा दर्ज नहीं। आय या खर्च जोड़ें।",
 "No entries.": "कोई एंट्री नहीं।",
 "this report belongs to a company book you are not part of, or to someone else's personal finance.": "यह रिपोर्ट ऐसी कंपनी की है जिसके आप सदस्य नहीं, या किसी और के निजी फाइनेंस की।",
-"This report belongs to a company book you are not part of, or to someone else's personal finance.": "यह रिपोर्ट ऐसी कंपनी की है जिसके आप सदस्य नहीं, या किसी और के निजी फाइनेंस की।"
+"This report belongs to a company book you are not part of, or to someone else's personal finance.": "यह रिपोर्ट ऐसी कंपनी की है जिसके आप सदस्य नहीं, या किसी और के निजी फाइनेंस की।",
+"Remove %@ from the group?": "%@ को ग्रुप से हटाएं?",
+"They will no longer see new messages or changes in this group.": "वे इस ग्रुप के नए संदेश या बदलाव नहीं देख पाएंगे।",
+"They have %d open tasks here. Hand them over first:": "इनके यहां %d खुले टास्क हैं। पहले किसी को सौंपें:",
+"Hand over & remove": "सौंपें और हटाएं"
 }

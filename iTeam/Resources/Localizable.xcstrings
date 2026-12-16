@@ -24001,6 +24001,22 @@
     }
    }
   },
+  "Hand over & remove": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सौंपें और हटाएं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोपवा आणि काढा"
+     }
+    }
+   }
+  },
   "Hand over charge": {
    "localizations": {
     "hi": {
@@ -46481,6 +46497,22 @@
     }
    }
   },
+  "Remove %@ from the group?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ को ग्रुप से हटाएं?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ यांना ग्रुपमधून काढायचे?"
+     }
+    }
+   }
+  },
   "Remove admin": {
    "localizations": {
     "hi": {
@@ -57217,6 +57249,22 @@
     }
    }
   },
+  "They have %d open tasks here. Hand them over first:": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इनके यहां %d खुले टास्क हैं। पहले किसी को सौंपें:"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यांची येथे %d उघडी कामे आहेत. आधी कोणाकडे सोपवा:"
+     }
+    }
+   }
+  },
   "They joined iTeam as": {
    "localizations": {
     "hi": {
@@ -57277,6 +57325,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "त्यांना हे कारण दिसते आणि बंदी उठेपर्यंत ते iTeam वापरू शकत नाहीत."
+     }
+    }
+   }
+  },
+  "They will no longer see new messages or changes in this group.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे इस ग्रुप के नए संदेश या बदलाव नहीं देख पाएंगे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांना या ग्रुपचे नवीन संदेश किंवा बदल दिसणार नाहीत."
      }
     }
    }

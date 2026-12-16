@@ -740,12 +740,32 @@ struct OpenItemView: View {
         case "crm": NavigationStack { CRMLeadDetailView(leadID: item.id) }
         case "approvals": ApprovalsSheet(focus: item.id)
         case "build": BuildOpenView(id: item.id)
+        case "fin": FinOpenView(book: item.module, id: item.id)
         default: ContentUnavailableView("Not found", systemImage: "questionmark")
         }
     }
 }
 
 
+
+/// A scanned receipt / voucher / Finance entry: opens it only on a phone that holds that book as owner or admin
+/// (a personal entry exists only on its owner's own devices).
+struct FinOpenView: View {
+    let book: String
+    let id: String
+    @EnvironmentObject var engine: SyncEngine
+    @EnvironmentObject var modules: ModuleRegistry
+    var body: some View {
+        let r = (try? engine.context.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.id == id })))?.first
+        NavigationStack {
+            if let r, !r.deleted, r.book == book, engine.finBooks.contains(where: { $0.id == book }) {
+                FinEntryEditor(book: r.book, existing: r, direction: r.direction, pro: modules.isOn(ModuleRegistry.financePro))
+            } else {
+                ContentUnavailableView("You are not a member", systemImage: "lock", description: Text("This belongs to a company book you are not part of, or it was deleted."))
+            }
+        }
+    }
+}
 
 /// A scanned requirement / stock / Builder code: opens it when this phone holds it — only people of its store, site
 /// or company do.

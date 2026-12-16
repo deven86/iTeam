@@ -18,6 +18,8 @@ struct Voucher: Identifiable {
     var purpose = ""
     var book = "personal"
     var preparedBy = ""
+    /// The Finance entry it was made from ("" = filled in by hand): its QR opens that entry, for members of the book only.
+    var entryID = ""
 
     /// R-2026-0007: one running number per book (company or personal) and kind, on this phone.
     static func nextNumber(_ kind: Kind, book: String) -> String {
@@ -95,7 +97,9 @@ enum VoucherPDF {
         defer { UserDefaults.standard.set(keep, forKey: "activeCompanyID") }
         return PDFMaker.make(title: "\(v.kind == .receipt ? "Receipt" : "Payment voucher") \(v.number)", bodyHTML: html(v, companyName: company),
                              fileName: "\(v.kind == .receipt ? "Receipt" : "Voucher") \(v.number)", module: "Finance",
-                             icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92])
+                             icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92],
+                             qr: v.entryID.isEmpty ? FinLink(book: v.book, owner: engine.me, period: .month(v.date), what: v.kind == .receipt ? .income : .expenses).url
+                                 : "iteam://item/fin/\(v.book)/\(v.entryID)")
     }
 }
 
@@ -148,6 +152,6 @@ struct VoucherEditor: View {
         let d = r.d
         return Voucher(kind: kind, number: Voucher.nextNumber(kind, book: r.book), date: r.date, party: d.party, amount: r.amount,
                        mode: d.mode.isEmpty ? "Cash" : d.mode, reference: [d.chequeNo, d.reference].filter { !$0.isEmpty }.joined(separator: " "),
-                       purpose: d.title.isEmpty ? r.category : d.title, book: r.book, preparedBy: engine.myName)
+                       purpose: d.title.isEmpty ? r.category : d.title, book: r.book, preparedBy: engine.myName, entryID: r.id)
     }
 }

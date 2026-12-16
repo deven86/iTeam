@@ -21,7 +21,9 @@ enum PDFMaker {
 
     /// `module` and `icon`/`colors` brand every page: iTeam logo on the left, the module's icon and name on the right.
     @MainActor static func make(title: String, bodyHTML: String, fileName: String, module: String = "", icon: String = "doc.richtext",
-                     colors: [UInt32] = [0xF0567A, 0x7B3FE4], charts: [PDFChart] = [], qr: String? = nil) -> URL? {
+                     colors: [UInt32] = [0xF0567A, 0x7B3FE4], charts: [PDFChart] = [], qr given: String? = nil) -> URL? {
+        // Every PDF carries a QR (16 Dec 2026): its own record when the caller gives one, otherwise its module.
+        let qr = given ?? moduleLink(module)
         let html = """
         <html><head><meta charset="utf-8"><style>
         body { font-family: -apple-system, Helvetica; font-size: 11pt; color: #111; }
@@ -241,6 +243,20 @@ enum PDFMaker {
                 drawText(c.labels[safe: i] ?? "", at: CGPoint(x: pt(i).x - 8, y: base + 5), font: .systemFont(ofSize: 7), color: .darkGray)
             }
         }
+    }
+
+    /// iteam://open/<module> for a module name as printed on a PDF ("Finance", "Stock Pro", "Tasks"…), or nil.
+    @MainActor static func moduleLink(_ module: String) -> String? {
+        let m = module.trimmingCharacters(in: .whitespaces)
+        guard !m.isEmpty else { return nil }
+        let low = m.lowercased()
+        if let info = ModuleRegistry.all.first(where: { $0.title.lowercased() == low || $0.id.lowercased() == low }),
+           Router.TabID(rawValue: info.id) != nil { return "iteam://open/" + info.id }
+        let known: [String: String] = ["tasks": "tasks", "business tasks": "tasks", "stock & inventory": "stock", "stock": "stock", "attendance": "attendance",
+                                       "finance": "finance", "chats": "chats", "meetings": "meetings", "builder": "build"]
+        if let k = known[low], Router.TabID(rawValue: k) != nil { return "iteam://open/" + k }
+        let first = String(low.split(separator: " ").first ?? "")
+        return Router.TabID(rawValue: first) != nil ? "iteam://open/" + first : nil
     }
 
     static func esc(_ s: String) -> String {

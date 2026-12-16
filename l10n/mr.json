@@ -4262,5 +4262,9 @@
 "No money recorded this month. Add income or an expense.": "या महिन्यात पैसे नोंदवलेले नाहीत. उत्पन्न किंवा खर्च जोडा.",
 "No entries.": "नोंदी नाहीत.",
 "this report belongs to a company book you are not part of, or to someone else's personal finance.": "हा अहवाल अशा कंपनीचा आहे ज्याचे तुम्ही सदस्य नाही, किंवा दुसऱ्याच्या वैयक्तिक फायनान्सचा.",
-"This report belongs to a company book you are not part of, or to someone else's personal finance.": "हा अहवाल अशा कंपनीचा आहे ज्याचे तुम्ही सदस्य नाही, किंवा दुसऱ्याच्या वैयक्तिक फायनान्सचा."
+"This report belongs to a company book you are not part of, or to someone else's personal finance.": "हा अहवाल अशा कंपनीचा आहे ज्याचे तुम्ही सदस्य नाही, किंवा दुसऱ्याच्या वैयक्तिक फायनान्सचा.",
+"Remove %@ from the group?": "%@ यांना ग्रुपमधून काढायचे?",
+"They will no longer see new messages or changes in this group.": "त्यांना या ग्रुपचे नवीन संदेश किंवा बदल दिसणार नाहीत.",
+"They have %d open tasks here. Hand them over first:": "यांची येथे %d उघडी कामे आहेत. आधी कोणाकडे सोपवा:",
+"Hand over & remove": "सोपवा आणि काढा"
 }

@@ -161,6 +161,17 @@ fun ModuleRequestScreen(app: AppState, onBack: () -> Unit) {
 // MARK: - Branded PDF reports: iTeam logo + module name on every page
 
 object Reports {
+    /** iteam://open/<module> for a module name as printed on a PDF ("Finance", "Shop & Khata", "Tasks"…), or null. */
+    fun moduleLink(module: String): String? {
+        val low = module.trim().lowercase()
+        if (low.isEmpty()) return null
+        val known = mapOf("tasks" to "tasks", "business tasks" to "tasks", "attendance" to "attendance", "finance" to "finance", "crm" to "crm",
+            "stock" to "stock", "stock & inventory" to "stock", "stock pro" to "stock", "builder" to "build", "meetings" to "meetings", "gym" to "gym",
+            "survey" to "survey", "events" to "events", "society" to "society")
+        val id = known[low] ?: BizSpecs.all.firstOrNull { it.title.lowercase() == low || it.module == low }?.module ?: low.substringBefore(' ')
+        return if (ModuleLinks.page(id) != null) "iteam://open/$id" else null
+    }
+
     /** One attached file as A4 pages: each PDF page drawn as a picture, or one photo scaled to fit. */
     private fun appendFile(doc: PdfDocument, f: File, caption: String) {
         val w = 595; val h = 842
@@ -199,7 +210,9 @@ object Reports {
     /** Builds an A4 PDF (logo, module name, title, date, then the lines) and opens the share sheet. */
     /** [extras]: files appended after the report as pages — PDFs page by page, photos one per page (whole-workflow PDF). */
     fun share(ctx: Context, module: String, title: String, lines: List<String>, colors: List<Long> = listOf(0xFF5B5BF7, 0xFF00B4D8), charts: List<Chart> = emptyList(),
-              extras: List<Pair<File, String>> = emptyList(), cover: android.graphics.Bitmap? = null, qr: String? = null) {
+              extras: List<Pair<File, String>> = emptyList(), cover: android.graphics.Bitmap? = null, qr given: String? = null) {
+        // Every PDF carries a QR (16 Dec 2026): its own record when the caller gives one, otherwise its module.
+        val qr = given ?: moduleLink(module)
         val doc = PdfDocument()
         val w = 595; val h = 842; val left = 40f
         // The selected company's logo, when it has one (it arrives with the company from the iPhone that set it).

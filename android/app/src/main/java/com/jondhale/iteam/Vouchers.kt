@@ -97,7 +97,10 @@ fun VoucherDialog(app: AppState, book: String, from: Rec?, onDone: () -> Unit) {
             // The company this money belongs to gives the logo on the PDF.
             val keep = app.store.pref("activeCompanyID")
             if (book != "personal") app.store.setPref("activeCompanyID", book)
-            runCatching { Reports.share(ctx, "Finance", (if (receipt) "Receipt " else "Payment voucher ") + number, lines) }
+            // QR: the entry it was made from (members of the book only), or that month's receipts / payments of the book.
+            val qr = from?.let { "iteam://item/fin/$book/${it.id}" }
+                ?: FinLink(book, app.store.me, FinPeriod(System.currentTimeMillis(), System.currentTimeMillis()), if (receipt) "income" else "expenses").url
+            runCatching { Reports.share(ctx, "Finance", (if (receipt) "Receipt " else "Payment voucher ") + number, lines, qr = qr) }
             app.store.setPref("activeCompanyID", keep)
             onDone()
         }, enabled = num(amount) > 0 && party.isNotBlank()) { Text(tr("Make PDF and share")) }

@@ -188,7 +188,7 @@ final class Router: ObservableObject {
             switch kind {
             case "care": show(care: parts[1])
             case "gym": show(gym: parts[1])
-            case "biz":
+            case "biz", "fin":
                 openItem = OpenItem(kind: kind, module: parts[1], id: parts.last ?? "")
             default:
                 openItem = OpenItem(kind: kind, module: "", id: parts[1])

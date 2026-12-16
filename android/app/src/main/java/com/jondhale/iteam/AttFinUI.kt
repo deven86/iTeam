@@ -680,11 +680,15 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     var search by remember { mutableStateOf("") }
     var shown by remember { mutableIntStateOf(100) }
     var exporting by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Rec?>(null) }
     // A scanned Finance QR: same book, month and income / expenses — only for the people of that book.
     FinLink.pending.value?.let { l ->
         LaunchedEffect(l) {
             FinLink.pending.value = null
-            if (FinLink.mine(app, l)) { book = l.book; (l.period.to ?: l.period.from)?.let { month = monthStart(it) }; what = l.what }
+            if (FinLink.mine(app, l)) {
+                book = l.book; (l.period.to ?: l.period.from)?.let { month = monthStart(it) }; what = l.what
+                FinLink.pendingEntry.value?.let { e -> FinLink.pendingEntry.value = null; app.store.finList().firstOrNull { it.id == e && !it.deleted }?.let { editing = it } }
+            }
             else app.toast = tr("You are not a member") + " — " + tr("this report belongs to a company book you are not part of, or to someone else's personal finance.")
         }
     }
@@ -693,7 +697,6 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     val income = paidMonth.filter { it.isIn }.sumOf { it.amount }
     val expense = paidMonth.filter { !it.isIn }.sumOf { it.amount }
     val attention = all.filter { it.status == "due" || it.status == "pending" }.sortedBy { it.finDate }
-    var editing by remember { mutableStateOf<Rec?>(null) }
     var adding by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
     val comp = if (book == "personal") null else app.sync.attCompany(book)

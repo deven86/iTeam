@@ -81,6 +81,38 @@
     }
    }
   },
+  "%d open tasks move to them, with their history. They also get the past messages and tasks of those groups.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d खुले टास्क इतिहास सहित उन्हें मिलेंगे। उन ग्रुप के पुराने संदेश और टास्क भी।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d उघडी कामे इतिहासासह त्यांच्याकडे जातील. त्या ग्रुपचे जुने संदेश आणि कामेही."
+     }
+    }
+   }
+  },
+  "%d tasks handed over.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d टास्क सौंपे गए।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d कामे सोपवली."
+     }
+    }
+   }
+  },
   "(no subject)": {
    "localizations": {
     "hi": {
@@ -6481,6 +6513,22 @@
     }
    }
   },
+  "Attendance (their days, leaves, holidays)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हाज़िरी (उनके दिन, छुट्टियाँ)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हजेरी (त्यांचे दिवस, रजा, सुट्ट्या)"
+     }
+    }
+   }
+  },
   "Attendance and Finance are free for life": {
    "localizations": {
     "hi": {
@@ -12573,6 +12621,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कंपनी नियम: प्रत्येक कामाच्या सुरुवातीला आणि शेवटी फोटो आवश्यक आहे."
+     }
+    }
+   }
+  },
+  "Company: finance, stock and procurement": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी: फाइनेंस, स्टॉक और खरीद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कंपनी: फायनान्स, स्टॉक आणि खरेदी"
      }
     }
    }
@@ -24001,6 +24065,22 @@
     }
    }
   },
+  "Hand over": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सौंपें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सोपवा"
+     }
+    }
+   }
+  },
   "Hand over & remove": {
    "localizations": {
     "hi": {
@@ -24029,6 +24109,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "कार्यभार सोपवा"
+     }
+    }
+   }
+  },
+  "Hand over their work…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उनका काम सौंपें…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांचे काम सोपवा…"
+     }
+    }
+   }
+  },
+  "Hand over work": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम सौंपें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काम सोपवा"
      }
     }
    }
@@ -35697,6 +35809,22 @@
     }
    }
   },
+  "No, only new messages": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नहीं, सिर्फ़ नए संदेश"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नाही, फक्त नवीन संदेश"
+     }
+    }
+   }
+  },
   "Nobody": {
    "localizations": {
     "hi": {
@@ -37169,6 +37297,22 @@
     }
    }
   },
+  "Nothing to send — add them as a contact first.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भेजने को कुछ नहीं — पहले उन्हें संपर्क में जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पाठवण्यासारखे काही नाही — आधी त्यांना संपर्कात जोडा."
+     }
+    }
+   }
+  },
   "Nothing to show yet": {
    "localizations": {
     "hi": {
@@ -38589,6 +38733,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "वस्तू फक्त ती तयार करणाराच हटवू शकतो. हटवलेल्या वस्तू इथे ठेवल्या जातात, आणि ती ज्या चॅटची होती तिथेही हटवल्याची नोंद होते."
+     }
+    }
+   }
+  },
+  "Only what belongs to their own work: never other people's salary, HR or private records.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ उनके अपने काम का: दूसरों की सैलरी, HR या निजी रिकॉर्ड कभी नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त त्यांच्या स्वतःच्या कामाचे: इतरांचा पगार, HR किंवा खाजगी नोंदी कधीच नाहीत."
      }
     }
    }
@@ -40173,6 +40333,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मागील"
+     }
+    }
+   }
+  },
+  "Past messages and tasks of groups": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुप के पुराने संदेश और टास्क"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ग्रुपचे जुने संदेश आणि कामे"
      }
     }
    }
@@ -50817,6 +50993,38 @@
     }
    }
   },
+  "Send old data": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुराना डेटा भेजें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुना डेटा पाठवा"
+     }
+    }
+   }
+  },
+  "Send old data to their phone…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुराना डेटा उनके फ़ोन पर भेजें…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुना डेटा त्यांच्या फोनवर पाठवा…"
+     }
+    }
+   }
+  },
   "Send photos in original quality": {
    "localizations": {
     "hi": {
@@ -51037,6 +51245,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पाठवला"
+     }
+    }
+   }
+  },
+  "Sent %d items. They arrive when their phone syncs.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d आइटम भेजे। उनका फ़ोन सिंक होने पर पहुँचेंगे।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d गोष्टी पाठवल्या. त्यांचा फोन सिंक झाल्यावर पोहोचतील."
      }
     }
    }
@@ -51885,6 +52109,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "चॅट शेअर किंवा एक्सपोर्ट करा"
+     }
+    }
+   }
+  },
+  "Share past messages?": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुराने संदेश साझा करें?"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जुने संदेश शेअर करायचे?"
      }
     }
    }
@@ -54125,6 +54365,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्टॉक आणि इन्व्हेंटरी"
+     }
+    }
+   }
+  },
+  "Stock and procurement of their stores": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उनके स्टोर का स्टॉक और खरीद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "त्यांच्या स्टोअरचा स्टॉक आणि खरेदी"
      }
     }
    }
@@ -56833,6 +57089,22 @@
     }
    }
   },
+  "The new members can get this group's earlier messages, tasks and records.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नए सदस्यों को इस ग्रुप के पुराने संदेश, टास्क और रिकॉर्ड मिल सकते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नवीन सदस्यांना या ग्रुपचे जुने संदेश, कामे आणि नोंदी मिळू शकतात."
+     }
+    }
+   }
+  },
   "The office location is not set yet. Ask the owner to set it in Attendance → Rules & settings.": {
    "localizations": {
     "hi": {
@@ -57213,6 +57485,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "थीम आणि अतिरिक्त"
+     }
+    }
+   }
+  },
+  "They are an admin, so they get the whole company.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे एडमिन हैं, इसलिए उन्हें पूरी कंपनी मिलती है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ते ॲडमिन आहेत, म्हणून त्यांना संपूर्ण कंपनी मिळते."
      }
     }
    }
@@ -63585,6 +63873,22 @@
     }
    }
   },
+  "Who takes over": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कौन संभालेगा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोण सांभाळेल"
+     }
+    }
+   }
+  },
   "Who would use it": {
    "localizations": {
     "hi": {
@@ -64557,6 +64861,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हो 👍"
+     }
+    }
+   }
+  },
+  "Yes, share past messages": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हाँ, पुराने संदेश साझा करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हो, जुने संदेश शेअर करा"
      }
     }
    }

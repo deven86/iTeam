@@ -643,7 +643,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             if (c.isGroup && from !in c.members) return
             // While I am getting my data back (I asked, 48 hours) any member of this chat may put history back;
             // otherwise a person can only re-send what they wrote themselves.
-            val trusted = Web.recovering(store)
+            val trusted = Web.recovering(store) || (p?.optBoolean("share") == true && mayShareHistory(from, c))
             val unread = c.unread
             replaying = true
             try {

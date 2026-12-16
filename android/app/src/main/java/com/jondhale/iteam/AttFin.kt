@@ -301,6 +301,20 @@ fun Sync.attSetAdmin(company: Rec, m: Rec, on: Boolean) {
         val all = store.attList().filter { it.s("companyID") == company.id && it.ak != "company" }
         val ordered = listOf(attItem(company.id, "company", company.id, data = c, by = me)) + all.filter { it.ak == "member" }.map { it.attItem() } + all.filter { it.ak != "member" }.map { it.attItem() }
         attBatches(ordered).forEach { send(ensureDirect(user), ev("attendance", JSONObject().put("items", JSONArray(it)).put("bulk", true))) }
+        // 16 Dec 2026: and the rest of the company's past — finance, stock and procurement, and the history of the
+        // groups we are both in — so a new admin starts with everything (same as iPhone).
+        runCatching { webSendCompanyData(user, share = true) }
+        runCatching { resendShared(user, share = true) }
+    }
+}
+
+/** Who may hand me old data (replay with "share"): in a group its owner or an admin; in a direct chat an owner or admin of a
+ *  company I belong to (owner, admin or employee). Same rule as iPhone. */
+fun Sync.mayShareHistory(from: String, conv: Conv): Boolean {
+    if (from.isEmpty() || from == me) return false
+    if (conv.isGroup) return from == conv.owner || from in conv.admins
+    return store.attList().filter { it.ak == "company" && !it.deleted && isStaff(it.d, from) }.any { c ->
+        isStaff(c.d, me) || attAll("member", c.id).any { !it.deleted && it.d.optString("userID") == me }
     }
 }
 
@@ -417,9 +431,10 @@ private fun Sync.mName(m: Rec) = m.memberName.ifEmpty { m.d.optString("name") }.
 
 /** Sends one person everything we share again (same as the iPhone): the messages, tasks and record-style module records of our
  *  direct chat and of every group we are both in, with the original author and time, in bundles of about 300 KB. */
-fun Sync.resendShared(user: String): Pair<Int, Int> {
+fun Sync.resendShared(user: String, only: Set<String>? = null, share: Boolean = false): Pair<Int, Int> {
     if (user == me) return 0 to 0
-    val convs = synchronized(store) { store.convs.values.filter { (it.isGroup && user in it.members && me in it.members) || it.id == directID(me, user) }.map { it.id } }
+    val convs = synchronized(store) { store.convs.values.filter { (it.isGroup && !it.left && user in it.members && me in it.members) || (only == null && it.id == directID(me, user)) }
+        .map { it.id }.filter { only == null || it in only } }
     var nMsg = 0; var nRec = 0
     for (cid in convs) {
         val events = mutableListOf<JSONObject>()
@@ -439,7 +454,7 @@ fun Sync.resendShared(user: String): Pair<Int, Int> {
         }
         nRec += tasks.size + recs.size
         var batch = mutableListOf<JSONObject>(); var size = 0
-        fun flush() { if (batch.isNotEmpty()) { runCatching { send(cid, ev("replay", JSONObject().put("items", JSONArray(batch))), only = setOf(user)) }; batch = mutableListOf(); size = 0 } }
+        fun flush() { if (batch.isNotEmpty()) { runCatching { send(cid, ev("replay", JSONObject().put("items", JSONArray(batch)).apply { if (share) put("share", true) }), only = setOf(user)) }; batch = mutableListOf(); size = 0 } }
         for (e in events) {
             val n = e.toString().length + 50
             if (n > 600_000) continue
@@ -1250,7 +1265,7 @@ private fun finItemOf(r: Rec): JSONObject = JSONObject().put("id", r.id).put("ki
 
 /** Company data for a person who may see all of it (owner / admin), plus stock and builder records of the stores and projects they
  *  belong to — as copies in the name of each record's owner, which only a phone that is getting its data back accepts. */
-fun Sync.webSendCompanyData(user: String): Int {
+fun Sync.webSendCompanyData(user: String, share: Boolean = false): Int {
     val dm = runCatching { ensureDirect(user) }.getOrNull() ?: return 0
     val events = mutableListOf<JSONObject>(); var count = 0
     fun event(from: String, body: JSONObject) = JSONObject().put("id", newID()).put("conv", dm).put("from", from).put("at", SwiftDate.now()).put("body", body)
@@ -1284,7 +1299,7 @@ fun Sync.webSendCompanyData(user: String): Int {
         count += list.size
     }
     var bundle = mutableListOf<JSONObject>(); var size = 0
-    fun flush() { if (bundle.isNotEmpty()) { runCatching { send(dm, ev("replay", JSONObject().put("items", JSONArray(bundle))), only = setOf(user)) }; bundle = mutableListOf(); size = 0 } }
+    fun flush() { if (bundle.isNotEmpty()) { runCatching { send(dm, ev("replay", JSONObject().put("items", JSONArray(bundle)).apply { if (share) put("share", true) }), only = setOf(user)) }; bundle = mutableListOf(); size = 0 } }
     for (e in events) {
         val n = e.toString().length + 50
         if (n > 700_000) continue

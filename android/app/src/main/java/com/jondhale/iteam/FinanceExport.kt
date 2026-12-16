@@ -1,6 +1,8 @@
 package com.jondhale.iteam
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -8,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -215,4 +218,80 @@ fun LazyListScope.finAllEntries(all: List<Rec>, what: String, onWhat: (String) -
         }
     } }
     if (list.size > shown) item(key = "allMore") { TextButton(onMore, Modifier.padding(horizontal = 8.dp)) { Text(tr("Show more")) } }
+}
+
+
+/** Old data for a new admin or employee (16 Dec 2026, pipeline A73, same as iPhone): the owner or an admin ticks what to hand on. */
+@Composable
+fun OldDataDialog(app: AppState, comp: Rec, user: String, onDone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val me = app.store.me
+    val isAdmin = isStaff(comp.d, user)
+    var attendance by remember { mutableStateOf(true) }
+    var stock by remember { mutableStateOf(true) }
+    val shared = remember { app.store.convList().filter { it.isGroup && !it.left && user in it.members && (it.owner == me || me in it.admins) }.sortedBy { it.title } }
+    val groups = remember { mutableStateListOf<String>() }
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("Send old data")) },
+        text = { Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(attendance, { attendance = it }); Text(tr("Attendance (their days, leaves, holidays)")) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(stock, { stock = it }); Text(tr(if (isAdmin) "Company: finance, stock and procurement" else "Stock and procurement of their stores")) }
+            Text(tr(if (isAdmin) "They are an admin, so they get the whole company." else "Only what belongs to their own work: never other people's salary, HR or private records."),
+                style = MaterialTheme.typography.labelSmall)
+            if (shared.isNotEmpty()) {
+                Text(tr("Past messages and tasks of groups"), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                shared.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(c.id in groups, { if (it) groups += c.id else groups -= c.id }); Text(c.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } }
+            }
+        } },
+        confirmButton = { TextButton({
+            val pick = groups.toSet()
+            onDone()
+            app.run(scope) {
+                var n = 0
+                if (attendance) n += app.sync.attRestore(user, quiet = true)
+                if (stock) n += app.sync.webSendCompanyData(user, share = true)
+                if (pick.isNotEmpty()) app.sync.resendShared(user, only = pick, share = true).let { n += it.first + it.second }
+                app.toast = if (n > 0) tr("Sent %d items. They arrive when their phone syncs.").replace("%d", n.toString()) else tr("Nothing to send — add them as a contact first.")
+            }
+        }, enabled = attendance || stock || groups.isNotEmpty()) { Text(tr("Send")) } },
+        dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
+}
+
+/** Someone resigns or moves (16 Dec 2026, same as iPhone): their open tasks go to the person who takes over, who also gets the
+ *  past messages and tasks of those groups. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun HandOverDialog(app: AppState, comp: Rec, leaver: String, onDone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val me = app.store.me
+    val tasks = remember { app.store.taskList().filter { t ->
+        !t.deleted && t.status != "done" && leaver in t.assignees &&
+            (t.createdBy == me || t.conv?.let { app.store.conv(it) }?.let { it.owner == me || me in it.admins } == true)
+    } }
+    val people = remember { app.sync.attAll("member", comp.id).filter { !it.deleted && it.d.optString("userID").let { u -> u.isNotEmpty() && u != leaver } }.map { it.d.optString("userID") }.distinct() }
+    var to by remember { mutableStateOf("") }
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("Hand over work")) },
+        text = { Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            Text(tr("Who takes over"), fontWeight = FontWeight.SemiBold)
+            FlowRow { people.forEach { u -> FilterChip(to == u, { to = u }, { Text(if (u == me) tr("Me") else app.store.name(u)) }, Modifier.padding(end = 4.dp)) } }
+            Text(tr("%d open tasks move to them, with their history. They also get the past messages and tasks of those groups.").replace("%d", tasks.size.toString()),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+            tasks.take(30).forEach { Text("• " + it.title, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+        } },
+        confirmButton = { TextButton({
+            val who = to
+            onDone()
+            app.run(scope) {
+                val convs = mutableSetOf<String>()
+                for (t in tasks) {
+                    t.conv?.let { convs += it }
+                    app.sync.updateTask(t.id, "handed over from ${app.store.name(leaver)} to ${if (who == me) app.store.myName else app.store.name(who)}", loud = true) { p ->
+                        p.put("assignees", org.json.JSONArray((t.assignees.filter { it != leaver } + who).distinct())); listOf("assignees") }
+                }
+                if (who != me && convs.isNotEmpty()) app.sync.resendShared(who, only = convs, share = true)
+                app.toast = tr("%d tasks handed over.").replace("%d", tasks.size.toString())
+            }
+        }, enabled = to.isNotEmpty() && tasks.isNotEmpty()) { Text(tr("Hand over")) } },
+        dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 }

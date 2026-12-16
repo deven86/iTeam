@@ -574,6 +574,8 @@ struct AttMemberDetail: View {
     @State private var shareItems: ShareItems?
     @State private var confirmMerge = false
     @State private var sentNote: String?
+    @State private var oldData = false
+    @State private var handOver = false
     @Environment(\.dismiss) private var dismiss
 
     init(companyID: String, memberID: String) {
@@ -610,10 +612,8 @@ struct AttMemberDetail: View {
                     }
                 }
                 if m.member.isUser && m.member.userID != engine.me && (isOwner || data.c.admins.contains(engine.me)) {
-                    Button("Send company data to their phone", systemImage: "arrow.triangle.2.circlepath") {
-                        let n = engine.attRestore(for: m.member.userID)
-                        sentNote = n > 0 ? "Sent \(n) records. They arrive when their phone syncs." : "Nothing sent — add them as a contact first."
-                    }
+                    Button("Send old data to their phone…", systemImage: "arrow.triangle.2.circlepath") { oldData = true }
+                    Button("Hand over their work…", systemImage: "arrow.left.arrow.right.circle") { handOver = true }
                 }
                 if isOwner { Button("Remove member", systemImage: "person.fill.xmark", role: .destructive) { confirmRemove = true } }
             } footer: {
@@ -658,6 +658,8 @@ struct AttMemberDetail: View {
         .sheet(item: $editDay) { d in NavigationStack { AttEntryEditor(company: comp, member: m, day: d.date, existing: data.entry(m, d.date)) } }
         .sheet(isPresented: $editProfile) { NavigationStack { AttMemberEditor(company: comp, existing: m) } }
         .sheet(isPresented: $leave) { NavigationStack { AttLeaveEditor(company: comp, member: m, staff: true) } }
+        .sheet(isPresented: $oldData) { OldDataSheet(company: comp, userID: m.member.userID) { sentNote = $0 } }
+        .sheet(isPresented: $handOver) { HandOverSheet(company: comp, leaver: m.member.userID) { sentNote = $0 } }
         .confirmationDialog("Remove \(data.name(m, engine))?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove from attendance", role: .destructive) { engine.attRemoveMember(company: comp, m); dismiss() }
             Button("Remove from all modules", role: .destructive) { engine.attRemoveEverywhere(company: comp, m); dismiss() }
@@ -1326,5 +1328,132 @@ struct AttArchivedCompanies: View {
         }
         .navigationTitle("Archived companies")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+    }
+}
+
+
+/// Old data for a new admin or employee (16 Dec 2026, pipeline A73): the owner or an admin ticks what to hand on.
+/// It travels as copies the other phone accepts because it comes from an owner / admin of their company or group.
+struct OldDataSheet: View {
+    let company: AttRecord
+    let userID: String
+    var done: (String) -> Void
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var attendance = true
+    @State private var stock = true
+    @State private var groups: Set<String> = []
+
+    private var isAdmin: Bool { company.company.isStaff(userID) }
+    /// Groups we are both in where I am the owner or an admin.
+    private var shared: [Conversation] {
+        ((try? engine.context.fetch(FetchDescriptor<Conversation>())) ?? []).filter {
+            $0.isGroup && !$0.left && $0.isMember(userID) && ($0.role(of: engine.me) == .owner || $0.role(of: engine.me) == .admin)
+        }.sorted { $0.title < $1.title }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle("Attendance (their days, leaves, holidays)", isOn: $attendance)
+                    Toggle(isAdmin ? "Company: finance, stock and procurement" : "Stock and procurement of their stores", isOn: $stock)
+                } footer: {
+                    Text(isAdmin ? "They are an admin, so they get the whole company." : "Only what belongs to their own work: never other people's salary, HR or private records.")
+                }
+                if !shared.isEmpty {
+                    Section {
+                        ForEach(shared) { c in
+                            Toggle(c.title, isOn: Binding(get: { groups.contains(c.id) }, set: { if $0 { groups.insert(c.id) } else { groups.remove(c.id) } }))
+                        }
+                    } header: { Text("Past messages and tasks of groups") }
+                }
+                Section {
+                    Button {
+                        var n = 0
+                        if attendance { n += engine.attRestore(for: userID, quiet: true) }
+                        if stock { n += engine.webSendCompanyData(to: userID, share: true) }
+                        if !groups.isEmpty { let r = engine.resendShared(to: userID, only: groups, share: true); n += r.messages + r.records }
+                        Task { await engine.sync() }
+                        Haptics.success()
+                        dismiss()
+                        done(n > 0 ? "Sent \(n) items. They arrive when their phone syncs." : "Nothing to send — add them as a contact first.")
+                    } label: { Label("Send", systemImage: "paperplane.fill").frame(maxWidth: .infinity) }
+                    .buttonStyle(.glassProminent)
+                    .disabled(!attendance && !stock && groups.isEmpty)
+                }
+            }
+            .navigationTitle("Send old data")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+}
+
+
+/// Someone resigns or moves (16 Dec 2026, pipeline A73): their open tasks go to the person who takes over, and that
+/// person gets the past messages and tasks of those groups. Their own records keep their history and author.
+struct HandOverSheet: View {
+    let company: AttRecord
+    let leaver: String
+    var done: (String) -> Void
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var to = ""
+
+    /// Open tasks of the leaver that I may move: in groups where I am the owner or an admin, or tasks I created.
+    private var tasks: [TaskItem] {
+        let me = engine.me
+        let all = (try? engine.context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { !$0.deleted }))) ?? []
+        return all.filter { t in
+            guard !t.isDone, t.assignees.contains(leaver) else { return false }
+            if t.createdBy == me { return true }
+            guard let c = t.convID, let conv = engine.conversation(c) else { return false }
+            let r = conv.role(of: me); return r == .owner || r == .admin
+        }
+    }
+    private var people: [AttRecord] {
+        engine.attAllFor(company: company.id).filter { $0.kind == "member" && !$0.deleted && $0.member.isUser && $0.member.userID != leaver }
+    }
+
+    var body: some View {
+        let list = tasks
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Who takes over", selection: $to) {
+                        Text("Choose").tag("")
+                        ForEach(people) { p in Text(p.member.userID == engine.me ? "\(engine.myName) (you)" : engine.name(of: p.member.userID)).tag(p.member.userID) }
+                    }
+                } footer: { Text("\(list.count) open task\(list.count == 1 ? "" : "s") move to them, with their history. They also get the past messages and tasks of those groups.") }
+                if !list.isEmpty {
+                    Section("Open tasks") { ForEach(list.prefix(30)) { t in Text(t.title).lineLimit(1) } }
+                }
+                Section {
+                    Button {
+                        let name = engine.name(of: to), from = engine.name(of: leaver)
+                        var convs = Set<String>()
+                        for t in list {
+                            if let c = t.convID { convs.insert(c) }
+                            engine.updateTask(t, fields: ["assignees"], change: "handed over from \(from) to \(name)", loud: true) { task in
+                                var a = task.assignees.filter { $0 != leaver }
+                                if !a.contains(to) { a.append(to) }
+                                task.assignees = a
+                            }
+                        }
+                        if to != engine.me, !convs.isEmpty { engine.resendShared(to: to, only: convs, share: true) }
+                        Task { await engine.sync() }
+                        Haptics.big()
+                        dismiss()
+                        done("\(list.count) task\(list.count == 1 ? "" : "s") handed over to \(name).")
+                    } label: { Label("Hand over", systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity) }
+                    .buttonStyle(.glassProminent)
+                    .disabled(to.isEmpty || list.isEmpty)
+                }
+            }
+            .navigationTitle("Hand over work")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
     }
 }

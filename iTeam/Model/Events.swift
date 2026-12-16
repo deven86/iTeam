@@ -532,6 +532,10 @@ extension KeyedDecodingContainer {
 /// Earlier events of one chat, sent again to a person who lost them (reinstall, new phone).
 struct ReplayPayload: Codable {
     var items: [Event]
+    /// Old data handed on by an owner / admin (16 Dec 2026): a new admin, a new employee's ticked modules, or "share
+    /// past messages" when someone is added to a group. Honoured only from the group's owner / admins, or (in a
+    /// direct chat) from an owner / admin of a company the receiver belongs to. Older apps ignore it.
+    var share: Bool? = nil
 }
 
 /// Deven's Web Network (see Sync/WebNetwork.swift). kind: ask · sent · digest · ids · want.

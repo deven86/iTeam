@@ -471,6 +471,8 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
     val pending = all.filter { !it.deleted && it.status == "pending" && (it.ak == "leave" || it.ak == "visit" || (owner && it.ak in listOf("change", "holiday"))) }
     var marking by remember { mutableStateOf<Rec?>(null) }
     var linking by remember { mutableStateOf<Rec?>(null) }
+    var oldData by remember { mutableStateOf<String?>(null) }
+    var handOver by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
     var holiday by remember { mutableStateOf(false) }
     var pickDay by remember { mutableStateOf(false) }
@@ -597,6 +599,8 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
         }
     }
     detailFor?.let { m -> MemberDetail(app, comp, m, onMark = { detailFor = null; marking = m }) { detailFor = null } }
+    oldData?.let { u -> OldDataDialog(app, comp, u) { oldData = null } }
+    handOver?.let { u -> HandOverDialog(app, comp, u) { handOver = null } }
     linking?.let { m ->
         PersonPicker(app) { picked ->
             linking = null
@@ -618,7 +622,10 @@ fun AttCompanyScreen(app: AppState, id: String, onBack: () -> Unit) {
                 // Added without iTeam, now on iTeam: link the same record to their account (history stays).
                 if (owner && u.isEmpty()) TextButton({ linking = m; marking = null }) { Text(tr("Link to their iTeam account")) }
                 // Send their company data again (reinstall / new phone).
-                if (u.isNotEmpty() && u != app.store.me) TextButton({ app.run(scope) { val n = app.sync.attRestore(u); app.toast = if (n > 0) "Sent $n records — they arrive when their phone syncs" else tr("Nothing sent — add them as a contact first") }; marking = null }) { Text(tr("Send company data to their phone")) }
+                if (u.isNotEmpty() && u != app.store.me && (owner || isStaff(comp.d, app.store.me))) {
+                    TextButton({ oldData = u; marking = null }) { Text(tr("Send old data to their phone…")) }
+                    TextButton({ handOver = u; marking = null }) { Text(tr("Hand over their work…")) }
+                }
                 // An earlier (removed) record of the same person: join it back so the history stays together.
                 val old = if (owner) app.sync.attEarlierMember(comp.id, u, m.id) else null
                 if (old != null) TextButton({ app.run(scope) { val n = app.sync.attMergeMember(comp, old, m); app.toast = "Joined — old history back, $n recent records moved" }; marking = null }) { Text(tr("Bring back old history")) }

@@ -721,10 +721,11 @@ extension SyncEngine {
     /// every group we are both in. In groups this is honoured only when I am the owner or an admin.
     /// Goes in bundles of about 300 KB so nothing is too big to send.
     @discardableResult
-    func resendShared(to user: String) -> (messages: Int, records: Int) {
+    func resendShared(to user: String, only: Set<String>? = nil, share: Bool = false) -> (messages: Int, records: Int) {
         guard user != me, let ct = contact(user), !ct.blocked else { return (0, 0) }
         var convs = ((try? context.fetch(FetchDescriptor<Conversation>())) ?? []).filter { $0.isGroup && !$0.left && $0.isMember(user) }
-        convs.append(directConversation(with: ct))
+        if only == nil { convs.append(directConversation(with: ct)) }
+        if let only { convs = convs.filter { only.contains($0.id) } }
         var nMsg = 0, nRec = 0
         for conv in convs {
             let cid = conv.id
@@ -754,13 +755,13 @@ extension SyncEngine {
                 let n = Packed.encode(ev).count + 50
                 if n > 600_000 { continue }                 // one item too big to ever send
                 if !batch.isEmpty && (size + n > 300_000 || batch.count >= 200) {
-                    _ = send(.replay(ReplayPayload(items: batch)), convID: cid, recipients: [user], keyVersion: conv.keyVersion, loud: false)
+                    _ = send(.replay(ReplayPayload(items: batch, share: share ? true : nil)), convID: cid, recipients: [user], keyVersion: conv.keyVersion, loud: false)
                     batch = []; size = 0
                 }
                 batch.append(ev); size += n
             }
             if !batch.isEmpty {
-                _ = send(.replay(ReplayPayload(items: batch)), convID: cid, recipients: [user], keyVersion: conv.keyVersion, loud: false)
+                _ = send(.replay(ReplayPayload(items: batch, share: share ? true : nil)), convID: cid, recipients: [user], keyVersion: conv.keyVersion, loud: false)
             }
         }
         return (nMsg, nRec)
@@ -844,6 +845,15 @@ extension SyncEngine {
                 .filter { $0.kind != "company" }.map(AttItem.init)
             let ordered = [compItem] + all.filter { $0.kind == "member" } + all.filter { $0.kind != "member" }
             for batch in Self.attBatches(ordered) { send(.attendance(AttPayload(items: batch, bulk: true)), in: dc, loud: false) }
+            // 16 Dec 2026: and all the rest of the company's past — finance, stock and procurement, and the history of the
+            // groups we are both in — so a new admin starts with everything.
+            let u = user
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self else { return }
+                self.webSendCompanyData(to: u, share: true)
+                self.resendShared(to: u, share: true)
+                Task { await self.sync() }
+            }
         } else {
             send(.attendance(AttPayload(items: Self.attForEmployee([compItem, memItem]))), in: dc, loud: false)
         }

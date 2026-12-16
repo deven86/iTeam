@@ -199,6 +199,7 @@ struct AddMembersView: View {
     @State private var picked: Set<String> = []
     @State private var search = ""
     @State private var tag = ""
+    @State private var askHistory = false
 
     var body: some View {
         List {
@@ -231,13 +232,31 @@ struct AddMembersView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Add") {
-                    engine.addMembers(conv, contacts.filter { picked.contains($0.userID) })
-                    dismiss()
-                }
+                Button("Add") { askHistory = true }
                 .disabled(picked.isEmpty)
             }
         }
+        // 16 Dec 2026: the person adding chooses whether the new members get the group's past messages and tasks.
+        .confirmationDialog("Share past messages?", isPresented: $askHistory, titleVisibility: .visible) {
+            Button("Yes, share past messages") { add(history: true) }
+            Button("No, only new messages") { add(history: false) }
+        } message: {
+            Text("The new members can get this group's earlier messages, tasks and records.")
+        }
+    }
+
+    private func add(history: Bool) {
+        let people = contacts.filter { picked.contains($0.userID) }
+        engine.addMembers(conv, people)
+        if history {
+            let eng = engine, cid = conv.id, ids = people.map(\.userID)
+            // After the new key has gone out, so they can read it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                for u in ids { eng.resendShared(to: u, only: [cid], share: true) }
+                Task { await eng.sync() }
+            }
+        }
+        dismiss()
     }
 }
 

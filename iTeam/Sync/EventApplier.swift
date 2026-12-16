@@ -34,7 +34,7 @@ struct EventApplier {
         // member of this chat may; my own other devices always may. Otherwise a person can only re-send what they
         // wrote themselves — nobody can plant records in someone else's name.
         guard e.from == me || !conv.isGroup || conv.isMember(e.from) else { return .ignored }
-        let trusted = e.from == me || Web.recovering
+        let trusted = e.from == me || Web.recovering || (p.share == true && engine.mayShareHistory(from: e.from, conv: conv))
         let unread = conv.unread
         let before = Set(ctx.insertedModelsArray.compactMap { ($0 as? ActivityItem)?.id })
         replayFlag.on = true

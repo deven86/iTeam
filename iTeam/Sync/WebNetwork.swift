@@ -137,7 +137,7 @@ extension SyncEngine {
     /// stores and projects they belong to. Sent as copies in the name of each record's owner, which only a phone that
     /// is getting its data back accepts.
     @discardableResult
-    func webSendCompanyData(to user: String) -> Int {
+    func webSendCompanyData(to user: String, share: Bool = false) -> Int {
         guard let context else { return 0 }
         let dm = Self.directID(me, user)
         var events: [Event] = []
@@ -204,12 +204,25 @@ extension SyncEngine {
             let n = Packed.encode(ev).count + 50
             if n > 700_000 { continue }
             if !bundle.isEmpty && size + n > 300_000 {
-                _ = send(.replay(ReplayPayload(items: bundle)), convID: dm, recipients: [user], keyVersion: 0, loud: false); bundle = []; size = 0
+                _ = send(.replay(ReplayPayload(items: bundle, share: share ? true : nil)), convID: dm, recipients: [user], keyVersion: 0, loud: false); bundle = []; size = 0
             }
             bundle.append(ev); size += n
         }
-        if !bundle.isEmpty { _ = send(.replay(ReplayPayload(items: bundle)), convID: dm, recipients: [user], keyVersion: 0, loud: false) }
+        if !bundle.isEmpty { _ = send(.replay(ReplayPayload(items: bundle, share: share ? true : nil)), convID: dm, recipients: [user], keyVersion: 0, loud: false) }
         return count
+    }
+
+    /// Who may hand me old data (`ReplayPayload.share`): in a group its owner or an admin; in a direct chat an owner or
+    /// admin of a company I belong to (as owner, admin or employee).
+    func mayShareHistory(from user: String, conv: Conversation) -> Bool {
+        guard !user.isEmpty, user != me else { return false }
+        if conv.isGroup { let r = conv.role(of: user); return r == .owner || r == .admin }
+        let companies = ((try? context?.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? [])
+        return companies.contains { c in
+            guard c.company.isStaff(user) else { return false }
+            if c.company.isStaff(me) { return true }
+            return attAllFor(company: c.id).contains { $0.kind == "member" && !$0.deleted && $0.member.userID == me }
+        }
     }
 
     // MARK: 3. Staying equal (owner ↔ admins, once a day)

@@ -618,6 +618,7 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<String?>(null) }
+    var askHistory by remember { mutableStateOf<List<String>?>(null) }
     val picked = remember { mutableStateListOf<String>() }
     val scope = rememberCoroutineScope()
     val me = app.store.me
@@ -668,11 +669,25 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
     }
     if (adding) AlertDialog(onDismissRequest = { adding = false }, title = { Text(tr("Add members")) },
         text = { Box(Modifier.heightIn(max = 420.dp)) { ContactPicker(app, picked, exclude = conv.members) } },
-        confirmButton = { TextButton({ adding = false; app.run(scope) { app.sync.addMembers(id, picked.toList()) } }, enabled = picked.isNotEmpty()) { Text(tr("Add")) } },
+        confirmButton = { TextButton({ adding = false; askHistory = picked.toList() }, enabled = picked.isNotEmpty()) { Text(tr("Add")) } },
         dismissButton = { TextButton({ adding = false }) { Text(tr("Cancel")) } })
     // Group duties: my open tasks in this group must be handed to someone before I leave (same rule as iPhone).
     val myDuties = remember(app.tick) { app.store.taskList().filter { it.conv == id && !it.deleted && it.status != "done" && me in it.assignees } }
     var handTo by remember { mutableStateOf("") }
+    // 16 Dec 2026: the person adding chooses whether the new members get the group's past messages and tasks.
+    askHistory?.let { people ->
+        fun go(history: Boolean) {
+            askHistory = null
+            app.run(scope) {
+                app.sync.addMembers(id, people)
+                if (history) { kotlinx.coroutines.delay(2000); people.forEach { u -> app.sync.resendShared(u, only = setOf(id), share = true) } }
+            }
+        }
+        AlertDialog(onDismissRequest = { askHistory = null }, title = { Text(tr("Share past messages?")) },
+            text = { Text(tr("The new members can get this group's earlier messages, tasks and records.")) },
+            confirmButton = { TextButton({ go(true) }) { Text(tr("Yes, share past messages")) } },
+            dismissButton = { TextButton({ go(false) }) { Text(tr("No, only new messages")) } })
+    }
     // Remove a member (owner / admins): their open tasks in this group are handed to someone first (same rule as iPhone).
     removing?.let { who ->
         val duties = remember(app.tick, who) { app.store.taskList().filter { it.conv == id && !it.deleted && it.status != "done" && who in it.assignees } }

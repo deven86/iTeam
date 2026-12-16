@@ -66,29 +66,36 @@ object PrivateServer {
         return Triple(i.optLong("used"), i.optLong("quota"), files)
     }
 
-    /** Network: makes a fresh locked backup and sends it; keeps this phone's newest 7. */
-    fun upload(ctx: Context, store: Store, pass: String, progress: (Float) -> Unit = {}) {
+    /** Network: sends a finished locked backup; keeps this phone's newest 7. The caller (BackupService) built the file
+     *  and tries again when the connection drops. */
+    fun send(store: Store, tmp: File, progress: (Float) -> Unit = {}) {
         val l = line(store) ?: throw Exception("No server set")
-        val tmp = File(ctx.cacheDir, "vault-up.itb")
-        tmp.outputStream().use { Backup.write(ctx, store, it, pass, progress) }
         val prefix = "android-" + store.me.take(8).replace(Regex("[^A-Za-z0-9_-]"), "") + "-"
         val name = prefix + java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(java.util.Date()) + ".itbackup"
-        try {
-            // 13 Dec 2026 (same as iPhone): make room first — remove this phone's older copies, oldest first, keeping the newest.
-            val (used, quota, files) = info(l)
-            if (quota > 0) {
-                var free = quota - used
-                files.filter { it.name.startsWith(prefix) }.drop(1).reversed().forEach { old ->
-                    if (free < tmp.length() && runCatching { read(open(l, "DELETE", "/f/${old.name}")) }.isSuccess) free += old.size
-                }
-                if (free < tmp.length()) throw Exception("This backup is ${tmp.length() / 1_048_576} MB, but the server space has ${maxOf(0, free) / 1_048_576} MB free of ${quota / 1_048_576} MB. Ask for a bigger space, or keep fewer backups.")
+        // 13 Dec 2026 (same as iPhone): make room first — remove this phone's older copies, oldest first, keeping the newest.
+        val (used, quota, files) = info(l)
+        if (quota > 0) {
+            var free = quota - used
+            files.filter { it.name.startsWith(prefix) }.drop(1).reversed().forEach { old ->
+                if (free < tmp.length() && runCatching { read(open(l, "DELETE", "/f/${old.name}")) }.isSuccess) free += old.size
             }
-            val c = open(l, "PUT", "/f/$name").apply { doOutput = true; setFixedLengthStreamingMode(tmp.length()); readTimeout = 1_800_000; setRequestProperty("Content-Type", "application/octet-stream") }
-            c.outputStream.use { out -> tmp.inputStream().use { it.copyTo(out) } }
+            if (free < tmp.length()) throw Exception("this backup is ${tmp.length() / 1_048_576} MB, but the server space has ${maxOf(0, free) / 1_048_576} MB free of ${quota / 1_048_576} MB. Ask for a bigger space, or choose \"Chats & data only\"")
+        }
+        val total = tmp.length().coerceAtLeast(1)
+        val c = open(l, "PUT", "/f/$name").apply { doOutput = true; setFixedLengthStreamingMode(tmp.length()); readTimeout = 1_800_000; setRequestProperty("Content-Type", "application/octet-stream") }
+        try {
+            c.outputStream.use { out ->
+                tmp.inputStream().use { input ->
+                    val buf = ByteArray(256 * 1024); var done = 0L
+                    while (true) { val n = input.read(buf); if (n < 0) break; out.write(buf, 0, n); done += n; progress(done.toFloat() / total) }
+                }
+            }
             read(c)
-        } finally { tmp.delete() }
-        store.setSecret("vault.last", System.currentTimeMillis().toString())
-        info(l).third.filter { it.name.startsWith(prefix) }.drop(7).forEach { runCatching { read(open(l, "DELETE", "/f/${it.name}")) } }
+        } finally { c.disconnect() }
+        // Proof, not hope: the server must now list the file at its full size.
+        val after = info(l).third
+        if (after.none { it.name == name && it.size == tmp.length() }) throw Exception("the server did not keep the whole file")
+        after.filter { it.name.startsWith(prefix) }.drop(7).forEach { runCatching { read(open(l, "DELETE", "/f/${it.name}")) } }
     }
 
     /** Network: downloads one backup; the restore then runs like a picked file. */
@@ -101,14 +108,6 @@ object PrivateServer {
         return out
     }
 
-    /** From the daily worker: once a day, when a server and a backup password are set. */
-    fun autoIfDue(ctx: Context, store: Store) {
-        line(store) ?: return
-        val pass = store.secret("vault.pass") ?: store.secret("backup.pass") ?: return
-        val last = store.secret("vault.last")?.toLongOrNull() ?: 0
-        if (System.currentTimeMillis() - last < 20 * 3600_000L) return
-        upload(ctx, store, pass)
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,6 +124,17 @@ fun PrivateServerScreen(app: AppState, onBack: () -> Unit) {
     var restoring by remember { mutableStateOf<PrivateServer.VFile?>(null) }
     var vaultPhone by remember { mutableStateOf(app.store.prefBool("vault.phone", false)) }
     var reload by remember { mutableStateOf(0) }
+    var bStatus by remember { mutableStateOf(BackupService.status) }
+    var bFraction by remember { mutableStateOf(BackupService.fraction) }
+    var bRunning by remember { mutableStateOf(BackupService.running) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val was = bRunning
+            bStatus = BackupService.status; bFraction = BackupService.fraction; bRunning = BackupService.running
+            if (was && !bRunning) reload++          // a backup just ended: show the server's new list
+            kotlinx.coroutines.delay(500)
+        }
+    }
     val view = androidx.compose.ui.platform.LocalView.current
     DisposableEffect(vaultPhone) { view.keepScreenOn = vaultPhone; onDispose { view.keepScreenOn = false } }
     LaunchedEffect(line, reload) {
@@ -158,12 +168,14 @@ fun PrivateServerScreen(app: AppState, onBack: () -> Unit) {
                 Text(tr("⚠️ Remember this password. Without it the backup can't be opened — not even by iTeam."), style = MaterialTheme.typography.bodySmall)
                 Button({
                     app.store.setSecret("vault.pass", pass)
-                    busy = tr("Sending to your server…"); progress = 0f; err = null
-                    Thread {
-                        runCatching { PrivateServer.upload(ctx, app.store, pass) { progress = it } }.onFailure { err = it.message }
-                        busy = null; reload++
-                    }.start()
-                }, enabled = busy == null && pass.length >= 6, modifier = Modifier.fillMaxWidth()) { Text("⬆ " + tr("Back up to my server now")) }
+                    err = null
+                    // Runs in a service with a notification: it keeps going with the screen off or another app open.
+                    runCatching { BackupService.start(ctx, null, pass) }.onFailure { err = it.message }
+                }, enabled = busy == null && !bRunning && pass.length >= 6, modifier = Modifier.fillMaxWidth()) { Text("⬆ " + tr("Back up to my server now")) }
+                bStatus?.let { st ->
+                    Text(st, fontWeight = FontWeight.SemiBold, color = if (BackupService.lastOK == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                    if (bRunning) LinearProgressIndicator(progress = { bFraction }, modifier = Modifier.fillMaxWidth())
+                }
                 Text(tr("Every day a copy goes to this server. The newest 7 are kept. Files are locked on this phone before they leave; the server can't open them."), style = MaterialTheme.typography.labelSmall)
                 Text(tr("Recover from the server"), fontWeight = FontWeight.Bold)
                 val files = info?.third ?: emptyList()

@@ -92,17 +92,8 @@ object Backup {
         store.importSecrets(secrets)
     }
 
-    /** Daily auto backup to the place the user chose (called from the background worker). */
-    fun autoIfDue(ctx: Context) {
-        val store = Store.get(ctx)
-        runCatching { PrivateServer.autoIfDue(ctx, store) }     // a copy to the company's private server, once a day
-        val uri = store.secret("backup.uri")?.let(Uri::parse) ?: return
-        val pass = store.secret("backup.pass") ?: return
-        val last = store.secret("backup.last")?.toLongOrNull() ?: 0
-        if (System.currentTimeMillis() - last < 24 * 3600_000L) return
-        runCatching {
-            ctx.contentResolver.openOutputStream(uri, "wt")?.use { write(ctx, store, it, pass) }
-            store.setSecret("backup.last", System.currentTimeMillis().toString())
-        }
-    }
+    /** Daily backup to the place the user chose and to the private server. The work runs in BackupService (a
+     *  foreground service): here, inside the 15-minute mailbox check, a large backup never finished and left an empty
+     *  or broken file where yesterday's good backup had been (16 Dec 2026). */
+    fun autoIfDue(ctx: Context) = BackupService.autoIfDue(ctx)
 }

@@ -523,22 +523,16 @@ fun BackupScreen(app: AppState, onBack: () -> Unit) {
     val okPass = pass.length >= 6 && pass == pass2
     val saveTo = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        busy = "Backing up…"; progress = 0f
-        scope.launch {
-            try {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { Backup.write(ctx, app.store, it, pass) { p -> progress = p } }
-                }
-                if (auto) {
-                    runCatching { ctx.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
-                    app.store.setSecret("backup.uri", uri.toString()); app.store.setSecret("backup.pass", pass)
-                }
-                app.store.setSecret("backup.last", System.currentTimeMillis().toString())
-                app.toast = "✅ Backup saved"
-            } catch (e: Exception) { app.toast = "Backup failed: ${e.message}" }
-            busy = null
-        }
+        // Kept for the daily backup, and so the service may write there after this screen is closed.
+        runCatching { ctx.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        if (auto) { app.store.setSecret("backup.uri", uri.toString()); app.store.setSecret("backup.pass", pass) }
+        // Runs in a service with a notification: it keeps going with the screen off or another app open (16 Dec 2026).
+        runCatching { BackupService.start(ctx, uri, pass) }.onFailure { app.toast = "Backup could not start: ${it.message}" }
     }
+    var bStatus by remember { mutableStateOf(BackupService.status) }
+    var bFraction by remember { mutableStateOf(BackupService.fraction) }
+    var bRunning by remember { mutableStateOf(BackupService.running) }
+    LaunchedEffect(Unit) { while (true) { bStatus = BackupService.status; bFraction = BackupService.fraction; bRunning = BackupService.running; kotlinx.coroutines.delay(500) } }
     // Restore runs in a foreground service (notification with progress): it keeps going when the phone is locked or
     // another app is opened, and a copy that stopped part-way continues from where it stopped.
     val openFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
@@ -550,12 +544,20 @@ fun BackupScreen(app: AppState, onBack: () -> Unit) {
     var rFraction by remember { mutableStateOf(RestoreService.fraction) }
     LaunchedEffect(Unit) { while (true) { rStatus = RestoreService.status; rFraction = RestoreService.fraction; kotlinx.coroutines.delay(500) } }
     val view = androidx.compose.ui.platform.LocalView.current
-    DisposableEffect(RestoreService.running) { view.keepScreenOn = RestoreService.running; onDispose { view.keepScreenOn = false } }
+    DisposableEffect(RestoreService.running, bRunning) { view.keepScreenOn = RestoreService.running || bRunning; onDispose { view.keepScreenOn = false } }
     Scaffold(topBar = { PremiumTopBar(tr("Backup & restore"), onBack) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(tr("Your chats, tasks, files and keys in one encrypted file. Save it to Google Drive, OneDrive, Dropbox or your phone — you choose on the next screen."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (last != null) Text("Last backup: ${dateText(last)} ${time(last)}", fontWeight = FontWeight.SemiBold)
+            if (last != null) Text("Last backup: ${dateText(last)} ${time(last)}" + (app.store.secret("backup.where")?.let { " · $it" } ?: "") +
+                (app.store.secret("backup.size")?.toLongOrNull()?.let { " · ${it / 1_048_576} MB" } ?: ""), fontWeight = FontWeight.SemiBold)
+            bStatus?.let { st ->
+                ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+                    Text(st, fontWeight = FontWeight.SemiBold, color = if (BackupService.lastOK == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                    if (bRunning) LinearProgressIndicator(progress = { bFraction }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                    if (bRunning) Text(tr("Keeps going when the phone is locked or you switch apps (see the notification)."), style = MaterialTheme.typography.labelSmall)
+                } }
+            }
             rStatus?.let { st ->
                 ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
                     Text(st, fontWeight = FontWeight.SemiBold)
@@ -584,10 +586,11 @@ fun BackupScreen(app: AppState, onBack: () -> Unit) {
                 }
             }
             Button({ saveTo.launch("iTeam-backup-${java.text.SimpleDateFormat("yyyy-MM-dd").format(java.util.Date())}.itb") },
-                enabled = okPass && busy == null, modifier = Modifier.fillMaxWidth().height(52.dp)) { Icon(Icons.Default.CloudUpload, null); Spacer(Modifier.width(8.dp)); Text(tr("Back up now")) }
+                enabled = okPass && busy == null && !bRunning, modifier = Modifier.fillMaxWidth().height(52.dp)) { Icon(Icons.Default.CloudUpload, null); Spacer(Modifier.width(8.dp)); Text(tr("Back up now")) }
             OutlinedButton({ openFile.launch(arrayOf("*/*")) }, enabled = pass.length >= 6 && busy == null, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Icon(Icons.Default.Restore, null); Spacer(Modifier.width(8.dp)); Text(tr("Restore from a backup"))
             }
+            Text(tr("Where is my backup? In the app and account you pick on the next screen, under the name iTeam-backup-(date).itb. With Google Drive, the file appears only after Drive itself has uploaded it: open Drive, check you are in the same Google account, and wait until the upload finishes. For a large backup, \"Chats & data only\" is much smaller and faster."), style = MaterialTheme.typography.bodySmall)
             Text(tr("Restoring replaces everything on this phone with the backup. Enter the backup's password above first."), style = MaterialTheme.typography.bodySmall)
             busy?.let { Text(it, fontWeight = FontWeight.SemiBold); LinearProgressIndicator({ progress }, Modifier.fillMaxWidth()) }
         }

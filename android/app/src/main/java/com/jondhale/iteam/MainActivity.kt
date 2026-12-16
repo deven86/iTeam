@@ -81,6 +81,9 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         L10n.load(this, getSharedPreferences("iteam.ui", MODE_PRIVATE).getString("lang", "en") ?: "en")
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         PollWorker.schedule(this)
+        // The daily backup, when one is due: started here because Android lets a foreground service start only while
+        // the app is open (16 Dec 2026).
+        runCatching { BackupService.autoIfDue(this) }
         Push.register(this)
         handle(intent)
         LookState.load(Store.get(this))

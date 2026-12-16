@@ -303,6 +303,16 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         return id
     }
 
+    /** Make a member an admin, or take it back (owner and admins only; the owner stays owner). Same event as iPhone. */
+    fun setAdmin(convID: String, user: String, admin: Boolean) {
+        val c = store.conv(convID) ?: return
+        if (!c.canManage(me) || c.left || user == c.owner || user !in c.members) return
+        val admins = (if (admin) c.admins + user else c.admins - user).distinct()
+        synchronized(store) { store.convs[convID]?.admins = admins; store.save() }
+        val now = store.conv(convID) ?: return
+        send(convID, ev("group", groupPayload(now, now.members, now.keyVersion)), loud = false)
+    }
+
     fun addMembers(convID: String, people: List<String>) {
         val c = store.conv(convID) ?: return
         val new = people.filter { !c.members.contains(it) }.take((256 - c.members.size).coerceAtLeast(0))

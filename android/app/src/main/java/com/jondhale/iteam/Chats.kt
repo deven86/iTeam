@@ -639,7 +639,22 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
             }
             items(conv.members) { m ->
                 PersonThemed(app, m) { ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), leadingContent = { Avatar(app.store.name(m), 40, photo = app.store.photoOf(m)) }, headlineContent = { Text(if (m == me) "You" else app.store.name(m)) },
-                    trailingContent = { Text(if (m == conv.owner) "Owner" else if (m in conv.admins) "Admin" else "", style = MaterialTheme.typography.labelSmall) }) }
+                    trailingContent = { Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (m == conv.owner) tr("Owner") else if (m in conv.admins) tr("Admin") else "", style = MaterialTheme.typography.labelSmall)
+                        // Owner and admins: make a member admin, or remove admin (same as iPhone's member menu).
+                        if (conv.canManage(me) && !conv.left && m != me && m != conv.owner) {
+                            var menu by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, tr("Member options")) }
+                                DropdownMenu(menu, { menu = false }) {
+                                    if (m in conv.admins) DropdownMenuItem({ Text(tr("Remove admin")) }, { menu = false; app.run(scope) { app.sync.setAdmin(id, m, false) } },
+                                        leadingIcon = { Icon(Icons.Default.StarBorder, null) })
+                                    else DropdownMenuItem({ Text(tr("Make admin")) }, { menu = false; app.run(scope) { app.sync.setAdmin(id, m, true) } },
+                                        leadingIcon = { Icon(Icons.Default.Star, null) })
+                                }
+                            }
+                        }
+                    } }) }
             }
             item {
                 if (conv.canManage(me) && !conv.left) TextButton({ picked.clear(); adding = true }, Modifier.padding(8.dp)) { Icon(Icons.Default.PersonAdd, null); Spacer(Modifier.width(8.dp)); Text(tr("Add members")) }

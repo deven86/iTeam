@@ -30449,6 +30449,22 @@
     }
    }
   },
+  "Member options": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सदस्य विकल्प"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सदस्य पर्याय"
+     }
+    }
+   }
+  },
   "Member removed": {
    "localizations": {
     "hi": {

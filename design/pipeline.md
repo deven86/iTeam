@@ -69,6 +69,7 @@ NEXT: he makes the repo public → compile checks (Android + iPhone) → fix →
 
 - A75 Finance export and month picker (his words 16 Dec 20:11, screenshot of Finance → menu: "export entire data … now it only exports data of that month … spinning date like Apple has … I have to click for every month").
   (1) Export report (PDF), Excel (CSV) and Tally (XML) ask first: This month / Choose months (from–to) / All data. Also ask (20:17): Income only / Expenses only / Both. The PDF carries a QR: scanning it later opens Finance on the same period and the same Income/Expenses choice, for members of that book only (A74 rule). (2) The month bar opens an Apple-style wheel picker (month + year) to jump straight to any month, instead of tapping back one month at a time. iPhone and Android the same.
+  (3) (20:48) "All entries" list at the bottom of Finance, like a bank statement: every entry of the book, newest first, grouped by date, each row with party/title, mode, amount in green (in) or red (out) and the running balance; scrolls through all months without changing the month; search and the Income/Expenses/Both filter on top; tap a row to open it.
 
 ## 1. Waiting for his phone test (built and uploaded; remove once he confirms)
 - A47/A53 Stock Pro entries reaching his iPhone (JOURNAL, Manupatra) — builds 177+.

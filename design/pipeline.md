@@ -9,12 +9,14 @@ Cleaned 15 Dec 2026 (21:46, his words: "Check what is done already and remove th
 - Be honest, correct him, short mobile replies. Credits are limited.
 - RULE 14 Dec: data created in a company reaches every member of that module, connected to each other or not.
 
-## What is live (16 Dec 2026, ~04:15 IST)
-- iPhone build 182 (1.0.4, commit 47426a4): internal testers; submitted to Beta App Review for external 16 Dec. Build 181 is approved for external testers.
-- Android 1.0.424 on the website (same commit).
-- 182 / 1.0.424 fixes from his phone test of 181: a number typed as a requirement's Unit showed stock as "2 2" (unit is now picked; a numeric unit shows as none); stock could go below zero (an entry, transfer or counter sale can no longer take out more than the store holds); task PDF is one group or one person per file. Everything marked "WRITTEN, not uploaded" below is in these two builds. Server (relay) 6d4c7ec, Mumbai, 909 MB.
-- App Store: 1.0.3 live. 1.0.4 with build 178 WAITING FOR REVIEW, manual release (not 180).
+## What is live (16 Dec 2026, 15:45 IST)
+- iPhone build 183 (1.0.4, commit 58485e5): internal testers now; submitted to Beta App Review for external 16 Dec 15:40 IST. Builds 181 and 182 are older; 181 is approved for external.
+- Android 1.0.434 on the website (same commit; Pages deployment of 543dc91 succeeded 15:42 IST).
+- Server: version 20261216-0056f47 since 14:30 IST (see the stability pass, item 1).
+- 183 / 1.0.434 hold everything written 15–16 Dec that was waiting (Android backup service, Approvals bell, iPhone server upload) plus the stability pass below. Guide page 21d.
+- App Store: 1.0.3 live. 1.0.4 with build 178 WAITING FOR REVIEW, manual release, untouched.
 - NOTHING from 14–16 Dec has been confirmed on a real phone.
+- Simulator walk on this code (run 49763739337, iPhone and iPad × real, tour, wonders): all six reached the end, the app never stopped. Stalls of 2–10 s were noted, most inside Apple's drawing code; the runner's simulator had no graphics hardware that day ("AppleM2ScalerParavirtDriver" missing), so this run cannot say how much is the app. Slowest spot: iPad, Chats → Settings → Companies. One stall of 4–5 s at launch was iTeam waiting inside a notifications call on the screen thread: not looked into. The tour's "Companies, roles & kiosk" button name is out of date (Settings was rearranged), a fault of the test, not the app.
 
 ## STABILITY PASS — 16 Dec 13:37, his words: "make it stable for android and ios . Final check for mass use … Run on a simulator do the changes needed and publish everywhere android and internal external ios tester"
 Upload of the apps is authorised by that message (iPhone internal → external → Android). The SERVER is not named: deploy needs his OK.

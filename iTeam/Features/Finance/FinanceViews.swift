@@ -17,6 +17,9 @@ struct FinanceHomeView: View {
     @State private var emi = false
     @State private var approve: FinRecord?
     @State private var proList: String?
+    @State private var exporting: FinExportSheet.Kind?
+    @State private var what: FinWhat = .both
+    @State private var notMember = false
 
     private var pro: Bool { modules.isOn(ModuleRegistry.financePro) }
     private var books: [(id: String, name: String)] { engine.finBooks }
@@ -53,6 +56,10 @@ struct FinanceHomeView: View {
                 entries(ls.filter(inMonth))
                 categories(paid.filter { !$0.isIn })
                 FinInsights(lines: ls, paid: paid, month: month)
+                // Every entry of the book, newest first, like a bank statement (16 Dec 2026).
+                FinAllEntries(lines: ls, what: $what) { l in
+                    if let r = l.record { editing = r } else if let link = l.link, let u = URL(string: link) { router.handle(u) }
+                }
                 if pro {
                     Section("Finance Pro") {
                         Button { proList = "recurring" } label: { Label("Recurring payments (rent, salary, EMIs)", systemImage: "repeat") }
@@ -87,8 +94,28 @@ struct FinanceHomeView: View {
             .sheet(item: Binding(get: { proList.map { FinDir(dir: $0) } }, set: { proList = $0?.dir })) { x in
                 NavigationStack { FinProList(mode: x.dir, book: book, records: all.filter { $0.book == book && $0.kind == "entry" }) }
             }
+            .sheet(item: $exporting) { k in
+                FinExportSheet(kind: k, lines: ls, book: book, bookName: bookName, month: month) { u in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { shareItems = ShareItems(items: [u]) }
+                }
+            }
+            .alert("You are not a member", isPresented: $notMember) { Button("OK", role: .cancel) {} } message: {
+                Text("This report belongs to a company book you are not part of, or to someone else's personal finance.")
+            }
+            .onChange(of: router.openFinance) { _, l in if let l { openLink(l) } }
+            .onAppear { if let l = router.openFinance { openLink(l) } }
             .shareSheet($shareItems)
         }
+    }
+
+    /// A scanned Finance QR: the same book, first month of the period and income / expenses choice — only for its members.
+    private func openLink(_ l: FinLink) {
+        router.openFinance = nil
+        let mine = l.book == "personal" ? l.owner == engine.me : books.contains { $0.id == l.book }
+        guard mine else { notMember = true; return }
+        book = l.book
+        if let f = l.period.to ?? l.period.from { month = f }
+        what = l.what
     }
 
     @ViewBuilder
@@ -190,22 +217,14 @@ struct FinanceHomeView: View {
             }
         }
         ToolbarItem(placement: .secondaryAction) {
-            Button("Export report (PDF)", systemImage: "doc.richtext") {
-                if let u = PDFMaker.make(title: "\(bookName) — \(month.formatted(.dateTime.month(.wide).year()))", bodyHTML: FinExport.html(ls, month: month),
-                                         fileName: "Finance \(bookName)", module: "Finance", icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92],
-                                         charts: PDFCharts.finance(ls, month: month), qr: "iteam://open/finance") { shareItems = ShareItems(items: [u]) }
-            }
+            Button("Export report (PDF)", systemImage: "doc.richtext") { exporting = .pdf }
         }
         ToolbarItem(placement: .secondaryAction) {
-            Button("Export Excel (CSV)", systemImage: "tablecells") {
-                if let u = Exporter.file(FinExport.csv(ls), name: "Finance \(bookName).csv") { shareItems = ShareItems(items: [u]) }
-            }
+            Button("Export Excel (CSV)", systemImage: "tablecells") { exporting = .csv }
         }
         if pro {
             ToolbarItem(placement: .secondaryAction) {
-                Button("Export to Tally (XML)", systemImage: "arrow.down.doc") {
-                    if let u = Exporter.file(FinExport.tally(ls.filter { $0.status == "paid" && inMonth($0) }, company: bookName), name: "Tally \(bookName).xml") { shareItems = ShareItems(items: [u]) }
-                }
+                Button("Export to Tally (XML)", systemImage: "arrow.down.doc") { exporting = .tally }
             }
             ToolbarItem(placement: .secondaryAction) { Button("Import bank statement (CSV)", systemImage: "building.columns") { importing = true } }
             ToolbarItem(placement: .secondaryAction) { Button("Savings goals", systemImage: "target") { goals = true } }

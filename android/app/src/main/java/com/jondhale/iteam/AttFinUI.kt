@@ -674,9 +674,22 @@ private fun AddMemberDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
 fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     val books = remember(app.tick) { app.sync.finBooks() }
     var book by remember { mutableStateOf("personal") }
+    // Month shown (16 Dec 2026: ← month → with wheels), export choices, and the all-entries list.
+    var month by remember { mutableLongStateOf(monthStart(System.currentTimeMillis())) }
+    var what by remember { mutableStateOf("both") }
+    var search by remember { mutableStateOf("") }
+    var shown by remember { mutableIntStateOf(100) }
+    var exporting by remember { mutableStateOf(false) }
+    // A scanned Finance QR: same book, month and income / expenses — only for the people of that book.
+    FinLink.pending.value?.let { l ->
+        LaunchedEffect(l) {
+            FinLink.pending.value = null
+            if (FinLink.mine(app, l)) { book = l.book; (l.period.to ?: l.period.from)?.let { month = monthStart(it) }; what = l.what }
+            else app.toast = tr("You are not a member") + " — " + tr("this report belongs to a company book you are not part of, or to someone else's personal finance.")
+        }
+    }
     val all = remember(app.tick, book) { app.store.finList().filter { it.s("book") == book && !it.deleted && it.s("kind") != "goal" } }
-    val month = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0) }.timeInMillis
-    val paidMonth = all.filter { it.status == "paid" && it.finDate >= month }
+    val paidMonth = all.filter { it.status == "paid" && it.finDate >= month && it.finDate < monthAdd(month, 1) }
     val income = paidMonth.filter { it.isIn }.sumOf { it.amount }
     val expense = paidMonth.filter { !it.isIn }.sumOf { it.amount }
     val attention = all.filter { it.status == "due" || it.status == "pending" }.sortedBy { it.finDate }
@@ -695,7 +708,7 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     Scaffold(topBar = { PremiumTopBar(tr("Finance"), onBack) { IconButton({ pro = true }) { Icon(Icons.Default.WorkspacePremium, tr("Finance Pro")) }
             IconButton({ emi = true }) { Icon(Icons.Default.Percent, tr("Loan & EMI calculator")) }
             IconButton({ voucher = true }) { Icon(Icons.Default.Receipt, tr("New receipt / voucher")) }
-            PdfButton("Finance", books.firstOrNull { it.first == book }?.second ?: "Finance", charts = { ModuleCharts.finance(app, book) }, qr = "iteam://open/finance") { ReportText.finance(app, book) } } },
+            IconButton({ exporting = true }) { Icon(Icons.Default.PictureAsPdf, tr("Export")) } } },
         floatingActionButton = { Row {
             ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.ArrowDownward, null) }, text = { Text(tr("Income")) },
                 containerColor = Color(0xFFD7F5DD), contentColor = Color(0xFF0B5D2A), modifier = Modifier.semantics { contentDescription = tr("Income") })     // dark text: in dark mode it was white on pale green
@@ -710,7 +723,8 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
                     books.forEach { (id, name) -> FilterChip(book == id, { book = id }, label = { Text(name) }, modifier = Modifier.padding(end = 6.dp)) }
                 }
-                StatRow(Triple("Net this month", money(income - expense), null), Triple("Income", money(income), null), Triple("Spent", money(expense), null))
+                MonthBar(month) { month = it }
+                StatRow(Triple("Net", money(income - expense), null), Triple("Income", money(income), null), Triple("Spent", money(expense), null))
             }
             if (attention.isNotEmpty()) {
                 item { SectionHeader(tr("Due & waiting approval")) }
@@ -726,20 +740,17 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
                 }
             }
             // 13 Dec redesign: what is due and the latest entries come first; the charts follow, then every entry.
-            val list = all.filter { it.status == "paid" || it.status == "rejected" }.sortedByDescending { it.finDate }
-            item { SectionHeader(tr("Latest entries")) }
-            if (list.isEmpty()) item { Empty(tr("No entries yet. Add income or an expense.")) }
-            items(list.take(5), key = { "l" + it.id }) { r -> FinRow(r) { editing = r } }
+            val list = all.filter { (it.status == "paid" || it.status == "rejected") && it.finDate >= month && it.finDate < monthAdd(month, 1) }.sortedByDescending { it.finDate }
+            item { SectionHeader(monthTitle(month)) }
+            if (list.isEmpty()) item { Empty(tr("No money recorded this month. Add income or an expense.")) }
+            items(list.take(150), key = { "l" + it.id }) { r -> FinRow(r) { editing = r } }
             item {
                 val days = lastDays(7)
                 val spent = days.map { (_, start) -> all.filter { !it.isIn && it.status == "paid" && it.finDate >= start && it.finDate < start + 86_400_000 }.sumOf { it.amount }.toFloat() }
                 BarChartCard("Spending · last 7 days", money(spent.sum().toDouble()), days.map { it.first }, spent)
             }
             items(ModuleCharts.finance(app, book), key = { "ch" + it.title }) { ChartCard(it) }
-            if (list.size > 5) {
-                item { SectionHeader(tr("All entries") + " (${list.size})") }
-                items(list.drop(5).take(200), key = { it.id }) { r -> FinRow(r) { editing = r } }
-            }
+            finAllEntries(all, what, { what = it }, search, { search = it }, shown, { shown += 100 }) { editing = it }
             if (book == "personal") {
                 val lines = moduleLines
                 if (lines.isNotEmpty()) {
@@ -754,6 +765,7 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
             item { Spacer(Modifier.height(90.dp)) }
         }
     }
+    if (exporting) FinExportDialog(app, all, book, books.firstOrNull { it.first == book }?.second ?: "Finance", month) { exporting = false }
     adding?.let { isIn -> FinEditor(app, null, book, isIn, isOwner) { adding = null } }
     editing?.let { r -> FinEditor(app, r, book, r.isIn, isOwner) { editing = null } }
 }

@@ -4017,6 +4017,22 @@
     }
    }
   },
+  "All data": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पूरा डेटा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व डेटा"
+     }
+    }
+   }
+  },
   "All doses for today are marked. 🎉": {
    "localizations": {
     "hi": {
@@ -6929,6 +6945,22 @@
     }
    }
   },
+  "Bal": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेष"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शिल्लक"
+     }
+    }
+   }
+  },
   "Balloons at dawn, sunflowers, a koi pond, the monsoon and snowfall at night.": {
    "localizations": {
     "hi": {
@@ -7933,6 +7965,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "पुस्तके"
+     }
+    }
+   }
+  },
+  "Both": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोनों"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोन्ही"
      }
     }
    }
@@ -11005,6 +11053,38 @@
      "stringUnit": {
       "state": "translated",
       "value": "लिस्टिंग फोटो निवडा"
+     }
+    }
+   }
+  },
+  "Choose month": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "महीना चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "महिना निवडा"
+     }
+    }
+   }
+  },
+  "Choose months": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "महीने चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "महिने निवडा"
      }
     }
    }
@@ -19537,6 +19617,22 @@
     }
    }
   },
+  "Expenses only": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ खर्च"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त खर्च"
+     }
+    }
+   }
+  },
   "Expenses to recover": {
    "localizations": {
     "hi": {
@@ -25729,6 +25825,22 @@
     }
    }
   },
+  "Income only": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ आय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त उत्पन्न"
+     }
+    }
+   }
+  },
   "Incredible India": {
    "localizations": {
     "hi": {
@@ -29201,6 +29313,38 @@
     }
    }
   },
+  "Make Excel file (CSV)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Excel फ़ाइल (CSV) बनाएं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Excel फाइल (CSV) बनवा"
+     }
+    }
+   }
+  },
+  "Make PDF": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF बनाएं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PDF बनवा"
+     }
+    }
+   }
+  },
   "Make PDF and share": {
    "localizations": {
     "hi": {
@@ -29213,6 +29357,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "PDF बनवा आणि शेअर करा"
+     }
+    }
+   }
+  },
+  "Make Tally file (XML)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tally फ़ाइल (XML) बनाएं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tally फाइल (XML) बनवा"
      }
     }
    }
@@ -33937,6 +34097,22 @@
     }
    }
   },
+  "Next month": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगला महीना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील महिना"
+     }
+    }
+   }
+  },
   "Next rent due": {
    "localizations": {
     "hi": {
@@ -34513,6 +34689,22 @@
     }
    }
   },
+  "No entries.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई एंट्री नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नोंदी नाहीत."
+     }
+    }
+   }
+  },
   "No exercises recorded": {
    "localizations": {
     "hi": {
@@ -34829,6 +35021,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अजून क्षण नाहीत"
+     }
+    }
+   }
+  },
+  "No money recorded this month. Add income or an expense.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस महीने कोई पैसा दर्ज नहीं। आय या खर्च जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या महिन्यात पैसे नोंदवलेले नाहीत. उत्पन्न किंवा खर्च जोडा."
      }
     }
    }
@@ -36845,6 +37053,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "या फोल्डरमध्ये काही नाही."
+     }
+    }
+   }
+  },
+  "Nothing in this period.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस अवधि में कुछ नहीं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या कालावधीत काही नाही."
      }
     }
    }
@@ -42829,6 +43053,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "मागील दिवस"
+     }
+    }
+   }
+  },
+  "Previous month": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछला महीना"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागील महिना"
      }
     }
    }
@@ -49969,6 +50209,22 @@
     }
    }
   },
+  "Search party, what, category…": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पार्टी, विवरण, श्रेणी खोजें…"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पार्टी, तपशील, प्रकार शोधा…"
+     }
+    }
+   }
+  },
   "Search people": {
    "localizations": {
     "hi": {
@@ -52221,6 +52477,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "लॉक स्क्रीनवर संदेश दाखवा"
+     }
+    }
+   }
+  },
+  "Show more": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "और दिखाएं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आणखी दाखवा"
      }
     }
    }
@@ -57373,6 +57645,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "या फोनचा डेटा बॅकअपने बदलेल. आधी वर बॅकअपचा पासवर्ड टाका."
+     }
+    }
+   }
+  },
+  "This report belongs to a company book you are not part of, or to someone else's personal finance.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह रिपोर्ट ऐसी कंपनी की है जिसके आप सदस्य नहीं, या किसी और के निजी फाइनेंस की।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा अहवाल अशा कंपनीचा आहे ज्याचे तुम्ही सदस्य नाही, किंवा दुसऱ्याच्या वैयक्तिक फायनान्सचा."
      }
     }
    }
@@ -67117,6 +67405,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हे अशा स्टोअर, साइट किंवा कंपनीचे आहे ज्यात तुम्ही नाही, किंवा ते हटवले आहे."
+     }
+    }
+   }
+  },
+  "this report belongs to a company book you are not part of, or to someone else's personal finance.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह रिपोर्ट ऐसी कंपनी की है जिसके आप सदस्य नहीं, या किसी और के निजी फाइनेंस की।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा अहवाल अशा कंपनीचा आहे ज्याचे तुम्ही सदस्य नाही, किंवा दुसऱ्याच्या वैयक्तिक फायनान्सचा."
      }
     }
    }

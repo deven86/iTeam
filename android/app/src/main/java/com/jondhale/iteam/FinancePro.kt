@@ -156,9 +156,14 @@ object FinPro {
     fun shareTally(ctx: android.content.Context, all: List<Rec>, company: String) {
         val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, 1); set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0) }
         val from = cal.timeInMillis
+        shareTallyList(ctx, all.filter { it.s("kind") == "entry" && it.status == "paid" && it.finDate >= from }, company)
+    }
+
+    /** These entries (already chosen) as Tally vouchers. */
+    fun shareTallyList(ctx: android.content.Context, rows: List<Rec>, company: String) {
         val f = SimpleDateFormat("yyyyMMdd", Locale.US)
         val v = StringBuilder()
-        all.filter { it.s("kind") == "entry" && it.status == "paid" && it.finDate >= from }.forEach { l ->
+        rows.forEach { l ->
             val type = if (l.isIn) "Receipt" else "Payment"
             val ledger = x(l.d.optString("party").ifEmpty { l.s("category") })
             val cashBank = if (l.d.optString("mode", "Cash") == "Cash") "Cash" else "Bank"

@@ -934,7 +934,8 @@ fun linkPage(app: AppState, u: String): Page? = when {
     u.startsWith("iteam://task/") -> u.removePrefix("iteam://task/").substringBefore('?').takeIf { canOpenTask(app, it) }?.let { Page.Task(it) }
     u.startsWith("iteam://item/build/") -> scanPage(app, "iteam-build:" + u.removePrefix("iteam://item/build/").substringBefore('?'))
     u.startsWith("iteam://item/biz/") -> u.removePrefix("iteam://item/biz/").split("/").takeIf { p -> p.size >= 2 && app.store.bizRec(p[1]) != null }?.let { p -> Page.BizParent(p[0], p[1]) }
-    u.startsWith("iteam://open/") -> u.removePrefix("iteam://open/").let { m -> ModuleLinks.page(m) ?: if (BizSpecs.spec(m) != null) Page.BizModule(m) else null }
+    u.startsWith("iteam://open/finance?") -> FinLink.parse(u)?.takeIf { FinLink.mine(app, it) }?.let { FinLink.pending.value = it; Page.Finance }
+    u.startsWith("iteam://open/") -> u.removePrefix("iteam://open/").substringBefore('?').let { m -> ModuleLinks.page(m) ?: if (BizSpecs.spec(m) != null) Page.BizModule(m) else null }
     else -> scanPage(app, u)
 }
 

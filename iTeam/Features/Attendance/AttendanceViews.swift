@@ -727,11 +727,21 @@ struct AttDayRow: View {
 
 struct AttMonthPicker: View {
     @Binding var month: Date
+    @State private var wheel = false
     var body: some View {
         HStack {
             Button { month = Calendar.current.date(byAdding: .month, value: -1, to: month) ?? month } label: { Image(systemName: "chevron.left") }
             Spacer()
-            Text(month.formatted(.dateTime.month(.wide).year())).font(.headline)
+            // Tap the month for Apple-style wheels: jump straight to any month (16 Dec 2026).
+            Button { wheel = true } label: {
+                HStack(spacing: 4) {
+                    Text(month.formatted(.dateTime.month(.wide).year())).font(.headline)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Choose a month")
+            .sheet(isPresented: $wheel) { MonthWheelSheet(month: $month) }
             Spacer()
             Button { month = Calendar.current.date(byAdding: .month, value: 1, to: month) ?? month } label: { Image(systemName: "chevron.right") }
                 .disabled(Calendar.current.isDate(month, equalTo: .now, toGranularity: .month))

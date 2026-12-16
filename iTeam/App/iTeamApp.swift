@@ -154,6 +154,8 @@ final class Router: ObservableObject {
     @Published var openModuleStore = false
     struct OpenItem: Identifiable, Equatable { let kind: String; let module: String; let id: String }
     @Published var openTask: String?
+    /// A Finance QR (book, period, income / expenses): FinanceHomeView opens it if this phone holds that book.
+    @Published var openFinance: FinLink?
     @Published var openCare: String?
     @Published var openGym: String?
     /// "morning" or "evening": open My Day.
@@ -175,6 +177,7 @@ final class Router: ObservableObject {
             if arg == "training" { go(.gym); return }
             if arg == "dose" { go(.care); return }
             if arg == "task" { go(.tasks); return }
+            if arg == "finance", let l = FinLink(url) { openFinance = l; go(.finance); return }
             if let t = TabID(rawValue: arg) { go(t) }
             return
         }

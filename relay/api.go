@@ -515,7 +515,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		case !idRe.MatchString(e.ID):
 			failed[e.ID] = "bad id"
 			continue
-		case s.st.users[e.Rcpt] == nil:
+		case s.st.users[e.Rcpt] == nil && !s.holdForLaterLocked(e.Rcpt):
 			failed[e.ID] = "unknown recipient"
 			continue
 		case len(e.Body) == 0 || len(e.Body) > maxEnvelope || len(e.Hint) > maxHint:
@@ -551,6 +551,30 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	writeJSON(w, 200, map[string]any{"accepted": accepted, "failed": failed})
 }
 
+// holdForLaterLocked: may a message wait for someone who has not connected to this server yet? (16 Dec 2026)
+// An iPhone user who has not turned the server on yet has an iCloud id (it does not start with "u_"); the first time
+// they connect, they claim that id and receive what waited. Before this the message was refused ("unknown
+// recipient") and never reached them. Limits, so nobody can fill the disk: 1,000 waiting per such id, 100,000 in all.
+// Ids made by this server ("u_…") that are not users are deleted accounts: nothing waits for those.
+func (s *Server) holdForLaterLocked(rcpt string) bool {
+	if !idRe.MatchString(rcpt) || strings.HasPrefix(rcpt, "u_") || len(s.st.inbox[rcpt]) >= maxHeldPerID {
+		return false
+	}
+	held := 0
+	for id, l := range s.st.inbox {
+		if s.st.users[id] == nil {
+			held += len(l)
+		}
+	}
+	return held < maxHeldTotal
+}
+
+const (
+	maxHeldPerID  = 1000
+	maxHeldTotal  = 100000
+	maxInboxBytes = 16 << 20 // bodies in one answer to "what is waiting for me"
+)
+
 type envOut struct {
 	Seq     int64     `json:"seq"`
 	ID      string    `json:"id"`
@@ -584,18 +608,32 @@ func (s *Server) inboxH(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		}
 		out := []envOut{}
 		more := false
+		total := 0
 		for _, e := range s.st.inbox[a.user] {
 			if e.Seq <= after {
 				continue
 			}
-			if len(out) == limit {
+			// One answer holds at most 16 MB of bodies (and always at least one message); the phone asks for the rest.
+			if len(out) == limit || (len(out) > 0 && total+e.bodySize() > maxInboxBytes) {
 				more = true
 				break
 			}
+			total += e.bodySize()
 			out = append(out, envOut{e.Seq, e.ID, e.Sndr, e.Conv, e.Kind, e.Loud, e.Body, e.Created})
 		}
 		if len(out) > 0 || wait <= 0 || time.Now().After(deadline) {
 			s.st.mu.Unlock()
+			// The bodies are read from their files here, outside the lock, so nobody else waits on the disk.
+			for i := range out {
+				b, err := s.st.body(out[i].Seq, out[i].Body)
+				if err != nil {
+					// Expired a moment ago, or its file is gone: it goes out empty so the phone's place in the
+					// queue still moves past it (leaving it out would make the phone ask for it for ever).
+					log.Printf("message %d has no body file: %v", out[i].Seq, err)
+					b = []byte{}
+				}
+				out[i].Body = b
+			}
 			writeJSON(w, 200, map[string]any{"envelopes": out, "more": more})
 			return
 		}

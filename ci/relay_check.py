@@ -23,7 +23,7 @@ def read_snapshot(path):
             more = f.read(1 << 20)
             if not more: break
             buf += more; continue
-        e['body'] = 'x' * 0 if not e.get('body') else len(e['body'])      # keep only its length
+        e['body'] = (e.get('size') or 0) * 4 // 3 if not e.get('body') else len(e['body'])      # keep only its length (bodies in their own files since 16 Dec: 'size')
         e.pop('hint', None); envs.append(e); buf = buf[end:]
     snap['envs'] = envs
     return snap
@@ -60,6 +60,8 @@ big = [(e.get('body') or 0) * 3 // 4 if isinstance(e.get('body'), int) else 0 fo
 print('waiting messages: recipients %d, largest queues %s, biggest message %d KB, older than 7 days %d' % (len(inbox), [c for _, c in inbox.most_common(6)], (max(big) if big else 0) // 1024, sum(1 for e in envs if now - iso(str(e.get('created', ''))) > 7 * 86400)))
 unknown = sum(c for r, c in inbox.items() if r not in users)
 print('waiting messages addressed to ids that are not users on this server: %d' % unknown)
+total = sum(big)
+print('waiting bodies in all: %d MB (in files under envs/ once the 16 Dec server version runs; inside the snapshot before that)' % (total // 1048576))
 for uid, u in users.items():
     if uid.startswith(sys.argv[1] if len(sys.argv) > 1 else '~none~'):
         mine = [d for d in devs.values() if d.get('user', d.get('userID')) == uid]

@@ -13,10 +13,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -58,14 +61,18 @@ type Session struct {
 }
 
 type Envelope struct {
-	Seq     int64     `json:"seq"`
-	ID      string    `json:"id"`
-	Rcpt    string    `json:"rcpt"`
-	Sndr    string    `json:"sndr"`
-	Conv    string    `json:"conv"`
-	Kind    int       `json:"kind"`
-	Loud    bool      `json:"loud"`
-	Body    []byte    `json:"body"`
+	Seq  int64  `json:"seq"`
+	ID   string `json:"id"`
+	Rcpt string `json:"rcpt"`
+	Sndr string `json:"sndr"`
+	Conv string `json:"conv"`
+	Kind int    `json:"kind"`
+	Loud bool   `json:"loud"`
+	// Body is set while the message travels (the request, the journal line). Once the message is kept, its body is
+	// in a file of its own (envs/…) and Body is nil: see stash. (16 Dec 2026: every waiting body was held in memory
+	// and rewritten into the snapshot each time — 876 MB for 66 users on a 1 GB server.)
+	Body    []byte    `json:"body,omitempty"`
+	Size    int       `json:"size,omitempty"` // length of the body when it is in its file
 	Hint    []byte    `json:"hint,omitempty"`
 	Created time.Time `json:"created"`
 }
@@ -108,20 +115,26 @@ type Store struct {
 	journal  *os.File
 	jsize    int64
 	waiters  map[string][]chan struct{} // userID -> long-poll waiters
+	unsynced bool                       // body files written since the last snapshot
 }
 
 var errNotFound = errors.New("not found")
 
 func OpenStore(dir string) (*Store, error) {
-	for _, d := range []string{dir, filepath.Join(dir, "blobs"), filepath.Join(dir, "backups")} {
+	for _, d := range []string{dir, filepath.Join(dir, "blobs"), filepath.Join(dir, "backups"), filepath.Join(dir, "envs")} {
 		if err := os.MkdirAll(d, 0o700); err != nil {
 			return nil, err
 		}
 	}
 	s := &Store{dir: dir}
 	s.reset()
+	moved := 0 // bodies found inside an older snapshot and moved to files of their own
 	if f, err := os.Open(filepath.Join(dir, "snapshot.json")); err == nil {
-		snap, err := readSnapshot(f)
+		snap, err := readSnapshotEach(f, func(e *Envelope) {
+			if e.Body != nil && s.stash(e) == nil {
+				moved++
+			}
+		})
 		f.Close()
 		if err != nil {
 			return nil, fmt.Errorf("snapshot: %w", err)
@@ -139,7 +152,63 @@ func OpenStore(dir string) (*Store, error) {
 	}
 	st, _ := f.Stat()
 	s.journal, s.jsize = f, st.Size()
+	if moved > 0 {
+		// The older snapshot (bodies inside) stays beside the new one, once, in case this version has to be taken back.
+		bak := filepath.Join(dir, "snapshot.with-bodies.bak")
+		if _, err := os.Stat(bak); os.IsNotExist(err) {
+			os.Link(filepath.Join(dir, "snapshot.json"), bak)
+		}
+		log.Printf("moved %d message bodies out of the snapshot into files", moved)
+		if err := s.snapshotLocked(); err != nil {
+			return nil, fmt.Errorf("snapshot after moving bodies: %w", err)
+		}
+	}
 	return s, nil
+}
+
+// envPath is the file that holds one waiting message's body.
+func (s *Store) envPath(seq int64) string {
+	return filepath.Join(s.dir, "envs", fmt.Sprintf("%02x", seq&0xff), strconv.FormatInt(seq, 10))
+}
+
+// stash writes a message's body to its own file and drops it from memory. If the file cannot be written the body
+// simply stays in memory (and in the snapshot), as before.
+func (s *Store) stash(e *Envelope) error {
+	if e.Body == nil {
+		return nil
+	}
+	p := s.envPath(e.Seq)
+	if fi, err := os.Stat(p); err != nil || fi.Size() != int64(len(e.Body)) {
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			return err
+		}
+		if err := os.WriteFile(p+".tmp", e.Body, 0o600); err != nil {
+			os.Remove(p + ".tmp")
+			return err
+		}
+		if err := os.Rename(p+".tmp", p); err != nil {
+			return err
+		}
+		s.unsynced = true
+	}
+	e.Size, e.Body = len(e.Body), nil
+	return nil
+}
+
+// bodySize is the length of a message's body, wherever it is kept.
+func (e *Envelope) bodySize() int {
+	if e.Body != nil {
+		return len(e.Body)
+	}
+	return e.Size
+}
+
+// body reads a message's body (from memory if it is still there, else from its file). No lock needed for the file.
+func (s *Store) body(seq int64, inMemory []byte) ([]byte, error) {
+	if inMemory != nil {
+		return inMemory, nil
+	}
+	return os.ReadFile(s.envPath(seq))
 }
 
 func (s *Store) reset() {
@@ -310,6 +379,9 @@ func (s *Store) apply(o op) {
 			}
 			s.inbox[e.Rcpt] = append(s.inbox[e.Rcpt], &e)
 			s.envIDs[e.ID] = true
+			if err := s.stash(&e); err != nil {
+				log.Printf("message body kept in memory (could not write its file): %v", err)
+			}
 		}
 	case "delenvs":
 		var x delEnvs
@@ -351,6 +423,7 @@ func (s *Store) dropEnvs(x delEnvs) {
 		gone := (x.UpTo > 0 && e.Seq <= x.UpTo) || (!x.Before.IsZero() && e.Created.Before(x.Before))
 		if gone {
 			delete(s.envIDs, e.ID)
+			os.Remove(s.envPath(e.Seq))
 		} else {
 			keep = append(keep, e)
 		}
@@ -381,6 +454,7 @@ func (s *Store) dropUser(id string) {
 	}
 	for _, e := range s.inbox[id] {
 		delete(s.envIDs, e.ID)
+		os.Remove(s.envPath(e.Seq))
 	}
 	delete(s.inbox, id)
 	for k, b := range s.blobs {
@@ -400,7 +474,11 @@ func (s *Store) blobPath(id string) string { return filepath.Join(s.dir, "blobs"
 
 // readSnapshot reads a snapshot piece by piece. (14 Dec 2026: the file had grown to 224 MB; reading it whole and
 // decoding it in one go needed several times that in memory, and the 1 GB server killed the relay on start-up.)
-func readSnapshot(r io.Reader) (*snapshot, error) {
+func readSnapshot(r io.Reader) (*snapshot, error) { return readSnapshotEach(r, nil) }
+
+// readSnapshotEach calls each (if given) for every waiting message as it is read, before the next one is read:
+// that is where a body from an older snapshot is moved to its file, so the bodies are never all in memory together.
+func readSnapshotEach(r io.Reader, each func(*Envelope)) (*snapshot, error) {
 	dec := json.NewDecoder(bufio.NewReaderSize(r, 1<<20))
 	snap := &snapshot{}
 	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
@@ -441,6 +519,9 @@ func readSnapshot(r io.Reader) (*snapshot, error) {
 				e := &Envelope{}
 				if err = dec.Decode(e); err != nil {
 					return nil, err
+				}
+				if each != nil {
+					each(e)
 				}
 				snap.Envs = append(snap.Envs, e)
 			}
@@ -518,6 +599,11 @@ func (s *Store) snapshotLocked() error {
 	if err != nil {
 		os.Remove(tmp)
 		return err
+	}
+	// The bodies written since the last snapshot must be on the disk before the journal (which still has them) is emptied.
+	if s.unsynced {
+		syscall.Sync()
+		s.unsynced = false
 	}
 	if err := os.Rename(tmp, filepath.Join(s.dir, "snapshot.json")); err != nil {
 		return err

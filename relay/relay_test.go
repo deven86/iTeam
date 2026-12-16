@@ -674,7 +674,7 @@ func TestSnapshotStream(t *testing.T) {
 	if st2.seq != 300 || len(st2.inbox["u_a"]) != 300 || st2.users["u_a"].Name != "A \"quoted\" name" || st2.devices["d1"].Cursor != 7 {
 		t.Fatalf("snapshot did not come back whole: seq %d, %d messages", st2.seq, len(st2.inbox["u_a"]))
 	}
-	if b := st2.inbox["u_a"][299].Body; len(b) != 5000 || b[0] != byte(300%256) {
+	if b, _ := st2.body(300, st2.inbox["u_a"][299].Body); len(b) != 5000 || b[0] != byte(300%256) {
 		t.Fatal("message body changed")
 	}
 	// the old one-piece format still loads
@@ -790,5 +790,186 @@ func TestKeybox(t *testing.T) {
 	}
 	if c := ira2.do("POST", "/v1/me/keybox/open", map[string]any{"tag": good}, nil); c != 429 {
 		t.Fatal("not locked after ten wrong tries", c)
+	}
+}
+
+// 16 Dec 2026: a waiting message's body is kept in a file of its own, not in memory and not in the snapshot.
+// It still arrives whole, survives a restart (journal, then snapshot), and its file goes when the message is collected.
+func TestBodiesInFiles(t *testing.T) {
+	dir := t.TempDir()
+	s, hs, _ := newTestServer(t, dir)
+	ira := login(t, hs.URL, "ira", "ira-iphone", "ios", "")
+	kabir := login(t, hs.URL, "kabir", "kabir-pixel", "android", "")
+	big := bytes.Repeat([]byte{7}, 300_000)
+	var sr struct {
+		Accepted []string
+		Failed   map[string]string
+	}
+	ira.do("POST", "/v1/send", map[string]any{"envelopes": []map[string]any{
+		{"id": "Ebig1", "rcpt": kabir.user, "conv": "d_x", "body": big}, {"id": "Esmall", "rcpt": kabir.user, "conv": "d_x", "body": []byte("hello")}}}, &sr)
+	if len(sr.Accepted) != 2 {
+		t.Fatalf("send: %+v", sr)
+	}
+	s.st.mu.Lock()
+	for _, e := range s.st.inbox[kabir.user] {
+		if e.Body != nil || e.Size == 0 {
+			t.Fatalf("body of %s still in memory (size %d)", e.ID, e.Size)
+		}
+	}
+	first := s.st.inbox[kabir.user][0].Seq
+	s.st.mu.Unlock()
+	if fi, err := os.Stat(s.st.envPath(first)); err != nil || fi.Size() != 300_000 {
+		t.Fatalf("body file: %v", err)
+	}
+	check := func(c *client, what string) {
+		var r inboxResp
+		c.do("GET", "/v1/inbox", nil, &r)
+		if len(r.Envelopes) != 2 || !bytes.Equal(r.Envelopes[0].Body, big) || string(r.Envelopes[1].Body) != "hello" {
+			t.Fatalf("%s: inbox did not bring the bodies back (%d messages)", what, len(r.Envelopes))
+		}
+	}
+	check(kabir, "at once")
+	// Restart with the bodies only in the journal, then again after a snapshot: both must serve them.
+	s.st.journal.Close()
+	hs.Close()
+	s, hs, _ = newTestServer(t, dir)
+	kabir.base = hs.URL
+	check(kabir, "after a restart (journal)")
+	if err := s.st.Compact(); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(dir, "snapshot.json"))
+	if len(raw) > 100_000 {
+		t.Fatalf("the snapshot still holds the bodies: %d bytes", len(raw))
+	}
+	s.st.journal.Close()
+	hs.Close()
+	s, hs, _ = newTestServer(t, dir)
+	kabir.base = hs.URL
+	check(kabir, "after a restart (snapshot)")
+	// Collected: the message and its file go.
+	var r inboxResp
+	kabir.do("GET", "/v1/inbox", nil, &r)
+	kabir.do("POST", "/v1/ack", map[string]any{"upTo": r.Envelopes[1].Seq}, nil)
+	if _, err := os.Stat(s.st.envPath(first)); !os.IsNotExist(err) {
+		t.Fatal("the body file stayed after the message was collected")
+	}
+	// A long queue is handed over in pieces of at most 16 MB.
+	var envs []map[string]any
+	for i := 0; i < 40; i++ {
+		envs = append(envs, map[string]any{"id": fmt.Sprintf("Epiece%d", i), "rcpt": kabir.user, "conv": "d_x", "body": bytes.Repeat([]byte{byte(i)}, 900_000)})
+	}
+	for i := 0; i < 40; i += 10 {
+		ira.base = hs.URL
+		ira.do("POST", "/v1/send", map[string]any{"envelopes": envs[i : i+10]}, &sr)
+	}
+	got, after := 0, int64(0)
+	for n := 0; n < 10; n++ {
+		var p inboxResp
+		kabir.do("GET", fmt.Sprintf("/v1/inbox?after=%d", after), nil, &p)
+		size := 0
+		for _, e := range p.Envelopes {
+			size += len(e.Body)
+			after = e.Seq
+		}
+		if size > 17<<20 {
+			t.Fatalf("one answer held %d bytes", size)
+		}
+		got += len(p.Envelopes)
+		if !p.More {
+			break
+		}
+	}
+	if got != 40 {
+		t.Fatalf("got %d of 40 in pieces", got)
+	}
+}
+
+// A snapshot written by the version before (bodies inside it) is taken over: bodies move to files, the snapshot
+// shrinks, the old one is kept beside it once, and everything is still delivered.
+func TestOldSnapshotBodiesMove(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now().UTC()
+	old := snapshot{Seq: 3, Users: map[string]*User{"u_a": {ID: "u_a", Name: "A", PubKey: "k"}},
+		Devices: map[string]*Device{"d": {ID: "d", UserID: "u_a", LastActive: now}},
+		Envs: []*Envelope{{Seq: 2, ID: "e2", Rcpt: "u_a", Sndr: "u_b", Body: bytes.Repeat([]byte{2}, 200_000), Created: now},
+			{Seq: 3, ID: "e3", Rcpt: "u_a", Sndr: "u_b", Body: []byte("three"), Hint: []byte("h"), Created: now}}}
+	raw, _ := json.Marshal(old)
+	os.WriteFile(filepath.Join(dir, "snapshot.json"), raw, 0o600)
+	st, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(st.inbox["u_a"]) != 2 || st.inbox["u_a"][0].Body != nil || st.inbox["u_a"][0].Size != 200_000 {
+		t.Fatalf("bodies were not moved out of memory")
+	}
+	if b, err := st.body(2, nil); err != nil || len(b) != 200_000 || b[0] != 2 {
+		t.Fatalf("body 2: %v", err)
+	}
+	if b, _ := st.body(3, nil); string(b) != "three" {
+		t.Fatal("body 3")
+	}
+	now2, _ := os.ReadFile(filepath.Join(dir, "snapshot.json"))
+	bak, _ := os.ReadFile(filepath.Join(dir, "snapshot.with-bodies.bak"))
+	if len(now2) > 10_000 || !bytes.Equal(bak, raw) {
+		t.Fatalf("snapshot %d bytes, kept copy %d bytes (want %d)", len(now2), len(bak), len(raw))
+	}
+	st.journal.Close()
+	st2, err := OpenStore(dir) // and it opens again from the small snapshot
+	if err != nil || len(st2.inbox["u_a"]) != 2 || string(st2.inbox["u_a"][1].Hint) != "h" {
+		t.Fatalf("second open: %v", err)
+	}
+	if b, _ := st2.body(2, nil); len(b) != 200_000 {
+		t.Fatal("body 2 after the second open")
+	}
+}
+
+// A message for an iPhone user who has not connected to this server yet waits for them (it used to be refused as
+// "unknown recipient"); it is delivered when they connect. Nothing waits for an id of a deleted account.
+func TestHeldForLater(t *testing.T) {
+	dir := t.TempDir()
+	s, hs, _ := newTestServer(t, dir)
+	ira := login(t, hs.URL, "ira", "ira-iphone", "ios", "")
+	var sr struct {
+		Accepted []string
+		Failed   map[string]string
+	}
+	ira.do("POST", "/v1/send", map[string]any{"envelopes": []map[string]any{
+		{"id": "Eheld1", "rcpt": "_legacy0123456789", "conv": "d_x", "body": []byte("for later")},
+		{"id": "Egone1", "rcpt": "u_deletedaccount1", "conv": "d_x", "body": []byte("nobody")}}}, &sr)
+	if len(sr.Accepted) != 1 || sr.Accepted[0] != "Eheld1" || sr.Failed["Egone1"] != "unknown recipient" {
+		t.Fatalf("send: %+v", sr)
+	}
+	// They connect: the same id becomes a user with a device, and the message is there.
+	s.st.mu.Lock()
+	s.st.write("user", User{ID: "_legacy0123456789", Name: "Late", PubKey: "k"})
+	s.st.mu.Unlock()
+	s.st.mu.Lock()
+	n := len(s.st.inbox["_legacy0123456789"])
+	var body []byte
+	if n == 1 {
+		body, _ = s.st.body(s.st.inbox["_legacy0123456789"][0].Seq, nil)
+	}
+	s.st.mu.Unlock()
+	if n != 1 || string(body) != "for later" {
+		t.Fatalf("held message: %d waiting, body %q", n, body)
+	}
+	// The limit per id.
+	s.st.mu.Lock()
+	for i := 0; i < maxHeldPerID; i++ {
+		s.st.inbox["_flood0123456789"] = append(s.st.inbox["_flood0123456789"], &Envelope{Seq: int64(900000 + i), ID: fmt.Sprintf("f%d", i), Rcpt: "_flood0123456789", Size: 1, Created: time.Now()})
+	}
+	s.st.mu.Unlock()
+	ira.do("POST", "/v1/send", map[string]any{"envelopes": []map[string]any{{"id": "Eflood1", "rcpt": "_flood0123456789", "conv": "d_x", "body": []byte("x")}}}, &sr)
+	if sr.Failed["Eflood1"] != "unknown recipient" {
+		t.Fatalf("limit per id not kept: %+v", sr)
+	}
+	// Old waiting messages for an id nobody claimed go after the usual 30 days.
+	s.sweep(time.Now().Add(31 * 24 * time.Hour))
+	s.st.mu.Lock()
+	left := len(s.st.inbox["_legacy0123456789"]) + len(s.st.inbox["_flood0123456789"])
+	s.st.mu.Unlock()
+	if left != 0 {
+		t.Fatalf("%d held messages left after 31 days", left)
 	}
 }

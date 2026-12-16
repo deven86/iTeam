@@ -617,6 +617,7 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
     val conv = remember(app.tick) { app.store.conv(id) } ?: return
     var adding by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<String?>(null) }
     val picked = remember { mutableStateListOf<String>() }
     val scope = rememberCoroutineScope()
     val me = app.store.me
@@ -647,6 +648,8 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
                             Box {
                                 IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, tr("Member options")) }
                                 DropdownMenu(menu, { menu = false }) {
+                                    DropdownMenuItem({ Text(tr("Remove from group"), color = MaterialTheme.colorScheme.error) }, { menu = false; removing = m },
+                                        leadingIcon = { Icon(Icons.Default.PersonRemove, null, tint = MaterialTheme.colorScheme.error) })
                                     if (m in conv.admins) DropdownMenuItem({ Text(tr("Remove admin")) }, { menu = false; app.run(scope) { app.sync.setAdmin(id, m, false) } },
                                         leadingIcon = { Icon(Icons.Default.StarBorder, null) })
                                     else DropdownMenuItem({ Text(tr("Make admin")) }, { menu = false; app.run(scope) { app.sync.setAdmin(id, m, true) } },
@@ -670,6 +673,29 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
     // Group duties: my open tasks in this group must be handed to someone before I leave (same rule as iPhone).
     val myDuties = remember(app.tick) { app.store.taskList().filter { it.conv == id && !it.deleted && it.status != "done" && me in it.assignees } }
     var handTo by remember { mutableStateOf("") }
+    // Remove a member (owner / admins): their open tasks in this group are handed to someone first (same rule as iPhone).
+    removing?.let { who ->
+        val duties = remember(app.tick, who) { app.store.taskList().filter { it.conv == id && !it.deleted && it.status != "done" && who in it.assignees } }
+        var to by remember(who) { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { removing = null }, title = { Text(tr("Remove %@ from the group?").replace("%@", app.store.name(who))) },
+            text = { Column {
+                Text(tr("They will no longer see new messages or changes in this group."), style = MaterialTheme.typography.bodySmall)
+                if (duties.isNotEmpty()) {
+                    Text(tr("They have %d open tasks here. Hand them over first:").replace("%d", duties.size.toString()), Modifier.padding(top = 8.dp))
+                    duties.take(5).forEach { Text("• " + it.title, style = MaterialTheme.typography.bodySmall) }
+                    FlowRow { conv.members.filter { it != who }.forEach { u -> FilterChip(to == u, { to = u }, { Text(if (u == me) tr("Me") else app.store.name(u)) }, Modifier.padding(end = 4.dp)) } }
+                }
+            } },
+            confirmButton = { TextButton({
+                removing = null
+                app.run(scope) {
+                    for (t in duties) app.sync.updateTask(t.id, "handed over to ${if (to == me) app.store.myName else app.store.name(to)}", loud = true) { p ->
+                        p.put("assignees", org.json.JSONArray(t.assignees.map { if (it == who) to else it }.distinct())); listOf("assignees") }
+                    app.sync.removeMember(id, who)
+                }
+            }, enabled = duties.isEmpty() || to.isNotEmpty()) { Text(tr(if (duties.isEmpty()) "Remove" else "Hand over & remove"), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton({ removing = null }) { Text(tr("Cancel")) } })
+    }
     if (confirmLeave) AlertDialog(onDismissRequest = { confirmLeave = false }, title = { Text("Leave “${conv.title}”?") },
         text = { if (myDuties.isNotEmpty()) Column {
             Text(tr("You have %d open tasks here. Hand them over first:").replace("%d", myDuties.size.toString()))

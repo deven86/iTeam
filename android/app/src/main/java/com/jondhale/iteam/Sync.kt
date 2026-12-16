@@ -303,6 +303,20 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         return id
     }
 
+    /** Owner and admins remove a member (same as iPhone): a new group key goes to the others only, and the change is
+     *  sent with the old key so the removed person also learns it. The owner cannot be removed. */
+    fun removeMember(convID: String, user: String) {
+        val c = store.conv(convID) ?: return
+        if (!c.canManage(me) || c.left || user == c.owner || user == me || user !in c.members) return
+        val remaining = c.members - user
+        val newV = c.keyVersion + 1
+        val key = E2E.newKey()
+        store.setConvKey(convID, newV, key)
+        shareKey(convID, newV, key, remaining)
+        send(convID, ev("group", groupPayload(c.copy(admins = c.admins - user), remaining, newV)), loud = false)
+        synchronized(store) { store.convs[convID]?.let { it.members = remaining; it.admins = it.admins - user; it.keyVersion = maxOf(it.keyVersion, newV) }; store.save() }
+    }
+
     /** Make a member an admin, or take it back (owner and admins only; the owner stays owner). Same event as iPhone. */
     fun setAdmin(convID: String, user: String, admin: Boolean) {
         val c = store.conv(convID) ?: return
@@ -722,7 +736,9 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                     when (o.optString("role")) { "owner" -> conv.owner = id; "admin" -> admins += id }
                 }
                 val added = ids.filter { !conv.members.contains(it) }
+                val removed = conv.members.filter { it !in ids && it != me }
                 conv.members = ids; conv.admins = admins
+                if (removed.isNotEmpty() && ids.contains(me)) line("$who removed ${removed.joinToString { store.name(it) }}", true, notify = false)
                 conv.keyVersion = maxOf(conv.keyVersion, p.optInt("keyVersion"))
                 if (p.has("reply")) {
                     val rule = p.optString("reply").let { if (it == "all") "" else it }

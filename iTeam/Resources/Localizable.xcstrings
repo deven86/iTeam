@@ -849,6 +849,38 @@
     }
    }
   },
+  "A task QR, a stock sticker, a requirement or any iTeam code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क QR, स्टॉक स्टिकर, रिक्वायरमेंट या कोई भी iTeam कोड"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क QR, स्टॉक स्टिकर, रिक्वायरमेंट किंवा कोणताही iTeam कोड"
+     }
+    }
+   }
+  },
+  "A task QR, a stock sticker, a requirement or any iTeam code.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क QR, स्टॉक स्टिकर, रिक्वायरमेंट या कोई भी iTeam कोड।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टास्क QR, स्टॉक स्टिकर, रिक्वायरमेंट किंवा कोणताही iTeam कोड."
+     }
+    }
+   }
+  },
   "A task or a time slot only — never a person. The result is posted in this chat.": {
    "localizations": {
     "hi": {
@@ -35585,6 +35617,22 @@
     }
    }
   },
+  "Not an iTeam code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह iTeam कोड नहीं है"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हा iTeam कोड नाही"
+     }
+    }
+   }
+  },
   "Not backed up yet": {
    "localizations": {
     "hi": {
@@ -49218,6 +49266,22 @@
    }
   },
   "Scan QR code": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR कोड स्कैन करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "QR कोड स्कॅन करा"
+     }
+    }
+   }
+  },
+  "Scan a QR code": {
    "localizations": {
     "hi": {
      "stringUnit": {
@@ -65453,6 +65517,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कंपनी सुट्टी"
+     }
+    }
+   }
+  },
+  "copied": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉपी किया गया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉपी केले"
      }
     }
    }

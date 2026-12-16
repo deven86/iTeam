@@ -306,9 +306,11 @@ struct ChatListView: View {
         default:
             // Latest 10 unseen activities; opening one marks it seen and the next one takes its place.
             // ("Waiting to sync" now lives in Settings.)
-            if !newActivity.isEmpty && !ScreenshotMode.on {
+            // The Scan button sits at the start of this row, always (16 Dec 2026).
+            if !ScreenshotMode.on {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
+                        ScanAnyButton()
                         ForEach(newActivity.prefix(10)) { a in
                             Button { openActivity(a) } label: {
                                 VStack(alignment: .leading, spacing: 4) {

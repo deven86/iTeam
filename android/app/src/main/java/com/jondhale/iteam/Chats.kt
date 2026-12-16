@@ -289,7 +289,31 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     synchronized(app.store) { app.store.msgs.filter { it.from != app.store.me && !it.deleted && it.at > since && it.id !in seenAct && (it.showAt ?: 0) <= System.currentTimeMillis() }.takeLast(40) }
                         .sortedByDescending { it.at }.take(10)
                 }
-                if (acts.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // The Scan button sits at the start of this row, always (16 Dec 2026): any iTeam QR opens what it points to.
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val scanAny = rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { r ->
+                    val text = r.contents?.trim() ?: return@rememberLauncherForActivityResult
+                    val iteamLink = text.startsWith("iteam://") || text.startsWith("iteam:") || text.startsWith("iteam-build:")
+                    val page = linkPage(app, text)
+                    when {
+                        page != null -> open(page)
+                        text.startsWith("iteam://add") -> pastedInvite.value = text
+                        iteamLink -> app.toast = tr("You are not a member") + " — " + tr("this belongs to a store, site or company you are not part of, or it was deleted.")
+                        text.startsWith("https://") || text.startsWith("http://") ->
+                            runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(text))) }
+                        else -> {
+                            (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", text))
+                            app.toast = tr("Not an iTeam code") + ": " + text.take(80) + " — " + tr("copied")
+                        }
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.width(64.dp).height(58.dp).frostedCard(18).clickable {
+                        scanAny.launch(codeScan("A task QR, a stock sticker, a requirement or any iTeam code"))
+                    }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Icon(Icons.Default.QrCodeScanner, tr("Scan a QR code"), tint = Brand)
+                        Text(tr("Scan"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = Brand)
+                    }
                     acts.forEach { m ->
                         val title = app.store.conv(m.conv)?.title ?: ""
                         Column(Modifier.width(170.dp).frostedCard(18)

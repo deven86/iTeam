@@ -167,3 +167,45 @@ enum QRListPDF {
         } catch { return nil }
     }
 }
+
+/// One scan button for the whole app (Chats, beside the updates, 16 Dec 2026): reads any iTeam QR — a task, a stock
+/// sticker or requirement, an item, a module, an invite — and opens it; a web link opens in the browser; anything
+/// else is shown with Copy. It opens only what this phone holds, as the camera route does.
+struct ScanAnyButton: View {
+    @EnvironmentObject var router: Router
+    @Environment(\.openURL) private var openURL
+    @Environment(\.look) private var look
+    @State private var scanning = false
+    @State private var other: String?
+
+    var body: some View {
+        Button { scanning = true } label: {
+            VStack(spacing: 4) {
+                Image(systemName: "qrcode.viewfinder").font(.title2.weight(.semibold))
+                Text("Scan").font(.caption2.weight(.semibold))
+            }
+            .foregroundStyle(look.accent)
+            .frame(width: 64, height: 62)
+            .background(look.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Scan a QR code")
+        .sheet(isPresented: $scanning) {
+            CodeScanSheet(title: "Scan", hint: "A task QR, a stock sticker, a requirement or any iTeam code.") { text in
+                // The scanner closes first; the item opens once it has gone.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { route(text) }
+            }
+        }
+        .alert("Not an iTeam code", isPresented: Binding(get: { other != nil }, set: { if !$0 { other = nil } })) {
+            Button("Copy") { UIPasteboard.general.string = other; other = nil }
+            Button("OK", role: .cancel) { other = nil }
+        } message: { Text(other ?? "") }
+    }
+
+    private func route(_ text: String) {
+        if let id = BuildQR.id(from: text) { router.openItem = .init(kind: "build", module: "", id: id); return }
+        if let u = URL(string: text), u.scheme == "iteam" { router.handle(u); return }
+        if let u = URL(string: text), u.scheme == "https" || u.scheme == "http" { openURL(u); return }
+        other = text
+    }
+}

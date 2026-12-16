@@ -11,6 +11,7 @@ struct TaskDashboardView: View {
     private var tasks: [TaskItem] { allTasks.filter { !$0.deleted } }
     @Query private var conversations: [Conversation]
     @State private var qrShare: ShareItems?
+    @State private var notMember = false
 
     /// Task lists on paper with a QR per task. 0 = every open task of mine, 1 = one part per group, 2 = one part per person.
     /// The list holds what this phone holds; scanning a task opens it only for the people of that chat.
@@ -204,13 +205,21 @@ struct TaskDashboardView: View {
             .sheet(isPresented: $showMeetings) { MeetingsHomeView() }
             .onChange(of: router.openTask) { _, id in
                 guard let id else { return }
-                path = [id]
-                router.openTask = nil
+                openLinked(id)
             }
             .onAppear {
-                if let id = router.openTask { path = [id]; router.openTask = nil }
+                if let id = router.openTask { openLinked(id) }
+            }
+            .alert("You are not a member", isPresented: $notMember) { Button("OK", role: .cancel) {} } message: {
+                Text("This task belongs to a group you are not part of, or it was deleted.")
             }
         }
+    }
+
+    /// A task from a scan, a link or a notification: opened only for its people.
+    private func openLinked(_ id: String) {
+        router.openTask = nil
+        if engine.canOpen(task: id) { path = [id] } else { notMember = true }
     }
 
     private func dueOrder(_ a: TaskItem, _ b: TaskItem) -> Bool {

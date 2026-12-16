@@ -634,7 +634,22 @@ fun scanPage(app: AppState, text: String): Page? {
         else -> return null
     }
     val r = app.store.buildRec(id)?.takeIf { !it.deleted } ?: return null
+    if (!canOpenBuild(app, r)) return null
     return if (r.bkind == "req") Page.Req(id) else Page.BuildRec(id)
+}
+
+/** A scanned stock / requirement / site code opens only for the people of its store or site (16 Dec 2026): the
+ *  record's owner, the store's owner, team or admins, or a member of its team chat who has not left or been removed.
+ *  A record sent to me on its own (as a buyer or tenant, with no team chat on this phone) stays mine to open. */
+fun canOpenBuild(app: AppState, r: Rec): Boolean {
+    val me = app.store.me
+    if (r.ownerID == me) return true
+    val project = (if (r.projectID.isEmpty() || r.projectID == r.id) r else app.store.buildRec(r.projectID)) ?: return true
+    if (project.ownerID == me) return true
+    fun list(k: String) = project.d.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+    if (me in list("team") || me in list("admins")) return true
+    val c = project.d.optString("convID").takeIf { it.isNotEmpty() }?.let { app.store.conv(it) } ?: return true
+    return !c.left && (c.members.isEmpty() || me in c.members)
 }
 
 

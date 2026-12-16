@@ -893,6 +893,15 @@ final class SyncEngine: ObservableObject {
         return found
     }
 
+    /// A scanned task opens only for the people of it (16 Dec 2026): its creator, its assignees, or a member of the
+    /// chat it belongs to who has not left or been removed.
+    func canOpen(task id: String) -> Bool {
+        guard let t = task(id) else { return false }
+        if t.createdBy == me || t.assignees.contains(me) { return true }
+        guard let c = t.convID, let conv = conversation(c), !conv.left else { return false }
+        return !conv.isGroup || conv.members.isEmpty || conv.members.contains { $0.id == me }
+    }
+
     func task(_ id: String) -> TaskItem? {
         if Self.readCacheOn, let hit = taskCache[id], hit.modelContext != nil, !hit.isDeleted { return hit }
         let found = try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == id })).first

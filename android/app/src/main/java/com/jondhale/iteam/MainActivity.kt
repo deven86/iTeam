@@ -931,9 +931,20 @@ fun PermissionsList(modifier: Modifier = Modifier) {
 
 /** An iTeam link or code → the page to open, or null when this phone does not hold it (also used by the Scan button). */
 fun linkPage(app: AppState, u: String): Page? = when {
-    u.startsWith("iteam://task/") -> Page.Task(u.removePrefix("iteam://task/").substringBefore('?'))
+    u.startsWith("iteam://task/") -> u.removePrefix("iteam://task/").substringBefore('?').takeIf { canOpenTask(app, it) }?.let { Page.Task(it) }
     u.startsWith("iteam://item/build/") -> scanPage(app, "iteam-build:" + u.removePrefix("iteam://item/build/").substringBefore('?'))
     u.startsWith("iteam://item/biz/") -> u.removePrefix("iteam://item/biz/").split("/").takeIf { p -> p.size >= 2 && app.store.bizRec(p[1]) != null }?.let { p -> Page.BizParent(p[0], p[1]) }
     u.startsWith("iteam://open/") -> u.removePrefix("iteam://open/").let { m -> ModuleLinks.page(m) ?: if (BizSpecs.spec(m) != null) Page.BizModule(m) else null }
     else -> scanPage(app, u)
+}
+
+/** A scanned task opens only for the people of it (16 Dec 2026): its creator, its assignees, or a member of the chat
+ *  it belongs to who has not left or been removed. Anyone else is told they are not a member. */
+fun canOpenTask(app: AppState, id: String): Boolean {
+    val me = app.store.me
+    val t = app.store.task(id) ?: return false
+    if (t.createdBy == me || me in t.assignees) return true
+    val c = t.conv?.let { app.store.conv(it) } ?: return false
+    if (c.left) return false
+    return !c.isGroup || c.members.isEmpty() || me in c.members
 }

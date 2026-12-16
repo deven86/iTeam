@@ -754,7 +754,7 @@ struct BuildOpenView: View {
     @EnvironmentObject var engine: SyncEngine
     var body: some View {
         NavigationStack {
-            if let r = engine.bRecord(id), !r.deleted {
+            if let r = engine.bRecord(id), !r.deleted, engine.canOpen(build: r) {
                 if r.kind == "req" { ReqDetailView(r: r) } else { BuildDetail(r: r) }
             } else {
                 ContentUnavailableView("You are not a member", systemImage: "lock", description: Text("This belongs to a store, site or company you are not part of, or it was deleted."))

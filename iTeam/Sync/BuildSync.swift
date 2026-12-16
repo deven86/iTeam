@@ -120,6 +120,17 @@ extension SyncEngine {
         (try? context.fetch(FetchDescriptor<BuildRecord>(predicate: #Predicate { $0.projectID == project && $0.kind == kind }))) ?? []
     }
 
+    /// A scanned stock / requirement / site code opens only for the people of its store or site (16 Dec 2026): the
+    /// record's owner, the store's owner, team or admins, or a member of its team chat who has not left or been
+    /// removed. A record sent to me on its own (as a buyer or tenant, with no team chat on this phone) stays mine.
+    func canOpen(build r: BuildRecord) -> Bool {
+        if r.ownerID == me { return true }
+        guard let project = (r.projectID.isEmpty || r.projectID == r.id) ? r : bRecord(r.projectID) else { return true }
+        if project.ownerID == me || project.d.team.contains(me) || project.d.admins.contains(me) { return true }
+        guard !project.d.convID.isEmpty, let c = conversation(project.d.convID) else { return true }
+        return !c.left && (c.members.isEmpty || c.members.contains { $0.id == me })
+    }
+
     func bIsAdmin(_ project: BuildRecord?) -> Bool {
         guard let project else { return true }
         return project.ownerID == me || project.d.admins.contains(me)

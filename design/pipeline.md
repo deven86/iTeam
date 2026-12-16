@@ -25,7 +25,17 @@ Causes found by reading the code (not reproduced on a phone):
 - The server upload had no retry and no check that the server kept the file.
 Changed: `BackupService` (foreground service, notification, wake lock): 1 build the locked file on the phone, 2 deliver it (4 tries, file not rebuilt), 3 check (size where the place reports it; the server's own list). Daily backup starts when iTeam is opened (Android refuses a foreground service from the background on newer phones) and at most every 3 hours after a failure. "Last backup" shows the file name, place and size. Free-space check before building. Server side unchanged (no deploy needed).
 Limits: an interrupted server upload starts again from zero (resume needs a server change); Drive's own upload after hand-over cannot be watched by iTeam; the daily backup still overwrites one file; iPhone not touched.
-NEXT: he makes the repo public → compile check → fix → then ask before uploading.
+Also WRITTEN, NOT COMPILED (16 Dec ~11:15):
+- Android frozen screen (his report was an ANR, not a crash; 1.0.424, Samsung Fold, Android 16): the screen thread waited on the store's lock in `Store.attRec` (Approvals bell on Chats) while a push message was saving the whole store as one JSON text under that lock. Fix: `Store.snapshot()` takes the lock 300 records at a time; the bell's count is worked out off the screen thread. Same file format.
+- iPhone "can't upload to server": the upload used the ordinary URL session, which stops when the phone locks or iTeam leaves the screen. Now a background session (`VaultUploader`), screen kept on, percent shown, and the server's list must show the file at full size. He did not say what message he saw — if this is not it, ask for the red text on the Private server screen.
+NEXT: he makes the repo public → compile checks (Android + iPhone) → fix → then ask before uploading.
+
+## NEW REQUESTS 16 Dec 10:54 — pipeline only ("add this in pipeline"), not designed, not started
+- A70 Co-owners of a company: the creator adds another iTeam user as an owner. The added owner gets the company's data on his phone (through the server / "Deven's web" restore path) and can back it up. The added owner CANNOT remove the creator; the creator CAN remove an added owner.
+  To design first: what "owner" may do that an admin may not (delete the company? billing? add other owners?); every module's "owner only" rule reads one owner id today (`ownerID == me`) on both platforms — this touches every module; how old records reach the new owner (they were encrypted for the people who had them then — the existing resend / "ask teammates for my data" path, or a full resend from the creator's phone); what happens to his copy when he is removed (it stays on his phone — it cannot be pulled back).
+- A71 "This user is me" — one person on 2–5 phones, with the same or different sign-in ids, each a full copy of the main app.
+  Same id on several phones is the "linked devices" item already open (batch 5 item 4): each phone has its own key today, so a second phone with the same id replaces the first. Different ids marked "this is me" = an alias: everything sent to one is also sent to the others, and what any of them does counts as him.
+  To design first: keys (share one key between his phones, or encrypt to each); read / done state across phones; removing a lost phone; Android ↔ iPhone; server cost. Large work; needs his answers before building.
 
 ## 1. Waiting for his phone test (built and uploaded; remove once he confirms)
 - A47/A53 Stock Pro entries reaching his iPhone (JOURNAL, Manupatra) — builds 177+.

@@ -149,13 +149,24 @@ final class PrivateServer: ObservableObject {
             var r = try request("PUT", "/f/\(name)")
             r.timeoutInterval = 1800
             r.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-            let (d, resp) = try await URLSession.shared.upload(for: r, fromFile: Backup.exportURL)
+            // 16 Dec 2026: sent by a background session. The ordinary one stopped the moment the phone was locked or
+            // iTeam left the screen, which on a large backup is long before it ends ("could not upload from iPhone").
+            // The screen is also kept on while it sends.
+            UIApplication.shared.isIdleTimerDisabled = true
+            defer { applyAwake() }
+            let (d, resp) = try await VaultUploader.shared.send(r, file: Backup.exportURL) { p in
+                Task { @MainActor in if PrivateServer.shared.busy != nil { PrivateServer.shared.busy = String(localized: "Sending to your server…") + " \(Int(p * 100))%" } }
+            }
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
                 let obj = (try? JSONSerialization.jsonObject(with: d) as? [String: Any]) ?? [:]
                 throw NSError(domain: "vault", code: 2, userInfo: [NSLocalizedDescriptionKey: obj["error"] as? String ?? String(localized: "Upload failed.")])
             }
-            lastUpload = .now; UserDefaults.standard.set(lastUpload, forKey: "vault.lastUpload")
             await refresh()
+            // Proof, not hope: the server must now list the file at its full size.
+            guard files.contains(where: { $0.name == name && (size == 0 || $0.size == size) }) else {
+                throw NSError(domain: "vault", code: 4, userInfo: [NSLocalizedDescriptionKey: String(localized: "The server did not keep the whole file. Try again on Wi-Fi.")])
+            }
+            lastUpload = .now; UserDefaults.standard.set(lastUpload, forKey: "vault.lastUpload")
             // Keep the newest 7 backups of this phone.
             let mine = files.filter { $0.name.hasPrefix("\(Backup.deviceKind)-\(SyncEngine.shared.me.prefix(8))-") }
             for old in mine.dropFirst(7) { _ = try? await json(try request("DELETE", "/f/\(old.name)")) }
@@ -270,5 +281,53 @@ struct PrivateServerView: View {
         .alert("Stop using this server?", isPresented: $confirmRemove) {
             Button("Stop", role: .destructive) { ps.save(nil) }
         } message: { Text("Backups already on the server stay there. You can paste the line again later.") }
+    }
+}
+
+
+/// Sends one large file with a background URL session: iOS keeps sending when the phone is locked or iTeam is not on
+/// screen. One upload at a time.
+final class VaultUploader: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    static let shared = VaultUploader()
+    private lazy var session: URLSession = {
+        let c = URLSessionConfiguration.background(withIdentifier: "com.jondhale.iteam.vault-upload")
+        c.isDiscretionary = false
+        c.sessionSendsLaunchEvents = false
+        c.timeoutIntervalForRequest = 300
+        c.timeoutIntervalForResource = 6 * 3600
+        return URLSession(configuration: c, delegate: self, delegateQueue: nil)
+    }()
+    private let lock = NSLock()
+    private var done: CheckedContinuation<(Data, URLResponse), Error>?
+    private var body = Data()
+    private var progress: ((Double) -> Void)?
+
+    func send(_ request: URLRequest, file: URL, progress: @escaping (Double) -> Void) async throws -> (Data, URLResponse) {
+        try await withCheckedThrowingContinuation { c in
+            lock.lock()
+            let busy = done != nil
+            if !busy { done = c; body = Data(); self.progress = progress }
+            lock.unlock()
+            if busy { c.resume(throwing: URLError(.cannotLoadFromNetwork)); return }
+            session.uploadTask(with: request, fromFile: file).resume()
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        if totalBytesExpectedToSend > 0 { progress?(Double(totalBytesSent) / Double(totalBytesExpectedToSend)) }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        lock.lock(); body.append(data); lock.unlock()
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        lock.lock()
+        let c = done; done = nil; progress = nil
+        let d = body
+        lock.unlock()
+        if let error { c?.resume(throwing: error) }
+        else if let r = task.response { c?.resume(returning: (d, r)) }
+        else { c?.resume(throwing: URLError(.badServerResponse)) }
     }
 }

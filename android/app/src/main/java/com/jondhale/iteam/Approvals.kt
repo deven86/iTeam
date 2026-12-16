@@ -355,7 +355,9 @@ private fun InboxRow(it: InboxItem, forMe: Boolean, onOpen: (Page) -> Unit, onAp
 /** Bell with the count of things waiting on me (top of Chats). */
 @Composable
 fun ApprovalsBell(app: AppState, open: (Page) -> Unit, modifier: Modifier = Modifier) {
-    val n = remember(app.tick) { runCatching { app.sync.inbox().first.size }.getOrDefault(0) }
+    // Counted off the screen's thread: it reads every company, requirement and task, and on a large store the Chats
+    // screen froze while it waited (16 Dec 2026).
+    val n by produceState(0, app.tick) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { app.sync.inbox().first.size }.getOrDefault(0) } }
     BadgedBox(badge = { if (n > 0) Badge { Text("$n") } }) {
         IconButton({ open(Page.Approvals) }, modifier) { Icon(if (n > 0) Icons.Default.Verified else Icons.Default.TaskAlt, tr("Approvals"), tint = Brand) }
     }

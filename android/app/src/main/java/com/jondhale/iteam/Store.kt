@@ -283,17 +283,39 @@ class Store private constructor(private val ctx: Context) {
     /** Stops all writing for the rest of this run: the file on disk now belongs to a restore, or must stay deleted. */
     fun freeze() { synchronized(writeLock) { frozen = true; changed.set(false) } }
 
-    @Synchronized private fun snapshot(): String {
-        val o = JSONObject().put("since", since)
-        o.put("contacts", JSONArray(contacts.values.map { JSONObject().put("u", it.userID).put("n", it.name).put("k", it.pubkey).put("p", it.photo).put("ab", it.about).put("nk", it.nick).put("tg", it.tags) }))
-        o.put("convs", JSONArray(convs.values.map { c ->
+    /** The whole store as JSON text. It takes the store's lock only for short pieces (a few hundred records at a time):
+     *  it used to hold the lock for the whole text, and on a large store the screen, which reads the store while it
+     *  draws, waited for seconds — a frozen screen that Android closed (ANR, 16 Dec 2026: Approvals bell on Chats while a
+     *  push was saving). A change that lands between two pieces is in the next save, which that change asks for. */
+    private fun snapshot(): String {
+        /** One list as a JSON array, [each] turned to text under the lock, 300 at a time. */
+        fun <T> arr(items: List<T>, each: (T) -> JSONObject): String {
+            val sb = StringBuilder("[")
+            var first = true
+            for (part in items.chunked(300)) {
+                val text = synchronized(this) { part.joinToString(",") { each(it).toString() } }
+                if (text.isNotEmpty()) { if (!first) sb.append(','); sb.append(text); first = false }
+                Thread.yield()          // let a waiting reader (the screen) in between two pieces
+            }
+            return sb.append(']').toString()
+        }
+        fun recs(m: Map<String, Rec>) = arr(synchronized(this) { m.values.toList() }) { r ->
+            JSONObject().put("id", r.id).put("c", r.conv).put("o", r.owner).put("by", r.by).put("cr", r.created).put("p", r.p).put("up", r.updated).put("db", r.deletedBy)
+        }
+        val head = synchronized(this) {
+            val nowMs = System.currentTimeMillis()
+            msgs.removeAll { it.expires != null && it.expires < nowMs }
+            JSONObject().put("since", since).put("outbox", JSONArray(outbox.takeLast(3000))).put("rooms", rooms).put("prefs", prefs).toString()
+        }
+        val sb = StringBuilder(head.dropLast(1))        // without the closing brace: the lists follow
+        fun add(name: String, text: String) { sb.append(",\"").append(name).append("\":").append(text) }
+        add("contacts", arr(synchronized(this) { contacts.values.toList() }) { JSONObject().put("u", it.userID).put("n", it.name).put("k", it.pubkey).put("p", it.photo).put("ab", it.about).put("nk", it.nick).put("tg", it.tags) })
+        add("convs", arr(synchronized(this) { convs.values.toList() }) { c ->
             val rc = JSONObject(); c.receipts.forEach { (k, v) -> rc.put(k, JSONArray().put(v[0]).put(v[1])) }
             JSONObject().put("id", c.id).put("t", c.title).put("m", JSONArray(c.members)).put("v", c.keyVersion).put("up", c.updated)
                 .put("un", c.unread).put("o", c.owner).put("a", JSONArray(c.admins)).put("l", c.left).put("rc", rc).put("tm", c.timer).put("rr", c.replyRule)
-        }))
-        val nowMs = System.currentTimeMillis()
-        msgs.removeAll { it.expires != null && it.expires < nowMs }
-        o.put("msgs", JSONArray(msgs.takeLast(8000).map { m ->
+        })
+        add("msgs", arr(synchronized(this) { msgs.takeLast(8000) }) { m ->
             val j = JSONObject().put("id", m.id).put("c", m.conv).put("f", m.from).put("t", m.text).put("at", m.at).put("s", m.system).put("d", m.deleted)
             if (m.atts.isNotEmpty()) j.put("a", JSONArray(m.atts.map { it.json() }))
             m.replyTo?.let { j.put("re", it) }; m.card?.let { j.put("card", it) }
@@ -301,23 +323,17 @@ class Store private constructor(private val ctx: Context) {
             if (m.edited) j.put("e", true)
             if (m.once) j.put("o1", true); m.expires?.let { j.put("x", it) }; m.showAt?.let { j.put("sa", it) }; if (m.opened) j.put("op", true)
             j
-        }))
-        o.put("tasks", JSONArray(tasks.values.map { t ->
+        })
+        add("tasks", arr(synchronized(this) { tasks.values.toList() }) { t ->
             JSONObject().put("id", t.id).put("conv", t.conv).put("p", t.p).put("acc", JSONObject(t.acceptance as Map<*, *>))
                 .put("parts", JSONObject(t.doneBy as Map<*, *>)).put("com", JSONArray(t.comments)).put("del", t.deleted).put("up", t.updated)
-        }))
-        o.put("games", JSONArray(games.values.map { g ->
-            JSONObject().put("id", g.id).put("c", g.conv).put("x", g.x).put("o", g.o).put("b", g.board).put("s", g.status).put("w", g.winner).put("by", g.createdBy).put("up", g.updated)
-        }))
-        o.put("outbox", JSONArray(outbox.takeLast(3000)))
-        o.put("pending", JSONArray(pending.takeLast(500).map { JSONObject().put("n", it.name).put("f", it.from).put("cr", it.creator).put("c", it.conv).put("k", it.kind).put("b", E2E.b64(it.body)).put("at", it.created) }))
-        o.put("rooms", rooms)
-        o.put("prefs", prefs)
-        fun recs(m: Map<String, Rec>) = JSONArray(m.values.map { r ->
-            JSONObject().put("id", r.id).put("c", r.conv).put("o", r.owner).put("by", r.by).put("cr", r.created).put("p", r.p).put("up", r.updated).put("db", r.deletedBy)
         })
-        o.put("biz", recs(biz)); o.put("build", recs(build)); o.put("att", recs(att)); o.put("fin", recs(fin)); o.put("misc", recs(misc))
-        return o.toString()
+        add("games", arr(synchronized(this) { games.values.toList() }) { g ->
+            JSONObject().put("id", g.id).put("c", g.conv).put("x", g.x).put("o", g.o).put("b", g.board).put("s", g.status).put("w", g.winner).put("by", g.createdBy).put("up", g.updated)
+        })
+        add("pending", arr(synchronized(this) { pending.takeLast(500) }) { JSONObject().put("n", it.name).put("f", it.from).put("cr", it.creator).put("c", it.conv).put("k", it.kind).put("b", E2E.b64(it.body)).put("at", it.created) })
+        add("biz", recs(biz)); add("build", recs(build)); add("att", recs(att)); add("fin", recs(fin)); add("misc", recs(misc))
+        return sb.append('}').toString()
     }
 
     /** Deletes everything iTeam keeps on this phone (data, keys, sign-in). */

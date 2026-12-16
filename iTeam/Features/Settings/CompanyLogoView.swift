@@ -11,7 +11,32 @@ enum CompanyBrand {
         return d
     }
     static func url(_ key: String) -> URL { dir.appendingPathComponent((key.isEmpty ? "default" : key) + ".png") }
+    private static let cache = NSCache<NSString, UIImage>()
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var looked: [String: Date] = [:]
+    nonisolated(unsafe) private static var none: Set<String> = []
+
+    /// A company's logo. Looked up at most once every 30 seconds per company (16 Dec 2026): it used to be read from
+    /// disk, and the company fetched from the database, for every row on every redraw — Settings → Company logo froze
+    /// and iTeam closed (testers' crash reports, 13–14 Dec).
     static func logo(_ key: String) -> UIImage? {
+        lock.lock()
+        let fresh = looked[key].map { Date().timeIntervalSince($0) < 30 } ?? false
+        let miss = none.contains(key)
+        lock.unlock()
+        if fresh {
+            if miss { return nil }
+            if let i = cache.object(forKey: key as NSString) { return i }
+        }
+        let found = load(key)
+        // Off the screen's thread a company's own logo cannot be looked up: that is not remembered as "no logo".
+        if found != nil || Thread.isMainThread {
+            lock.lock(); looked[key] = Date(); if found == nil { none.insert(key) } else { none.remove(key) }; lock.unlock()
+        }
+        if let found { cache.setObject(found, forKey: key as NSString) }
+        return found
+    }
+    private static func load(_ key: String) -> UIImage? {
         if let i = UIImage(contentsOfFile: url(key).path) { return i }
         // Set by the company's owner or an admin on their phone: it arrives with the company.
         guard !key.isEmpty, Thread.isMainThread, let b64 = MainActor.assumeIsolated({ SyncEngine.shared.attRecord(key)?.company.logo }), let d = Data(base64Encoded: b64) else { return nil }
@@ -23,6 +48,8 @@ enum CompanyBrand {
     static func set(_ key: String, image: UIImage?, name: String) {
         if let image, let png = image.resized(maxSide: 600).pngData() { try? png.write(to: url(key)) } else if image == nil { try? FileManager.default.removeItem(at: url(key)) }
         UserDefaults.standard.set(name, forKey: "brand.name." + (key.isEmpty ? "default" : key))
+        lock.lock(); looked[key] = nil; none.remove(key); lock.unlock()
+        cache.removeObject(forKey: key as NSString)
     }
     /// What goes at the top-left of PDFs now: (logo, name) or nil for the iTeam brand.
     static var current: (UIImage, String)? {

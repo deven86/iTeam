@@ -116,7 +116,11 @@ jobs:
                 sleep 1
               done
               sleep 1
-              kill -INT $REC 2>/dev/null || true; wait $REC 2>/dev/null || true
+              # The recorder is given 12 s to write its file, then stopped for good: on 16 Dec 2026 it never ended on the
+              # runner ("AppleM2ScalerParavirtDriver" missing) and the whole job waited on it until its time ran out.
+              kill -INT $REC 2>/dev/null || true
+              for k in 1 2 3 4 5 6 7 8 9 10 11 12; do kill -0 $REC 2>/dev/null || break; sleep 1; done
+              kill -9 $REC 2>/dev/null || true; wait $REC 2>/dev/null || true
               echo "::notice title=$N $SPEC::last step '$STEP' after $(( $(date +%s) - T0 ))s"
               cp "$C/Documents/probe_log.txt" "$D/log.txt" 2>/dev/null || true
               grep -E "FROZEN" "$D/log.txt" 2>/dev/null | head -4 | cut -c1-300 | while IFS= read -r l; do echo "::warning title=$N $S freeze::$l"; done

@@ -210,9 +210,9 @@ object Reports {
     /** Builds an A4 PDF (logo, module name, title, date, then the lines) and opens the share sheet. */
     /** [extras]: files appended after the report as pages — PDFs page by page, photos one per page (whole-workflow PDF). */
     fun share(ctx: Context, module: String, title: String, lines: List<String>, colors: List<Long> = listOf(0xFF5B5BF7, 0xFF00B4D8), charts: List<Chart> = emptyList(),
-              extras: List<Pair<File, String>> = emptyList(), cover: android.graphics.Bitmap? = null, qr given: String? = null) {
+              extras: List<Pair<File, String>> = emptyList(), cover: android.graphics.Bitmap? = null, qr: String? = null) {
         // Every PDF carries a QR (16 Dec 2026): its own record when the caller gives one, otherwise its module.
-        val qr = given ?: moduleLink(module)
+        val qrLink = qr ?: moduleLink(module)
         val doc = PdfDocument()
         val w = 595; val h = 842; val left = 40f
         // The selected company's logo, when it has one (it arrives with the company from the iPhone that set it).
@@ -251,7 +251,7 @@ object Reports {
             val mp = Paint(bold).apply { textSize = 12f; color = colors.first().toInt() }
             c.drawText(module, w - left - mp.measureText(module), 44f, mp)
             // A code at the top of the first page that opens this module in iTeam.
-            if (pageNo == 1 && qr != null) runCatching { com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap(qr, com.google.zxing.BarcodeFormat.QR_CODE, 200, 200) }.getOrNull()?.let {
+            if (pageNo == 1 && qrLink != null) runCatching { com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap(qrLink, com.google.zxing.BarcodeFormat.QR_CODE, 200, 200) }.getOrNull()?.let {
                 c.drawBitmap(it, null, RectF(w / 2f - 17, 22f, w / 2f + 17, 56f), null)
                 c.drawText(tr("Scan: open in iTeam"), w / 2f + 20, 42f, Paint(body).apply { textSize = 6.5f; color = 0xFF888888.toInt() })
             }

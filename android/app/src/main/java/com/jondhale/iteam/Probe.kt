@@ -36,6 +36,9 @@ object Probe {
         note("start from $from")
         note("store at start: " + counts(store))
         note("store opened in ${store.loadMs} ms, entries left out: ${store.loadSkipped}")
+        // Which whole-list reads the screens make, and how long each holds the store: said every 5 s for half a minute.
+        store.profile = true
+        Thread { repeat(6) { runCatching { Thread.sleep(5000) }; note("READS after ${(it + 1) * 5} s: " + store.readStatsLine()) } }.start()
         if (a.intent.getIntExtra("heavy", 0) > 0) heavy(a, store)
     }
 
@@ -67,7 +70,21 @@ object Probe {
                 val t1 = android.os.SystemClock.elapsedRealtime()
                 val old = runCatching { JSONObject(f.readText()).length().toString() }.getOrElse { "FAILED " + it.javaClass.simpleName }
                 val oldMs = android.os.SystemClock.elapsedRealtime() - t1
-                val line = "HEAVY file=${f.length() / 1_048_576}MB save=${saveMs}ms old_way_of_reading=${oldMs}ms($old) ${counts(s)} messages=${synchronized(s) { s.msgs.size }}"
+                // Copies for the screen: the old way (as text and back) against the new one, and whether they agree.
+                val all = synchronized(s) { s.att.values.toList() + s.biz.values + s.build.values + s.fin.values + s.misc.values }
+                val t2 = android.os.SystemClock.elapsedRealtime(); val oldCopies = all.map { JSONObject(it.p.toString()) }; val oldCopyMs = android.os.SystemClock.elapsedRealtime() - t2
+                val t3 = android.os.SystemClock.elapsedRealtime(); val newCopies = all.map { JsonCopy.obj(it.p) }; val newCopyMs = android.os.SystemClock.elapsedRealtime() - t3
+                fun shape(v: Any?): String = when (v) {
+                    is JSONObject -> v.keys().asSequence().joinToString(",", "{", "}") { it + ":" + shape(v.opt(it)) }
+                    is org.json.JSONArray -> (0 until v.length()).joinToString(",", "[", "]") { shape(v.opt(it)) }
+                    null -> "null"
+                    else -> v.javaClass.simpleName + "=" + v
+                }
+                var differ = 0; var firstDiff = ""
+                for (i in all.indices) if (shape(oldCopies[i]) != shape(newCopies[i])) { differ++; if (firstDiff.isEmpty()) firstDiff = shape(oldCopies[i]).take(200) + " <> " + shape(newCopies[i]).take(200) }
+                val t4 = android.os.SystemClock.elapsedRealtime(); s.setPref("probe.touch", t4.toString()); s.flush(); val save2Ms = android.os.SystemClock.elapsedRealtime() - t4
+                val line = "HEAVY file=${f.length() / 1_048_576}MB save=${saveMs}ms save_again=${save2Ms}ms old_way_of_reading=${oldMs}ms($old) ${counts(s)} messages=${synchronized(s) { s.msgs.size }}" +
+                    " | copies of ${all.size} records: old=${oldCopyMs}ms new=${newCopyMs}ms differ=$differ $firstDiff | reads so far: " + s.readStatsLine()
                 note(line); File(dir, "probe_heavy.txt").writeText(line)
             }.onFailure { note("HEAVY FAIL $it"); runCatching { File(dir, "probe_heavy.txt").writeText("HEAVY FAIL $it") } }
         }.start()

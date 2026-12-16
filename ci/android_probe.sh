@@ -222,8 +222,17 @@ if [ "$JUST" = "heavy" ]; then
     # the screen must answer while the big store is being saved: press around
     adb shell input tap 540 1200; sleep 2; shot "h${round}_tap"; adb shell input keyevent KEYCODE_BACK; sleep 1
     adb shell input swipe 540 1500 540 600 200; sleep 1; shot "h${round}_scrolled"
+    adb logcat -d -s PROBE 2>/dev/null | grep "READS after" | tail -1 | sed 's/.*READS after/   chats: reads after/' | tr -d '\r' | tee -a "$OUT/result.txt"
   done
   adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
+  # The heaviest screens, each opened on its own with the large store: what they read, and whether they answer.
+  for pg in attendance stock finance builder tasks; do
+    adb shell am force-stop "$PKG"; adb logcat -c; adb shell am start -n "$PKG/$ACT" --ez probe true --es page $pg >/dev/null 2>&1
+    sleep 17; shot "h3_page_$pg"; check "opening $pg with a large store"
+    adb shell input swipe 540 1500 540 700 200; sleep 2
+    adb logcat -d -s PROBE 2>/dev/null | grep "READS after" | tail -1 | sed "s/.*READS after/   $pg: reads after/" | tr -d '\r' | tee -a "$OUT/result.txt"
+    adb logcat -d >> "$OUT/logcat_press.txt" 2>/dev/null
+  done
   grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in $PKG|OutOfMemory" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
   grep -c "ANR in $PKG" "$OUT/logcat_press.txt" | sed 's/^/times the app stopped answering (ANR): /' | tee -a "$OUT/result.txt"
   echo "--- heavy done ---" | tee -a "$OUT/result.txt"

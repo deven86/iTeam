@@ -91,7 +91,40 @@ data class Game(
 data class Rec(val id: String, var conv: String, var owner: String, var by: String, val created: Long, var p: JSONObject, var updated: Double = 0.0, var deletedBy: String = "") {
     fun s(k: String) = p.optString(k)
     val deleted get() = p.optBoolean("deleted")
-    fun copyDeep() = copy(p = JSONObject(p.toString()))
+    fun copyDeep() = copy(p = JsonCopy.obj(p))
+}
+
+/** A separate copy of a JSON value, made by walking it.
+ *
+ *  Screens ask the store for copies of its records, and each copy used to be made by writing the record as text and
+ *  reading that text back. With tens of thousands of records that kept the store busy for seconds, many times over,
+ *  and whatever else needed the store (the screen, a save) waited behind it (16 Dec 2026, large-store check).
+ *  The result is the same as the text way gave, numbers included: a whole number comes out as Int or Long. */
+object JsonCopy {
+    fun obj(o: JSONObject): JSONObject {
+        val n = JSONObject()
+        val keys = o.keys()
+        while (keys.hasNext()) { val k = keys.next(); n.put(k, value(o.opt(k))) }
+        return n
+    }
+    fun arr(a: org.json.JSONArray): org.json.JSONArray {
+        val n = org.json.JSONArray()
+        for (i in 0 until a.length()) n.put(value(a.opt(i)))
+        return n
+    }
+    private fun value(v: Any?): Any = when {
+        v is JSONObject -> obj(v)
+        v is org.json.JSONArray -> arr(v)
+        v is String || v is Boolean -> v
+        v is Number -> number(v)
+        v == null || v === JSONObject.NULL -> JSONObject.NULL
+        else -> v.toString()
+    }
+    private fun number(v: Number): Number {
+        val d = v.toDouble(); val l = v.toLong()
+        if (d == l.toDouble()) return if (l >= Int.MIN_VALUE && l <= Int.MAX_VALUE) l.toInt() else l
+        return if (v is Double) v else (v.toString().toDoubleOrNull() ?: d)
+    }
 }
 
 /** Local data: chats in a private file, keys in Android's encrypted storage (Keystore-backed). */
@@ -430,23 +463,33 @@ class Store private constructor(private val ctx: Context) {
     fun name(of: String): String = if (of == me) "You" else contacts[of]?.name ?: "Someone"
 
     /** Safe copies for the screen while the background check may be writing. */
-    @Synchronized fun convList(): List<Conv> = convs.values.filter { !it.left || it.isGroup }.map { it.copy() }.sortedByDescending { it.updated }
-    @Synchronized fun lastMessages(): Map<String, Msg> { val m = HashMap<String, Msg>(); for (x in msgs) m[x.conv] = x; return m }
-    @Synchronized fun messages(conv: String): List<Msg> = System.currentTimeMillis().let { now -> msgs.filter { it.conv == conv && (it.expires == null || it.expires > now) && (it.showAt == null || it.showAt <= now || it.from == me) } }.sortedBy { it.at }.map { it.copy(reactions = it.reactions.toMutableMap()) }
+    /** Emulator check only (Probe): how many times each whole-list read ran, and how long the store was held for it. */
+    @Volatile var profile = false
+    val readStats = java.util.concurrent.ConcurrentHashMap<String, LongArray>()
+    inline fun <T> timed(name: String, f: () -> T): T {
+        if (!profile) return f()
+        val t0 = System.nanoTime()
+        try { return f() } finally { val a = readStats.getOrPut(name) { LongArray(2) }; synchronized(a) { a[0]++; a[1] += System.nanoTime() - t0 } }
+    }
+    fun readStatsLine(): String = readStats.entries.sortedByDescending { it.value[1] }.joinToString("  ") { "${it.key} x${it.value[0]} ${it.value[1] / 1_000_000}ms" }
+
+    @Synchronized fun convList(): List<Conv> = timed("convList") { convs.values.filter { !it.left || it.isGroup }.map { it.copy() }.sortedByDescending { it.updated } }
+    @Synchronized fun lastMessages(): Map<String, Msg> = timed("lastMessages") { val m = HashMap<String, Msg>(); for (x in msgs) m[x.conv] = x; m }
+    @Synchronized fun messages(conv: String): List<Msg> = timed("messages") { System.currentTimeMillis().let { now -> msgs.filter { it.conv == conv && (it.expires == null || it.expires > now) && (it.showAt == null || it.showAt <= now || it.from == me) } }.sortedBy { it.at }.map { it.copy(reactions = it.reactions.toMutableMap()) } }
     @Synchronized fun message(id: String): Msg? = msgs.firstOrNull { it.id == id }?.copy()
     @Synchronized fun conv(id: String): Conv? = convs[id]?.copy()
     @Synchronized fun markRead(id: String) { convs[id]?.let { if (it.unread > 0) { it.unread = 0; save() } } }
-    @Synchronized fun taskList(): List<TaskRec> = tasks.values.filter { !it.deleted }.map { it.copy(p = JSONObject(it.p.toString())) }
-    @Synchronized fun task(id: String): TaskRec? = tasks[id]?.let { it.copy(p = JSONObject(it.p.toString()), comments = it.comments.toMutableList()) }
+    @Synchronized fun taskList(): List<TaskRec> = timed("taskList") { tasks.values.filter { !it.deleted }.map { it.copy(p = JsonCopy.obj(it.p)) } }
+    @Synchronized fun task(id: String): TaskRec? = tasks[id]?.let { it.copy(p = JsonCopy.obj(it.p), comments = it.comments.toMutableList()) }
     @Synchronized fun game(id: String): Game? = games[id]?.copy()
-    @Synchronized fun contactList(): List<Contact> = contacts.values.map { it.copy() }.sortedBy { it.name.lowercase() }
-    @Synchronized fun bizList(module: String? = null): List<Rec> = biz.values.filter { module == null || it.s("module") == module }.map { it.copyDeep() }
+    @Synchronized fun contactList(): List<Contact> = timed("contactList") { contacts.values.map { it.copy() }.sortedBy { it.name.lowercase() } }
+    @Synchronized fun bizList(module: String? = null): List<Rec> = timed("bizList") { biz.values.filter { module == null || it.s("module") == module }.map { it.copyDeep() } }
     @Synchronized fun bizRec(id: String): Rec? = biz[id]?.copyDeep()
-    @Synchronized fun attList(): List<Rec> = att.values.map { it.copyDeep() }
+    @Synchronized fun attList(): List<Rec> = timed("attList") { att.values.map { it.copyDeep() } }
     @Synchronized fun attRec(id: String): Rec? = att[id]?.copyDeep()
-    @Synchronized fun finList(): List<Rec> = fin.values.map { it.copyDeep() }
-    @Synchronized fun miscList(t: String): List<Rec> = misc.values.filter { it.s("t") == t }.map { it.copyDeep() }
-    @Synchronized fun buildList(): List<Rec> = build.values.map { it.copyDeep() }
+    @Synchronized fun finList(): List<Rec> = timed("finList") { fin.values.map { it.copyDeep() } }
+    @Synchronized fun miscList(t: String): List<Rec> = timed("miscList") { misc.values.filter { it.s("t") == t }.map { it.copyDeep() } }
+    @Synchronized fun buildList(): List<Rec> = timed("buildList") { build.values.map { it.copyDeep() } }
     @Synchronized fun buildRec(id: String): Rec? = build[id]?.copyDeep()
     @Synchronized fun pref(k: String, def: String = ""): String = prefs.optString(k, def)
     @Synchronized fun prefBool(k: String, def: Boolean): Boolean = if (prefs.has(k)) prefs.optBoolean(k) else def

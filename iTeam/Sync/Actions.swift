@@ -310,9 +310,10 @@ extension SyncEngine {
         return conversation(id) ?? Conversation(id: id, kind: "group", title: title, ownerID: me, members: infos)
     }
 
-    func updateGroup(_ conv: Conversation, title: String? = nil, avatar: Data? = nil, members: [MemberInfo]? = nil, note: String? = nil, reply: String? = nil) {
+    func updateGroup(_ conv: Conversation, title: String? = nil, avatar: Data? = nil, members: [MemberInfo]? = nil, note: String? = nil, reply: String? = nil, off: [String]? = nil) {
         let payload = GroupPayload(title: title ?? conv.title, members: members ?? conv.members, avatar: avatar ?? conv.avatar, keyVersion: conv.keyVersion,
-                                   reply: reply ?? (conv.replyRule.isEmpty ? "all" : conv.replyRule))
+                                   reply: reply ?? (conv.replyRule.isEmpty ? "all" : conv.replyRule),
+                                   off: off ?? conv.toolsOff.split(separator: ",").map(String.init))
         let everyone = Array(Set(conv.members.map(\.id) + (members ?? []).map(\.id)))
         let hint = note.map { NotificationHint(n: myName, t: payload.title, b: $0) }
         send(.group(payload), convID: conv.id, recipients: everyone, keyVersion: conv.keyVersion, loud: note != nil, hint: hint)

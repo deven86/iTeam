@@ -42,6 +42,9 @@ fun BlinkCameraScreen(onShot: (Bitmap, Boolean) -> Unit, onCancel: () -> Unit) {
     val wantShot = remember { AtomicBoolean(false) }
     val finished = remember { AtomicBoolean(false) }
     val exec = remember { Executors.newSingleThreadExecutor() }
+    // Google's face check can answer after the screen closed and the thread above is stopped: then the answer runs
+    // here instead of crashing the app (crash report 16 Dec 2026, Android 10, RejectedExecutionException).
+    val safe = remember { java.util.concurrent.Executor { r -> if (exec.isShutdown) runCatching { r.run() } else runCatching { exec.execute(r) }.onFailure { runCatching { r.run() } } } }
     val main = remember { ContextCompat.getMainExecutor(ctx) }
     val detector = remember {
         FaceDetection.getClient(FaceDetectorOptions.Builder().setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
@@ -71,7 +74,7 @@ fun BlinkCameraScreen(onShot: (Bitmap, Boolean) -> Unit, onCancel: () -> Unit) {
                         if (media == null || finished.get()) { proxy.close(); return@setAnalyzer }
                         val rot = proxy.imageInfo.rotationDegrees
                         detector.process(InputImage.fromMediaImage(media, rot))
-                            .addOnSuccessListener(exec) { faces ->
+                            .addOnSuccessListener(safe) { faces ->
                                 if (finished.get()) return@addOnSuccessListener
                                 fun shoot(isLive: Boolean) {
                                     if (!finished.compareAndSet(false, true)) return
@@ -95,7 +98,7 @@ fun BlinkCameraScreen(onShot: (Bitmap, Boolean) -> Unit, onCancel: () -> Unit) {
                                     if (live) { liveAt = System.currentTimeMillis(); main.execute { status = "Good — hold still" } }
                                 } else if (System.currentTimeMillis() - liveAt > 350 && open > 0.7f && yaw < 12f) shoot(true)
                             }
-                            .addOnCompleteListener(exec) { proxy.close() }
+                            .addOnCompleteListener(safe) { proxy.close() }
                     }
                     runCatching {
                         provider.unbindAll()

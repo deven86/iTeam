@@ -251,24 +251,24 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                 Box {
                     IconButton({ attachMenu = true }) { Icon(Icons.Default.Add, "Attach", tint = Brand) }
                     DropdownMenu(attachMenu, { attachMenu = false }) {
-                        DropdownMenuItem({ Text(tr("Photos & videos")) }, { attachMenu = false; pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                        if (conv.mayUse("photos", me)) DropdownMenuItem({ Text(tr("Photos & videos")) }, { attachMenu = false; pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                             leadingIcon = { Icon(Icons.Default.Photo, null) })
-                        DropdownMenuItem({ Text(tr("Document")) }, { attachMenu = false; pickFile.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Default.Description, null) })
-                        DropdownMenuItem({ Text(tr("Task")) }, { attachMenu = false; newTask = true }, leadingIcon = { Icon(Icons.Default.AddTask, null) })
+                        if (conv.mayUse("document", me)) DropdownMenuItem({ Text(tr("Document")) }, { attachMenu = false; pickFile.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Default.Description, null) })
+                        if (conv.mayUse("task", me)) DropdownMenuItem({ Text(tr("Task")) }, { attachMenu = false; newTask = true }, leadingIcon = { Icon(Icons.Default.AddTask, null) })
                         HorizontalDivider()
                         Text("🕒 " + tr(FileKeep.short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.widthIn(max = 280.dp).padding(horizontal = 14.dp, vertical = 8.dp))
-                        DropdownMenuItem({ Text(tr("Recommend a contact")) }, { attachMenu = false; recommend = true }, leadingIcon = { Icon(Icons.Default.PersonAddAlt, null) })
-                        DropdownMenuItem({ Text(tr("View-once photo")) }, { attachMenu = false; extra = "once" }, leadingIcon = { Icon(Icons.Default.VisibilityOff, null) })
-                        DropdownMenuItem({ Text(tr("😌 Relax 15 min")) }, { attachMenu = false; app.run(scope) { app.sync.relax(convID, 15) } }, leadingIcon = { Icon(Icons.Default.Spa, null) })
-                        DropdownMenuItem({ Text(tr("✨ Magic moment")) }, { attachMenu = false; extra = "magic" }, leadingIcon = { Icon(Icons.Default.AutoAwesome, null) })
-                        DropdownMenuItem({ Text(tr("Poll")) }, { attachMenu = false; extra = "poll" }, leadingIcon = { Icon(Icons.Default.Poll, null) })
-                        DropdownMenuItem({ Text(tr("Ask for approval")) }, { attachMenu = false; extra = "approval" }, leadingIcon = { Icon(Icons.Default.Approval, null) })
-                        DropdownMenuItem({ Text(tr("Meeting")) }, { attachMenu = false; extra = "meeting" }, leadingIcon = { Icon(Icons.Default.Event, null) })
+                        if (conv.mayUse("recommend", me)) DropdownMenuItem({ Text(tr("Recommend a contact")) }, { attachMenu = false; recommend = true }, leadingIcon = { Icon(Icons.Default.PersonAddAlt, null) })
+                        if (conv.mayUse("once", me)) DropdownMenuItem({ Text(tr("View-once photo")) }, { attachMenu = false; extra = "once" }, leadingIcon = { Icon(Icons.Default.VisibilityOff, null) })
+                        if (conv.mayUse("relax", me)) DropdownMenuItem({ Text(tr("😌 Relax 15 min")) }, { attachMenu = false; app.run(scope) { app.sync.relax(convID, 15) } }, leadingIcon = { Icon(Icons.Default.Spa, null) })
+                        if (conv.mayUse("magic", me)) DropdownMenuItem({ Text(tr("✨ Magic moment")) }, { attachMenu = false; extra = "magic" }, leadingIcon = { Icon(Icons.Default.AutoAwesome, null) })
+                        if (conv.mayUse("poll", me)) DropdownMenuItem({ Text(tr("Poll")) }, { attachMenu = false; extra = "poll" }, leadingIcon = { Icon(Icons.Default.Poll, null) })
+                        if (conv.mayUse("approval", me)) DropdownMenuItem({ Text(tr("Ask for approval")) }, { attachMenu = false; extra = "approval" }, leadingIcon = { Icon(Icons.Default.Approval, null) })
+                        if (conv.mayUse("meeting", me)) DropdownMenuItem({ Text(tr("Meeting")) }, { attachMenu = false; extra = "meeting" }, leadingIcon = { Icon(Icons.Default.Event, null) })
                     }
                 }
                 OutlinedTextField(text, { text = it }, placeholder = { Text(tr("Message")) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), maxLines = 5)
-                if (text.isBlank() && editing == null) IconButton({ startVoice() }) { Icon(Icons.Default.Mic, "Voice note", tint = Brand) }
+                if (text.isBlank() && editing == null && conv.mayUse("voice", me)) IconButton({ startVoice() }) { Icon(Icons.Default.Mic, "Voice note", tint = Brand) }
                 else IconButton({
                     val t = text.trim(); if (t.isEmpty()) return@IconButton
                     text = ""

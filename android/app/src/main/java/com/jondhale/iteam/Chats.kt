@@ -639,6 +639,25 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
                     Text(tr("Others can still read everything. Only the creator and admins can change this."), style = MaterialTheme.typography.bodySmall)
                 }
             }
+            // 17 Dec 2026: the creator chooses which chat tools members can use (the creator and admins keep all).
+            item {
+                val mine = conv.owner == me && !conv.left
+                fun set(off: List<String>) = app.run(scope) { app.sync.setToolsOff(id, off) }
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(tr("What members can use"), fontWeight = FontWeight.SemiBold)
+                    Row {
+                        TextButton({ set(GroupTools.all.map { it.first }) }, enabled = mine) { Text(tr("Only chat")) }
+                        TextButton({ set(emptyList()) }, enabled = mine) { Text(tr("Allow everything")) }
+                    }
+                    FlowRow {
+                        GroupTools.all.forEach { (k, l) ->
+                            FilterChip(k !in conv.toolsOff, { set(if (k in conv.toolsOff) conv.toolsOff - k else conv.toolsOff + k) }, { Text(tr(l)) },
+                                Modifier.padding(end = 6.dp), enabled = mine)
+                        }
+                    }
+                    Text(tr("Switched-off tools disappear from members' chat. You and the admins keep every tool. Only the creator can change this."), style = MaterialTheme.typography.bodySmall)
+                }
+            }
             items(conv.members) { m ->
                 PersonThemed(app, m) { ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), leadingContent = { Avatar(app.store.name(m), 40, photo = app.store.photoOf(m)) }, headlineContent = { Text(if (m == me) "You" else app.store.name(m)) },
                     trailingContent = { Row(verticalAlignment = Alignment.CenterVertically) {

@@ -148,6 +148,8 @@ struct GroupPayload: Codable {
     var keyVersion: Int
     /// Who can send in this group: nil / "all", "admins" (admins and creator) or "owner" (creator only).
     var reply: String? = nil
+    /// Chat tools members may not use (GroupTools ids). nil = unchanged / not sent by an older app.
+    var off: [String]? = nil
 }
 
 /// A task with a change time per field; receivers keep the newest value of each field.

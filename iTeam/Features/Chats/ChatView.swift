@@ -102,7 +102,11 @@ struct ChatView: View {
         t.append(.init("Relax", "leaf.fill", 0x5DCAA5) { engine.relax(conv, minutes: 15) })
         t += [.init("Event", "party.popper.fill", 0xFD79A8) { showEvent = true },
               .init("Magic moment", "sparkles", 0xF2C94C) { magicOpen = true }]
-        return t
+        // Tools the group's creator switched off for members (17 Dec 2026).
+        let ids: [String: String] = ["Camera": "camera", "Photos & videos": "photos", "Document": "document", "View once": "once", "Link": "link",
+                                     "New task": "task", "Poll": "poll", "Meeting": "meeting", "Approval": "approval", "Grievance": "grievance",
+                                     "Recommend": "recommend", "X and O": "games", "Fluffy Fight": "games", "Relax": "relax", "Event": "event", "Magic moment": "magic"]
+        return t.filter { tile in ids[tile.id].map { conv.mayUse($0, engine.me) } ?? true }
     }
 
     private func messageList(_ conv: Conversation) -> some View {
@@ -523,7 +527,7 @@ struct ChatView: View {
                 }
 
                 let canSend = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                if !canSend && editing == nil {
+                if !canSend && editing == nil && conv.mayUse("voice", engine.me) {
                     Button {
                         if recorder.recording {
                             if let r = recorder.stop(keep: true), let p = try? Attachments.prepareVoice(r.0, duration: r.1) {

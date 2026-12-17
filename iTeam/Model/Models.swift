@@ -134,6 +134,9 @@ struct ReceiptMark: Codable, Hashable {
     var pendingInvite: Bool = false
     /// Who can send in this group: "" = everyone, "admins", "owner".
     var replyRule: String = ""
+    /// Group setting (17 Dec 2026): chat tools members may NOT use, comma-separated ids (GroupTools). The creator and
+    /// admins always have every tool. "" = everything allowed, as before.
+    var toolsOff: String = ""
     /// Relax: who is relaxing in this chat and until when.
     var relaxUntil: Date? = nil
     var relaxBy: String = ""
@@ -180,6 +183,22 @@ struct ReceiptMark: Codable, Hashable {
         }
     }
     func isMember(_ user: String) -> Bool { members.contains { $0.id == user } }
+    /// May this person use that chat tool here? (GroupTools ids.)
+    func mayUse(_ tool: String, _ user: String) -> Bool {
+        guard isGroup, !toolsOff.isEmpty, role(of: user)?.canManage != true else { return true }
+        return !toolsOff.split(separator: ",").contains { $0 == tool }
+    }
+}
+
+/// The chat tools a group's creator can switch off for members (same ids on Android).
+enum GroupTools {
+    static let all: [(id: String, label: String, icon: String)] = [
+        ("camera", "Camera", "camera.fill"), ("photos", "Photos & videos", "photo.on.rectangle"), ("document", "Document", "doc.fill"),
+        ("once", "View once", "1.circle.fill"), ("link", "Link", "link"), ("voice", "Voice notes", "mic.fill"), ("task", "New task", "checklist"),
+        ("poll", "Poll", "chart.bar.fill"), ("meeting", "Meeting", "person.3.fill"), ("approval", "Approval", "checkmark.seal.fill"),
+        ("grievance", "Grievance", "exclamationmark.bubble.fill"), ("recommend", "Recommend", "person.crop.circle.badge.plus"),
+        ("games", "Games", "gamecontroller.fill"), ("relax", "Relax", "leaf.fill"), ("event", "Event", "party.popper.fill"), ("magic", "Magic moment", "sparkles"),
+    ]
 }
 
 // MARK: - Messages

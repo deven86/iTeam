@@ -278,6 +278,15 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 .put("role", if (id == c.owner) "owner" else if (c.admins.contains(id)) "admin" else "member")
         })
         return JSONObject().put("title", c.title).put("members", arr).put("keyVersion", version).put("reply", c.replyRule.ifEmpty { "all" })
+            .put("off", JSONArray(c.toolsOff))
+    }
+
+    /** Group setting (17 Dec 2026, creator only): the chat tools members may not use. */
+    fun setToolsOff(convID: String, off: List<String>) {
+        val c = store.conv(convID) ?: return
+        if (c.owner != me || c.left) return
+        synchronized(store) { c.toolsOff = off; store.save() }
+        send(convID, ev("group", groupPayload(c, c.members, c.keyVersion)), loud = false)
     }
 
     /** Group setting: who can send ("all", "admins" = admins and creator, "owner" = creator only). */
@@ -745,6 +754,13 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                     if (rule != conv.replyRule) {
                         conv.replyRule = rule
                         line("$who set who can reply: " + (if (rule == "admins") "only admins and the creator" else if (rule == "owner") "only the creator" else "everyone"), true, notify = false)
+                    }
+                }
+                if (p.has("off")) {
+                    val off = p.optJSONArray("off")?.strings() ?: emptyList()
+                    if (off != conv.toolsOff) {
+                        conv.toolsOff = off
+                        line(if (off.isEmpty()) "$who allowed every chat tool for members" else "$who changed what members can use in this chat", true, notify = false)
                     }
                 }
                 if (!ids.contains(me)) { conv.left = true; line("You were removed from this group", true, notify = false) }

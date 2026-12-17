@@ -703,19 +703,23 @@ final class SyncEngine: ObservableObject {
         // and carry on at the next sync; a second pass only when the first opened something (a key may unlock more).
         let started = Date.now
         var n = 0
+        var openedAny = 0
         for pass in 0..<2 {
             var opened = 0
             for p in items.sorted(by: { $0.kind > $1.kind }) where !p.isDeleted {
                 // Long-stuck ones only on the 10-minute retry.
                 if p.tries >= 6 && !due { continue }
                 if await process(conv: p.conv, from: p.from, kind: p.kind, body: p.body) {
-                    context.delete(p); opened += 1
+                    context.delete(p); opened += 1; openedAny += 1
                 } else if pass == 0 {
                     p.tries += 1
                 }
                 n += 1
                 if n % 2 == 0 { await Task.yield() }   // let the screen draw between items
-                if Date.now.timeIntervalSince(started) > 1.5 { pendingMayUnlock = true; save(); return }
+                // Out of time: carry on at the next sync only if this round opened something. 17 Dec 2026: 114 messages
+                // that cannot be opened were retried for 1.5 s on EVERY sync (every 20 s) — iPhone hot, "too much CPU",
+                // and closed by iOS. Now they wait for the 10-minute retry.
+                if Date.now.timeIntervalSince(started) > 1.5 { pendingMayUnlock = openedAny > 0; save(); return }
             }
             if opened == 0 { break }
         }

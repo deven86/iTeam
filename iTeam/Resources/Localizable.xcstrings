@@ -4353,6 +4353,22 @@
     }
    }
   },
+  "Allow everything": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सब की अनुमति"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व परवानगी"
+     }
+    }
+   }
+  },
   "Allow multiple answers": {
    "localizations": {
     "hi": {
@@ -38465,6 +38481,38 @@
     }
    }
   },
+  "Only chat": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ चैट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त चॅट"
+     }
+    }
+   }
+  },
+  "Only chat (switch everything off)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ चैट (सब बंद करें)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फक्त चॅट (सर्व बंद करा)"
+     }
+    }
+   }
+  },
   "Only closed in–out pairs count. A missing punch-out is never guessed — fix it from the person's day.": {
    "localizations": {
     "hi": {
@@ -45773,6 +45821,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अलीकडील आपोआप दिलेली उत्तरे"
+     }
+    }
+   }
+  },
+  "Recommend": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुझाएं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सुचवा"
      }
     }
    }
@@ -55201,6 +55265,22 @@
     }
    }
   },
+  "Switched-off tools disappear from members' chat. You and the admins keep every tool. Only the creator can change this.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बंद किए गए टूल सदस्यों की चैट से हट जाते हैं। आप और एडमिन के पास सब रहते हैं। सिर्फ़ बनाने वाला बदल सकता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बंद केलेली साधने सदस्यांच्या चॅटमधून जातात. तुम्ही आणि ॲडमिन यांच्याकडे सर्व राहतात. फक्त तयार करणारा बदलू शकतो."
+     }
+    }
+   }
+  },
   "Sydney Opera House": {
    "localizations": {
     "hi": {
@@ -61521,6 +61601,22 @@
     }
    }
   },
+  "View once": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक बार देखें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एकदाच पाहा"
+     }
+    }
+   }
+  },
   "View-once photo": {
    "localizations": {
     "hi": {
@@ -61901,6 +61997,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आवाज"
+     }
+    }
+   }
+  },
+  "Voice notes": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वॉइस नोट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "व्हॉइस नोट"
      }
     }
    }
@@ -63053,6 +63165,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हे कशासाठी आहे (उदा. सांधे, ऊर्जा, रिकव्हरी)"
+     }
+    }
+   }
+  },
+  "What members can use": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सदस्य क्या इस्तेमाल कर सकते हैं"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सदस्य काय वापरू शकतात"
      }
     }
    }

@@ -45,9 +45,12 @@ data class Conv(
     var timer: Int = 0,
     /** Who can send in this group: "" = everyone, "admins", "owner". */
     var replyRule: String = "",
+    /** Chat tools members may NOT use (GroupTools ids, same as iPhone). Creator and admins keep every tool. */
+    var toolsOff: List<String> = emptyList(),
 ) {
     val isGroup get() = id.startsWith("g_")
     fun canManage(me: String) = owner == me || admins.contains(me)
+    fun mayUse(tool: String, user: String) = !isGroup || toolsOff.isEmpty() || canManage(user) || tool !in toolsOff
     fun canReply(user: String) = !isGroup || when (replyRule) { "admins" -> canManage(user); "owner" -> user == owner; else -> true }
 }
 
@@ -293,7 +296,7 @@ class Store private constructor(private val ctx: Context) {
                 val rec = mutableMapOf<String, DoubleArray>()
                 c.optJSONObject("rc")?.let { r -> r.keys().forEach { k -> r.optJSONArray(k)?.let { a -> rec[k] = doubleArrayOf(a.optDouble(0, 0.0), a.optDouble(1, 0.0)) } } }
                 convs[c.getString("id")] = Conv(c.getString("id"), c.getString("t"), c.getJSONArray("m").strings(), c.optInt("v"), c.optLong("up"), c.optInt("un"),
-                    c.optString("o"), c.optJSONArray("a")?.strings() ?: emptyList(), c.optBoolean("l"), rec, c.optInt("tm"), c.optString("rr"))
+                    c.optString("o"), c.optJSONArray("a")?.strings() ?: emptyList(), c.optBoolean("l"), rec, c.optInt("tm"), c.optString("rr"), c.optJSONArray("to")?.strings() ?: emptyList())
             }
             "msgs" -> {
                 val m = c
@@ -425,7 +428,7 @@ class Store private constructor(private val ctx: Context) {
         arr("convs", synchronized(this) { convs.values.toList() }) { c ->
             val rc = JSONObject(); c.receipts.forEach { (k, v) -> rc.put(k, JSONArray().put(v[0]).put(v[1])) }
             JSONObject().put("id", c.id).put("t", c.title).put("m", JSONArray(c.members)).put("v", c.keyVersion).put("up", c.updated)
-                .put("un", c.unread).put("o", c.owner).put("a", JSONArray(c.admins)).put("l", c.left).put("rc", rc).put("tm", c.timer).put("rr", c.replyRule)
+                .put("un", c.unread).put("o", c.owner).put("a", JSONArray(c.admins)).put("l", c.left).put("rc", rc).put("tm", c.timer).put("rr", c.replyRule).put("to", JSONArray(c.toolsOff))
         }
         arr("msgs", synchronized(this) { msgs.takeLast(8000) }) { m ->
             val j = JSONObject().put("id", m.id).put("c", m.conv).put("f", m.from).put("t", m.text).put("at", m.at).put("s", m.system).put("d", m.deleted)
@@ -503,3 +506,11 @@ class Store private constructor(private val ctx: Context) {
 
 inline fun JSONArray.forEachObj(f: (JSONObject) -> Unit) { for (i in 0 until length()) optJSONObject(i)?.let(f) }
 fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
+
+
+/** The chat tools a group's creator can switch off for members (same ids as iPhone GroupTools). */
+object GroupTools {
+    val all = listOf("camera" to "Camera", "photos" to "Photos & videos", "document" to "Document", "once" to "View once", "link" to "Link",
+        "voice" to "Voice notes", "task" to "New task", "poll" to "Poll", "meeting" to "Meeting", "approval" to "Approval", "grievance" to "Grievance",
+        "recommend" to "Recommend", "games" to "Games", "relax" to "Relax", "event" to "Event", "magic" to "Magic moment")
+}

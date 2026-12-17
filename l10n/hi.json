@@ -4286,5 +4286,13 @@
 "Who takes over": "कौन संभालेगा",
 "Hand over": "सौंपें",
 "%d open tasks move to them, with their history. They also get the past messages and tasks of those groups.": "%d खुले टास्क इतिहास सहित उन्हें मिलेंगे। उन ग्रुप के पुराने संदेश और टास्क भी।",
-"%d tasks handed over.": "%d टास्क सौंपे गए।"
+"%d tasks handed over.": "%d टास्क सौंपे गए।",
+"What members can use": "सदस्य क्या इस्तेमाल कर सकते हैं",
+"Only chat": "सिर्फ़ चैट",
+"Allow everything": "सब की अनुमति",
+"Only chat (switch everything off)": "सिर्फ़ चैट (सब बंद करें)",
+"Switched-off tools disappear from members' chat. You and the admins keep every tool. Only the creator can change this.": "बंद किए गए टूल सदस्यों की चैट से हट जाते हैं। आप और एडमिन के पास सब रहते हैं। सिर्फ़ बनाने वाला बदल सकता है।",
+"Voice notes": "वॉइस नोट",
+"Recommend": "सुझाएं",
+"View once": "एक बार देखें"
 }

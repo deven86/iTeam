@@ -948,6 +948,7 @@ struct EventApplier {
             let c = Conversation(id: e.conv, kind: "group", title: g.title, ownerID: owner, members: g.members)
             c.avatar = g.avatar
             if let r = g.reply, r != "all" { c.replyRule = r }
+            if let o = g.off { c.toolsOff = o.joined(separator: ",") }
             c.keyVersion = g.keyVersion
             c.createdAt = e.at
             ctx.insert(c)
@@ -980,6 +981,10 @@ struct EventApplier {
                 conv.replyRule = rule
                 system(conv, "\(actor) set who can reply: \(rule == "admins" ? "only admins and the creator" : rule == "owner" ? "only the creator" : "everyone")", at: e.at)
             }
+        }
+        if let o = g.off, o.joined(separator: ",") != conv.toolsOff {
+            conv.toolsOff = o.joined(separator: ",")
+            system(conv, o.isEmpty ? "\(actor) allowed every chat tool for members" : "\(actor) changed what members can use in this chat", at: e.at)
         }
         for id in after.subtracting(before) where id != me {
             system(conv, "\(actor) added \(memberName(id, g.members))", at: e.at)

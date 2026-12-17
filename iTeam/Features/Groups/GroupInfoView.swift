@@ -93,6 +93,28 @@ struct GroupInfoView: View {
             } footer: { Text("Others can still read everything. Only the creator and admins can change this.") }
             .lookRows()
 
+            // 17 Dec 2026: the creator chooses which chat tools members can use (the creator and admins keep all).
+            Section {
+                Button("Only chat (switch everything off)") { setOff(GroupTools.all.map(\.id)) }
+                    .disabled(conv.ownerID != engine.me)
+                Button("Allow everything") { setOff([]) }
+                    .disabled(conv.ownerID != engine.me)
+                ForEach(GroupTools.all, id: \.id) { t in
+                    Toggle(isOn: Binding(get: { !conv.toolsOff.split(separator: ",").contains { $0 == t.id } },
+                                         set: { on in
+                                             var off = Set(conv.toolsOff.split(separator: ",").map(String.init))
+                                             if on { off.remove(t.id) } else { off.insert(t.id) }
+                                             setOff(GroupTools.all.map(\.id).filter { off.contains($0) })
+                                         })) {
+                        Label(LocalizedStringKey(t.label), systemImage: t.icon)
+                    }
+                    .disabled(conv.ownerID != engine.me)
+                }
+            } header: { Text("What members can use") } footer: {
+                Text("Switched-off tools disappear from members' chat. You and the admins keep every tool. Only the creator can change this.")
+            }
+            .lookRows()
+
             Section("Members") {
                 if canManage {
                     Button { showAdd = true } label: { Label("Add members", systemImage: "person.badge.plus") }
@@ -157,6 +179,12 @@ struct GroupInfoView: View {
                 }
             }
         }
+    }
+
+    private func setOff(_ off: [String]) {
+        conv.toolsOff = off.joined(separator: ",")
+        engine.updateGroup(conv, off: off)
+        Haptics.tap()
     }
 
     private func roleOrder(_ r: Role) -> Int { r == .owner ? 0 : (r == .admin ? 1 : 2) }

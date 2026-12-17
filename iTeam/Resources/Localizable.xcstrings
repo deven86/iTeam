@@ -817,22 +817,6 @@
     }
    }
   },
-  "A person gets the grievance with its notes and files to handle it. Moving to a company puts it in that company's list.": {
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "व्यक्ति को शिकायत नोट्स और फ़ाइलों सहित मिलती है। कंपनी में ले जाने पर यह उस कंपनी की सूची में जाती है।"
-     }
-    },
-    "mr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "व्यक्तीला तक्रार नोंदी आणि फाइल्ससह मिळते. कंपनीत हलवल्यावर ती त्या कंपनीच्या यादीत जाते."
-     }
-    }
-   }
-  },
   "A pet": {
    "localizations": {
     "hi": {
@@ -32097,22 +32081,6 @@
     }
    }
   },
-  "Move to this company": {
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "इस कंपनी में ले जाएं"
-     }
-    },
-    "mr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "या कंपनीत हलवा"
-     }
-    }
-   }
-  },
   "Move unfinished tasks to tomorrow automatically": {
    "localizations": {
     "hi": {
@@ -32125,22 +32093,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "अपूर्ण टास्क आपोआप उद्यावर न्या"
-     }
-    }
-   }
-  },
-  "Moved to %@": {
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@ में ले जाया गया"
-     }
-    },
-    "mr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@ मध्ये हलवले"
      }
     }
    }
@@ -58609,38 +58561,6 @@
     }
    }
   },
-  "To a company": {
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "किसी कंपनी को"
-     }
-    },
-    "mr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "कंपनीकडे"
-     }
-    }
-   }
-  },
-  "To a person": {
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "किसी व्यक्ति को"
-     }
-    },
-    "mr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "व्यक्तीकडे"
-     }
-    }
-   }
-  },
   "To collect": {
    "localizations": {
     "hi": {
@@ -59309,38 +59229,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "स्टॉक हस्तांतरित करा"
-     }
-    }
-   }
-  },
-  "Transfer to this person": {
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "इस व्यक्ति को ट्रांसफ़र करें"
-     }
-    },
-    "mr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "या व्यक्तीकडे हस्तांतरित करा"
-     }
-    }
-   }
-  },
-  "Transferred to %@": {
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@ को ट्रांसफ़र किया"
-     }
-    },
-    "mr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@ यांच्याकडे हस्तांतरित"
      }
     }
    }

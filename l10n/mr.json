@@ -4294,12 +4294,5 @@
 "Switched-off tools disappear from members' chat. You and the admins keep every tool. Only the creator can change this.": "बंद केलेली साधने सदस्यांच्या चॅटमधून जातात. तुम्ही आणि ॲडमिन यांच्याकडे सर्व राहतात. फक्त तयार करणारा बदलू शकतो.",
 "Voice notes": "व्हॉइस नोट",
 "Recommend": "सुचवा",
-"View once": "एकदाच पाहा",
-"To a person": "व्यक्तीकडे",
-"To a company": "कंपनीकडे",
-"Transfer to this person": "या व्यक्तीकडे हस्तांतरित करा",
-"Move to this company": "या कंपनीत हलवा",
-"Transferred to %@": "%@ यांच्याकडे हस्तांतरित",
-"Moved to %@": "%@ मध्ये हलवले",
-"A person gets the grievance with its notes and files to handle it. Moving to a company puts it in that company's list.": "व्यक्तीला तक्रार नोंदी आणि फाइल्ससह मिळते. कंपनीत हलवल्यावर ती त्या कंपनीच्या यादीत जाते."
+"View once": "एकदाच पाहा"
 }

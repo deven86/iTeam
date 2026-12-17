@@ -20,7 +20,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import java.util.Calendar
-import org.json.JSONObject
 
 // Finance, 16 Dec 2026 (pipeline A75, same as iPhone FinanceExtras.swift): export a chosen period and kind, a QR on the
 // PDF that opens the same view later (members of the book only), a month wheel, and a bank-style list of every entry.
@@ -295,50 +294,4 @@ fun HandOverDialog(app: AppState, comp: Rec, leaver: String, onDone: () -> Unit)
             }
         }, enabled = to.isNotEmpty() && tasks.isNotEmpty()) { Text(tr("Hand over")) } },
         dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
-}
-
-
-/** Transfer a grievance (17 Dec 2026, same as iPhone): to another person, who gets it with its notes and files to handle, or
- *  to another company's list. The original keeps "Transferred to …" so whoever raised it sees where it went. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun GrievanceTransfer(app: AppState, r: Rec, onDone: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val people = remember { app.store.contactList().filter { it.userID != app.store.me } }
-    val companies = remember { listOf("" to tr("Personal")) + app.sync.crmCompanies() }
-    var person by remember { mutableStateOf("") }
-    var company by remember { mutableStateOf<String?>(null) }
-    fun note(t: String) = (if (r.s("notes").isEmpty()) "" else r.s("notes") + "\n") + t + " — " + dateText(System.currentTimeMillis())
-    Column(Modifier.padding(bottom = 12.dp)) {
-        Text(tr("Transfer"), fontWeight = FontWeight.SemiBold)
-        Text(tr("To a person"), style = MaterialTheme.typography.labelMedium)
-        FlowRow { people.take(40).forEach { c -> FilterChip(person == c.userID, { person = c.userID }, { Text(c.name) }, Modifier.padding(end = 4.dp)) } }
-        Button({
-            val name = app.store.name(person); val who = person
-            onDone()
-            app.run(scope) {
-                val ex = JSONObject((r.p.optJSONObject("extra") ?: JSONObject()).toString())
-                val copy = JSONObject(r.p.toString()).put("id", "g" + newID())
-                    .put("extra", JSONObject(ex.toString()).put("Handled by", name).put("Transferred from", app.store.myName))
-                    .put("notes", note("Transferred by ${app.store.myName} to $name"))
-                if (r.status !in listOf("Resolved", "Not upheld", "Closed")) copy.put("status", "Under review")
-                app.sync.saveBiz(copy, app.sync.ensureDirect(who))
-                app.sync.saveBiz(JSONObject(r.p.toString()).put("extra", ex.put("Handled by", name)).put("notes", note("Transferred to $name")), r.conv)
-                app.toast = tr("Transferred to %@").replace("%@", name)
-            }
-        }, enabled = person.isNotEmpty()) { Text(tr("Transfer to this person")) }
-        Text(tr("To a company"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
-        FlowRow { companies.forEach { (id, n) -> FilterChip(company == id, { company = id }, { Text(n) }, Modifier.padding(end = 4.dp)) } }
-        OutlinedButton({
-            val id = company ?: return@OutlinedButton
-            val name = companies.firstOrNull { it.first == id }?.second ?: ""
-            onDone()
-            app.run(scope) {
-                val ex = JSONObject((r.p.optJSONObject("extra") ?: JSONObject()).toString()).put("company", id)
-                app.sync.saveBiz(JSONObject(r.p.toString()).put("extra", ex).put("notes", note("Moved to $name")), r.conv)
-                app.toast = tr("Moved to %@").replace("%@", name)
-            }
-        }, enabled = company != null && company != r.extra("company")) { Text(tr("Move to this company")) }
-        HorizontalDivider(Modifier.padding(top = 8.dp))
-    }
 }

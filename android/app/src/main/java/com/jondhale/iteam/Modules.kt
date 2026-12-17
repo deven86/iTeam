@@ -169,6 +169,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     val balance = if (spec.parent != null) parents.sumOf { p -> Biz.balance(spec, mine.filter { it.parentID == p.id }) } else Biz.balance(spec, mine)
     var adding by remember { mutableStateOf<BizKind?>(null) }
     var editing by remember { mutableStateOf<Rec?>(null) }
+    // Law (17 Dec 2026): a hearing closed from "Next 7 days" — 0 next date, 1 order passed + next date, 2 order passed + case closed.
+    var hearingAct by remember { mutableStateOf<Triple<Rec, Rec, Int>?>(null) }
+    var orderFor by remember { mutableStateOf<Pair<Rec, Rec>?>(null) }
     // Library: the ISBN just scanned (starts the new-book form), and the shelf whose label was scanned.
     var newISBN by remember { mutableStateOf("") }
     var libShelf by remember { mutableStateOf("") }
@@ -285,7 +288,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                         item(key = "lg$g") { SectionHeader(tr(label) + " (${list.size})") }
                         items(list.take(8), key = { "u" + it.id }) { r ->
                             val parent = mine.firstOrNull { it.id == r.parentID }
-                            BizRow(spec, r, parent?.title) { if (parent != null) open(Page.BizParent(module, parent.id)) else editing = r }
+                            if (r.kind == "hearing" && parent != null)
+                                HearingSwipe({ hearingAct = Triple(r, parent, 0) }, { orderFor = r to parent }) { BizRow(spec, r, parent.title) { open(Page.BizParent(module, parent.id)) } }
+                            else BizRow(spec, r, parent?.title) { if (parent != null) open(Page.BizParent(module, parent.id)) else editing = r }
                         }
                     }
                 }
@@ -396,6 +401,16 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
         }, confirmButton = { PlainButton({ moving = null }) { Text(tr("Cancel")) } })
     }
     editing?.let { r -> BizEditor(app, spec, spec.kind(r.kind) ?: return@let, r, null) { editing = null } }
+    orderFor?.let { (r, p) ->
+        AlertDialog(onDismissRequest = { orderFor = null }, title = { Text(tr("Order passed")) },
+            text = { Text(tr("Attach the order (and any other documents) on the next screen.")) },
+            confirmButton = { TextButton({ orderFor = null; hearingAct = Triple(r, p, 1) }) { Text(tr("Next date")) } },
+            dismissButton = { TextButton({ orderFor = null; hearingAct = Triple(r, p, 2) }) { Text(tr("Case closed"), color = MaterialTheme.colorScheme.error) } })
+    }
+    hearingAct?.let { (r, p, mode) ->
+        BizEditor(app, spec, spec.kind("hearing") ?: return@let, r, p, presetStatus = "Done",
+            presetNotes = when (mode) { 0 -> "Today: "; 1 -> "Order passed: "; else -> "Order passed — case closed: " }, closesParent = mode == 2) { hearingAct = null }
+    }
 }
 
 @Composable
@@ -669,12 +684,21 @@ private fun ClientAnswer(app: AppState, k: BizKind, r: Rec, onDone: () -> Unit) 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, parent: Rec?, onSaved: (String) -> Unit = {}, presetExtra: Map<String, String> = emptyMap(), onDone: () -> Unit) {
+fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, parent: Rec?, onSaved: (String) -> Unit = {}, presetExtra: Map<String, String> = emptyMap(),
+              presetStatus: String? = null, presetNotes: String = "", closesParent: Boolean = false, onDone: () -> Unit) {
     val p0 = remember { existing?.p?.let { JSONObject(it.toString()) } ?: Biz.new(spec.module, kind.id, parent?.id ?: "") }
     val values = remember { mutableStateMapOf<BK, String>().apply {
         BK.values().forEach { k -> put(k, if (k == BK.amount) p0.optDouble("amount", 0.0).let { if (it == 0.0 || it.isNaN()) "" else (if (it % 1.0 == 0.0) "%.0f".format(it) else "$it") } else p0.optString(k.name)) }
         if (get(BK.status).isNullOrEmpty() && kind.statuses.isNotEmpty()) put(BK.status, kind.statuses.first())
+        // Law (17 Dec 2026): closing a hearing from "Next 7 days" — Done, and the notes start with what it is.
+        if (presetStatus != null) put(BK.status, presetStatus)
+        if (presetNotes.isNotEmpty()) put(BK.notes, presetNotes + (get(BK.notes).orEmpty().let { if (it.isEmpty()) "" else "\n" + it }))
     } }
+    // Law: a hearing closed with "Order passed" takes the order and other documents (filed under the case's Documents).
+    val hearingPapers = spec.module == "legal" && kind.id == "hearing" && presetNotes.isNotEmpty() && parent != null
+    val orderPapers = remember { mutableStateListOf<android.net.Uri>() }
+    var nextExact by remember { mutableStateOf<Long?>(null) }
+    var pickNext by remember { mutableStateOf(false) }
     val dates = remember { mutableStateMapOf<BK, Long?>().apply { put(BK.date, p0.optDoubleOrNull("date")?.let { SwiftDate.toMillis(it) }); put(BK.due, p0.optDoubleOrNull("due")?.let { SwiftDate.toMillis(it) }) } }
     val extras = remember { mutableStateMapOf<String, String>().apply { kind.extras.forEach { x -> put(x, p0.optJSONObject("extra")?.optString(x)?.takeIf { it.isNotEmpty() } ?: presetExtra[x] ?: "") } } }
     var subject by remember { mutableStateOf(p0.optString("subjectID")) }
@@ -688,8 +712,9 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
     val papers = remember { mutableStateListOf<android.net.Uri>() }
     val ctxE = androidx.compose.ui.platform.LocalContext.current
     val pickPapers = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { uris -> papers.addAll(uris.take(10 - papers.size)) }
+    val pickOrder = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { uris -> orderPapers.addAll(uris.take(10 - orderPapers.size)) }
     // Legal: marking a hearing Done / Adjourned offers the next date and adds the next hearing with the last outcome.
-    var nextDays by remember { mutableIntStateOf(14) }
+    var nextDays by remember { mutableIntStateOf(if (closesParent) 0 else 14) }
     val wasClosed = existing?.status in listOf("Done", "Adjourned")
     val hearingDone = spec.module == "legal" && kind.id == "hearing" && values[BK.status] in listOf("Done", "Adjourned") && !wasClosed
     val scope = rememberCoroutineScope()
@@ -701,7 +726,8 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                     FormLabel("Next hearing")
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         listOf(0 to "None", 7 to "+7 days", 14 to "+14 days", 21 to "+21 days", 30 to "+30 days", 60 to "+60 days").forEach { (d, l) ->
-                            FilterChip(nextDays == d, { nextDays = d }, { Text(tr(l)) }, Modifier.padding(end = 6.dp)) }
+                            FilterChip(nextDays == d && nextExact == null, { nextDays = d; nextExact = null }, { Text(tr(l)) }, Modifier.padding(end = 6.dp)) }
+                        FilterChip(nextExact != null, { pickNext = true }, { Text(nextExact?.let { dateText(it) } ?: tr("Pick a date")) })
                     }
                     if (nextDays > 0) Text(dateText(System.currentTimeMillis() + nextDays * 86_400_000L) + " — " + tr("you can change the exact date in the new hearing"), style = MaterialTheme.typography.bodySmall)
                 }
@@ -735,6 +761,11 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                     }
                 }
                 kind.extras.forEach { x -> OutlinedTextField(extras[x] ?: "", { extras[x] = it }, label = { Text(x) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), singleLine = true) }
+                if (hearingPapers) {
+                    OutlinedButton({ runCatching { pickOrder.launch(arrayOf("*/*")) } }, Modifier.padding(top = 6.dp)) { Text("📎 " + tr("Attach the order") + (if (orderPapers.isEmpty()) "" else " (${orderPapers.size})")) }
+                    OutlinedButton({ runCatching { pickPapers.launch(arrayOf("*/*")) } }) { Text("📎 " + tr("Other documents") + (if (papers.isEmpty()) "" else " (${papers.size})")) }
+                    Text(tr("Filed under the case's Documents, and everyone on the case is told."), style = MaterialTheme.typography.bodySmall)
+                }
                 if (orderPaper) {
                     OutlinedButton({ runCatching { pickPapers.launch(arrayOf("*/*")) } }, Modifier.padding(top = 6.dp)) { Text("📎 " + tr("Attach the order paper") + (if (papers.isEmpty()) "" else " (${papers.size})")) }
                     Text(tr("On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -769,17 +800,26 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 val conv: String
                 if (parent != null) { p.put("subjectID", parent.subjectID); conv = parent.conv }
                 else { p.put("subjectID", subject); conv = if (subject.isNotEmpty()) app.sync.directID(app.store.me, subject) else existing?.conv ?: "" }
-                val next = if (hearingDone && nextDays > 0) Biz.new(spec.module, kind.id, p.optString("parentID")).put("subjectID", p.optString("subjectID"))
-                    .put("title", p.optString("title")).put("status", "Upcoming").put("date", SwiftDate.from(System.currentTimeMillis() + nextDays * 86_400_000L))
+                val nextAt = nextExact ?: (System.currentTimeMillis() + nextDays * 86_400_000L)
+                val next = if (hearingDone && (nextDays > 0 || nextExact != null) && !closesParent) Biz.new(spec.module, kind.id, p.optString("parentID")).put("subjectID", p.optString("subjectID"))
+                    .put("title", p.optString("title")).put("status", "Upcoming").put("date", SwiftDate.from(nextAt))
                     .put("notes", "Last hearing " + (dates[BK.date]?.let { dateText(it) } ?: "") + " (" + (values[BK.status] ?: "") + ")" + (values[BK.notes].orEmpty().trim().let { if (it.isEmpty()) "" else ": $it" })) else null
-                val toFile = if (orderPaper) papers.toList() else emptyList()
+                val toFile = if (orderPaper || hearingPapers) papers.toList() else emptyList()
+                val orders = if (hearingPapers) orderPapers.toList() else emptyList()
+                val closeCase = if (closesParent && parent != null) spec.parent?.doneStatuses?.firstOrNull()?.takeIf { it != parent.status } else null
                 val orderName = "Order " + (dates[BK.date]?.let { dateText(it) } ?: "") + (p.optString("title").let { if (it.isEmpty()) "" else " — $it" })
                 val orderDate = dates[BK.date]; val orderNotes = p.optString("notes")
                 app.run(scope) {
                     app.sync.saveBiz(p, conv); if (next != null) app.sync.saveBiz(next, conv)
+                    if (closeCase != null && parent != null) app.sync.saveBiz(JSONObject(parent.p.toString()).put("status", closeCase), parent.conv)
+                    orders.forEachIndexed { i, u ->
+                        val pr = Media.file(ctxE.applicationContext, u)
+                        app.sync.docSave("legal", parent!!.id, parent.owner, parent.conv, if (orders.size > 1) "$orderName (${i + 1})" else orderName, "Orders & judgments", orderDate, orderNotes, pr.att, files = mapOf(pr.blob))
+                    }
                     toFile.forEachIndexed { i, u ->
                         val pr = Media.file(ctxE.applicationContext, u)
-                        app.sync.docSave("legal", parent!!.id, parent.owner, parent.conv, if (toFile.size > 1) "$orderName (${i + 1})" else orderName, "Orders & judgments", orderDate, orderNotes, pr.att, files = mapOf(pr.blob))
+                        app.sync.docSave("legal", parent!!.id, parent.owner, parent.conv, (if (hearingPapers) "Hearing papers " + (orderDate?.let { dateText(it) } ?: "") else orderName) + (if (toFile.size > 1) " (${i + 1})" else ""),
+                            if (hearingPapers) "Other" else "Orders & judgments", orderDate, orderNotes, pr.att, files = mapOf(pr.blob))
                     }
                 }
                 onDone()
@@ -792,6 +832,11 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 TextButton(onDone) { Text(tr("Cancel")) }
             }
         })
+    if (pickNext) {
+        val st = rememberDatePickerState(initialSelectedDateMillis = nextExact ?: (System.currentTimeMillis() + 14 * 86_400_000L))
+        DatePickerDialog(onDismissRequest = { pickNext = false },
+            confirmButton = { TextButton({ nextExact = st.selectedDateMillis?.let { it + 9 * 3_600_000L }; pickNext = false }) { Text(tr("OK")) } }) { DatePicker(st) }
+    }
     pickDate?.let { k ->
         val state = rememberDatePickerState(initialSelectedDateMillis = dates[k] ?: System.currentTimeMillis())
         DatePickerDialog(onDismissRequest = { pickDate = null },
@@ -890,4 +935,22 @@ fun QuoteCompareCard(app: AppState, quotes: List<Rec>, canPick: Boolean) {
             }) { Text(tr("Select this quotation")) } },
             dismissButton = { TextButton({ confirm = null }) { Text(tr("Cancel")) } })
     }
+}
+
+
+/** Law (17 Dec 2026): swipe a hearing right for "Next date", left for "Order passed". The row stays; a form opens. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HearingSwipe(onNext: () -> Unit, onOrder: () -> Unit, content: @Composable () -> Unit) {
+    val st = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
+        when (v) { SwipeToDismissBoxValue.StartToEnd -> onNext(); SwipeToDismissBoxValue.EndToStart -> onOrder(); else -> {} }
+        false
+    })
+    SwipeToDismissBox(st, backgroundContent = {
+        val right = st.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+        Row(Modifier.fillMaxSize().background(if (right) androidx.compose.ui.graphics.Color(0xFF2563EB) else androidx.compose.ui.graphics.Color(0xFF7C3AED)).padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (right) Arrangement.Start else Arrangement.End) {
+            Text(tr(if (right) "Next date" else "Order passed"), color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
+        }
+    }) { content() }
 }

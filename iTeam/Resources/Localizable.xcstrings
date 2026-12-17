@@ -6417,6 +6417,38 @@
     }
    }
   },
+  "Attach the order": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश जोड़ें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश जोडा"
+     }
+    }
+   }
+  },
+  "Attach the order (and any other documents) on the next screen.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अगली स्क्रीन पर आदेश (और अन्य दस्तावेज़) जोड़ें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुढील स्क्रीनवर आदेश (आणि इतर कागदपत्रे) जोडा."
+     }
+    }
+   }
+  },
   "Attach the order paper": {
    "localizations": {
     "hi": {
@@ -6893,6 +6925,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आत्ता बॅकअप घ्या"
+     }
+    }
+   }
+  },
+  "Back up now and save a copy (Google Drive, OneDrive, Files…)": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी बैकअप लें और कॉपी सहेजें (Google Drive, OneDrive, Files…)"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आता बॅकअप घ्या आणि प्रत जतन करा (Google Drive, OneDrive, Files…)"
      }
     }
    }
@@ -9501,6 +9549,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कार्पेट एरिया (sq ft)"
+     }
+    }
+   }
+  },
+  "Case closed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस बंद"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस बंद"
      }
     }
    }
@@ -20689,6 +20753,22 @@
     }
    }
   },
+  "Filed under the case's Documents, and everyone on the case is told.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केस के दस्तावेज़ों में रखा जाता है, और केस के सभी लोगों को बताया जाता है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "केसच्या कागदपत्रांत ठेवले जाते, आणि केसमधील सर्वांना कळवले जाते."
+     }
+    }
+   }
+  },
   "Files & links": {
    "localizations": {
     "hi": {
@@ -22621,6 +22701,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "अधिक नैसर्गिक आवाज मिळवा"
+     }
+    }
+   }
+  },
+  "Get everything from my other iPhone / iPad": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे दूसरे iPhone / iPad से सब लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "माझ्या दुसऱ्या iPhone / iPad वरून सर्व घ्या"
      }
     }
    }
@@ -27661,6 +27757,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आडनाव"
+     }
+    }
+   }
+  },
+  "Last restore": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछला रिस्टोर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मागील रिस्टोर"
      }
     }
    }
@@ -39697,6 +39809,22 @@
     }
    }
   },
+  "Order passed": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश पारित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आदेश झाला"
+     }
+    }
+   }
+  },
   "Ordered": {
    "localizations": {
     "hi": {
@@ -39789,6 +39917,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "दुसरा क्लाउड"
+     }
+    }
+   }
+  },
+  "Other documents": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अन्य दस्तावेज़"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इतर कागदपत्रे"
      }
     }
    }
@@ -41933,6 +42077,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "संपर्क निवडा"
+     }
+    }
+   }
+  },
+  "Pick a date": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तारीख चुनें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तारीख निवडा"
      }
     }
    }

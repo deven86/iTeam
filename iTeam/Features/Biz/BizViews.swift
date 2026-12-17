@@ -240,6 +240,8 @@ struct BizHomeView: View {
     @State private var search = ""
     @State private var adding = false
     @State private var editing: BizRecord?
+    @State private var hearingAct: HearingAct?
+    @State private var orderFor: BizRecord?
     @State private var shareItems: ShareItems?
     @State private var showArchive = false
     @State private var tool: String?
@@ -267,6 +269,24 @@ struct BizHomeView: View {
                 .font(.subheadline.weight(.semibold))
         }
     }
+    @ViewBuilder
+    private func upcomingRow(_ r: BizRecord) -> some View {
+        let parent = r.parentID.isEmpty ? nil : all.first { $0.id == r.parentID }
+        if spec.module == "legal", r.kind == "hearing", let parent {
+            NavigationLink { BizParentView(spec: spec, recordID: r.parentID) } label: { BizRow(record: r, spec: spec, showParent: true) }
+                .swipeActions(edge: .leading) {
+                    Button { hearingAct = HearingAct(record: r, parent: parent, mode: 0) } label: { Label("Next date", systemImage: "calendar.badge.plus") }.tint(.blue)
+                }
+                .swipeActions(edge: .trailing) {
+                    Button { orderFor = r } label: { Label("Order passed", systemImage: "doc.text.fill") }.tint(.purple)
+                }
+        } else if parent != nil {
+            NavigationLink { BizParentView(spec: spec, recordID: r.parentID) } label: { BizRow(record: r, spec: spec, showParent: true) }
+        } else {
+            Button { editing = r } label: { BizRow(record: r, spec: spec, showParent: true) }.buttonStyle(.plain)
+        }
+    }
+
     private func moveMenu(_ r: BizRecord) -> some View {
         Menu("Move to company") {
             Button("Personal") { move(r, to: "") }
@@ -377,7 +397,8 @@ struct BizHomeView: View {
                 if spec.module == "procurement" { ReqInboxSection(stages: [0], title: "Stock requirements to approve", company: companyID) }
                 if spec.module == "vendors" { ReqInboxSection(stages: [1, 3], title: "Stock requirements: vendor & delivery", company: companyID) }
                 if !upcoming.isEmpty {
-                    Section("Next 7 days") { ForEach(upcoming.prefix(8)) { r in BizRow(record: r, spec: spec, showParent: true) } }.lookRows()
+                    // 17 Dec 2026: tap opens the case; Law hearings swipe right for Next date, left for Order passed.
+                    Section("Next 7 days") { ForEach(upcoming.prefix(8)) { r in upcomingRow(r) } }.lookRows()
                 }
                 if !mine.isEmpty {
                     Section {
@@ -457,6 +478,19 @@ struct BizHomeView: View {
             }
             .refreshable { await engine.sync(); autoRun() }
             .onAppear { autoRun() }
+            // Law: closing a hearing from "Next 7 days" (17 Dec 2026).
+            .confirmationDialog("Order passed", isPresented: Binding(get: { orderFor != nil }, set: { if !$0 { orderFor = nil } }), titleVisibility: .visible) {
+                if let r = orderFor, let p = all.first(where: { $0.id == r.parentID }) {
+                    Button("Next date") { hearingAct = HearingAct(record: r, parent: p, mode: 1) }
+                    Button("Case closed", role: .destructive) { hearingAct = HearingAct(record: r, parent: p, mode: 2) }
+                }
+            } message: { Text("Attach the order (and any other documents) on the next screen.") }
+            .sheet(item: $hearingAct) { a in
+                NavigationStack {
+                    BizEditor(spec: spec, kind: spec.kind("hearing") ?? spec.children[0], parent: a.parent, existing: a.record, presetStatus: "Done",
+                              presetNotes: a.mode == 0 ? "Today: " : a.mode == 1 ? "Order passed: " : "Order passed — case closed: ", closesParent: a.mode == 2)
+                }
+            }
             .sheet(isPresented: $adding) {
                 NavigationStack { BizEditor(spec: spec, kind: spec.parent ?? spec.children[0], parent: nil, existing: nil, presetExtra: newExtra) }
             }
@@ -576,6 +610,14 @@ enum BizMath {
     static func balance(of parentID: String, in all: [BizRecord], spec: BizSpec) -> Double {
         all.filter { $0.parentID == parentID }.reduce(0) { $0 + contribution($1, spec) }
     }
+}
+
+/// A Law hearing being closed from "Next 7 days": 0 next date, 1 order passed + next date, 2 order passed + case closed.
+struct HearingAct: Identifiable {
+    let record: BizRecord
+    let parent: BizRecord
+    let mode: Int
+    var id: String { record.id + "-\(mode)" }
 }
 
 struct BizParentRow: View {
@@ -1068,6 +1110,9 @@ struct BizEditor: View {
     let existing: BizRecord?
     /// Opened from a "Done" shortcut: the form starts on this status, so a hearing still asks for its next date.
     var presetStatus: String? = nil
+    /// Law (17 Dec 2026): words the notes start with ("Order passed: ") and whether saving also closes the case.
+    var presetNotes: String = ""
+    var closesParent = false
     /// A new record that starts with some boxes filled (Library: the ISBN that was just scanned).
     var presetExtra: [String: String] = [:]
     @EnvironmentObject var engine: SyncEngine
@@ -1281,6 +1326,8 @@ struct BizEditor: View {
         if let d = r.due { due = d }
         if !r.status.isEmpty { status = r.status }
         if let presetStatus { status = presetStatus }
+        if !presetNotes.isEmpty { notes = presetNotes + (notes.isEmpty ? "" : "\n" + notes) }
+        if closesParent { nextOn = false }
         files = r.files; extra = r.extra
     }
 
@@ -1307,6 +1354,11 @@ struct BizEditor: View {
         }
         p.at = .now
         engine.saveBiz(p, convID: parent?.convID ?? r?.convID ?? "", uploads: uploads)
+        // Order passed, case closed: the matter is disposed in the same step.
+        if closesParent, let m = parent, let done = spec.parent?.doneStatuses.first, m.status != done {
+            var q = BizPayload(m); q.status = done; q.at = .now
+            engine.saveBiz(q, convID: m.convID)
+        }
         if hearingDone && nextOn {
             var n = BizPayload(BizRecord(id: spec.module.prefix(1) + "_" + UUID().uuidString))
             n.module = spec.module; n.kind = kind.id; n.parentID = p.parentID; n.subjectID = p.subjectID

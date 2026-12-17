@@ -719,11 +719,17 @@ final class SyncEngine: ObservableObject {
                 // Out of time: carry on at the next sync only if this round opened something. 17 Dec 2026: 114 messages
                 // that cannot be opened were retried for 1.5 s on EVERY sync (every 20 s) — iPhone hot, "too much CPU",
                 // and closed by iOS. Now they wait for the 10-minute retry.
-                if Date.now.timeIntervalSince(started) > 1.5 { pendingMayUnlock = openedAny > 0; save(); return }
+                if Date.now.timeIntervalSince(started) > 1.5 {
+                    pendingMayUnlock = openedAny > 0; save()
+                    // Many still locked: my other device may hold the keys (at most every 6 hours).
+                    if items.count > 20 { mineAsk(every: 6 * 3600) }
+                    return
+                }
             }
             if opened == 0 { break }
         }
         save()
+        if items.count > 20 { mineAsk(every: 6 * 3600) }
     }
 
     // MARK: - Receipts

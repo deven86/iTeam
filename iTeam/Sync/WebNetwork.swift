@@ -110,7 +110,7 @@ extension SyncEngine {
     /// itself), and starts it after a backup was restored (the backup may be old: the team fills in the rest).
     func webFirstRun(profileExisted: Bool) {
         let d = UserDefaults.standard
-        if d.bool(forKey: "web.afterRestore") { d.set(false, forKey: "web.afterRestore"); d.set(true, forKey: "web.firstCheck"); webStartRecovery(); return }
+        if d.bool(forKey: "web.afterRestore") { d.set(false, forKey: "web.afterRestore"); d.set(true, forKey: "web.firstCheck"); webStartRecovery(); mineAsk(force: true); return }
         guard !d.bool(forKey: "web.firstCheck") else { return }
         d.set(true, forKey: "web.firstCheck")
         guard profileExisted, let context else { return }
@@ -139,7 +139,8 @@ extension SyncEngine {
     @discardableResult
     func webSendCompanyData(to user: String, share: Bool = false) -> Int {
         guard let context else { return 0 }
-        let dm = Self.directID(me, user)
+        // To my own other devices: through my notes chat, which only my devices can read.
+        let dm = user == me ? selfConversationID : Self.directID(me, user)
         var events: [Event] = []
         var count = 0
         let companies = ((try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" }))) ?? [])
@@ -204,11 +205,11 @@ extension SyncEngine {
             let n = Packed.encode(ev).count + 50
             if n > 700_000 { continue }
             if !bundle.isEmpty && size + n > 300_000 {
-                _ = send(.replay(ReplayPayload(items: bundle, share: share ? true : nil)), convID: dm, recipients: [user], keyVersion: 0, loud: false); bundle = []; size = 0
+                _ = send(.replay(ReplayPayload(items: bundle, share: share ? true : nil)), convID: dm, recipients: user == me ? [] : [user], keyVersion: 0, loud: false); bundle = []; size = 0
             }
             bundle.append(ev); size += n
         }
-        if !bundle.isEmpty { _ = send(.replay(ReplayPayload(items: bundle, share: share ? true : nil)), convID: dm, recipients: [user], keyVersion: 0, loud: false) }
+        if !bundle.isEmpty { _ = send(.replay(ReplayPayload(items: bundle, share: share ? true : nil)), convID: dm, recipients: user == me ? [] : [user], keyVersion: 0, loud: false) }
         return count
     }
 
@@ -340,6 +341,12 @@ extension SyncEngine {
 
 extension EventApplier {
     func applyWeb(_ p: WebPayload, _ e: Event, local: Bool) -> Result {
+        // Another device of mine (same account) asks for what it is missing (17 Dec 2026).
+        if !local, !replaying, e.from == me, p.kind == "mine-ask", p.company != SyncEngine.deviceTag {
+            let eng = engine
+            Task { @MainActor in eng.mineAnswer() }
+            return .applied
+        }
         if local || e.from == me || replaying { return .applied }
         if engine.contact(e.from)?.blocked == true { return .ignored }
         let (from, eng) = (e.from, engine)
@@ -356,5 +363,69 @@ extension EventApplier {
         default: break
         }
         return .applied
+    }
+}
+
+
+// MARK: - My own devices help each other (17 Dec 2026)
+// His iPad (same Apple ID as his iPhone) could not open 840 messages (group keys never reached it) and had none of the
+// company finance or builder data: Deven's Web Network only asked other people, never my own iPhone. Now a device of
+// mine can ask my other devices, which send back every group key they hold and all my data, through my own notes
+// chat (only my devices can read it).
+extension SyncEngine {
+    /// This install, so a device does not answer its own ask.
+    static var deviceTag: String {
+        if let t = UserDefaults.standard.string(forKey: "device.tag") { return t }
+        let t = UUID().uuidString; UserDefaults.standard.set(t, forKey: "device.tag"); return t
+    }
+
+    /// Ask my other devices (iPhone, iPad) for what this one is missing. At most once in 10 minutes.
+    func mineAsk(force: Bool = false, every: TimeInterval = 600) {
+        guard isSetUp else { return }
+        let k = "mine.asked"
+        if !force, Date.now.timeIntervalSince1970 - UserDefaults.standard.double(forKey: k) < every { return }
+        UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: k)
+        _ = send(.web(WebPayload(kind: "mine-ask", company: Self.deviceTag)), convID: selfConversationID, recipients: [], keyVersion: 0, loud: false)
+        Task { await sync() }
+    }
+
+    /// Answer my other device: every group key I hold, then company data, my finance and my own records. At most once in 30 minutes.
+    func mineAnswer() {
+        guard isSetUp, let context else { return }
+        let k = "mine.answered"
+        guard Date.now.timeIntervalSince1970 - UserDefaults.standard.double(forKey: k) > 1800 else { return }
+        UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: k)
+        // 1. Group keys, every version I still have (old messages use old versions).
+        var keys = 0
+        for c in ((try? context.fetch(FetchDescriptor<Conversation>())) ?? []) where c.isGroup && !c.left {
+            for v in 0...max(0, c.keyVersion) {
+                if let key = E2E.conversationKey(conv: c.id, version: v) { shareKey(key, conv: c.id, version: v, with: [me]); keys += 1 }
+            }
+        }
+        // 2. Company data (attendance, finance, stock, builder) and 3. my personal finance and records.
+        let n = webSendCompanyData(to: me, share: true)
+        var events: [Event] = []
+        let fin = (try? context.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.book == "personal" }))) ?? []
+        let finItems = fin.map { FinItem(id: $0.id, kind: $0.kind, book: $0.book, date: $0.date, amount: $0.amount, direction: $0.direction,
+                                         status: $0.status, category: $0.category, deleted: $0.deleted, at: $0.updatedAt, data: $0.data) }
+        for i in stride(from: 0, to: finItems.count, by: 100) {
+            events.append(Event(id: UUID().uuidString, conv: selfConversationID, from: me, at: .now, body: .finance(FinPayload(items: Array(finItems[i..<min(i + 100, finItems.count)])))))
+        }
+        let mine = me
+        let biz = (try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.ownerID == mine && $0.convID == "" }))) ?? []
+        for r in biz { events.append(Event(id: UUID().uuidString, conv: selfConversationID, from: me, at: .now, body: .biz(BizPayload(r)))) }
+        var bundle: [Event] = [], size = 0
+        for ev in events {
+            let s = Packed.encode(ev).count + 50
+            if s > 700_000 { continue }
+            if !bundle.isEmpty && size + s > 300_000 {
+                _ = send(.replay(ReplayPayload(items: bundle)), convID: selfConversationID, recipients: [], keyVersion: 0, loud: false); bundle = []; size = 0
+            }
+            bundle.append(ev); size += s
+        }
+        if !bundle.isEmpty { _ = send(.replay(ReplayPayload(items: bundle)), convID: selfConversationID, recipients: [], keyVersion: 0, loud: false) }
+        save()
+        CrashReporter.shared.crumb("mine: answered — \(keys) keys, \(n) company records, \(events.count) personal")
+        Task { await sync() }
     }
 }

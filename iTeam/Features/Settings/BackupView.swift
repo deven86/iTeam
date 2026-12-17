@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import UniformTypeIdentifiers
 
 /// Settings → Backup.
@@ -71,15 +72,17 @@ struct BackupView: View {
             }
 
             Section {
+                // 17 Dec 2026: always a fresh backup first. It used to share the last backup made, which could be days old.
                 Button {
-                    if FileManager.default.fileExists(atPath: Backup.exportURL.path) { shareFile = ShareItems(items: [Backup.exportURL]) }
-                    else { Task { await backup.backUpNow(); if FileManager.default.fileExists(atPath: Backup.exportURL.path) { shareFile = ShareItems(items: [Backup.exportURL]) } } }
-                } label: { Label("Save a copy to Google Drive, OneDrive, Files…", systemImage: "externaldrive.badge.icloud") }
+                    Task { await backup.backUpNow(); if FileManager.default.fileExists(atPath: Backup.exportURL.path) { shareFile = ShareItems(items: [Backup.exportURL]) } }
+                } label: { Label("Back up now and save a copy (Google Drive, OneDrive, Files…)", systemImage: "externaldrive.badge.icloud") }
+                .disabled(backup.busy)
                 Button { pickFile = true } label: { Label("Restore from a backup file", systemImage: "doc.badge.arrow.up") }
             } header: { Text("Google Drive, OneDrive, Dropbox or Files") } footer: {
                 Text("The file is compressed and encrypted. It opens only on devices signed in to your Apple ID with iCloud Keychain on.")
             }
 
+            RestoreReport()
             Section("Restore") {
                 if let r = backup.resumable, !backup.busy {
                     Button {
@@ -165,5 +168,39 @@ struct RestoreOfferView: View {
         .padding(28)
         .interactiveDismissDisabled(backup.busy || done)
         .presentationDetents([.medium])
+    }
+}
+
+
+/// After a restore (17 Dec 2026): which backup came back, and what this device now holds — so an old or failed restore
+/// is obvious at once.
+struct RestoreReport: View {
+    @EnvironmentObject var engine: SyncEngine
+    @AppStorage("restore.reportSeen") private var seen = true
+    var body: some View {
+        let d = UserDefaults.standard
+        let failed = d.string(forKey: "restore.failed")
+        let applied = d.double(forKey: "restore.appliedAt")
+        if let failed {
+            Section("Last restore") { Label(failed, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+        } else if applied > 0 {
+            let made = d.double(forKey: "restore.backupDate"), dev = d.string(forKey: "restore.backupDevice") ?? ""
+            Section {
+                Text(made > 0 ? "\(dev.isEmpty ? "Backup" : dev + " backup") made \(Date(timeIntervalSince1970: made).formatted(date: .abbreviated, time: .shortened)), restored \(Date(timeIntervalSince1970: applied).formatted(date: .abbreviated, time: .shortened))."
+                                : "Restored \(Date(timeIntervalSince1970: applied).formatted(date: .abbreviated, time: .shortened)) (a backup from an older iTeam: its date is not known).")
+                    .font(.subheadline)
+                Text(counts()).font(.caption).foregroundStyle(.secondary)
+                if !seen { Button("OK") { seen = true } }
+            } header: { Text("Last restore") }
+        }
+    }
+    private func counts() -> String {
+        guard let c = engine.context else { return "" }
+        let msgs = (try? c.fetchCount(FetchDescriptor<Message>())) ?? 0
+        let tasks = (try? c.fetchCount(FetchDescriptor<TaskItem>())) ?? 0
+        let fin = (try? c.fetchCount(FetchDescriptor<FinRecord>(predicate: #Predicate { !$0.deleted }))) ?? 0
+        let build = (try? c.fetchCount(FetchDescriptor<BuildRecord>(predicate: #Predicate { !$0.deleted }))) ?? 0
+        let biz = (try? c.fetchCount(FetchDescriptor<BizRecord>(predicate: #Predicate { !$0.deleted }))) ?? 0
+        return "On this device now: \(msgs) messages · \(tasks) tasks · \(fin) finance entries · \(build) stock & builder records · \(biz) module records"
     }
 }

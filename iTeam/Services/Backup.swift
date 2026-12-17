@@ -142,6 +142,7 @@ final class Backup: ObservableObject {
             }
             // Every step says what it is doing and how far it is ("Preparing…" used to cover minutes of silent work).
             progress = "Copying the database…"; fraction = nil
+            let deviceName = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
             let report: @Sendable (String, Double?) -> Void = { text, f in
                 Task { @MainActor in if Backup.shared.busy { Backup.shared.progress = text; Backup.shared.fraction = f } }
             }
@@ -154,7 +155,7 @@ final class Backup: ObservableObject {
                     if Self.snapshot(root.appendingPathComponent(f), to: snap) { snaps[f] = snap }
                 }
                 var shown: Int64 = 0
-                try Self.pack(root: root, defaults: defaults, to: plain, snapshots: snaps, skipMedia: include != "all", manifest: manifest) { n in
+                try Self.pack(root: root, defaults: defaults, to: plain, snapshots: snaps, skipMedia: include != "all", manifest: manifest, device: deviceName) { n in
                     if n - shown >= 16_000_000 { shown = n; report("Packing · \(Fmt.bytes(Int(n)))", nil) }
                 }
                 let total = (try? FileManager.default.attributesOfItem(atPath: plain.path)[.size] as? Int64) ?? 0
@@ -415,6 +416,9 @@ final class Backup: ObservableObject {
     /// Restore from a backup file the person picked (Google Drive, OneDrive, Files…). Same Apple ID needed (key in iCloud Keychain).
     func prepareRestore(file: URL) async -> Bool {
         busy = true; lastError = nil; progress = "Decrypting…"
+        // A file was picked: drop any half-downloaded iCloud restore, so the two can never mix (17 Dec 2026).
+        try? FileManager.default.removeItem(at: Self.downloadDir)
+        for k in ["restore.resume", "restore.resumeTag", "restore.resumeParts"] { UserDefaults.standard.removeObject(forKey: k) }
         defer { busy = false; progress = nil }
         let access = file.startAccessingSecurityScopedResource()
         defer { if access { file.stopAccessingSecurityScopedResource() } }
@@ -449,14 +453,26 @@ final class Backup: ObservableObject {
     nonisolated static func applyPendingRestore() {
         let fm = FileManager.default
         let staging = stagingDir
-        guard UserDefaults.standard.bool(forKey: "backup.restorePending"),
-              fm.fileExists(atPath: staging.path) else { return }
+        guard UserDefaults.standard.bool(forKey: "backup.restorePending") else { return }
+        guard fm.fileExists(atPath: staging.path) else {
+            UserDefaults.standard.set(false, forKey: "backup.restorePending")
+            UserDefaults.standard.set("The downloaded backup was gone when iTeam opened again (the iPad may have cleared space). Restore it again.", forKey: "restore.failed")
+            return
+        }
+        UserDefaults.standard.removeObject(forKey: "restore.failed")
         let root = URL.applicationSupportDirectory
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
         for item in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] {
             try? fm.removeItem(at: item)
         }
         for item in (try? fm.contentsOfDirectory(at: staging, includingPropertiesForKeys: nil)) ?? [] {
+            if item.lastPathComponent == "__info.json" {
+                if let d = try? Data(contentsOf: item), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                    UserDefaults.standard.set(o["date"] as? Double ?? 0, forKey: "restore.backupDate")
+                    UserDefaults.standard.set(o["device"] as? String ?? "", forKey: "restore.backupDevice")
+                }
+                continue
+            }
             if item.lastPathComponent == "__defaults.plist" {
                 if let d = try? Data(contentsOf: item),
                    let dict = try? PropertyListSerialization.propertyList(from: d, format: nil) as? [String: Any] {
@@ -471,6 +487,9 @@ final class Backup: ObservableObject {
         if fm.fileExists(atPath: root.appendingPathComponent(mediaManifestName).path) { UserDefaults.standard.set(true, forKey: "backup.mediaRestore") }
         UserDefaults.standard.set(false, forKey: "backup.restorePending")
         UserDefaults.standard.set(true, forKey: "backup.restoreOffered")
+        // The restore report (17 Dec 2026): shown in Backup once iTeam is open again.
+        UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "restore.appliedAt")
+        UserDefaults.standard.set(false, forKey: "restore.reportSeen")
         // The backup may be days old: the team's phones fill in what happened since (Deven's Web Network).
         UserDefaults.standard.set(true, forKey: "web.afterRestore")
     }
@@ -762,7 +781,7 @@ final class Backup: ObservableObject {
     }
 
     nonisolated private static func pack(root: URL, defaults: Data?, to out: URL, snapshots: [String: URL] = [:], skipMedia: Bool = false, manifest: Data? = nil,
-                                         onBytes: ((Int64) -> Void)? = nil) throws {
+                                         device: String = "", onBytes: ((Int64) -> Void)? = nil) throws {
         var packed: Int64 = 0
         let fm = FileManager.default
         fm.createFile(atPath: out.path, contents: nil)
@@ -779,6 +798,10 @@ final class Backup: ObservableObject {
         }
         if let defaults { try write("__defaults.plist", size: UInt64(defaults.count)) { try $0.write(contentsOf: defaults) } }
         if let manifest { try write(mediaManifestName, size: UInt64(manifest.count)) { try $0.write(contentsOf: manifest) } }
+        // When and on which device this backup was made: shown after a restore (17 Dec 2026).
+        let info = (try? JSONSerialization.data(withJSONObject: ["date": Date.now.timeIntervalSince1970,
+                                                                 "device": device])) ?? Data()
+        try write("__info.json", size: UInt64(info.count)) { try $0.write(contentsOf: info) }
         let base = root.resolvingSymlinksInPath().path
         guard let walker = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey]) else { return }
         for case let url as URL in walker {

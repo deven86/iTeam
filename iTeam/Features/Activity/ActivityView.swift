@@ -124,6 +124,8 @@ struct SyncStatusCard: View {
             if stuck.count > 0 {
                 Text("\(stuck.count) received but can't be opened yet: \(stuck.chats)").font(.caption2).foregroundStyle(.orange).textSelection(.enabled)
             }
+            // 17 Dec 2026: my iPhone / iPad (same Apple ID) sends this one the keys and data it is missing.
+            Button("Get everything from my other iPhone / iPad") { engine.mineAsk(force: true) }.font(.caption.bold())
             if let last = SyncEngine.dropped.last {
                 Text("Last change not used: \(last)").font(.caption2).foregroundStyle(.orange).textSelection(.enabled)
             }

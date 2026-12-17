@@ -215,7 +215,7 @@ enum BizRole {
 
 /// Record modules that are kept per company.
 /// Modules kept per company. Legal also has "All companies" (every matter, as before).
-enum BizCompany { static let modules: Set<String> = ["procurement", "vendors", "legal"] }
+enum BizCompany { static let modules: Set<String> = ["procurement", "vendors", "legal", "grievance"] }
 
 struct BizHomeView: View {
     private let given: BizSpec

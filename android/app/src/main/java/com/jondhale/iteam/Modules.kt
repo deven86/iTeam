@@ -155,7 +155,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     var lawPro by remember { mutableStateOf(LawPro.on) }
     // Legal (Law Pro) can show one company's matters, or every matter as before.
     var lawAll by remember { mutableStateOf(app.store.pref("biz.allCompanies.legal", "1") == "1") }
-    val byCompany = module in listOf("procurement", "vendors") || (module == "legal" && lawPro && !lawAll)
+    val byCompany = module in listOf("procurement", "vendors", "grievance") || (module == "legal" && lawPro && !lawAll)
     var companyID by remember { mutableStateOf(app.store.pref("activeCompanyID")) }
     val companies = remember(app.tick) { app.sync.crmCompanies() }
     var moving by remember { mutableStateOf<Rec?>(null) }
@@ -619,7 +619,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
             if (parent != null) item(key = "docs") { DocumentsSection(app, module, parent, canAdd = true) }
             if (parent != null) item(key = "trail") {
                 TrailBlock(app, "biz:$id", parent.title, parent.conv, null)
-                LedgerBlock(app, "biz:$id", parent.title, parent.conv, if (module in listOf("procurement", "vendors", "legal")) parent.extra("company") else "", cancelled = parent.status.contains("cancel", true))
+                LedgerBlock(app, "biz:$id", parent.title, parent.conv, if (module in listOf("procurement", "vendors", "legal", "grievance")) parent.extra("company") else "", cancelled = parent.status.contains("cancel", true))
             }
             item { Spacer(Modifier.height(40.dp)) }
         }
@@ -761,7 +761,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 }
                 // A new vendor or purchase belongs to the company chosen at the top of the module. So does a new matter
                 // when Law Pro shows one company (with "All companies" showing it starts without one, as on iPhone).
-                val ownCompany = spec.module in listOf("procurement", "vendors") ||
+                val ownCompany = spec.module in listOf("procurement", "vendors", "grievance") ||
                     (spec.module == "legal" && LawPro.on && app.store.pref("biz.allCompanies.legal", "1") != "1")
                 if (existing == null && parent == null && ownCompany)
                     p.put("extra", (p.optJSONObject("extra") ?: JSONObject()).put("company", app.store.pref("activeCompanyID")))

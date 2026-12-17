@@ -73,6 +73,12 @@ NEXT: he makes the repo public → compile checks (Android + iPhone) → fix →
 
 - A76 Grievance Transfer (17 Dec 15:46 "Both", 15:48 "Move to pipeline"): BUILT, NOT SHIPPED — kept on branch pipeline/grievance-transfer, taken off main. In the grievance editor: Transfer to a person (they get a copy with notes and files, "Under review", "Transferred from"; the original gets "Handled by" + dated note) or Move to a company. Limit: the new handler's copy does not sync back to the original. Not compiled yet.
 
+- A77 Law Pro hearings, faster (17 Dec 17:14, screenshot of Law Pro → Next 7 days; iPhone and Android):
+  (1) Tapping a hearing in "Next 7 days" (and any hearing row) opens that case, on that hearing — today the tap does nothing.
+  (2) Swipe RIGHT on a hearing → "Next date": asks the new date, attachments, and "What happened today". What happened is added to this hearing's notes, attachments go on this hearing, this hearing is marked done, and a new hearing is added to the case on the new date.
+  (3) Swipe LEFT → "Order passed": asks "Next date" or "Case closed". Case closed → the case is closed (this hearing done, with the order). Next date → same as (2), with two attachment slots: the order, and other documents.
+  Changes show in the case's chat like every other change; the client sees what they see today.
+
 ## 1. Waiting for his phone test (built and uploaded; remove once he confirms)
 - A47/A53 Stock Pro entries reaching his iPhone (JOURNAL, Manupatra) — builds 177+.
 - "wrong key" between his iPhone and his Android accounts — key tied to public key (177 / 1.0.378).

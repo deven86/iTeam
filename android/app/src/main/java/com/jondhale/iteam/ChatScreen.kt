@@ -1,5 +1,7 @@
 package com.jondhale.iteam
 
+import androidx.compose.ui.zIndex
+
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -286,7 +288,25 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
         }
     }) { pad ->
         ChatWallpaper(app, convID, Modifier.padding(pad).fillMaxSize())
-        LazyColumn(state = list, modifier = Modifier.padding(pad).fillMaxSize().padding(horizontal = 10.dp)) {
+        // Open tasks of this chat as chips at the top (17 Dec 2026, same as iPhone): tap one to open it.
+        val chatTasks = remember(app.tick, convID) {
+            app.store.taskList().filter { it.conv == convID && !it.deleted && it.status != "done" }
+                .sortedByDescending { it.p.optDouble("createdAt", 0.0) }.take(12)
+        }
+        val taskPad = if (chatTasks.isEmpty()) 0.dp else 44.dp
+        if (chatTasks.isNotEmpty()) Row(Modifier.padding(pad).fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp).zIndex(2f)) {
+            chatTasks.forEach { t ->
+                val fresh = t.p.optDoubleOrNull("createdAt")?.let { SwiftDate.toMillis(it) > System.currentTimeMillis() - 86_400_000L } == true
+                Surface(onClick = { open(Page.Task(t.id)) }, shape = RoundedCornerShape(50), tonalElevation = 3.dp, shadowElevation = 2.dp, modifier = Modifier.padding(end = 6.dp)) {
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Checklist, null, Modifier.size(16.dp))
+                        Text(" " + t.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.widthIn(max = 220.dp), overflow = TextOverflow.Ellipsis)
+                        if (fresh) Text(" " + tr("NEW"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFFF59E0B))
+                    }
+                }
+            }
+        }
+        LazyColumn(state = list, modifier = Modifier.padding(pad).padding(top = taskPad).fillMaxSize().padding(horizontal = 10.dp)) {
             // First visit to a group someone else added me to: what members can see.
             val seenGroups = app.store.prefList("groupNotice.seen", emptyList())
             if (conv.isGroup && conv.owner != me && !conv.left && convID !in seenGroups) item {

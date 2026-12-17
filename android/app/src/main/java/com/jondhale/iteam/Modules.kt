@@ -696,6 +696,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + kind.label.lowercase()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (spec.module == "grievance" && existing != null && !existing.deleted) GrievanceTransfer(app, existing, onDone)
                 if (hearingDone) {
                     FormLabel("Next hearing")
                     Row(Modifier.horizontalScroll(rememberScrollState())) {

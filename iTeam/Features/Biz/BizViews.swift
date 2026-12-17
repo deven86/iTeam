@@ -1091,6 +1091,7 @@ struct BizEditor: View {
 
     var body: some View {
         Form {
+            if spec.module == "grievance", let r = existing, !r.deleted { GrievanceTransferSection(record: r) { dismiss() } }
             AIScanSection(spec: scanSpec, onApply: applyScan)
             NotifyTeamSection()
             if spec.module == "legal" && kind.id == "case" {
@@ -1720,5 +1721,72 @@ struct QuoteCompareSection: View {
                 }
             } message: { Text("The other quotations will be marked Rejected.") }
         }
+    }
+}
+
+
+/// Transfer a grievance (17 Dec 2026): to another person, who gets it with its notes and files to handle, or to another
+/// company's list. The original keeps a note "Transferred to …" so whoever raised it can see where it went.
+struct GrievanceTransferSection: View {
+    let record: BizRecord
+    var done: () -> Void
+    @EnvironmentObject var engine: SyncEngine
+    @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
+    @State private var toPerson = ""
+    @State private var toCompany = "-"
+
+    private var companies: [(id: String, name: String)] {
+        ((try? engine.context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.kind == "company" && !$0.deleted }))) ?? [])
+            .map { ($0.id, $0.company.name) }.sorted { $0.name < $1.name }
+    }
+
+    var body: some View {
+        Section {
+            Picker("To a person", selection: $toPerson) {
+                Text("Choose").tag("")
+                ForEach(contacts.filter { $0.userID != engine.me }) { c in Text(c.name).tag(c.userID) }
+            }
+            Button("Transfer to this person", systemImage: "person.crop.circle.badge.arrow.forward") { transferToPerson() }
+                .disabled(toPerson.isEmpty)
+            Picker("To a company", selection: $toCompany) {
+                Text("Choose").tag("-")
+                Text("Personal").tag("")
+                ForEach(companies, id: \.id) { c in Text(c.name).tag(c.id) }
+            }
+            Button("Move to this company", systemImage: "building.2") { moveToCompany() }
+                .disabled(toCompany == "-" || toCompany == (record.extra["company"] ?? ""))
+        } header: { Text("Transfer") } footer: {
+            Text("A person gets the grievance with its notes and files to handle it. Moving to a company puts it in that company's list.")
+        }
+    }
+
+    private func note(_ s: String) -> String {
+        (record.notes.isEmpty ? "" : record.notes + "\n") + s + " — " + Date.now.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    private func transferToPerson() {
+        guard let c = contacts.first(where: { $0.userID == toPerson }) else { return }
+        // Their copy, in our direct chat, for them to handle.
+        var copy = BizPayload(record)
+        copy.id = "g" + UUID().uuidString
+        var x = record.extra; x["Handled by"] = c.name; x["Transferred from"] = engine.myName
+        copy.extra = x; copy.at = .now
+        copy.notes = note("Transferred by \(engine.myName) to \(c.name)")
+        if let k = BizSpecs.spec("grievance")?.kind(record.kind), k.doneStatuses.contains(record.status) == false { copy.status = "Under review" }
+        engine.saveBiz(copy, convID: engine.directConversation(with: c).id)
+        // The original says where it went.
+        var p = BizPayload(record)
+        var y = record.extra; y["Handled by"] = c.name; p.extra = y
+        p.notes = note("Transferred to \(c.name)"); p.at = .now
+        engine.saveBiz(p, convID: record.convID)
+        Haptics.big(); done()
+    }
+
+    private func moveToCompany() {
+        var p = BizPayload(record); var x = record.extra; x["company"] = toCompany; p.extra = x
+        let name = toCompany.isEmpty ? String(localized: "Personal") : (companies.first { $0.id == toCompany }?.name ?? "")
+        p.notes = note("Moved to \(name)"); p.at = .now
+        engine.saveBiz(p, convID: record.convID)
+        Haptics.success(); done()
     }
 }

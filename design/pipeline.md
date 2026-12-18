@@ -9,6 +9,8 @@ Cleaned 15 Dec 2026 (21:46, his words: "Check what is done already and remove th
 - Be honest, correct him, short mobile replies. Credits are limited.
 - RULE 14 Dec: data created in a company reaches every member of that module, connected to each other or not.
 
+## Shipped 18 Dec 18:50 — iPhone 190 (internal + submitted to Beta App Review), Android 1.0.462 on iteamchat.in (emulator 95 screens, 0 crashes, 0 frozen): Rooms full history on open, Finance PDF logo of the book's company, Android backup streams AES-GCM (OOM since 16 Dec fixed). Windows 1.0.13 on release windows-latest.
+
 ## What is live (16 Dec 2026, 15:45 IST)
 - iPhone build 183 (1.0.4, commit 58485e5): internal testers now; submitted to Beta App Review for external 16 Dec 15:40 IST. Builds 181 and 182 are older; 181 is approved for external.
 - Android 1.0.434 on the website (same commit; Pages deployment of 543dc91 succeeded 15:42 IST).

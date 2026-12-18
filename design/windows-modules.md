@@ -7,6 +7,9 @@ Source of truth for each module = the Android app (same data and events, shared 
 
 Legend: [x] on PC · [~] partly · [ ] not yet
 
+## Status 18 Dec 21:15 (installer 1.0.x from this commit)
+Built and checked in pictures (gradle shots, sample data): theme engine + Appearance; Chats (themed bubbles, chat backgrounds, task chips); Tasks (tiles, 7 filters, search, overview charts, detail with status/priority/edit/people/steps/follow-ups/comments/history/delete, new task with steps, Tasks report PDF); Attendance (company chips, tiles, own punch with the computer-punching rule, my month chart + calendar, approvals for leaves/visits/changes, today chart, present-per-day chart, today list, member month sheet with mark-a-day, kiosk PINs, kiosk, month report PDF); Finance (books, month arrows + month picker, tiles, 6-month chart (click a month), category pies, balance line, due & approval with approve/reject/mark paid, all entries with search/filter/running balance, entry editor with every field, receipt/voucher PDF, export PDF/CSV by period and type). Not yet: attachments in chats and finance, follow-up editing, salaries, holidays/rules editing, Finance Pro, loan calculator.
+
 ## Wave 1 (now)
 ### Chats  [~]
 - [x] list, search, unread, open, send text, live sync, Recovery PIN, Android backup restore

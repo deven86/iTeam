@@ -55,3 +55,13 @@ FaceTime calls, Apple Health / steps, Nearby (Bluetooth), haptics, Watch, widget
   leaderboard, Members (add/edit/own duty/visiting/punch rules/remove), Rules & office QR, resign, owner sets punch times.
 - PDFs: real tables (header repeats, colour cells). Attendance report = big totals + colour key + charts, plain per-person table, colour register (landscape).
 - Not done: personal "notes to self" tasks (Android has no self chat to sync them); badges.
+
+## Status 18 Dec 2026 (night) — Law + Roster, themes
+- Law (Legal / Law Pro, same records): matters list (search, stage, company), dashboard (take action — no next date, next 7 days, charts),
+  matter page (sheet, next date, date-passed → write outcome + next date, all record kinds, money + reminder, bill/receipt PDFs,
+  share update to chats/copy/PDF, case team, documents in folders D-1…, hearing history PDF), cause list & diary + PDF, report PDF, court picker.
+- Roster (same records): day timeline for the whole team, person day, week/month/year, add work (repeat, people, task link, holiday duty),
+  accept/decline/done/give to someone, handover of charge, close day, ready-made days, copy last week, suggestions, vacant spots + allot, week PDF.
+  Punch photos stay on the phone (no camera on PC).
+- Themes, free on the PC: home screen themes behind the whole app (Wonders I & II, Incredible India, Festivals, Calm Corners, Living Nature,
+  Mumbai skyline… shared painter from the phones) and chat box themes (Peacock, Monsoon, Diyas… or any home scene). Play-the-day preview.

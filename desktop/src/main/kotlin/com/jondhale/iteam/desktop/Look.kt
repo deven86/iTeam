@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -198,7 +199,8 @@ val Int.rdp: Dp get() = this.dp
  * ("box:peacock"). Moves gently unless Calm motion is on.
  */
 @Composable
-fun ThemeScene(key: String, modifier: Modifier = Modifier) {
+fun ThemeScene(key: String, modifier0: Modifier = Modifier) {
+    val modifier = modifier0.then(Modifier.clipToBounds())   // scenes draw clouds past their edge; keep them inside the chat box
     if (key.startsWith("box:")) {
         val layers = remember(key) { com.jondhale.iteam.SceneSpecs.box[key.removePrefix("box:")] ?: emptyList() }
         var t by remember { mutableStateOf(3.0) }

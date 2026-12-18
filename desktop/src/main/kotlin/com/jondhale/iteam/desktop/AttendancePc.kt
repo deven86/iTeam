@@ -50,7 +50,7 @@ private fun companies(): List<Rec> {
     return all.filter { it.ak == "company" && !it.deleted && (isStaff(it.d, me) || it.id in mine) }.sortedBy { it.d.optString("name").lowercase() }
 }
 
-private fun members(company: String) = Engine.sync.attAll("member", company).filter { !it.deleted && it.d.optBoolean("active", true) }
+fun members(company: String) = Engine.sync.attAll("member", company).filter { !it.deleted && it.d.optBoolean("active", true) }
     .sortedBy { name(it).lowercase() }
 
 fun name(m: Rec): String = m.memberName.ifBlank { m.d.optString("userID").takeIf { it.isNotEmpty() }?.let { Engine.store.name(it) } ?: "Member" }
@@ -81,7 +81,7 @@ private fun pcRule(c: JSONObject) = c.optString("pcPunch").ifEmpty { "off" }
 private fun pcApproved(c: JSONObject) = c.optJSONArray("pcDevices")?.let { a -> (0 until a.length()).any { a.optString(it) == pcID() } } == true
 
 /** Why I can't punch myself on this PC, or null when I can. */
-private fun pcBlock(c: JSONObject, m: Rec): String? {
+fun pcBlock(c: JSONObject, m: Rec): String? {
     when (pcRule(c)) {
         "off" -> return "Punching from a computer is off for this company. Use your phone, or the office kiosk."
         "approved" -> if (!pcApproved(c)) return "This computer isn't one of the company's approved computers. Use your phone or the office kiosk."
@@ -94,16 +94,16 @@ private fun pcBlock(c: JSONObject, m: Rec): String? {
     return null
 }
 
-private fun statusColor(s: String) = Color(AttData.color(s))
+fun attColor(s: String) = Color(AttData.color(s))
 
-private fun monthDays(y: Int, m: Int): List<Long> {
+fun monthDays(y: Int, m: Int): List<Long> {
     val c = Calendar.getInstance().apply { clear(); set(y, m, 1, 12, 0) }
     val n = c.getActualMaximum(Calendar.DAY_OF_MONTH)
     return (0 until n).map { c.timeInMillis + it * 86_400_000L }
 }
 
 /** Each member's status for each day of the month. */
-private fun monthGrid(company: Rec, people: List<Rec>, y: Int, m: Int): Map<String, List<String>> {
+fun monthGrid(company: Rec, people: List<Rec>, y: Int, m: Int): Map<String, List<String>> {
     val all = Engine.store.attList().filter { it.s("companyID") == company.id && !it.deleted }
     val entries = all.filter { it.ak == "entry" }.groupBy { it.s("memberID") to it.s("day") }
     val leaves = all.filter { it.ak == "leave" }; val hols = all.filter { it.ak == "holiday" }
@@ -131,7 +131,7 @@ class AttSummary(val present: Int, val late: Int, val half: Int, val absent: Int
  * page 1 = big totals, a colour key and charts; then one plain table (one line per person, words not codes);
  * then the day-by-day register as a coloured grid, landscape so the whole month fits on one line.
  */
-private fun monthReport(company: Rec, people: List<Rec>, y: Int, m: Int) {
+fun monthReport(company: Rec, people: List<Rec>, y: Int, m: Int) {
     val grid = monthGrid(company, people, y, m)
     val days = monthDays(y, m)
     val name = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(java.util.Date(days.first()))
@@ -181,6 +181,8 @@ fun AttendanceTab() {
     var memberOpen by remember { mutableStateOf<Rec?>(null) }
     var kioskAsk by remember { mutableStateOf(false) }
     var rulesOpen by remember { mutableStateOf(false) }
+    var view by remember { mutableStateOf("today") }
+    var resign by remember { mutableStateOf(false) }
     val now = Calendar.getInstance()
     val y = now.get(Calendar.YEAR); val mo = now.get(Calendar.MONTH)
 
@@ -208,6 +210,20 @@ fun AttendanceTab() {
             if (staff) { SoftBtn("Month report PDF") { monthReport(company, people, y, mo) }; Spacer(Modifier.width(8.dp)); SoftBtn("Computer punching") { rulesOpen = true }; Spacer(Modifier.width(8.dp)) }
             if (staff && c.optBoolean("kiosk", true)) Btn("Start kiosk on this PC") { kioskAsk = true }
         }
+        Spacer(Modifier.height(12.dp))
+        val views = if (staff) listOf("today" to "Today", "leaves" to "Leaves", "holidays" to "Holidays", "requests" to "Visits & changes", "reports" to "Reports & hours", "members" to "Members", "rules" to "Rules & QR")
+            else listOf("today" to "Today", "leaves" to "My leaves", "holidays" to "Holidays", "requests" to "My requests", "reports" to "My reports")
+        Choice(views, view) { view = it }
+        when (view) {
+            "leaves" -> AttLeaves(company, staff, tick)
+            "holidays" -> AttHolidays(company, staff, tick)
+            "requests" -> AttRequests(company, staff, tick)
+            "reports" -> AttReports(company, staff, tick)
+            "members" -> AttMembers(company, tick)
+            "rules" -> AttRulesPane(company) { rulesOpen = true }
+        }
+        if (view == "today") {
+        if (mine != null && c.optString("ownerID") != me) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) { SoftBtn("Resign from ${c.optString("name")}", color = Look.redText) { resign = true } }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("Team", "${people.size}", Look.accText, Modifier.weight(1f), 0)
@@ -299,7 +315,7 @@ fun AttendanceTab() {
                             Text(name(m), Modifier.weight(1f), color = Look.ink)
                             val (t, col) = todayLine(m)
                             Text(t, Modifier.width(220.dp), color = col, fontSize = 13.sp)
-                            Box(Modifier.width(110.dp)) { Pill(AttData.label(st), statusColor(st)) }
+                            Box(Modifier.width(110.dp)) { Pill(AttData.label(st), attColor(st)) }
                             SoftBtn(if (m.d.optString("pinHash").isEmpty()) "Set kiosk PIN" else "Change PIN") { pinFor = m }
                         }
                         Box(Modifier.fillMaxWidth().height(1.dp).background(Look.line))
@@ -307,9 +323,15 @@ fun AttendanceTab() {
                 }
             }
         }
+        }
     }
 
-    pinFor?.let { m -> SetPinDialog(m, company) { ok -> pinFor = null; if (ok) Toast.show("Kiosk PIN saved for ${name(m)}") } }
+    if (resign && mine != null) Sheet("Resign", { resign = false }, 460) {
+        Text("You leave “${c.optString("name")}”. The owner gets a message; your attendance history stays with the company.", color = Look.ink, fontSize = 14.sp)
+        ButtonBar { SoftBtn("Cancel") { resign = false }
+            Btn("Resign", color = Look.red) { bg { Engine.sync.attResign(mine, company) }; Toast.show("You have resigned"); resign = false } }
+    }
+        pinFor?.let { m -> SetPinDialog(m, company) { ok -> pinFor = null; if (ok) Toast.show("Kiosk PIN saved for ${name(m)}") } }
     memberOpen?.let { m -> MemberSheet(company, m, grid[m.id] ?: emptyList(), y, mo) { memberOpen = null } }
     if (kioskAsk) StartKioskDialog(company) { kioskAsk = false }
     if (rulesOpen) PcPunchDialog(company) { rulesOpen = false }
@@ -320,7 +342,7 @@ fun AttendanceTab() {
 private fun MonthStrip(days: List<String>) {
     Column { days.chunked(10).forEachIndexed { row, chunk ->
         Row(Modifier.padding(vertical = 2.dp)) { chunk.forEachIndexed { i, s ->
-            Box(Modifier.padding(2.dp).size(26.dp).clip(RoundedCornerShape(6.dp)).background(if (s in listOf("none", "open")) Look.line else statusColor(s).copy(alpha = 0.85f)),
+            Box(Modifier.padding(2.dp).size(26.dp).clip(RoundedCornerShape(6.dp)).background(if (s in listOf("none", "open")) Look.line else attColor(s).copy(alpha = 0.85f)),
                 contentAlignment = Alignment.Center) { Text("${row * 10 + i + 1}", fontSize = 10.sp, color = if (s in listOf("none", "open")) Look.soft else Color.White, fontWeight = FontWeight.Bold) }
         } }
     } }
@@ -338,10 +360,10 @@ private fun MemberSheet(company: Rec, m: Rec, month: List<String>, y: Int, mo: I
         Spacer(Modifier.height(6.dp))
         Column { month.chunked(7).forEachIndexed { row, chunk -> Row { chunk.forEachIndexed { i, s ->
             val d = row * 7 + i
-            Column(Modifier.padding(3.dp).width(78.dp).clip(RoundedCornerShape(10.dp)).background(if (s in listOf("none", "open")) Look.line else statusColor(s).copy(alpha = 0.18f))
+            Column(Modifier.padding(3.dp).width(78.dp).clip(RoundedCornerShape(10.dp)).background(if (s in listOf("none", "open")) Look.line else attColor(s).copy(alpha = 0.18f))
                 .androidxClick { markDay = d }.padding(6.dp)) {
                 Text("${d + 1}", fontWeight = FontWeight.Bold, color = Look.ink, fontSize = 12.sp)
-                Text(AttData.label(s), color = if (s in listOf("none", "open")) Look.soft else statusColor(s), fontSize = 10.sp, maxLines = 1)
+                Text(AttData.label(s), color = if (s in listOf("none", "open")) Look.soft else attColor(s), fontSize = 10.sp, maxLines = 1)
             }
         } } } }
         Spacer(Modifier.height(12.dp))

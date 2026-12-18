@@ -43,6 +43,8 @@ private fun whenSay(ms: Long) = dDiff(ms).let { d -> when { d < -1 -> "${-d} day
 fun ModulesTab() {
     var open by remember { mutableStateOf(ShotStart.module) }
     val tick by Engine.tick
+    if (open == "sales") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; SalesTab() }; return }
+    if (open == "work") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; WorkTab() }; return }
     val sp = open?.let { BizSpecs.spec(it) }
     if (sp != null) { BizModuleTab(sp) { open = null }; return }
     val counts = remember(tick) { Engine.store.bizList().filter { !it.deleted && it.parentID.isEmpty() }.groupBy { it.module }.mapValues { it.value.size } }
@@ -50,6 +52,14 @@ fun ModulesTab() {
         Title("Modules")
         Text("Everything from your phone's Module Store, free on the PC. Records are shared with your phones and with the people they're linked to.", color = Look.soft, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            listOf(Triple("sales", "Sales & enquiries (CRM)", listOf(Color(0xFF11998E), Color(0xFF38EF7D))), Triple("work", "Meetings, polls & approvals", listOf(Color(0xFF4568DC), Color(0xFFB06AB3)))).forEach { (id, t, c) ->
+                Column(Modifier.weight(1f).height(100.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(c)).androidxClick { open = id }.padding(16.dp)) {
+                    Text(t, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp); Spacer(Modifier.weight(1f))
+                    Text(if (id == "sales") "Leads, pipeline, quotes · enquiry → admission" else "Across all your chats", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp) }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
         val all = BizSpecs.all.filter { it.module != "legal" }.sortedBy { if (it.module == "admissions") "" else it.title }
         all.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {

@@ -46,6 +46,7 @@ fun ModulesTab() {
     if (open == "sales") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; SalesTab() }; return }
     if (open == "build") { BuildTab { open = null }; return }
     if (open == "society") { SocietyTab { open = null }; return }
+    if (open == "gym") { GymTab { open = null }; return }
     if (open == "work") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; WorkTab() }; return }
     val sp = open?.let { BizSpecs.spec(it) }
     if (sp != null) { BizModuleTab(sp) { open = null }; return }
@@ -54,16 +55,17 @@ fun ModulesTab() {
         Title("Modules")
         Text("Everything from your phone's Module Store, free on the PC. Records are shared with your phones and with the people they're linked to.", color = Look.soft, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            listOf(Triple("sales", "Sales & enquiries (CRM)", listOf(Color(0xFF11998E), Color(0xFF38EF7D))), Triple("work", "Meetings, polls & approvals", listOf(Color(0xFF4568DC), Color(0xFFB06AB3))),
+        val specials = listOf(Triple("sales", "Sales & enquiries (CRM)", listOf(Color(0xFF11998E), Color(0xFF38EF7D))), Triple("work", "Meetings, polls & approvals", listOf(Color(0xFF4568DC), Color(0xFFB06AB3))),
                 Triple("build", "Construction (projects, units, sales)", listOf(Color(0xFF283C86), Color(0xFF45A247))),
-                Triple("society", "Society & apartments", listOf(Color(0xFFDA4453), Color(0xFF89216B)))).forEach { (id, t, c) ->
+                Triple("society", "Society & apartments", listOf(Color(0xFFDA4453), Color(0xFF89216B))),
+                Triple("gym", "Gym & Training", listOf(Color(0xFFF7971E), Color(0xFFFF5F6D))))
+        specials.chunked(3).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { row.forEach { (id, t, c) ->
                 Column(Modifier.weight(1f).height(100.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(c)).androidxClick { open = id }.padding(16.dp)) {
                     Text(t, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp); Spacer(Modifier.weight(1f))
-                    Text(when (id) { "sales" -> "Leads, pipeline, quotes · enquiry → admission"; "build" -> "Buildings, units, bookings, stock, machines"; "society" -> "Flats, maintenance, complaints, visitors"; else -> "Across all your chats" }, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp) }
+                    Text(when (id) { "sales" -> "Leads, pipeline, quotes · enquiry → admission"; "build" -> "Buildings, units, bookings, stock, machines"; "society" -> "Flats, maintenance, complaints, visitors"; "gym" -> "Members, plans, sessions, payments"; else -> "Across all your chats" }, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp) }
             }
-        }
-        Spacer(Modifier.height(14.dp))
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }; Spacer(Modifier.height(14.dp)) }
         val all = BizSpecs.all.filter { it.module != "legal" }.sortedBy { if (it.module == "admissions") "" else it.title }
         all.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {

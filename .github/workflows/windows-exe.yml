@@ -10,6 +10,9 @@ on:
       exe:
         description: "Build the installer? yes/no (no = compile check only)"
         default: "yes"
+      shots:
+        description: "Make pictures of the screens? yes/no"
+        default: "no"
 
 permissions:
   contents: write
@@ -29,6 +32,15 @@ jobs:
         working-directory: desktop
         run: |
           gradle --no-daemon -q compileKotlin > out.txt 2>&1 && echo COMPILED || { grep -v "^w. " out.txt | head -200; exit 1; }
+      - name: Pictures of the screens
+        if: github.event.inputs.shots == 'yes'
+        working-directory: desktop
+        run: |
+          sudo apt-get install -y -q xvfb > /dev/null
+          xvfb-run -a gradle --no-daemon -q shots 2>&1 | grep -v "^w: " | tail -40
+      - uses: actions/upload-artifact@v4
+        if: github.event.inputs.shots == 'yes'
+        with: { name: shots, path: desktop/build/shots/*.png }
   exe:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.exe != 'no'
     needs: compile

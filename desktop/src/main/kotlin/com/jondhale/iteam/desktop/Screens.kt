@@ -125,10 +125,10 @@ private fun clock(ms: Long): String {
 }
 
 @Composable
-fun ChatsHome(openTasks: () -> Unit) {
+fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
     val tick by Engine.tick
     val status by Engine.status
-    var open by remember { mutableStateOf<String?>(null) }
+    var open by remember { mutableStateOf(startChat) }
     var query by remember { mutableStateOf("") }
     val t = Look.t
     val convs = remember(tick, query) {
@@ -462,8 +462,8 @@ private fun Appearance() {
 
 /** The window: a frosted glass pane over the app background, with the module rail on the left. */
 @Composable
-fun Shell() {
-    var tab by remember { mutableStateOf("chats") }
+fun Shell(startTab: String = "chats", startChat: String? = null) {
+    var tab by remember { mutableStateOf(startTab) }
     val tick by Engine.tick
     val unread = remember(tick) { synchronized(Engine.store) { Engine.store.convs.values.sumOf { it.unread } } }
     val me = Engine.store.me
@@ -507,7 +507,7 @@ fun Shell() {
                         "attendance" -> AttendanceTab()
                         "finance" -> FinanceTab()
                         "settings" -> SettingsPane()
-                        else -> ChatsHome { tab = "tasks" }
+                        else -> ChatsHome(startChat) { tab = "tasks" }
                     }
                 }
             }

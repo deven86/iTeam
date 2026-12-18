@@ -37,6 +37,15 @@ kotlin {
 }
 tasks.named("compileKotlin") { dependsOn(copyShared) }
 
+// Pictures of the screens with sample data (checked before an installer goes out).
+tasks.register<JavaExec>("shots") {
+    dependsOn("classes")
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.jondhale.iteam.desktop.ShotKt")
+    args(layout.buildDirectory.dir("shots").get().asFile.absolutePath)
+    systemProperty("skiko.renderApi", "SOFTWARE")
+}
+
 compose.desktop {
     application {
         mainClass = "com.jondhale.iteam.desktop.MainKt"

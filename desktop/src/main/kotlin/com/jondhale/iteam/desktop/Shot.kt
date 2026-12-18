@@ -1,0 +1,118 @@
+package com.jondhale.iteam.desktop
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.unit.Density
+import com.jondhale.iteam.*
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * Pictures of the PC screens with sample data, made on GitHub (no Windows needed) so the look can be checked before an
+ * installer goes out: gradle shots → build/shots/*.png. Never runs in the installed app.
+ */
+fun main(args: Array<String>) {
+    val out = File(args.firstOrNull() ?: "build/shots").apply { mkdirs() }
+    val tmp = kotlin.io.path.createTempDirectory("iteam-shot").toFile()
+    Pc.chooseDataDir(tmp)
+    seed()
+    Toast.text.value = ""
+    val shots = listOf(
+        Triple("1-chats-glass", "chats", Triple("glass", "blue", "aurora")),
+        Triple("2-tasks-glass", "tasks", Triple("glass", "blue", "aurora")),
+        Triple("3-attendance-glass", "attendance", Triple("glass", "violet", "lavender")),
+        Triple("4-finance-glass", "finance", Triple("glass", "teal", "ocean")),
+        Triple("5-settings-midnight", "settings", Triple("midnight", "violet", "sunset")),
+        Triple("6-chats-midnight", "chats", Triple("midnight", "teal", "ocean")),
+        Triple("7-finance-fluent", "finance", Triple("fluent", "blue", "graphite")),
+        Triple("8-attendance-midnight", "attendance", Triple("midnight", "green", "forest")),
+    )
+    for ((name, tab, look) in shots) {
+        Look.setTheme(look.first); Look.setAccent(look.second); Look.setWall(look.third); Look.chooseCalm(true)
+        val scene = ImageComposeScene(1440, 900, Density(1f)) {
+            MaterialTheme(colorScheme = Look.colors) { GlassBackground { Shell(tab, "g_acc") } }
+        }
+        repeat(6) { scene.render(it * 200_000_000L) }
+        val img = scene.render(2_000_000_000L)
+        File(out, "$name.png").writeBytes(img.encodeToData()!!.bytes)
+        scene.close()
+        println("shot $name")
+    }
+    kotlin.system.exitProcess(0)
+}
+
+private fun seed() {
+    val s = Engine.store
+    s.me = "me"; s.myName = "Devendra Jondhale"
+    val people = listOf("u1" to "Sudha Patil", "u2" to "Neha Joshi", "u3" to "Rahul Kale", "u4" to "Amit Deshmukh", "u5" to "Kavita More", "u6" to "Sachin Pawar")
+    people.forEach { (id, n) -> s.contacts[id] = Contact(id, n, "") }
+    val now = System.currentTimeMillis(); val h = 3_600_000L; val d = 86_400_000L
+    fun conv(id: String, title: String, members: List<String>, unread: Int, upd: Long) { s.convs[id] = Conv(id, title, members, updated = upd, unread = unread, owner = "me") }
+    conv("g_acc", "Accounts team", listOf("me", "u1", "u2", "u4"), 0, now)
+    conv("d_u2", "", listOf("me", "u2"), 0, now - h)
+    conv("g_site", "Site — Vrindavan", listOf("me", "u3", "u6", "u4"), 12, now - 2 * h)
+    conv("d_u4", "", listOf("me", "u4"), 0, now - 3 * h)
+    conv("g_lib", "Library committee", listOf("me", "u5", "u1"), 2, now - 5 * h)
+    var n = 0
+    fun msg(c: String, from: String, text: String, at: Long) { s.msgs += Msg("m${n++}", c, from, text, at) }
+    msg("g_acc", "u1", "Sir, the cheque for Vrindavan site is ready. Should I prepare the voucher?", now - 40 * 60_000)
+    msg("g_acc", "me", "Yes, prepare it in SAS Enterprises book. ₹5,00,000 by cheque.", now - 36 * 60_000)
+    msg("g_acc", "u1", "Done. Voucher PV-2026-0004 is in Finance, waiting for your approval.", now - 20 * 60_000)
+    msg("g_acc", "me", "Approved. Please send the PDF to accounts.", now - 10 * 60_000)
+    msg("d_u2", "u2", "Good evening sir, leaving for the day.", now - h)
+    msg("g_site", "u3", "Slab casting of the 3rd floor finished at 4 PM.", now - 2 * h)
+    msg("d_u4", "u4", "Okay sir, will send the cement quotation by evening.", now - 3 * h)
+    msg("g_lib", "u5", "Please vote on the new library timings before Monday.", now - 5 * h)
+    fun task(id: String, conv: String, title: String, due: Long?, status: String, pr: Int, who: List<String>, doneAt: Long? = null) {
+        val p = JSONObject().put("id", id).put("title", title).put("status", status).put("priority", pr).put("assignees", JSONArray(who)).put("createdBy", "me")
+            .put("createdAt", SwiftDate.from(now - 5 * d)).put("notes", "")
+        due?.let { p.put("dueAt", SwiftDate.from(it)) }; doneAt?.let { p.put("completedAt", SwiftDate.from(it)) }
+        s.tasks[id] = TaskRec(id, conv, p, updated = doneAt ?: now)
+    }
+    task("t1", "g_acc", "Approve voucher PV-2026-0004", now + 2 * h, "open", 2, listOf("me"))
+    task("t2", "g_acc", "Bank reconciliation for November", now + 2 * d, "inProgress", 1, listOf("u1"))
+    task("t3", "g_site", "Slab casting checklist, 3rd floor", now - d, "open", 3, listOf("u3"))
+    task("t4", "g_lib", "Library timings poll results", now + 4 * d, "open", 0, emptyList())
+    task("t5", "d_u4", "Cement quotation from 3 vendors", now + d, "open", 1, listOf("u4"))
+    (1..9).forEach { i -> task("td$i", "g_acc", "Closed task $i", now - i * d, "done", 1, listOf("me"), now - (i % 7) * d) }
+    // A company with members and today's punches
+    fun att(id: String, kind: String, company: String, data: JSONObject, member: String = "", day: String = "", status: String = "") {
+        s.att[id] = Rec(id, "", "me", "me", now, JSONObject().put("kind", kind).put("companyID", company).put("memberID", member).put("day", day).put("status", status).put("d", data))
+    }
+    att("c1", "company", "c1", AttData.company("SAS Enterprises", "me").put("adminConvID", "g_acc"))
+    att("mme", "member", "c1", AttData.member("me", "Devendra", "Jondhale", "").put("joined", SwiftDate.from(now - 60 * d)))
+    people.forEachIndexed { i, (u, nm) -> att("m$u", "member", "c1", AttData.member(u, nm.substringBefore(' '), nm.substringAfter(' '), "").put("joined", SwiftDate.from(now - 60 * d))
+        .put("pinHash", if (i % 2 == 0) "x" else "")) }
+    val cal = java.util.Calendar.getInstance()
+    for (back in 0 until cal.get(java.util.Calendar.DAY_OF_MONTH)) {
+        val dayMs = now - back * d
+        people.forEachIndexed { i, (u, _) ->
+            if ((back + i) % 9 == 4) return@forEachIndexed
+            val inAt = java.util.Calendar.getInstance().apply { timeInMillis = dayMs; set(java.util.Calendar.HOUR_OF_DAY, 9); set(java.util.Calendar.MINUTE, (i * 7 + back * 3) % 50) }.timeInMillis
+            val e = AttData.entry().put("inAt", SwiftDate.from(inAt)).put("method", "self")
+            if (back > 0 || i < 2) e.put("outAt", SwiftDate.from(inAt + 8 * h + i * 600_000L))
+            att("e$u$back", "entry", "c1", e, "m$u", AttData.key(dayMs))
+        }
+    }
+    att("lv1", "leave", "c1", JSONObject().put("from", SwiftDate.from(now + 2 * d)).put("to", SwiftDate.from(now + 3 * d)).put("type", "Casual").put("reason", "Family function"), "mu5", AttData.key(now + 2 * d), "pending")
+    // Finance: personal + the company book, six months
+    var k = 0
+    fun fin(book: String, at: Long, amt: Double, dir: String, cat: String, title: String, party: String, mode: String, status: String = "paid") {
+        val id = "f${k++}"
+        s.fin[id] = Rec(id, "", "me", "me", at, JSONObject().put("kind", "entry").put("book", book).put("date", SwiftDate.from(at)).put("amount", amt).put("direction", dir)
+            .put("status", status).put("category", cat).put("d", Fin.data(title, party, "", mode)))
+    }
+    for (m in 0..5) {
+        val base = now - m * 30 * d
+        fin("c1", base - 2 * d, 350000.0 + m * 41000, "in", "Sales", "Flat booking", "Flat ${300 + m}", "RTGS")
+        fin("c1", base - 5 * d, 120000.0 + m * 23000, "in", "Fees", "Consultancy", "Shinde Builders", "NEFT")
+        fin("c1", base - 3 * d, 372000.0 - m * 15000, "out", "Salary & wages", "Salaries", "14 staff", "Bank")
+        fin("c1", base - 7 * d, 48200.0 + m * 9000, "out", "Purchase", "Lab chemicals", "VJCOP Store", "UPI")
+        fin("c1", base - 9 * d, 18650.0, "out", "Electricity", "Electricity bill", "MSEDCL", "Bank")
+    }
+    fin("c1", now - d, 500000.0, "out", "Purchase", "Development of Vrindavan Bunglow", "Sharad Gaikwad", "Cheque")
+    fin("c1", now + 3 * d, 65000.0, "out", "Rent", "Office rent", "Landlord", "Bank", "due")
+    fin("c1", now, 22000.0, "out", "Repairs", "Gate repair", "Khoni workshop", "Cash", "pending")
+    s.setPref("pc.finBook", "c1"); s.setPref("pc.attCompany", "c1")
+}

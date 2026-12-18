@@ -31,6 +31,10 @@ fun main(args: Array<String>) {
     val extra = listOf("10-att-leaves" to "leaves", "11-att-reports" to "reports", "12-att-members" to "members", "13-att-rules" to "rules")
     for ((name, view) in extra) shot(out, name, "attendance", Triple("glass", "blue", "aurora")) { ShotStart.attView = view }
     ShotStart.attView = "today"
+    shot(out, "20-home-wonders", "chats", Triple("glass", "blue", "aurora")) { Look.chooseScene("wonders"); Look.chooseChatScene("box:peacock") }
+    shot(out, "21-home-india-dark", "tasks", Triple("midnight", "violet", "aurora")) { Look.chooseScene("india"); Look.chooseChatScene("") }
+    shot(out, "22-chat-wonders2", "chats", Triple("glass", "teal", "aurora")) { Look.chooseScene(""); Look.chooseChatScene("wall:wonders2") }
+    Look.chooseScene(""); Look.chooseChatScene("")
     shot(out, "16-law-home", "law", Triple("glass", "blue", "aurora")) {}
     shot(out, "17-law-matter", "law", Triple("glass", "blue", "aurora")) { ShotStart.matter = "lm1" }
     ShotStart.matter = null

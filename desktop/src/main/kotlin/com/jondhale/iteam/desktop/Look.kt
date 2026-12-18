@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import com.jondhale.iteam.paintScene
 
 /**
  * The look of iTeam on this PC, as approved on the design canvas (18 Dec 2026): a theme, a colour scheme, an app background
@@ -72,16 +73,23 @@ object Look {
     var bubble by mutableStateOf(saved("bubble", "round")); private set
     var chatBg by mutableStateOf(saved("chatbg", "clear")); private set
     var calm by mutableStateOf(saved("calm", "no") == "yes"); private set
+    /** Home screen theme behind the whole app ("" = the colour lights above): a slug from SceneSpecs.walls (Wonders…). Free on the PC. */
+    var scene by mutableStateOf(saved("scene", "")); private set
+    /** Chat box theme: "" = the pattern above, "home" = same as the app background, "box:slug" / "wall:slug" = a scene. Free on the PC. */
+    var chatScene by mutableStateOf(saved("chatscene", "")); private set
 
     /** Loads the saved choice once the store is open (the store opens after the data folder is chosen). */
     fun reload() { themeId = saved("theme", "glass"); accentId = saved("accent", "blue"); wallId = saved("wall", "aurora")
-        bubble = saved("bubble", "round"); chatBg = saved("chatbg", "clear"); calm = saved("calm", "no") == "yes" }
+        bubble = saved("bubble", "round"); chatBg = saved("chatbg", "clear"); calm = saved("calm", "no") == "yes"
+        scene = saved("scene", ""); chatScene = saved("chatscene", "") }
     private fun keep(k: String, v: String) { Pc.setSetting("look.$k", v) }
     fun setTheme(v: String) { themeId = v; keep("theme", v) }
     fun setAccent(v: String) { accentId = v; keep("accent", v) }
     fun setWall(v: String) { wallId = v; keep("wall", v) }
     fun chooseBubble(v: String) { bubble = v; keep("bubble", v) }
     fun chooseChatBg(v: String) { chatBg = v; keep("chatbg", v) }
+    fun chooseScene(v: String) { scene = v; keep("scene", v) }
+    fun chooseChatScene(v: String) { chatScene = v; keep("chatscene", v) }
     fun chooseCalm(v: Boolean) { calm = v; keep("calm", if (v) "yes" else "no") }
 
     val t: Theme get() = themes.firstOrNull { it.id == themeId } ?: themes[0]
@@ -125,7 +133,11 @@ fun GlassBackground(content: @Composable () -> Unit) {
     val move = if (Look.calm) 0f else k
     val alpha = if (w.id == "plain") 0f else if (dark) 0.85f else 0.9f
     Box(Modifier.fillMaxSize().background(base)) {
-        listOf(Triple(-160, -220, 0), Triple(760, 360, 1), Triple(480, -280, 2)).forEachIndexed { i, (x, y, _) ->
+        if (Look.scene.isNotEmpty()) {
+            // A home screen theme (Wonders of the World, Mumbai skyline…) behind every module, following the clock.
+            ThemeScene(Look.scene, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(if (dark) Color.Black.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.18f)))
+        } else listOf(Triple(-160, -220, 0), Triple(760, 360, 1), Triple(480, -280, 2)).forEachIndexed { i, (x, y, _) ->
             val dx = (if (i == 1) -60 else 70) * move; val dy = (if (i == 2) 50 else -50) * move
             // A soft round light: a radial gradient (cheap on any PC, no square edges like a blurred layer).
             Box(Modifier.offset((x + dx - 160).dp, (y + dy - 160).dp).size(940.dp).graphicsLayer { this.alpha = alpha }
@@ -179,3 +191,18 @@ fun Modifier.nudge(source: MutableInteractionSource): Modifier = composed {
 }
 
 val Int.rdp: Dp get() = this.dp
+
+
+/**
+ * A theme scene from the phones (Scenes.kt / Wonders.kt, shared): a Home wall ("wonders", "mumbai"…) or a chat box
+ * ("box:peacock"). Moves gently unless Calm motion is on.
+ */
+@Composable
+fun ThemeScene(key: String, modifier: Modifier = Modifier) {
+    if (key.startsWith("box:")) {
+        val layers = remember(key) { com.jondhale.iteam.SceneSpecs.box[key.removePrefix("box:")] ?: emptyList() }
+        var t by remember { mutableStateOf(3.0) }
+        LaunchedEffect(Look.calm) { if (!Look.calm) while (true) { kotlinx.coroutines.delay(100); t += 0.1 } }
+        androidx.compose.foundation.Canvas(modifier) { paintScene(layers, size.width.toDouble(), size.height.toDouble(), t) }
+    } else com.jondhale.iteam.SceneHomeBackdrop(key.removePrefix("wall:"), modifier)
+}

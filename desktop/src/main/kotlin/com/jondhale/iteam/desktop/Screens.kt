@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jondhale.iteam.paintScene
 import com.jondhale.iteam.Conv
 import com.jondhale.iteam.Msg
 import kotlinx.coroutines.Dispatchers
@@ -252,31 +253,39 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
             Row(Modifier.padding(20.dp, 10.dp)) { tasks.forEach { tk -> Chip(tk.title.take(32) + (tk.due?.let { " · " + day(it).substringBeforeLast(' ') } ?: ""), false) { openTasks() } } }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Look.line))
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().chatBackground().padding(horizontal = 24.dp), state = list, verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(vertical = 16.dp)) {
-            items(msgs, key = { it.id }) { m ->
-                val fresh = m.id !in seen
-                if (m.system) {
-                    Text(m.text, Modifier.fillMaxWidth().padding(vertical = 2.dp).then(if (fresh) Modifier.enter() else Modifier), textAlign = TextAlign.Center, color = Look.soft, fontSize = 12.sp)
-                } else {
-                    val mine = m.from == Engine.store.me
-                    val soft = Look.bubble == "soft"
-                    val bubbleBg = if (mine) (if (soft) Look.acc.copy(alpha = if (Look.dark) 0.32f else 0.16f) else Look.acc) else Look.t.theirs
-                    val ink = if (mine) (if (soft) (if (Look.dark) Color.White else Look.acc) else Color.White) else Look.t.theirsInk
-                    Column(Modifier.fillMaxWidth().then(if (fresh) Modifier.enter() else Modifier), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                        Column(Modifier.widthIn(max = 520.dp).clip(bubbleShape(mine)).background(bubbleBg)
-                            .pointerInput(m.id) { detectTapGestures(onDoubleTap = { replyTo = m }) }.padding(14.dp, 9.dp)) {
-                            if (!mine && group) Text(Engine.store.name(m.from), color = Look.accText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            m.replyTo?.let { rid -> msgs.firstOrNull { it.id == rid } }?.let { q ->
-                                Column(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.08f)).padding(8.dp, 4.dp)) {
-                                    Text(Engine.store.name(q.from), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = ink)
-                                    Text(preview(q), fontSize = 12.sp, color = ink.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            // Chat box theme (same scenes as the phones' chat themes; free on the PC).
+            val cs = if (Look.chatScene == "home") Look.scene.ifEmpty { "" } else Look.chatScene
+            if (cs.isNotEmpty()) {
+                ThemeScene(cs, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(if (Look.dark) Color.Black.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.12f)))
+            }
+            LazyColumn(Modifier.fillMaxSize().chatBackground().padding(horizontal = 24.dp), state = list, verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 16.dp)) {
+                items(msgs, key = { it.id }) { m ->
+                    val fresh = m.id !in seen
+                    if (m.system) {
+                        Text(m.text, Modifier.fillMaxWidth().padding(vertical = 2.dp).then(if (fresh) Modifier.enter() else Modifier), textAlign = TextAlign.Center, color = Look.soft, fontSize = 12.sp)
+                    } else {
+                        val mine = m.from == Engine.store.me
+                        val soft = Look.bubble == "soft"
+                        val bubbleBg = if (mine) (if (soft) Look.acc.copy(alpha = if (Look.dark) 0.32f else 0.16f) else Look.acc) else Look.t.theirs
+                        val ink = if (mine) (if (soft) (if (Look.dark) Color.White else Look.acc) else Color.White) else Look.t.theirsInk
+                        Column(Modifier.fillMaxWidth().then(if (fresh) Modifier.enter() else Modifier), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                            Column(Modifier.widthIn(max = 520.dp).clip(bubbleShape(mine)).background(bubbleBg)
+                                .pointerInput(m.id) { detectTapGestures(onDoubleTap = { replyTo = m }) }.padding(14.dp, 9.dp)) {
+                                if (!mine && group) Text(Engine.store.name(m.from), color = Look.accText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                m.replyTo?.let { rid -> msgs.firstOrNull { it.id == rid } }?.let { q ->
+                                    Column(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.08f)).padding(8.dp, 4.dp)) {
+                                        Text(Engine.store.name(q.from), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = ink)
+                                        Text(preview(q), fontSize = 12.sp, color = ink.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
+                                m.atts.forEach { att -> AttachmentView(att, ink) }
+                                if (m.text.isNotBlank() || m.atts.isEmpty()) Text(if (m.deleted) "Message deleted" else m.text, color = ink, fontSize = 14.sp, lineHeight = 20.sp)
+                                Text(clock(m.at) + if (m.edited) " · edited" else "", Modifier.align(Alignment.End),
+                                    color = if (mine && !soft) Color.White.copy(alpha = 0.8f) else Look.soft, fontSize = 10.sp)
                             }
-                            m.atts.forEach { att -> AttachmentView(att, ink) }
-                            if (m.text.isNotBlank() || m.atts.isEmpty()) Text(if (m.deleted) "Message deleted" else m.text, color = ink, fontSize = 14.sp, lineHeight = 20.sp)
-                            Text(clock(m.at) + if (m.edited) " · edited" else "", Modifier.align(Alignment.End),
-                                color = if (mine && !soft) Color.White.copy(alpha = 0.8f) else Look.soft, fontSize = 10.sp)
                         }
                     }
                 }
@@ -438,6 +447,15 @@ private fun Appearance() {
         }
     }
     Spacer(Modifier.height(16.dp))
+    SceneGallery("Home screen themes — free on the PC",
+        "Behind the whole app, every module. Wonders of the World, Wonders II, Incredible India, Festivals and more — the scene follows your clock from dawn to night.",
+        listOf("" to "Colour lights") + com.jondhale.iteam.SceneSpecs.walls.map { it.slug to it.name }, Look.scene, 140) { v -> Look.chooseScene(v); Toast.show(if (v.isEmpty()) "Home theme off" else "Home theme on") }
+    Spacer(Modifier.height(16.dp))
+    SceneGallery("Chat box themes — free on the PC",
+        "Behind the messages in every chat. Pick a chat theme, the same as the home screen, or a pattern below.",
+        listOf("" to "Pattern", "home" to "Same as home") + com.jondhale.iteam.SceneSpecs.boxes.map { "box:" + it.slug to it.name } +
+            com.jondhale.iteam.SceneSpecs.walls.map { "wall:" + it.slug to it.name }, Look.chatScene, 220) { v -> Look.chooseChatScene(v); Toast.show("Chat theme saved") }
+    Spacer(Modifier.height(16.dp))
     Row {
         GlassCard(Modifier.weight(1f).enter(180)) {
             Column(Modifier.padding(16.dp)) {
@@ -585,4 +603,37 @@ object Nav {
     var chat: String? by mutableStateOf(null)
     var chatKey by mutableIntStateOf(0)
     fun openChat(id: String) { chat = id; chatKey++; goTab("chats") }
+}
+
+
+/** A gallery of theme scenes (small pictures painted by the same code as the phones). All free on the PC. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun SceneGallery(title: String, about: String, items: List<Pair<String, String>>, selected: String, delay: Int, onPick: (String) -> Unit) {
+    GlassCard(Modifier.fillMaxWidth().enter(delay)) {
+        Column(Modifier.padding(16.dp)) {
+            CardTitle(title)
+            Text(about, color = Look.soft, fontSize = 12.sp)
+            Spacer(Modifier.height(10.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items.forEach { (key, name) ->
+                    val on = selected == key
+                    Column(Modifier.width(96.dp).androidxClick { onPick(key) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(96.dp, 120.dp).clip(RoundedCornerShape(12.dp)).border(if (on) 3.dp else 1.dp, if (on) Look.acc else Look.line, RoundedCornerShape(12.dp))
+                            .background(Look.t.pane)) {
+                            val layers = when {
+                                key.isEmpty() || key == "home" -> null
+                                key.startsWith("box:") -> com.jondhale.iteam.SceneSpecs.box[key.removePrefix("box:")]
+                                else -> com.jondhale.iteam.SceneSpecs.wallLayers(key.removePrefix("wall:"))
+                            }
+                            if (layers != null) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { paintScene(layers, size.width.toDouble(), size.height.toDouble(), 3.0) }
+                            else Text(if (key == "home") "🏠" else "◌", Modifier.align(Alignment.Center), fontSize = 26.sp, color = Look.soft)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(name, fontSize = 11.sp, color = if (on) Look.accText else Look.soft, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+            }
+        }
+    }
 }

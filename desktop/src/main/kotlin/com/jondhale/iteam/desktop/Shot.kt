@@ -10,7 +10,7 @@ import java.io.File
 
 /**
  * Pictures of the PC screens with sample data, made on GitHub (no Windows needed) so the look can be checked before an
- * installer goes out: gradle shots → build/shots/*.png. Never runs in the installed app.
+ * installer goes out: gradle shots (pictures in build/shots). Never runs in the installed app.
  */
 fun main(args: Array<String>) {
     val out = File(args.firstOrNull() ?: "build/shots").apply { mkdirs() }

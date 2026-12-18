@@ -78,6 +78,8 @@ NEXT: he makes the repo public → compile checks (Android + iPhone) → fix →
   (2) Swipe RIGHT on a hearing → "Next date": asks the new date, attachments, and "What happened today". What happened is added to this hearing's notes, attachments go on this hearing, this hearing is marked done, and a new hearing is added to the case on the new date.
   (3) Swipe LEFT → "Order passed": asks "Next date" or "Case closed". Case closed → the case is closed (this hearing done, with the order). Next date → same as (2), with two attachment slots: the order, and other documents.
   Changes show in the case's chat like every other change; the client sees what they see today.
+- A78 Law Pro — cases with no next date (18 Dec 08:53, pipeline only, iPhone and Android): his words "if a case does not have a next date then to show - take action - as the case can get lost if no due date is there".
+  Plan: any open (not closed) case with no upcoming hearing is listed on the Law Pro dashboard under "Take action — no next date" (count on a stat tile), with the case marked "Take action" in the case list. Tap → the case; swipe → "Next date" (same sheet as A77) to add the date. Leaves the list once a future hearing exists or the case is closed. Also counts a case whose last hearing date has passed without a new one.
 
 ## 1. Waiting for his phone test (built and uploaded; remove once he confirms)
 - A47/A53 Stock Pro entries reaching his iPhone (JOURNAL, Manupatra) — builds 177+.

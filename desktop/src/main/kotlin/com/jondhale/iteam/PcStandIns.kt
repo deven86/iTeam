@@ -78,3 +78,10 @@ fun Sync.taskHist(taskID: String, text: String, at: Long = System.currentTimeMil
 fun Sync.procBridge(p: org.json.JSONObject) {}
 fun Sync.reqRepairStock() {}
 
+
+/** The phones' full-screen page (Premium.kt), as a large window on the PC (used by the Wonders "play the whole day"). */
+@androidx.compose.runtime.Composable
+fun FullPage(onDismissRequest: () -> Unit, look: String? = "", content: @androidx.compose.runtime.Composable () -> Unit) {
+    androidx.compose.ui.window.DialogWindow(onCloseRequest = onDismissRequest, title = "iTeam",
+        state = androidx.compose.ui.window.rememberDialogState(size = androidx.compose.ui.unit.DpSize(androidx.compose.ui.unit.Dp(1100f), androidx.compose.ui.unit.Dp(720f)))) { content() }
+}

@@ -81,12 +81,12 @@ fun LawTab() {
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(520.dp).fillMaxHeight().background(Look.t.list).padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Title(if (pro) "Law Pro" else "Legal Matters", Modifier.weight(1f))
+            Title(if (pro) "Law Pro" else "Legal Matters")
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SoftBtn("Cause list") { diary = true; open = null }
                 Spacer(Modifier.width(8.dp))
                 SoftBtn("Report PDF") { lawReport(matters, kids) }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.weight(1f))
                 Btn("New matter") { newMatter = true }
             }
             Spacer(Modifier.height(12.dp))
@@ -94,7 +94,7 @@ fun LawTab() {
                 StatTile("Matters", "${matters.count { !isDone(it) }}", Look.accText, Modifier.weight(1f), 0) { stage = "Active" }
                 StatTile("Next 7 days", "${upcoming.size}", Look.orange, Modifier.weight(1f), 50) { diary = true; open = null }
                 StatTile("No next date", "${lost.size}", Look.red, Modifier.weight(1f), 100) { diary = false; open = null }
-                StatTile(sp.balanceLabel, inr(due + toRecover), Look.green, Modifier.weight(1.2f), 150)
+                StatTile("Due from clients", shortMoney(due + toRecover), Look.green, Modifier.weight(1f), 150)
             }
             if (pro) {
                 Spacer(Modifier.height(10.dp))
@@ -731,3 +731,8 @@ private fun DocumentsCard(m: Rec, tick: Int) {
         }
     }
 }
+
+/** ₹47.4K · ₹3.2L · ₹1.1Cr — fits a tile (the full amount is in the matter and the report). */
+fun shortMoney(v: Double): String = when {
+    v >= 1e7 -> "₹%.1fCr".format(v / 1e7); v >= 1e5 -> "₹%.1fL".format(v / 1e5); v >= 1e3 -> "₹%.1fK".format(v / 1e3); else -> inr(v)
+}.replace(".0", "")

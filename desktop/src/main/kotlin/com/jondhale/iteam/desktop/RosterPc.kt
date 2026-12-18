@@ -214,7 +214,7 @@ private fun DayBoard(b: RBoard, date: Long, pickPerson: (String) -> Unit, open: 
                     Box(Modifier.width(cell * cols).height(40.dp)) {
                         (0 until cols).forEach { i -> val t = w0 + i * 30
                             Box(Modifier.offset(x = cell * i).width(cell).fillMaxHeight().padding(1.dp).clip(RoundedCornerShape(4.dp))
-                                .background(if (t < b.dutyStart || t >= b.dutyEnd) Look.line.copy(alpha = 0.35f) else Look.line.copy(alpha = 0.7f))
+                                .background(if (t < b.dutyStart || t >= b.dutyEnd) Look.line.copy(alpha = 0.18f) else Look.accTint.copy(alpha = 0.45f))
                                 .androidxClick { if (k !in b.closed) open(RD.Edit("", p.id, date, t)) }) }
                         b.leave(p.id, k)?.let { Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(RLeaveC.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
                             Text(if (it.status == "approved") "On leave" else "Leave applied", color = RLeaveC, fontSize = 11.sp) } }

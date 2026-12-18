@@ -63,7 +63,7 @@ private fun finCharts(rows: List<Rec>, y: Int, mo: Int): List<ChartData> {
         ChartData(ChartData.Kind.BAR, "Last 6 months", months.map { SimpleDateFormat("MMM", Locale.getDefault()).format(it.time) }, inc, exp, "Income" to "Expenses"),
         ChartData.grouped("Expenses by category", inMonth.filter { !it.isIn }, key = { it.s("category") }, value = { it.amount }),
         ChartData.grouped("Income by category", inMonth.filter { it.isIn }, key = { it.s("category") }, value = { it.amount }),
-        ChartData(ChartData.Kind.LINE, "Balance through the month", (1..days).map { "$it" }, balLine.map { maxOf(it, 0.0) }),
+        ChartData(ChartData.Kind.LINE, "Balance through the month", (1..days).map { "$it" }, balLine),
     )
 }
 

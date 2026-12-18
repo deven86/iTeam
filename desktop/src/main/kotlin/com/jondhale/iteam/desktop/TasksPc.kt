@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -114,7 +115,7 @@ fun TasksTab() {
                 StatTile("For me", "${mine.size}", Look.accText, Modifier.weight(1f), 0) { filter = 0 }
                 StatTile("Overdue", "${overdue.size}", Look.red, Modifier.weight(1f), 50) { filter = 2 }
                 StatTile("To accept", "${toAccept.size}", Look.orange, Modifier.weight(1f), 100) { filter = 3 }
-                StatTile("Done · 7 days", "$doneWeek", Look.green, Modifier.weight(1f), 150) { filter = 5 }
+                StatTile("Done this week", "$doneWeek", Look.green, Modifier.weight(1f), 150) { filter = 5 }
             }
             Spacer(Modifier.height(12.dp))
             Field(query, { query = it }, "Search tasks or chats", Modifier.fillMaxWidth())
@@ -135,7 +136,7 @@ fun TasksTab() {
     if (creating) NewTaskDialog { creating = false }
 }
 
-private fun Modifier.horizontalScrollRow(): Modifier = this
+private fun Modifier.horizontalScrollRow(): Modifier = androidx.compose.ui.composed { this.horizontalScroll(rememberScrollState()) }
 
 @Composable
 private fun TaskRow(t: TaskRec, selected: Boolean, now: Long, onClick: () -> Unit) {

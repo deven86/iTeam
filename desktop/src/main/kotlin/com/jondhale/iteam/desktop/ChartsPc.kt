@@ -30,9 +30,10 @@ import androidx.compose.ui.unit.sp
  * line = trend over time). [values2] draws a second bar or line beside the first (income and expenses).
  */
 data class ChartData(val kind: Kind, val title: String, val labels: List<String>, val values: List<Double>,
-                     val values2: List<Double>? = null, val names: Pair<String, String>? = null) {
+                     val values2: List<Double>? = null, val names: Pair<String, String>? = null,
+                     /** Fixed colours per label (attendance statuses), else the accent and the series colours. */ val colors: List<Long>? = null) {
     enum class Kind { PIE, BAR, LINE }
-    val usable get() = labels.isNotEmpty() && (values.any { it > 0 } || values2?.any { it > 0 } == true)
+    val usable get() = labels.isNotEmpty() && (values.any { it != 0.0 } || values2?.any { it != 0.0 } == true)
 
     companion object {
         /** The last [n] months, oldest first: short label and start/end of each. */
@@ -47,6 +48,11 @@ data class ChartData(val kind: Kind, val title: String, val labels: List<String>
             val head = m.take(top); val rest = m.drop(top).sumOf { it.second }
             val all = if (rest > 0) head + ("Other" to rest) else head
             return ChartData(Kind.PIE, title, all.map { it.first.ifBlank { "—" } }, all.map { it.second })
+        }
+        /** Like [grouped], with a fixed colour for each key (statuses). */
+        fun <T> groupedColored(title: String, items: List<T>, key: (T) -> String, label: (String) -> String, color: (String) -> Long): ChartData {
+            val m = items.groupBy(key).mapValues { it.value.size.toDouble() }.toList().sortedByDescending { it.second }
+            return ChartData(Kind.PIE, title, m.map { label(it.first) }, m.map { it.second }, colors = m.map { color(it.first) })
         }
     }
 }
@@ -127,7 +133,8 @@ private fun Bars(ch: ChartData, height: Int, selected: Int, onPick: ((Int) -> Un
 private fun Lines(ch: ChartData, height: Int) {
     val p = grow(ch.values + (ch.values2 ?: emptyList()))
     val all = ch.values + (ch.values2 ?: emptyList())
-    val max = all.maxOrNull()?.takeIf { it > 0 } ?: 1.0
+    val lo = minOf(0.0, all.minOrNull() ?: 0.0)
+    val max = ((all.maxOrNull() ?: 0.0) - lo).takeIf { it > 0 } ?: 1.0
     val cols = chartColors(); val grid = Look.line
     Column {
         Canvas(Modifier.fillMaxWidth().height((height - 20).dp)) {
@@ -139,11 +146,11 @@ private fun Lines(ch: ChartData, height: Int) {
                 val shown = (vals.size - 1) * p
                 vals.forEachIndexed { i, v ->
                     if (i > shown + 1) return@forEachIndexed
-                    val x = i * step; val y = size.height - (v / max * size.height).toFloat()
+                    val x = i * step; val y = size.height - ((v - lo) / max * size.height).toFloat()
                     if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
                 drawPath(path, cols[s], style = Stroke(width = 3.5f, cap = StrokeCap.Round))
-                vals.forEachIndexed { i, v -> if (i <= shown) drawCircle(cols[s], 4.5f, Offset(i * step, size.height - (v / max * size.height).toFloat())) }
+                vals.forEachIndexed { i, v -> if (i <= shown) drawCircle(cols[s], 4.5f, Offset(i * step, size.height - ((v - lo) / max * size.height).toFloat())) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
@@ -157,7 +164,7 @@ private fun Lines(ch: ChartData, height: Int) {
 private fun Pie(ch: ChartData, height: Int) {
     val p = grow(ch.values)
     val total = ch.values.sum().takeIf { it > 0 } ?: 1.0
-    val cols = chartColors()
+    val cols = ch.colors?.map { Color(it) } ?: chartColors()
     Row(Modifier.fillMaxWidth().height(height.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size((height - 20).dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {

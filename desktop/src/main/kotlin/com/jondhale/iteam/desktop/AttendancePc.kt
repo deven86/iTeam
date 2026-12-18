@@ -122,7 +122,7 @@ private fun monthReport(company: Rec, people: List<Rec>, y: Int, m: Int) {
     people.forEach { p -> lines += name(p) + ": " + (grid[p.id] ?: emptyList()).mapIndexed { i, s -> "${i + 1} ${AttData.code(s)}" }.joinToString("  ") }
     val all = grid.values.flatten().filter { it !in listOf("none", "open", "off") }
     val days = monthDays(y, m)
-    val charts = listOf(ChartData.grouped("Days by status", all, key = { AttData.label(it) }),
+    val charts = listOf(ChartData.groupedColored("Days by status", all, { it }, { AttData.label(it) }, { AttData.color(it) }),
         ChartData(ChartData.Kind.BAR, "People present each day", days.map { SimpleDateFormat("d", Locale.getDefault()).format(java.util.Date(it)) },
             days.indices.map { i -> grid.values.count { it.getOrNull(i) in listOf("present", "grace", "late", "halfday") }.toDouble() }))
     bg { val f = PdfMaker.make("Attendance", "${company.d.optString("name")} — $name", lines, charts, AColorOf(Look.acc), qr = "iteam://open/attendance", company = company.id)
@@ -199,8 +199,8 @@ fun AttendanceTab() {
             }
             Spacer(Modifier.height(10.dp))
             val myMonth = grid[mine.id] ?: emptyList()
-            Row { ChartCard(ChartData.grouped("My ${SimpleDateFormat("MMMM", Locale.getDefault()).format(java.util.Date())}", myMonth.filter { it !in listOf("none", "open", "off") },
-                key = { AttData.label(it) }), Modifier.weight(1f), 220, 160)
+            Row { ChartCard(ChartData.groupedColored("My ${SimpleDateFormat("MMMM", Locale.getDefault()).format(java.util.Date())}", myMonth.filter { it !in listOf("none", "open", "off") },
+                { it }, { AttData.label(it) }, { AttData.color(it) }), Modifier.weight(1f), 220, 160)
                 Spacer(Modifier.width(14.dp))
                 GlassCard(Modifier.weight(1f).enter(260)) { Column(Modifier.padding(16.dp)) { CardTitle("My month"); Spacer(Modifier.height(8.dp)); MonthStrip(myMonth) } } }
         }
@@ -242,7 +242,7 @@ fun AttendanceTab() {
             val days = monthDays(y, mo)
             val todayIdx = now.get(Calendar.DAY_OF_MONTH) - 1
             Row {
-                ChartCard(ChartData.grouped("Today", people.map { grid[it.id]?.getOrNull(todayIdx) ?: "open" }, key = { AttData.label(it) }), Modifier.weight(1f), 260, 170)
+                ChartCard(ChartData.groupedColored("Today", people.map { grid[it.id]?.getOrNull(todayIdx) ?: "open" }, { it }, { AttData.label(it) }, { AttData.color(it) }), Modifier.weight(1f), 260, 170)
                 Spacer(Modifier.width(14.dp))
                 ChartCard(ChartData(ChartData.Kind.BAR, "People present each day", days.map { SimpleDateFormat("d", Locale.getDefault()).format(java.util.Date(it)) },
                     days.indices.map { i -> grid.values.count { it.getOrNull(i) in listOf("present", "grace", "late", "halfday") }.toDouble() }), Modifier.weight(2f), 300, 170)

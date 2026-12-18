@@ -491,7 +491,7 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(PathIcon.of(d), label, Modifier.size(22.dp), tint = col)
                                     Spacer(Modifier.height(4.dp))
-                                    Text(label, fontSize = 11.sp, color = col, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                                    Text(label, fontSize = 10.5.sp, color = col, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                                 }
                                 if (badge > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 12.dp).clip(CircleShape).background(Color(0xFFFF3B30)).padding(horizontal = 5.dp)) {
                                     Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)

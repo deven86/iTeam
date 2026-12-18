@@ -80,7 +80,7 @@ fun StatTile(label: String, value: String, color: Color, modifier: Modifier = Mo
     GlassCard(modifier.enter(delayMs).then(if (onClick != null) Modifier.springy(src).clickable(src, null) { onClick() } else Modifier)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Text(value, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
-            Text(label, fontSize = 12.sp, color = Look.soft)
+            Text(label, fontSize = 12.sp, color = Look.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -91,7 +91,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     val bgc by animateColorAsState(if (selected) Look.acc else Look.accTint, tween(250))
     Box(Modifier.padding(end = 6.dp).springy(src).clip(RoundedCornerShape(50)).background(bgc).clickable(src, null) { onClick() }
         .padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = if (selected) Color.White else Look.accText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = if (selected) Color.White else Look.accText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 

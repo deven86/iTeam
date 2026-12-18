@@ -39,6 +39,20 @@ fun main(args: Array<String>) {
         scene.close()
         println("shot $name")
     }
+    // A sample Finance PDF, first page as a picture.
+    runCatching {
+        val rows = Engine.store.finList().filter { it.s("book") == "c1" }
+        val lines = listOf("## Summary", "Income and expenses of the sample book") + rows.take(20).map { day(it.finDate) + " · " + (if (it.isIn) "+" else "−") + inr(it.amount) + " · " + it.s("category") }
+        val charts = listOf(ChartData(ChartData.Kind.PIE, "Income and expenses", listOf("Income", "Expenses"), listOf(470000.0, 938850.0)),
+            ChartData(ChartData.Kind.BAR, "Last 6 months", listOf("Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), listOf(7.9, 7.3, 6.6, 6.0, 5.3, 4.7), listOf(4.1, 4.3, 4.2, 4.0, 4.4, 9.4), "Income" to "Expenses"),
+            ChartData(ChartData.Kind.LINE, "Balance", (1..18).map { "$it" }, (1..18).map { (it * 13 % 7).toDouble() }))
+        val f = PdfMaker.make("Finance", "SAS Enterprises — December 2026", lines, charts, qr = "iteam://open/finance", company = "c1", open = false)
+        org.apache.pdfbox.Loader.loadPDF(f).use { doc ->
+            val img = org.apache.pdfbox.rendering.PDFRenderer(doc).renderImageWithDPI(0, 100f)
+            javax.imageio.ImageIO.write(img, "png", File(out, "9-finance-pdf.png"))
+        }
+        println("shot 9-finance-pdf")
+    }.onFailure { it.printStackTrace() }
     kotlin.system.exitProcess(0)
 }
 

@@ -127,7 +127,9 @@ fun GlassBackground(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(base)) {
         listOf(Triple(-160, -220, 0), Triple(760, 360, 1), Triple(480, -280, 2)).forEachIndexed { i, (x, y, _) ->
             val dx = (if (i == 1) -60 else 70) * move; val dy = (if (i == 2) 50 else -50) * move
-            Box(Modifier.offset((x + dx).dp, (y + dy).dp).size(620.dp).graphicsLayer { this.alpha = alpha }.blur(110.dp).clip(CircleShape).background(cols[i]))
+            // A soft round light: a radial gradient (cheap on any PC, no square edges like a blurred layer).
+            Box(Modifier.offset((x + dx - 160).dp, (y + dy - 160).dp).size(940.dp).graphicsLayer { this.alpha = alpha }
+                .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(cols[i], cols[i].copy(alpha = 0.55f), cols[i].copy(alpha = 0f)))))
         }
         content()
     }

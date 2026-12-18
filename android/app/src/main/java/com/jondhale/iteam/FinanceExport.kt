@@ -147,8 +147,12 @@ fun FinExportDialog(app: AppState, all: List<Rec>, book: String, bookName: Strin
                 Button({
                     val link = FinLink(book, app.store.me, period, what)
                     val kind = when (what) { "income" -> " · " + tr("Income"); "expenses" -> " · " + tr("Expenses"); else -> "" }
+                    // 18 Dec: the logo and name on the PDF are those of the company this book belongs to.
+                    val keep = app.store.pref("activeCompanyID")
+                    if (book != "personal") app.store.setPref("activeCompanyID", book)
                     runCatching { Reports.share(ctx, "Finance", "$bookName — ${period.label}$kind", finReportLines(chosen), colors = listOf(0xFF0BA360, 0xFF3CBA92),
                         charts = ModuleCharts.finance(app, book), qr = link.url) }.onFailure { app.toast = it.message }
+                    app.store.setPref("activeCompanyID", keep)
                     onDone()
                 }, enabled = chosen.isNotEmpty()) { Text("PDF") }
                 Spacer(Modifier.width(6.dp))

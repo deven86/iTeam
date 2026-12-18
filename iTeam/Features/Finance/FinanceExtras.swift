@@ -207,6 +207,10 @@ struct FinExportSheet: View {
         case .pdf:
             let link = FinLink(book: book, owner: engine.me, period: period, what: what)
             let kindLabel = what == .both ? "" : what == .income ? " · " + String(localized: "Income") : " · " + String(localized: "Expenses")
+            // 18 Dec: the PDF carries the logo and name of the company this book belongs to, not whichever company is selected.
+            let keep = UserDefaults.standard.string(forKey: "activeCompanyID")
+            if book != "personal" { UserDefaults.standard.set(book, forKey: "activeCompanyID") }
+            defer { UserDefaults.standard.set(keep, forKey: "activeCompanyID") }
             return PDFMaker.make(title: "\(bookName) — \(period.label)\(kindLabel)", bodyHTML: FinExport.html(ls, period: period),
                                  fileName: "Finance \(name)", module: "Finance", icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92],
                                  charts: PDFCharts.finance(ls, period: period), qr: link.url)

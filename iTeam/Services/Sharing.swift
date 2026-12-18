@@ -151,7 +151,11 @@ enum PDFMaker {
         }
         ctx.restoreGState()
         let cfg = UIImage.SymbolConfiguration(pointSize: r.width * 0.5, weight: .semibold)
-        if let img = UIImage(systemName: icon, withConfiguration: cfg)?.withTintColor(.white, renderingMode: .alwaysOriginal) {
+        // 18 Dec: a filled-circle symbol drawn white fills the tile as a white blob (the Finance tile looked blank),
+        // so the plain symbol is drawn on the coloured tile.
+        var plain = icon
+        for suffix in [".circle.fill", ".square.fill", ".fill"] where plain.hasSuffix(suffix) { plain = String(plain.dropLast(suffix.count)); break }
+        if let img = (UIImage(systemName: plain, withConfiguration: cfg) ?? UIImage(systemName: icon, withConfiguration: cfg))?.withTintColor(.white, renderingMode: .alwaysOriginal) {
             let s = img.size
             img.draw(in: CGRect(x: r.midX - s.width / 2, y: r.midY - s.height / 2, width: s.width, height: s.height))
         }

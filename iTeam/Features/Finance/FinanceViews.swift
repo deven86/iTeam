@@ -13,6 +13,7 @@ struct FinanceHomeView: View {
     @State private var voucher: Voucher?
     @State private var shareItems: ShareItems?
     @State private var importing = false
+    @State private var importFile = false
     @State private var goals = false
     @State private var emi = false
     @State private var approve: FinRecord?
@@ -89,6 +90,7 @@ struct FinanceHomeView: View {
             .sheet(item: $voucher) { v in NavigationStack { VoucherEditor(v: v) } }
             .sheet(item: $approve) { r in NavigationStack { FinApproveView(record: r) } }
             .sheet(isPresented: $importing) { NavigationStack { FinBankImportView(book: book, existing: all.filter { $0.book == book }) } }
+            .sheet(isPresented: $importFile) { NavigationStack { FinImportView(book: book, bookName: bookName, existing: all.filter { $0.book == book }) } }
             .sheet(isPresented: $goals) { NavigationStack { FinGoalsView(book: book) } }
             .sheet(isPresented: $emi) { NavigationStack { EMICalculatorView(book: book).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { emi = false } } } } }
             .sheet(item: Binding(get: { proList.map { FinDir(dir: $0) } }, set: { proList = $0?.dir })) { x in
@@ -215,6 +217,9 @@ struct FinanceHomeView: View {
             Button("New receipt / voucher", systemImage: "doc.text.below.ecg") {
                 voucher = Voucher(kind: .receipt, number: Voucher.nextNumber(.receipt, book: book), book: book, preparedBy: engine.myName)
             }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button("Import from Excel / Tally", systemImage: "square.and.arrow.down.on.square") { importFile = true }
         }
         ToolbarItem(placement: .secondaryAction) {
             Button("Export report (PDF)", systemImage: "doc.richtext") { exporting = .pdf }
@@ -597,11 +602,12 @@ enum BankCSV {
     static func parse(_ text: String) -> [(date: Date, text: String, amount: Double)] {
         let lines = text.components(separatedBy: .newlines).map(split).filter { $0.count >= 3 }
         guard let hi = lines.firstIndex(where: { r in r.contains { $0.lowercased().contains("date") } }) else { return [] }
-        let h = lines[hi].map { $0.lowercased() }
-        func col(_ keys: [String]) -> Int? { h.firstIndex { c in keys.contains { c.contains($0) } } }
+        // Whole words only (18 Dec 2026): "Description" contains "cr" and was being read as the Credit column.
+        let hw = lines[hi].map(FinImport.words)
+        func col(_ keys: [String]) -> Int? { hw.firstIndex { w in keys.contains { w.contains($0) } } }
         guard let dc = col(["date"]) else { return [] }
-        let tc = col(["narration", "description", "particular", "remarks", "details"])
-        let debit = col(["debit", "withdrawal", "dr"]), credit = col(["credit", "deposit", "cr"]), amt = col(["amount"])
+        let tc = col(["narration", "description", "particular", "particulars", "remarks", "details"])
+        let debit = col(["debit", "withdrawal", "withdrawals", "dr"]), credit = col(["credit", "deposit", "deposits", "cr"]), amt = col(["amount", "amt"])
         var out: [(Date, String, Double)] = []
         for r in lines.dropFirst(hi + 1) {
             guard r.count > dc, let d = date(r[dc]) else { continue }

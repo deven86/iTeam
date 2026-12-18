@@ -715,9 +715,12 @@ fun FinanceHome(app: AppState, onBack: (() -> Unit)?) {
     var voucher by remember { mutableStateOf(false) }
     if (voucher) VoucherDialog(app, book, null) { voucher = false }
     if (pro) FinanceProTools(app, book, books.firstOrNull { it.first == book }?.second ?: "Finance", isOwner) { pro = false }
+    var importing by remember { mutableStateOf(false) }
+    if (importing) FinImportPage(app, book, books.firstOrNull { it.first == book }?.second ?: "Personal") { importing = false }
     Scaffold(topBar = { PremiumTopBar(tr("Finance"), onBack) { IconButton({ pro = true }) { Icon(Icons.Default.WorkspacePremium, tr("Finance Pro")) }
             IconButton({ emi = true }) { Icon(Icons.Default.Percent, tr("Loan & EMI calculator")) }
             IconButton({ voucher = true }) { Icon(Icons.Default.Receipt, tr("New receipt / voucher")) }
+            IconButton({ importing = true }) { Icon(Icons.Default.UploadFile, tr("Import from Excel / Tally")) }
             IconButton({ exporting = true }) { Icon(Icons.Default.PictureAsPdf, tr("Export")) } } },
         floatingActionButton = { Row {
             ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.ArrowDownward, null) }, text = { Text(tr("Income")) },

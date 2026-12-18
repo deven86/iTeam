@@ -214,6 +214,7 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
     val tasks = remember(tick, id) { Engine.store.taskList().filter { it.conv == id && it.status != "done" }.sortedBy { it.due ?: Long.MAX_VALUE }.take(4) }
     val list = rememberLazyListState()
     var text by remember(id) { mutableStateOf("") }
+    var replyTo by remember(id) { mutableStateOf<Msg?>(null) }
     val seen = remember(id) { msgs.map { it.id }.toHashSet() }
     LaunchedEffect(id, msgs.size) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size - 1) }
     LaunchedEffect(id) {
@@ -231,7 +232,6 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
         }
     }
     val group = (conv?.members?.size ?: 0) > 2
-    var replyTo by remember(id) { mutableStateOf<Msg?>(null) }
     fun attach() {
         val files = Files.pick("Send files to ${conv?.let { chatTitle(it) } ?: "this chat"}")
         if (files.isEmpty()) return

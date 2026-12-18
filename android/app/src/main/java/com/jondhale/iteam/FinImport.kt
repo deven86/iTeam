@@ -187,7 +187,7 @@ object FinImport {
 
     // MARK: Parsing
 
-    fun parse(sheets: List<List<List<String>>>): Parsed = sheets.map { parse(it) }.maxByOrNull { it.rows.size } ?: Parsed()
+    fun parseSheets(sheets: List<List<List<String>>>): Parsed = sheets.map { parse(it) }.maxByOrNull { it.rows.size } ?: Parsed()
 
     fun parse(t: List<List<String>>): Parsed {
         val h = t.take(30).indexOfFirst { r -> r.any { words(it) == listOf("vch", "type") } && r.any { "debit" in words(it) } }
@@ -357,7 +357,7 @@ fun FinImportPage(app: AppState, book: String, bookName: String, onClose: () -> 
         runCatching {
             fileName = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "file"
             val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-            val p = FinImport.parse(FinImport.sheets(bytes))
+            val p = FinImport.parseSheets(FinImport.sheets(bytes))
             if (p.rows.isEmpty()) {
                 error = if (p.skipped.isEmpty()) tr("No entries found. The sheet needs a Date column and an amount (Amount, or Debit / Credit).")
                     else tr("Only Journal / Contra vouchers were found; there is no money in or out to import.")

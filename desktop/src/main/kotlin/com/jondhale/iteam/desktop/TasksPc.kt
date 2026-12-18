@@ -88,7 +88,7 @@ fun TasksTab() {
     val now = System.currentTimeMillis()
     var filter by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
-    var open by remember { mutableStateOf<String?>(null) }
+    var open by remember { mutableStateOf(ShotStart.task) }
     var creating by remember { mutableStateOf(false) }
     var reports by remember { mutableStateOf(false) }
     val all = remember(tick) { Engine.store.taskList() }

@@ -181,7 +181,7 @@ fun AttendanceTab() {
     var memberOpen by remember { mutableStateOf<Rec?>(null) }
     var kioskAsk by remember { mutableStateOf(false) }
     var rulesOpen by remember { mutableStateOf(false) }
-    var view by remember { mutableStateOf("today") }
+    var view by remember { mutableStateOf(ShotStart.attView) }
     var resign by remember { mutableStateOf(false) }
     val now = Calendar.getInstance()
     val y = now.get(Calendar.YEAR); val mo = now.get(Calendar.MONTH)

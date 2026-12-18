@@ -28,6 +28,11 @@ fun main(args: Array<String>) {
         Triple("7-finance-fluent", "finance", Triple("fluent", "blue", "graphite")),
         Triple("8-attendance-midnight", "attendance", Triple("midnight", "green", "forest")),
     )
+    val extra = listOf("10-att-leaves" to "leaves", "11-att-reports" to "reports", "12-att-members" to "members", "13-att-rules" to "rules")
+    for ((name, view) in extra) shot(out, name, "attendance", Triple("glass", "blue", "aurora")) { ShotStart.attView = view }
+    ShotStart.attView = "today"
+    shot(out, "14-task-detail", "tasks", Triple("glass", "violet", "lavender")) { ShotStart.task = "t2" }
+    ShotStart.task = null
     for ((name, tab, look) in shots) {
         Look.setTheme(look.first); Look.setAccent(look.second); Look.setWall(look.third); Look.chooseCalm(true)
         val scene = ImageComposeScene(1440, 900, Density(1f)) {
@@ -53,8 +58,30 @@ fun main(args: Array<String>) {
         }
         println("shot 9-finance-pdf")
     }.onFailure { it.printStackTrace() }
+    // The attendance month report: every page as a picture.
+    runCatching {
+        val c = Engine.store.attRec("c1")!!; val cal = java.util.Calendar.getInstance()
+        monthReport(c, members("c1"), cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH))
+        Thread.sleep(6000)
+        val f = File(Pc.dataDir, "PDF").listFiles()!!.first { it.name.startsWith("Attendance") }
+        org.apache.pdfbox.Loader.loadPDF(f).use { doc -> for (i in 0 until doc.numberOfPages) {
+            javax.imageio.ImageIO.write(org.apache.pdfbox.rendering.PDFRenderer(doc).renderImageWithDPI(i, 90f), "png", File(out, "15-att-pdf-p${i + 1}.png")) } }
+        println("shot att pdf")
+    }.onFailure { it.printStackTrace() }
     kotlin.system.exitProcess(0)
 }
+
+private fun shot(out: File, name: String, tab: String, look: Triple<String, String, String>, prep: () -> Unit) {
+    prep()
+    Look.setTheme(look.first); Look.setAccent(look.second); Look.setWall(look.third); Look.chooseCalm(true)
+    val scene = ImageComposeScene(1440, 900, Density(1f)) { MaterialTheme(colorScheme = Look.colors) { GlassBackground { Shell(tab, "g_acc") } } }
+    repeat(6) { scene.render(it * 200_000_000L) }
+    File(out, "$name.png").writeBytes(scene.render(2_000_000_000L).encodeToData()!!.bytes)
+    scene.close(); println("shot $name")
+}
+
+/** Where the screen pictures start (only the picture maker changes these). */
+object ShotStart { var attView = "today"; var task: String? = null }
 
 private fun seed() {
     val s = Engine.store
@@ -94,7 +121,7 @@ private fun seed() {
     fun att(id: String, kind: String, company: String, data: JSONObject, member: String = "", day: String = "", status: String = "") {
         s.att[id] = Rec(id, "", "me", "me", now, JSONObject().put("kind", kind).put("companyID", company).put("memberID", member).put("day", day).put("status", status).put("d", data))
     }
-    att("c1", "company", "c1", AttData.company("SAS Enterprises", "me").put("adminConvID", "g_acc"))
+    att("c1", "company", "c1", AttData.company("SAS Enterprises", "me").put("adminConvID", "g_acc").put("qrSecret", E2E.b64(ByteArray(32) { it.toByte() })))
     att("mme", "member", "c1", AttData.member("me", "Devendra", "Jondhale", "").put("joined", SwiftDate.from(now - 60 * d)))
     people.forEachIndexed { i, (u, nm) -> att("m$u", "member", "c1", AttData.member(u, nm.substringBefore(' '), nm.substringAfter(' '), "").put("joined", SwiftDate.from(now - 60 * d))
         .put("pinHash", if (i % 2 == 0) "x" else "")) }
@@ -110,6 +137,14 @@ private fun seed() {
         }
     }
     att("lv1", "leave", "c1", JSONObject().put("from", SwiftDate.from(now + 2 * d)).put("to", SwiftDate.from(now + 3 * d)).put("type", "Casual").put("reason", "Family function"), "mu5", AttData.key(now + 2 * d), "pending")
+    att("lv2", "leave", "c1", AttData.leave(now - 9 * d, now - 8 * d, false, "Sick", true, "Fever"), "mu2", AttData.key(now - 9 * d), "approved")
+    att("h1", "holiday", "c1", AttData.holiday("Christmas"), day = AttData.key(now + 7 * d), status = "approved")
+    att("v1", "visit", "c1", JSONObject().put("place", "Shinde Builders office").put("purpose", "Agreement signing").put("from", SwiftDate.from(now - 3 * h)).put("to", SwiftDate.from(now - h)), "mu3", AttData.key(now), "pending")
+    s.tasks["t2"]!!.p.put("notes", "Match every November bank entry with the books; list the differences.").put("repeatRule", "monthly")
+        .put("followUp", JSONObject().put("times", JSONArray(listOf(600, 1020))).put("weekdays", JSONArray(listOf(2, 3, 4, 5, 6))).put("wholeGroup", false).toString())
+    s.misc["chk:k1"] = Rec("k1", "g_acc", "me", "me", now, JSONObject().put("t", "chk").put("taskID", "t2").put("id", "k1").put("title", "Download HDFC statement").put("done", true).put("position", 0.0))
+    s.misc["chk:k2"] = Rec("k2", "g_acc", "me", "me", now, JSONObject().put("t", "chk").put("taskID", "t2").put("id", "k2").put("title", "Match cheques").put("done", false).put("position", 1.0))
+    s.misc["exp:x1"] = Rec("x1", "g_acc", "u1", "u1", now, JSONObject().put("t", "exp").put("taskID", "t2").put("id", "x1").put("title", "Bank statement charges").put("amount", 590.0).put("category", "Fees").put("paidBy", "u1").put("date", SwiftDate.from(now)))
     // Finance: personal + the company book, six months
     var k = 0
     fun fin(book: String, at: Long, amt: Double, dir: String, cat: String, title: String, party: String, mode: String, status: String = "paid") {

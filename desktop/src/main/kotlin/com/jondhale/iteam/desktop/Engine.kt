@@ -53,6 +53,8 @@ object Engine {
         }, "iteam-sync").apply { isDaemon = true; start() }
     }
 
+    fun stop() { running = false }
+
     fun refreshNow() { Thread { runCatching { sync.poll(); tick.intValue++ } }.start() }
 
     // MARK: Google sign-in through the browser

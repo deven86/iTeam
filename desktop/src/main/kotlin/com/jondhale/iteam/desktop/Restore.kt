@@ -1,0 +1,71 @@
+package com.jondhale.iteam.desktop
+
+import org.json.JSONObject
+import java.io.File
+import java.io.InputStream
+import java.util.zip.ZipInputStream
+import javax.crypto.Cipher
+import javax.crypto.CipherInputStream
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * Brings an Android backup (Settings → Backup on the phone: "ITMB", AES-256-GCM, PBKDF2 210,000 rounds — same format as
+ * android/…/Backup.kt) onto this PC. The PC keeps its own server sign-in: copying the phone's device ID would make the
+ * phone and the PC take each other's messages.
+ */
+object PcRestore {
+    private val MAGIC = "ITMB".toByteArray()
+    /** Secrets that belong to this PC, never taken from the phone's backup. */
+    private val pcOwn = listOf("ck.web", "relay.device", "relay.seq", "relay.acked", "relay.user", "relay.push")
+    /** Phone-only settings that mean nothing on a PC. */
+    private val phoneOnly = listOf("backup.uri", "backup.tried", "nearby.until")
+
+    fun restore(input: InputStream, password: String) {
+        val store = Engine.store
+        val head = ByteArray(5 + 16 + 12)
+        var n = 0; while (n < head.size) { val r = input.read(head, n, head.size - n); if (r < 0) break; n += r }
+        if (n < head.size || !head.copyOfRange(0, 4).contentEquals(MAGIC))
+            throw IllegalArgumentException("This isn't an iTeam Android backup. On the phone: iTeam → Settings → Backup.")
+        val salt = head.copyOfRange(5, 21); val nonce = head.copyOfRange(21, 33)
+        val key = SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(PBEKeySpec(password.toCharArray(), salt, 210_000, 256)).encoded, "AES")
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, nonce)) }
+
+        val dir = Pc.dataDir
+        val tmp = File(dir, "restore-tmp").apply { deleteRecursively(); mkdirs() }
+        var secrets: Map<String, String> = emptyMap()
+        try {
+            ZipInputStream(CipherInputStream(input, c)).use { zip ->
+                while (true) {
+                    val e = zip.nextEntry ?: break
+                    if (e.name == "secrets.json") {
+                        val o = JSONObject(zip.readBytes().toString(Charsets.UTF_8))
+                        secrets = o.keys().asSequence().associateWith { o.getString(it) }
+                    } else if (e.name.startsWith("files/") && !e.name.contains("..")) {
+                        File(tmp, e.name.removePrefix("files/")).apply { parentFile?.mkdirs() }.outputStream().use { zip.copyTo(it) }
+                    }
+                }
+            }
+        } catch (e: Exception) { tmp.deleteRecursively(); throw IllegalArgumentException("Wrong backup password, or the file is damaged.") }
+        if (secrets["identity.v1"] == null) { tmp.deleteRecursively(); throw IllegalArgumentException("This backup is incomplete.") }
+        val owner = secrets["me"].orEmpty()
+        if (store.me.isNotEmpty() && owner.isNotEmpty() && owner != store.me) {
+            tmp.deleteRecursively()
+            throw IllegalArgumentException("This backup belongs to another iTeam account. Sign in on this PC with the Google account used on that phone.")
+        }
+
+        val keep = pcOwn.associateWith { store.secret(it) }
+        Engine.stop()
+        store.freeze()
+        dir.listFiles()?.forEach { f ->
+            if (f.name != "location.txt" && f.name != "restore-tmp" && !f.name.startsWith("iteam.keys")) f.deleteRecursively()
+        }
+        tmp.listFiles()?.forEach { it.copyRecursively(File(dir, it.name), overwrite = true) }
+        tmp.deleteRecursively()
+        store.importSecrets(secrets.filterKeys { it !in pcOwn && it !in phoneOnly })
+        keep.forEach { (k, v) -> store.setSecret(k, v) }
+    }
+}

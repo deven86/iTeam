@@ -140,8 +140,12 @@ fun ChatsHome() {
                 OutlinedTextField(query, { query = it }, placeholder = { Text("Search") }, singleLine = true,
                     modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(), shape = RoundedCornerShape(14.dp))
                 if (status.isNotEmpty()) Text(status, Modifier.padding(12.dp, 6.dp), color = Color(0xFFB26A00), fontSize = 12.sp)
-                if (convs.isEmpty()) Text("Your chats arrive here in a moment. If this stays empty, open iTeam on your phone too.",
-                    Modifier.padding(16.dp), color = Glass.soft, fontSize = 13.sp)
+                if (convs.isEmpty()) {
+                    Text("A new device starts empty: the server only keeps messages that haven't been collected yet. " +
+                        "New messages arrive here from now on. To bring your old chats, use your phone's backup:",
+                        Modifier.padding(16.dp, 10.dp, 16.dp, 6.dp), color = Glass.soft, fontSize = 13.sp)
+                    RestoreButton()
+                }
                 LazyColumn(Modifier.fillMaxSize().padding(top = 6.dp)) {
                     items(convs, key = { it.id }) { c ->
                         val last = remember(tick, c.id) { Engine.store.messages(c.id).lastOrNull() }
@@ -236,5 +240,41 @@ private fun ChatPane(id: String, tick: Int) {
             Spacer(Modifier.width(8.dp))
             Button({ send() }, shape = RoundedCornerShape(18.dp), enabled = text.isNotBlank()) { Text("Send") }
         }
+    }
+}
+
+
+/** Opens an Android backup file and puts its chats and records on this PC. */
+@Composable
+private fun RestoreButton() {
+    val scope = rememberCoroutineScope()
+    var file by remember { mutableStateOf<java.io.File?>(null) }
+    var pass by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    var done by remember { mutableStateOf(false) }
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        OutlinedButton({
+            val ch = javax.swing.JFileChooser().apply { dialogTitle = "Choose your iTeam Android backup file" }
+            if (ch.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) { file = ch.selectedFile; note = "" }
+        }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(if (file == null) "Bring chats from my Android backup" else file!!.name, maxLines = 1) }
+        if (file != null && !done) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(pass, { pass = it }, label = { Text("Backup password") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+            Spacer(Modifier.height(8.dp))
+            Button({
+                busy = true; note = "Opening the backup… (a big one takes a few minutes)"
+                scope.launch {
+                    val r = withContext(Dispatchers.IO) { runCatching { file!!.inputStream().buffered().use { PcRestore.restore(it, pass) } } }
+                    busy = false
+                    r.fold({ done = true; note = "Done. Close iTeam and open it again to see your chats." }, { note = it.message ?: "Couldn't open the backup." })
+                }
+            }, Modifier.fillMaxWidth(), enabled = !busy && pass.isNotEmpty(), shape = RoundedCornerShape(14.dp)) { Text(if (busy) "Restoring…" else "Restore") }
+        }
+        if (done) { Spacer(Modifier.height(8.dp)); Button({ kotlin.system.exitProcess(0) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Close iTeam") } }
+        if (note.isNotEmpty()) Text(note, Modifier.padding(top = 8.dp), color = if (done) Glass.accent else Color(0xFFB26A00), fontSize = 12.sp)
+        Text("On the phone: iTeam → Settings → Backup. The file is in Google Drive or wherever you saved it — download it to this PC first.",
+            Modifier.padding(top = 8.dp), color = Glass.soft, fontSize = 11.sp)
     }
 }

@@ -27,6 +27,8 @@ object Engine {
     /** Bumped after every change the screens should show. */
     val tick = mutableIntStateOf(0)
     val status = mutableStateOf("")
+    /** The company whose kiosk this PC is showing (kept across restarts). */
+    val kiosk = mutableStateOf<String?>(null)
     @Volatile private var running = false
 
     val signedIn: Boolean get() = store.webToken.isNotEmpty() && store.me.isNotEmpty() && store.identity != null

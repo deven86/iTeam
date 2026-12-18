@@ -138,7 +138,6 @@ fun ChatsHome() {
                 Row(Modifier.padding(16.dp, 16.dp, 16.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Chats", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Glass.ink, modifier = Modifier.weight(1f))
                     TextButton({ Engine.refreshNow() }) { Text("Refresh") }
-                    TextButton({ open = SETTINGS }) { Text("Settings") }
                 }
                 OutlinedTextField(query, { query = it }, placeholder = { Text("Search") }, singleLine = true,
                     modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(), shape = RoundedCornerShape(14.dp))
@@ -286,7 +285,7 @@ private fun RestoreButton() {
 private const val SETTINGS = "__settings"
 
 @Composable
-private fun SettingsPane() {
+fun SettingsPane() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Glass.ink)
         Spacer(Modifier.height(12.dp))
@@ -298,5 +297,45 @@ private fun SettingsPane() {
         Text("Bring older chats from a phone backup", fontWeight = FontWeight.SemiBold, color = Glass.ink)
         Spacer(Modifier.height(6.dp))
         RestoreButton()
+    }
+}
+
+
+/** Left rail: the modules on this PC. */
+@Composable
+fun Shell() {
+    var tab by remember { mutableStateOf("chats") }
+    val tick by Engine.tick
+    val unread = remember(tick) { synchronized(Engine.store) { Engine.store.convs.values.sumOf { it.unread } } }
+    val me = Engine.store.me
+    val toAccept = remember(tick) { Engine.store.taskList().count { it.status != "done" && it.needsAcceptance && me in it.assignees && it.answer(me) == null } }
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.width(92.dp).fillMaxHeight().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Logo()
+            Spacer(Modifier.height(18.dp))
+            listOf(Triple("chats", "💬", "Chats") to unread, Triple("tasks", "☑️", "Tasks") to toAccept,
+                Triple("attendance", "🕘", "Attendance") to 0, Triple("settings", "⚙️", "Settings") to 0).forEach { (t, badge) ->
+                val (id, icon, label) = t
+                Column(Modifier.padding(vertical = 4.dp).width(78.dp).clip(RoundedCornerShape(16.dp))
+                    .background(if (tab == id) Color.White.copy(alpha = 0.8f) else Color.Transparent).clickable { tab = id }.padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box {
+                        Text(icon, fontSize = 22.sp)
+                        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-4).dp).clip(CircleShape).background(Red).padding(horizontal = 5.dp)) {
+                            Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp)
+                        }
+                    }
+                    Text(label, fontSize = 11.sp, color = if (tab == id) Glass.accent else Glass.ink)
+                }
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            when (tab) {
+                "tasks" -> TasksTab()
+                "attendance" -> AttendanceTab()
+                "settings" -> Box(Modifier.padding(16.dp)) { GlassCard(Modifier.fillMaxSize()) { SettingsPane() } }
+                else -> ChatsHome()
+            }
+        }
     }
 }

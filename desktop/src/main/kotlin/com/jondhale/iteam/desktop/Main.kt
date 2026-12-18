@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import androidx.compose.ui.window.WindowPlacement
 import java.io.File
 import javax.swing.JFileChooser
 
@@ -51,11 +52,21 @@ import javax.swing.JFileChooser
 fun main() = application {
     val state = rememberWindowState(size = DpSize(1100.dp, 740.dp))
     val icon = remember { BitmapPainter(useResource("icon.png", ::loadImageBitmap)) }
-    Window(onCloseRequest = ::exitApplication, title = "iTeam", state = state, icon = icon) {
+    val kiosk by Engine.kiosk
+    // In kiosk mode the window can't be closed from its corner: leaving needs the exit PIN.
+    Window(onCloseRequest = { if (Engine.kiosk.value == null) exitApplication() }, title = "iTeam", state = state, icon = icon, alwaysOnTop = kiosk != null) {
         MaterialTheme(colorScheme = Glass.colors) {
             var signedIn by remember { mutableStateOf(runCatching { Engine.signedIn }.getOrDefault(false)) }
-            LaunchedEffect(signedIn) { if (signedIn) Engine.startSync() }
-            if (signedIn) GlassBackground { ChatsHome() } else Welcome { signedIn = true }
+            LaunchedEffect(signedIn) {
+                if (signedIn) {
+                    Engine.startSync()
+                    Engine.store.pref("pc.kiosk").takeIf { it.isNotEmpty() }?.let { Engine.kiosk.value = it }
+                }
+            }
+            LaunchedEffect(kiosk) { state.placement = if (kiosk != null) WindowPlacement.Fullscreen else WindowPlacement.Floating }
+            val k = kiosk
+            if (signedIn && k != null) KioskScreen(k)
+            else if (signedIn) GlassBackground { Shell() } else Welcome { signedIn = true }
         }
     }
 }

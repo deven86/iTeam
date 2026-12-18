@@ -27,7 +27,8 @@ jobs:
         with: { gradle-version: "8.11.1" }
       - name: Compile
         working-directory: desktop
-        run: gradle --no-daemon -q compileKotlin 2>&1 | grep -v "^w: " | head -150; exit ${PIPESTATUS[0]}
+        run: |
+          gradle --no-daemon -q compileKotlin > out.txt 2>&1 && echo COMPILED || { grep -v "^w. " out.txt | head -200; exit 1; }
   exe:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.exe != 'no'
     needs: compile

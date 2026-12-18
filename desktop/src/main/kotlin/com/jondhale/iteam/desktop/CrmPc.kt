@@ -249,7 +249,7 @@ fun WorkTab() {
 }
 
 @Composable
-private fun ChatPick(conv: String, onPick: (String) -> Unit) {
+internal fun ChatPick(conv: String, onPick: (String) -> Unit) {
     val convs = remember { Engine.store.convList().filter { !it.left }.take(60) }
     var q by remember { mutableStateOf("") }
     Text("In which chat", color = Look.soft, fontSize = 12.sp)

@@ -40,6 +40,7 @@ fun main(args: Array<String>) {
     shot(out, "25-student", "modules", Triple("glass", "blue", "aurora")) { ShotStart.module = "admissions"; ShotStart.record = "st1" }
     shot(out, "26-sales", "modules", Triple("glass", "teal", "aurora")) { ShotStart.module = "sales"; ShotStart.record = null }
     shot(out, "27-work", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "work" }
+    shot(out, "28-life", "modules", Triple("glass", "pink", "aurora")) { ShotStart.module = "life" }
     ShotStart.module = null; ShotStart.record = null
     shot(out, "16-law-home", "law", Triple("glass", "blue", "aurora")) {}
     shot(out, "17-law-matter", "law", Triple("glass", "blue", "aurora")) { ShotStart.matter = "lm1" }
@@ -158,6 +159,11 @@ private fun seed() {
     att("v1", "visit", "c1", JSONObject().put("place", "Shinde Builders office").put("purpose", "Agreement signing").put("from", SwiftDate.from(now - 3 * h)).put("to", SwiftDate.from(now - h)), "mu3", AttData.key(now), "pending")
     s.tasks["t2"]!!.p.put("notes", "Match every November bank entry with the books; list the differences.").put("repeatRule", "monthly")
         .put("followUp", JSONObject().put("times", JSONArray(listOf(600, 1020))).put("weekdays", JSONArray(listOf(2, 3, 4, 5, 6))).put("wholeGroup", false).toString())
+    run { val sd = SwiftDate.from(now + 3 * 86_400_000L)
+        s.misc["event:e1"] = Rec("e1", "g_acc", "u1", "u1", now, JSONObject().put("t", "event").put("id", "e1").put("title", "Annual day rehearsal").put("place", "School hall").put("start", sd).put("end", sd + 7200).put("notes", "Bring costumes").put("at", SwiftDate.from(now))
+            .put("rsvps", JSONObject().put("u1", "going").put("u2", "maybe")))
+        s.misc["care:cp1"] = Rec("cp1", "g_acc", "me", "me", now, JSONObject().put("t", "care").put("id", "cp1").put("name", "Aai").put("relation", "Mother").put("bloodGroup", "B+").put("emergencyContact", "98200 00000"))
+        s.misc["med:md1"] = Rec("md1", "g_acc", "me", "me", now, JSONObject().put("t", "med").put("id", "md1").put("profileID", "cp1").put("name", "Metformin").put("dose", "500 mg").put("form", "tablet").put("times", org.json.JSONArray(listOf(540, 1260))).put("instructions", "After food").put("active", true)) }
     s.misc["chk:k1"] = Rec("k1", "g_acc", "me", "me", now, JSONObject().put("t", "chk").put("taskID", "t2").put("id", "k1").put("title", "Download HDFC statement").put("done", true).put("position", 0.0))
     s.misc["chk:k2"] = Rec("k2", "g_acc", "me", "me", now, JSONObject().put("t", "chk").put("taskID", "t2").put("id", "k2").put("title", "Match cheques").put("done", false).put("position", 1.0))
     s.misc["exp:x1"] = Rec("x1", "g_acc", "u1", "u1", now, JSONObject().put("t", "exp").put("taskID", "t2").put("id", "x1").put("title", "Bank statement charges").put("amount", 590.0).put("category", "Fees").put("paidBy", "u1").put("date", SwiftDate.from(now)))

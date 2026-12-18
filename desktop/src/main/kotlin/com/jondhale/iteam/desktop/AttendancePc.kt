@@ -74,7 +74,7 @@ private fun punchResult(r: String, who: String) = when (r) {
 
 
 /** This PC's id for the "approved computers" list: its server device id, or one made once and kept. */
-private fun pcID(): String = Engine.store.secret("relay.device").ifEmpty {
+private fun pcID(): String = (Engine.store.secret("relay.device") ?: "").ifEmpty {
     Engine.store.pref("pc.id").ifEmpty { newID().also { Engine.store.setPref("pc.id", it) } }
 }
 private fun pcRule(c: JSONObject) = c.optString("pcPunch").ifEmpty { "off" }

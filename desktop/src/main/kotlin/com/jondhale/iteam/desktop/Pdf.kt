@@ -15,6 +15,7 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.cos
 import kotlin.math.sin
+import com.jondhale.iteam.*
 
 /**
  * Branded A4 PDFs like the phones' (android/…/Extras.kt Reports.share): the company's logo and name (or the iT logo),

@@ -500,6 +500,8 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
     val t = Look.t
     val tabs = listOf(Triple("chats", "Chats", "M4 5h16v10H9l-5 4z") to unread, Triple("tasks", "Tasks", "M5 12l4 4 10-10") to openTasks,
         Triple("attendance", "Attendance", "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4l3 2") to 0, Triple("finance", "Finance", "M7 5h10M7 9h10M9 5c5 0 5 8 0 8H7l7 6") to 0,
+        Triple("law", "Law", "M12 3v18M5 7h14M7 7l-3 7h6zM17 7l-3 7h6zM8 21h8") to 0,
+        Triple("roster", "Roster", "M4 6h16v14H4zM4 10h16M9 6V3M15 6V3M8 14h3M13 14h3M8 17h3") to 0,
         Triple("settings", "Settings", "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1") to 0)
     val idx = tabs.indexOfFirst { it.first.first == tab }.coerceAtLeast(0)
     val pillY by animateDpAsState((72 + idx * 70).dp, spring(dampingRatio = 0.6f, stiffness = 380f))
@@ -535,6 +537,8 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
                         "tasks" -> TasksTab()
                         "attendance" -> AttendanceTab()
                         "finance" -> FinanceTab()
+                        "law" -> LawTab()
+                        "roster" -> RosterTab()
                         "settings" -> SettingsPane()
                         else -> key(Nav.chatKey) { ChatsHome(Nav.chat ?: startChat) { tab = "tasks" } }
                     }

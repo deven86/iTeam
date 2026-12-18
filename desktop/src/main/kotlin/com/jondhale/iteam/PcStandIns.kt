@@ -76,11 +76,5 @@ fun Sync.taskHist(taskID: String, text: String, at: Long = System.currentTimeMil
     store.setPrefQuiet(k, arr.toString())
 }
 fun Sync.procBridge(p: org.json.JSONObject) {}
-fun Sync.legalBridge(p: org.json.JSONObject) {}
 fun Sync.reqRepairStock() {}
 
-object LegalMoney {
-    val expenseTypes = listOf("Court fee stamps", "Filing & process fees", "Typing & xerox", "Certified copies", "Notary & affidavit",
-        "Travel", "Courier & postage", "Clerk charges", "Counsel / senior advocate fees", "Other")
-    const val TEAM_ONLY = "Team only (not the client)"
-}

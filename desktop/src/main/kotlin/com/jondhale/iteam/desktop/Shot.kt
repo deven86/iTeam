@@ -31,6 +31,12 @@ fun main(args: Array<String>) {
     val extra = listOf("10-att-leaves" to "leaves", "11-att-reports" to "reports", "12-att-members" to "members", "13-att-rules" to "rules")
     for ((name, view) in extra) shot(out, name, "attendance", Triple("glass", "blue", "aurora")) { ShotStart.attView = view }
     ShotStart.attView = "today"
+    shot(out, "16-law-home", "law", Triple("glass", "blue", "aurora")) {}
+    shot(out, "17-law-matter", "law", Triple("glass", "blue", "aurora")) { ShotStart.matter = "lm1" }
+    ShotStart.matter = null
+    shot(out, "18-roster-day", "roster", Triple("glass", "teal", "ocean")) { ShotStart.rosterMode = "day" }
+    shot(out, "19-roster-week", "roster", Triple("midnight", "violet", "sunset")) { ShotStart.rosterMode = "week" }
+    ShotStart.rosterMode = null
     shot(out, "14-task-detail", "tasks", Triple("glass", "violet", "lavender")) { ShotStart.task = "t2" }
     ShotStart.task = null
     for ((name, tab, look) in shots) {
@@ -81,7 +87,7 @@ private fun shot(out: File, name: String, tab: String, look: Triple<String, Stri
 }
 
 /** Where the screen pictures start (only the picture maker changes these). */
-object ShotStart { var attView = "today"; var task: String? = null }
+object ShotStart { var attView = "today"; var task: String? = null; var matter: String? = null; var rosterMode: String? = null }
 
 private fun seed() {
     val s = Engine.store
@@ -163,5 +169,36 @@ private fun seed() {
     fin("c1", now - d, 500000.0, "out", "Purchase", "Development of Vrindavan Bunglow", "Sharad Gaikwad", "Cheque")
     fin("c1", now + 3 * d, 65000.0, "out", "Rent", "Office rent", "Landlord", "Bank", "due")
     fin("c1", now, 22000.0, "out", "Repairs", "Gate repair", "Khoni workshop", "Cash", "pending")
-    s.setPref("pc.finBook", "c1"); s.setPref("pc.attCompany", "c1")
+    s.setPref("pc.finBook", "c1"); s.setPref("pc.attCompany", "c1"); s.setPref("activeCompanyID", "c1"); s.setPref("legal.pro", "1")
+    // Law: matters with hearings, a passed date, fees, an order; one matter with no next date.
+    fun biz(id: String, kind: String, parent: String, title: String, sub: String = "", status: String = "", date: Long? = null, due: Long? = null, amount: Double = 0.0,
+            notes: String = "", extra: JSONObject? = null, subject: String = "") {
+        val p = Biz.new("legal", kind, parent).put("id", id).put("title", title).put("subtitle", sub).put("status", status).put("amount", amount).put("notes", notes).put("subjectID", subject)
+        date?.let { p.put("date", SwiftDate.from(it)) }; due?.let { p.put("due", SwiftDate.from(it)) }; extra?.let { p.put("extra", it) }
+        s.biz[id] = Rec(id, "", "me", "me", now - 20 * d, p)
+    }
+    biz("lm1", "case", "", "Samarth Samaj v. Charity Commissioner", "Bombay High Court", "Arguments", notes = "Appeal against the change report order.", subject = "u2",
+        extra = JSONObject().put("Case type", "Writ Petition").put("Case number", "WP 4512/2025").put("CNR number", "HCBM010045122025").put("Court / bench", "Bombay High Court, Mumbai")
+            .put("Judge", "Court No. 12").put("We appear for", "Petitioner").put("Advocate in charge", "Adv. Anukul"))
+    biz("lh1", "hearing", "lm1", "Arguments", status = "Done", date = now - 14 * d, notes = "Part heard; respondent to file reply.")
+    biz("lh2", "hearing", "lm1", "Filing reply", status = "Upcoming", date = now + d)
+    biz("lo1", "order", "lm1", "Respondent to file reply in 2 weeks", status = "Interim", date = now - 14 * d)
+    biz("lf1", "fee", "lm1", "Drafting & appearance", status = "Due", due = now + 5 * d, amount = 45000.0)
+    biz("lf2", "fee", "lm1", "Advance", status = "Paid", amount = 25000.0, date = now - 30 * d)
+    biz("le1", "expense", "lm1", "Certified copy", sub = "Certified copies", status = "To recover", amount = 1200.0, date = now - 10 * d)
+    biz("lm2", "case", "", "Jondhale — Will probate", "City Civil Court, Mumbai", "Pending", extra = JSONObject().put("Case number", "TS 118/2024").put("Court / bench", "City Civil Court, Mumbai"))
+    biz("lh3", "hearing", "lm2", "Evidence", status = "Upcoming", date = now - 2 * d)
+    biz("lm3", "case", "", "Kashi Pawan — Recovery suit", "Kalyan Civil Court", "Pending", extra = JSONObject().put("Case number", "RCS 77/2023").put("Court / bench", "Civil Judge (Senior Division), Kalyan"))
+    biz("lh4", "hearing", "lm3", "Framing of issues", status = "Adjourned", date = now - 40 * d)
+    biz("lm4", "case", "", "BCI — Law college affiliation", "Bar Council of India", "Filing", extra = JSONObject().put("Court / bench", "Bar Council of India, New Delhi"))
+    biz("lh5", "hearing", "lm4", "Admission", status = "Upcoming", date = now + 4 * d)
+    biz("ld1", "deadline", "lm4", "File compliance affidavit", status = "Open", due = now + 3 * d)
+    // Roster: today's plan for the team.
+    val dk = AttData.key(now)
+    val plan = listOf(Triple("u1", 570 to 780, "Accounts — vouchers"), Triple("u1", 810 to 1110, "Bank reconciliation"), Triple("u2", 600 to 840, "Front desk"),
+        Triple("u3", 480 to 1020, "Site — Vrindavan"), Triple("u4", 570 to 720, "Cement quotations"), Triple("u4", 780 to 1080, "Site supervision"), Triple("u5", 600 to 900, "Library counter"),
+        Triple("u2", 840 to 870, "Lunch"))
+    plan.forEachIndexed { i, (u, t, title) -> val nm = people.first { it.first == u }.second
+        att("ro$i", "roster", "c1", Roster.data("work").put("userID", u).put("name", nm).put("start", t.first).put("end", t.second).put("title", title).put("tag", if (title == "Lunch") "Break" else "Work")
+            .put("accept", if (i == 6) 0 else 1).put("done", i == 0).put("byName", "Devendra Jondhale"), "m$u", dk, if (i == 6) "waiting" else if (i == 0) "done" else "accepted") }
 }

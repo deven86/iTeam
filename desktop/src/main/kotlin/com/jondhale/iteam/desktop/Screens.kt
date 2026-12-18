@@ -450,6 +450,10 @@ private fun Appearance() {
     SceneGallery("Home screen themes — free on the PC",
         "Behind the whole app, every module. Wonders of the World, Wonders II, Incredible India, Festivals and more — the scene follows your clock from dawn to night.",
         listOf("" to "Colour lights") + com.jondhale.iteam.SceneSpecs.walls.map { it.slug to it.name }, Look.scene, 140) { v -> Look.chooseScene(v); Toast.show(if (v.isEmpty()) "Home theme off" else "Home theme on") }
+    var tour by remember { mutableStateOf(false) }
+    val pack = if (com.jondhale.iteam.Wonders.isPack(Look.scene)) Look.scene else com.jondhale.iteam.Wonders.SLUG
+    Row(Modifier.padding(top = 8.dp)) { SoftBtn("▶ " + com.jondhale.iteam.Wonders.pack(pack).name + " · play the whole day") { tour = true } }
+    if (tour) com.jondhale.iteam.WonderTour(pack) { tour = false }
     Spacer(Modifier.height(16.dp))
     SceneGallery("Chat box themes — free on the PC",
         "Behind the messages in every chat. Pick a chat theme, the same as the home screen, or a pattern below.",

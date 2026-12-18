@@ -289,7 +289,7 @@ fun AttReports(company: Rec, staff: Boolean, tick: Int) {
                 Text("$came days", Modifier.width(80.dp), color = Look.soft, fontSize = 12.sp)
                 Box(Modifier.width(160.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Look.accTint)) {
                     Box(Modifier.fillMaxWidth(pct / 100f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(if (pct >= 90) Look.green else if (pct >= 75) Look.orange else Look.red)) }
-                Text("$pct%", Modifier.width(50.dp).padding(start = 8.dp), color = Look.ink, fontWeight = FontWeight.Bold)
+                Text("$pct%", Modifier.width(64.dp).padding(start = 8.dp), color = Look.ink, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -416,7 +416,9 @@ fun AttRulesPane(company: Rec, onPcPunch: () -> Unit) {
     val owner = c.optString("ownerID") == Engine.store.me
     Section("Rules and settings", { SoftBtn("Computer punching…") { onPcPunch() } }) {
         if (!owner) Text("Only the owner can change the rules. You can see them here.", color = Look.orangeText, fontSize = 13.sp)
+        Text("Company name", color = Look.soft, fontSize = 12.sp)
         Field(name, { name = it }, "Company name", Modifier.fillMaxWidth()); Spacer(Modifier.height(8.dp))
+        Row { listOf("Duty starts", "Duty ends", "Grace (minutes)", "Half day if later by (minutes)").forEach { Text(it, Modifier.weight(1f).padding(start = 2.dp), color = Look.soft, fontSize = 12.sp) } }
         Row { Field(start, { start = it }, "Duty starts (09:30)", Modifier.weight(1f)); Spacer(Modifier.width(8.dp)); Field(end, { end = it }, "Duty ends (18:30)", Modifier.weight(1f))
             Spacer(Modifier.width(8.dp)); Field(grace, { grace = it.filter(Char::isDigit) }, "Grace minutes", Modifier.weight(1f)); Spacer(Modifier.width(8.dp)); Field(half, { half = it.filter(Char::isDigit) }, "Half day after (min late)", Modifier.weight(1f)) }
         Text("Late after duty start + grace. Coming later than the half-day minutes counts as a half day.", color = Look.soft, fontSize = 12.sp)
@@ -429,7 +431,7 @@ fun AttRulesPane(company: Rec, onPcPunch: () -> Unit) {
             Triple("Kiosk allowed (PC or tablet at the door)", kiosk) { v: Boolean -> kiosk = v }).forEach { (l, v, set) ->
             Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(v, { set(it) }, enabled = owner); Text(l, color = Look.ink, fontSize = 13.sp) } }
         if (needGeo) Text("The office location is set from a phone at the office (Attendance → Rules → Use my location).", color = Look.soft, fontSize = 12.sp)
-        Spacer(Modifier.height(6.dp)); Field(types, { types = it }, "Leave types, separated by commas", Modifier.fillMaxWidth())
+        Spacer(Modifier.height(6.dp)); Text("Leave types", color = Look.soft, fontSize = 12.sp); Field(types, { types = it }, "Leave types, separated by commas", Modifier.fillMaxWidth())
         if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp)
         if (owner) ButtonBar { Btn("Save rules") {
             val s = clockOut(start); val e = clockOut(end)

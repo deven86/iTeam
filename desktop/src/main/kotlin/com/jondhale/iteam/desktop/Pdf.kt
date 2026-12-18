@@ -188,7 +188,8 @@ object PdfMaker {
         AColor(0x8B, 0x5C, 0xF6), AColor(0x06, 0xB6, 0xD4), AColor(0x94, 0xA3, 0xB8))
 
     private fun drawChart(cs: PDPageContentStream, ch: ChartData, x: Float, top: Float, w: Float, h: Float, f: PDFont, b: PDFont, txt: (String) -> String, accent: AColor) {
-        val cols = listOf(accent) + palette.drop(1)
+        // Fixed colours per label when the chart has them (attendance: green = present, red = absent…).
+        val cols = ch.colors?.map { AColor((it shr 16 and 0xFF).toInt(), (it shr 8 and 0xFF).toInt(), (it and 0xFF).toInt()) }?.ifEmpty { null } ?: (listOf(accent) + palette.drop(1))
         fun text(s: String, xx: Float, tt: Float, size: Float, font: PDFont = f, c: AColor = AColor.DARK_GRAY) {
             cs.beginText(); cs.setFont(font, size); cs.setNonStrokingColor(c); cs.newLineAtOffset(xx, H - tt)
             cs.showText(txt(s).filter { chh -> runCatching { font.encode(chh.toString()); true }.getOrDefault(false) }); cs.endText()

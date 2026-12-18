@@ -44,3 +44,14 @@ Views/Posts/Status, Events, Travel, Safety, Bills & Renewals, Kids, Wallet, Albu
 
 ## Not possible on a PC (say so in the app)
 FaceTime calls, Apple Health / steps, Nearby (Bluetooth), haptics, Watch, widgets, in-app purchases. Selfie punch needs a webcam; location on a PC is rough → Attendance on PC = kiosk.
+
+
+## Status 18 Dec 2026 (late) — desktop only, Tasks + Attendance + basic Chat
+- Fixed: chip rows wrap onto new lines (no sideways scrolling needed); dialogs are real titled windows sized to fit, buttons wrap.
+- Chat: send files/photos (📎), picture previews, click to open (kept in data folder\Files), double-click to reply, Windows notifications from the tray.
+- Tasks: Overdue/Due today/Upcoming/No date/Completed groups, reopen with reason, repeat, my reminder (PC notification), follow-up editor,
+  everyone-must-finish + each-a-checklist, templates, links & files, expenses with budget request, reports (period, chat, by person, on time/late) PDF + CSV, Open chat.
+- Attendance: Leaves (apply/record/approve), Holidays, Visits & changes, Reports & hours (register PDF, hours PDF, daily-log CSV, summary CSV),
+  leaderboard, Members (add/edit/own duty/visiting/punch rules/remove), Rules & office QR, resign, owner sets punch times.
+- PDFs: real tables (header repeats, colour cells). Attendance report = big totals + colour key + charts, plain per-person table, colour register (landscape).
+- Not done: personal "notes to self" tasks (Android has no self chat to sync them); badges.

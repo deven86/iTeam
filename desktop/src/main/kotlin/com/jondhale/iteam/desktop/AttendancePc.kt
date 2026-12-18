@@ -156,8 +156,8 @@ fun monthReport(company: Rec, people: List<Rec>, y: Int, m: Int) {
         note = "Present includes arrivals within the grace time. Attendance = (present + late + ½ half days + paid leave) ÷ working days.",
         cellFill = { _, c, v -> when { c == 9 && v.endsWith("%") -> v.removeSuffix("%").toIntOrNull()?.let { if (it >= 90) attSoft("present") else if (it >= 75) attSoft("halfday") else attSoft("absent") }
             c == 4 && v != "0" -> attSoft("absent"); c == 2 && v != "0" -> attSoft("late"); else -> null } })
-    val wd = SimpleDateFormat("EEEEE", Locale.getDefault())
-    val regRows = listOf(listOf("Day") + days.map { wd.format(java.util.Date(it)) } + "") + people.map { p ->
+    val wd = SimpleDateFormat("EEE", Locale.ENGLISH)
+    val regRows = listOf(listOf("Day") + days.map { wd.format(java.util.Date(it)).take(2) } + "") + people.map { p ->
         val st = grid[p.id] ?: emptyList()
         listOf(name(p)) + st.map { if (it in listOf("none", "open")) "" else AttData.code(it) } + "${sums[p.id]!!.pct}%" }
     val register = PdfTable("Day-by-day register — $name", listOf("Name") + days.indices.map { "${it + 1}" } + "%", regRows,
@@ -384,6 +384,28 @@ private fun MemberSheet(company: Rec, m: Rec, month: List<String>, y: Int, mo: I
                     val existing = Engine.store.attList().firstOrNull { it.ak == "entry" && it.s("memberID") == m.id && it.s("day") == AttData.key(dayMs) && !it.deleted }
                     bg { Engine.sync.attSaveEntry(company, m, existing, dayMs, s) }; Toast.show("${name(m)}: ${AttData.label(s)}"); markDay = null }
             } } }
+            // Owner: also write the punch times (e.g. someone forgot to punch). Others' changes go for approval without times.
+            if (company.d.optString("ownerID") == Engine.store.me) {
+                val ex = remember(d) { Engine.store.attList().firstOrNull { it.ak == "entry" && it.s("memberID") == m.id && it.s("day") == AttData.key(dayMs) && !it.deleted } }
+                val pr = ex?.let { attPairs(it.d) } ?: emptyList()
+                var inT by remember(d) { mutableStateOf(pr.firstOrNull()?.first?.let { SimpleDateFormat("HH:mm", Locale.US).format(java.util.Date(it)) } ?: "") }
+                var outT by remember(d) { mutableStateOf(pr.lastOrNull()?.second?.let { SimpleDateFormat("HH:mm", Locale.US).format(java.util.Date(it)) } ?: "") }
+                var err by remember(d) { mutableStateOf("") }
+                Spacer(Modifier.height(12.dp)); CardTitle("Punch times")
+                Row { Field(inT, { inT = it }, "In (09:30)", Modifier.weight(1f)); Spacer(Modifier.width(8.dp)); Field(outT, { outT = it }, "Out (18:30, optional)", Modifier.weight(1f)) }
+                if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp)
+                ButtonBar { Btn("Save times") {
+                    fun at(t: String): Long? { val p2 = t.trim().split(":"); val h = p2.getOrNull(0)?.toIntOrNull() ?: return null; val mi = p2.getOrNull(1)?.toIntOrNull() ?: 0
+                        return if (h in 0..23 && mi in 0..59) startOfDay(dayMs) + (h * 60 + mi) * 60_000L else null }
+                    val i = at(inT); val o = if (outT.isBlank()) null else at(outT)
+                    if (i == null || (outT.isNotBlank() && (o == null || o <= i))) { err = "Write times like 09:30 and 18:30 (out after in)."; return@Btn }
+                    val data = (ex?.d?.let { JSONObject(it.toString()) } ?: AttData.entry().put("method", "edit").put("markedBy", Engine.store.me))
+                    data.put("inAt", SwiftDate.from(i)); if (o != null) data.put("outAt", SwiftDate.from(o)) else data.remove("outAt"); data.remove("more")
+                    val rec = ex?.let { Rec(it.id, it.conv, it.owner, it.by, it.created, JSONObject(it.p.toString()).put("d", data)) }
+                        ?: Rec("atte_${m.id}_${AttData.key(dayMs)}_${newID().take(6)}", "", Engine.store.me, Engine.store.me, System.currentTimeMillis(), JSONObject().put("d", data))
+                    bg { Engine.sync.attSaveEntry(company, m, rec, dayMs, "") }; Toast.show("Times saved for ${name(m)}"); markDay = null
+                } }
+            }
         }
     }
 }

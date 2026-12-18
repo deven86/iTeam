@@ -234,7 +234,7 @@ struct BizHomeView: View {
     init(spec: BizSpec) {
         given = spec
         _role = AppStorage(wrappedValue: "", BizRole.key(spec.module))
-        _allCompanies = AppStorage(wrappedValue: spec.module == "legal", "biz.allCompanies." + spec.module)
+        _allCompanies = AppStorage(wrappedValue: spec.module == "legal" || spec.module == "admissions", "biz.allCompanies." + spec.module)
         let module = spec.module
         _all = Query(filter: #Predicate<BizRecord> { $0.module == module && !$0.deleted }, sort: \BizRecord.updatedAt, order: .reverse)
     }

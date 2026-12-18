@@ -154,8 +154,9 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     // Procurement and Vendors are kept per company, like CRM and Attendance.
     var lawPro by remember { mutableStateOf(LawPro.on) }
     // Legal (Law Pro) can show one company's matters, or every matter as before.
-    var lawAll by remember { mutableStateOf(app.store.pref("biz.allCompanies.legal", "1") == "1") }
-    val byCompany = module in listOf("procurement", "vendors", "grievance", "admissions") || (module == "legal" && lawPro && !lawAll)
+    var lawAll by remember { mutableStateOf(app.store.pref("biz.allCompanies.$module", "1") == "1") }
+    // School: all companies by default (records made before 18 Dec 2026 have no company), or one school's students.
+    val byCompany = module in listOf("procurement", "vendors", "grievance") || ((module == "legal" && lawPro || module == "admissions") && !lawAll)
     var companyID by remember { mutableStateOf(app.store.pref("activeCompanyID")) }
     val companies = remember(app.tick) { app.sync.crmCompanies() }
     var moving by remember { mutableStateOf<Rec?>(null) }
@@ -221,13 +222,13 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                     }
                 }
             }
-            if (byCompany || (module == "legal" && lawPro)) item {
+            if (byCompany || (module == "legal" && lawPro) || module == "admissions") item {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp).horizontalScroll(rememberScrollState())) {
-                    if (module == "legal") FilterChip(lawAll, { lawAll = true; app.store.setPref("biz.allCompanies.legal", "1") }, { Text(tr("All companies")) }, Modifier.padding(end = 6.dp))
+                    if (module == "legal" || module == "admissions") FilterChip(lawAll, { lawAll = true; app.store.setPref("biz.allCompanies.$module", "1") }, { Text(tr("All companies")) }, Modifier.padding(end = 6.dp))
                     (listOf("" to tr("Personal")) + companies).forEach { (id, name) ->
-                        FilterChip((module != "legal" || !lawAll) && companyID == id, {
+                        FilterChip((module !in listOf("legal", "admissions") || !lawAll) && companyID == id, {
                             companyID = id; app.store.setPref("activeCompanyID", id)
-                            if (module == "legal") { lawAll = false; app.store.setPref("biz.allCompanies.legal", "0") }
+                            if (module == "legal" || module == "admissions") { lawAll = false; app.store.setPref("biz.allCompanies.$module", "0") }
                         }, { Text(name) }, Modifier.padding(end = 6.dp))
                     }
                 }
@@ -795,7 +796,8 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 }
                 // A new vendor or purchase belongs to the company chosen at the top of the module. So does a new matter
                 // when Law Pro shows one company (with "All companies" showing it starts without one, as on iPhone).
-                val ownCompany = spec.module in listOf("procurement", "vendors", "grievance", "admissions") ||
+                val ownCompany = spec.module in listOf("procurement", "vendors", "grievance") ||
+                    (spec.module == "admissions" && app.store.pref("biz.allCompanies.admissions", "1") != "1") ||
                     (spec.module == "legal" && LawPro.on && app.store.pref("biz.allCompanies.legal", "1") != "1")
                 if (existing == null && parent == null && ownCompany)
                     p.put("extra", (p.optJSONObject("extra") ?: JSONObject()).put("company", app.store.pref("activeCompanyID")))

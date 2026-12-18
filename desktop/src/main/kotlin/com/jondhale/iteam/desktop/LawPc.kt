@@ -565,7 +565,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
                 }
                 if (kind.extras.isNotEmpty()) { val x = p.optJSONObject("extra") ?: JSONObject(); kind.extras.forEach { k -> val v = (extras[k] ?: "").trim(); if (v.isEmpty()) x.remove(k) else x.put(k, v) }; p.put("extra", x) }
                 val ownCompany = if (sp.module == "legal") LawPro.on && Engine.store.pref("biz.allCompanies.legal", "1") != "1"
-                    else sp.module in BizPc.byCompany && Engine.store.pref("biz.allCompanies." + sp.module, "0") != "1"
+                    else sp.module in BizPc.byCompany && Engine.store.pref("biz.allCompanies." + sp.module, "1") != "1"
                 if (existing == null && parent == null && ownCompany)
                     p.put("extra", (p.optJSONObject("extra") ?: JSONObject()).put("company", Engine.store.pref("activeCompanyID")))
                 val conv: String

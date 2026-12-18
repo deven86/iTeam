@@ -74,7 +74,7 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
     val module = sp.module
     val all = remember(tick, module) { Engine.store.bizList(module).filter { !it.deleted } }
     val byCompany = module in BizPc.byCompany
-    var allCos by remember(module) { mutableStateOf(Engine.store.pref("biz.allCompanies.$module", "0") == "1") }
+    var allCos by remember(module) { mutableStateOf(Engine.store.pref("biz.allCompanies.$module", "1") == "1") }
     var companyID by remember { mutableStateOf(Engine.store.pref("activeCompanyID")) }
     val companies = remember(tick) { runCatching { Engine.sync.crmCompanies() }.getOrDefault(emptyList()) }
     val here = if (byCompany && !allCos) all.filter { it.parentID.isEmpty() && it.extra("company") == companyID }.map { it.id }.toSet() else null

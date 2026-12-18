@@ -36,6 +36,8 @@ compose.desktop {
                 menuGroup = "iTeam"
                 shortcut = true
                 menu = true
+                dirChooser = true                // the installer lets you pick the drive and folder (C: may be full)
+                iconFile.set(project.file("icon.ico"))
                 perUserInstall = true            // installs without an administrator password
                 upgradeUuid = "6f0c1c0e-6a55-4d5c-9a53-1d3a6b0f7e21"
             }

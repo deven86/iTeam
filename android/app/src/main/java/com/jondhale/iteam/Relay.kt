@@ -1,11 +1,5 @@
 package com.jondhale.iteam
 
-import android.app.Activity
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -16,16 +10,8 @@ import org.json.JSONObject
 /** iTeam Next builds talk to our own relay (relay.iteamchat.in); classic builds use CloudKit. */
 fun newCloud(store: Store): CloudKit = if (BuildConfig.RELAY) RelayCloud(store) else CloudKit(store)
 
-/** Asks Google for an ID token (Sign in with Google). Must be called from an Activity. */
-suspend fun googleIdToken(activity: Activity): String {
-    if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty()) throw CloudError(tr("Google sign-in isn't set up in this build yet"))
-    val option = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID).build()
-    val res = CredentialManager.create(activity).getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(option).build())
-    val c = res.credential
-    if (c is CustomCredential && c.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
-        return GoogleIdTokenCredential.createFrom(c.data).idToken
-    throw CloudError(tr("Google sign-in didn't return an account"))
-}
+/** What this device tells the server it is. The Windows app sets "windows". */
+@Volatile var relayPlatform = "android"
 
 /**
  * The relay mailbox, with the same calls the rest of the app already uses for CloudKit.
@@ -89,7 +75,7 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
 
     /** Signs in with a Google ID token (or a "Move my account" code) and keeps the session token. */
     fun login(idToken: String, linkCode: String? = null) {
-        val dev = JSONObject().put("id", deviceID).put("platform", "android").put("pushToken", store.secret("relay.push") ?: "")
+        val dev = JSONObject().put("id", deviceID).put("platform", relayPlatform).put("pushToken", store.secret("relay.push") ?: "")
         val req = JSONObject().put("provider", "google").put("idToken", idToken).put("device", dev)
         if (!linkCode.isNullOrBlank()) req.put("linkCode", linkCode.trim().uppercase())
         val o = call("POST", "/v1/login", req, auth = false)

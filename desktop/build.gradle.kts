@@ -18,9 +18,22 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.json:json:20240303")
     implementation("org.bouncycastle:bcprov-jdk18on:1.79")
+    implementation("com.google.code.gson:gson:2.11.0")           // the streaming reader the shared Store uses
+    implementation("net.java.dev.jna:jna-platform:5.15.0")       // Windows key protection (DPAPI)
 }
 
-kotlin { jvmToolchain(17) }
+// The engine is the Android app's own code (one source for both): these files are copied in at build time.
+val sharedFiles = listOf("Store.kt", "Crypto.kt", "CloudKit.kt", "Relay.kt", "Sync.kt", "AttFin.kt", "Phase3b.kt", "Phase4.kt",
+    "Records.kt", "Extras2.kt", "BuildSpec.kt", "BizSpec.kt", "Currency.kt")
+val copyShared by tasks.registering(Sync::class) {
+    from("../android/app/src/main/java/com/jondhale/iteam") { include(sharedFiles) }
+    into(layout.buildDirectory.dir("shared/com/jondhale/iteam"))
+}
+kotlin {
+    jvmToolchain(17)
+    sourceSets.main { kotlin.srcDir(layout.buildDirectory.dir("shared")) }
+}
+tasks.named("compileKotlin") { dependsOn(copyShared) }
 
 compose.desktop {
     application {
@@ -31,7 +44,7 @@ compose.desktop {
             packageVersion = "1.0.$buildNo"
             description = "iTeam Chat for Windows"
             vendor = "Devendra Jondhale"
-            modules("java.net.http", "java.sql", "jdk.crypto.ec", "jdk.unsupported")
+            modules("java.net.http", "java.sql", "java.naming", "jdk.crypto.ec", "jdk.unsupported")
             windows {
                 menuGroup = "iTeam"
                 shortcut = true

@@ -94,7 +94,7 @@ fun LawTab() {
                 StatTile("Matters", "${matters.count { !isDone(it) }}", Look.accText, Modifier.weight(1f), 0) { stage = "Active" }
                 StatTile("Next 7 days", "${upcoming.size}", Look.orange, Modifier.weight(1f), 50) { diary = true; open = null }
                 StatTile("No next date", "${lost.size}", Look.red, Modifier.weight(1f), 100) { diary = false; open = null }
-                StatTile("Due from clients", shortMoney(due + toRecover), Look.green, Modifier.weight(1f), 150)
+                StatTile("Due from clients", inr(due + toRecover), Look.green, Modifier.weight(1f), 150)
             }
             if (pro) {
                 Spacer(Modifier.height(10.dp))

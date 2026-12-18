@@ -80,7 +80,10 @@ fun StatTile(label: String, value: String, color: Color, modifier: Modifier = Mo
     val src = remember { MutableInteractionSource() }
     GlassCard(modifier.enter(delayMs).then(if (onClick != null) Modifier.springy(src).clickable(src, null) { onClick() } else Modifier)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(value, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+            // Shrinks to fit instead of cutting the number ("₹47,400" in a narrow tile).
+            var size by remember(value) { mutableStateOf(26f) }
+            Text(value, fontSize = size.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1, softWrap = false,
+                onTextLayout = { if (it.hasVisualOverflow && size > 13f) size -= 2f })
             Text(label, fontSize = 12.sp, color = Look.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

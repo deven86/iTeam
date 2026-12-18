@@ -242,8 +242,9 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "unknown provider")
 		return
 	}
-	if in.Device.Platform != "ios" && in.Device.Platform != "android" {
-		fail(w, 400, "device.platform must be ios or android")
+	// 18 Dec 2026: "windows" is the PC app (desktop/). It has no push; it collects while it is open.
+	if in.Device.Platform != "ios" && in.Device.Platform != "android" && in.Device.Platform != "windows" {
+		fail(w, 400, "device.platform must be ios, android or windows")
 		return
 	}
 	if !idRe.MatchString(in.Device.ID) {

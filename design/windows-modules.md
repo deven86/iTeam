@@ -65,3 +65,15 @@ FaceTime calls, Apple Health / steps, Nearby (Bluetooth), haptics, Watch, widget
   Punch photos stay on the phone (no camera on PC).
 - Themes, free on the PC: home screen themes behind the whole app (Wonders I & II, Incredible India, Festivals, Calm Corners, Living Nature,
   Mumbai skyline… shared painter from the phones) and chat box themes (Peacock, Monsoon, Diyas… or any home scene). Play-the-day preview.
+
+## Status 19 Dec 2026 (overnight)
+- Admissions → "Admissions & School" on iPhone, Android and PC (same keys): institution types (SSC/CBSE/ICSE, international, junior college 11–12,
+  engineering + branches + custom, polytechnic, law 3/5 yr, B.Pharm, D.Pharm, other), 31-field student file (standard/year, division, roll, GR, govt ID,
+  board/university, affiliated, examining body, DOB, parents, emergency contact, special notes…), stages Enquiry → Registered → … → Studying → Passed out / TC.
+  Kinds: follow-ups, tests, documents, fees (heads), payments (settle oldest fees; into the school's Finance "Fees received"), attendance, homework,
+  marks (+out of, grade), results (Passed / Promoted / Promoted with KT / Failed / Detained / Passed out → moves to next standard/year automatically;
+  KT subjects become KT records), KT/backlog, teacher's notes (staff-only never reach the parent), notices, parent meetings, grievances, feedback.
+  Mark sheet + fee statement PDFs on all three. PC also: whole-class attendance, notice, homework, fees, results & promotion; register/admit buttons.
+- PC Modules hub: every record module (19), Sales & enquiries (CRM pipeline; enquiry → admission), Meetings/Polls/Approvals, Construction,
+  Society & apartments, Gym & Training.
+- Not on PC yet: Views/Posts, Events, iLife Care, Doctor Rx, Survey, Family safety, Games, Rooms, Wallet, Mind.

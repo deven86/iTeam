@@ -151,6 +151,8 @@ object DocFolders {
     fun defaults(module: String): List<String> = when (module) {
         "legal" -> listOf("Pleadings & petitions", "Orders & judgments", "FIR & charge sheet", "Evidence & exhibits", "Applications",
             "Affidavits", "Notices & correspondence", "Vakalatnama & authority", "Drafts", "Fees & receipts", "Other")
+        "admissions" -> listOf("Admission form", "Birth certificate", "Leaving / transfer certificate", "Mark sheets", "ID proofs (Aadhaar, APAAR)", "Caste / category certificate",
+            "Photos", "Medical", "Fee receipts", "Other")
         else -> listOf("Documents", "Photos", "Receipts", "Other")
     }
 }

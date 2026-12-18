@@ -473,8 +473,7 @@ private fun ClientAnswerSheet(k: BizKind, r: Rec, onDone: () -> Unit) {
  * offers the next date and adds it, like the phones. A new order can take its paper, filed under Documents.
  */
 @Composable
-fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? = null, presetNotes: String = "", onDone: (String?) -> Unit) {
-    val sp = spec()
+fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? = null, presetNotes: String = "", sp: BizSpec = spec(), onDone: (String?) -> Unit) {
     val p0 = remember { existing?.p?.let { JSONObject(it.toString()) } ?: Biz.new(sp.module, kind.id, parent?.id ?: "") }
     val values = remember { mutableStateMapOf<BK, String>().apply {
         BK.values().forEach { k -> put(k, if (k == BK.amount) p0.optDouble("amount", 0.0).let { if (it == 0.0 || it.isNaN()) "" else if (it % 1.0 == 0.0) "%.0f".format(it) else "$it" }
@@ -522,7 +521,16 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
             Spacer(Modifier.height(6.dp))
         }
         if (kind.extras.isNotEmpty()) {
-            Text(if (kind.id == "case") "Matter sheet (Law Pro)" else "More details", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(if (kind.id == "case") "Matter sheet (Law Pro)" else if (kind.id == "applicant") "Student file — class, IDs, parents, emergency contact" else "More details", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            if (sp.module == "admissions" && kind.id == "applicant") {
+                Text("Standard / year", color = Look.soft, fontSize = 12.sp)
+                Choice(School.grades(values[BK.subtitle] ?: "").map { it to it }, extras["Standard / year"] ?: "") { extras["Standard / year"] = it }
+                val br = if ((values[BK.subtitle] ?: "").let { it.startsWith("Engineering") || it.startsWith("Polytechnic") }) School.branches
+                    else if ((values[BK.subtitle] ?: "").startsWith("Junior")) School.streams else emptyList()
+                if (br.isNotEmpty()) { Text("Branch / stream (or type a custom one below)", color = Look.soft, fontSize = 12.sp)
+                    Choice(br.map { it to it }, extras["Branch / stream"] ?: "") { extras["Branch / stream"] = it } }
+                Spacer(Modifier.height(6.dp))
+            }
             kind.extras.chunked(2).forEach { row -> Row { row.forEachIndexed { i, x -> if (i > 0) Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) { LabeledField(x, extras[x] ?: "") { extras[x] = it } } }; if (row.size == 1) { Spacer(Modifier.width(10.dp)); Spacer(Modifier.weight(1f)) } } }
         }
@@ -536,11 +544,12 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
         if (kind.linkable && parent == null) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Client on iTeam: " + (if (subject.isEmpty()) "not linked" else Engine.store.name(subject)), Modifier.weight(1f), color = Look.ink, fontSize = 13.sp)
+                Text(sp.clientWord.replaceFirstChar { it.uppercase() }.ifEmpty { "Person" } + " on iTeam: " + (if (subject.isEmpty()) "not linked" else Engine.store.name(subject)), Modifier.weight(1f), color = Look.ink, fontSize = 13.sp)
                 SoftBtn(if (subject.isEmpty()) "Link a contact" else "Change") { pickPerson = true }
                 if (subject.isNotEmpty()) { Spacer(Modifier.width(6.dp)); SoftBtn("Unlink") { subject = "" } }
             }
-            Text("A linked client sees only their own matter (not team-only comments or unrecoverable expenses).", color = Look.soft, fontSize = 12.sp)
+            Text(if (sp.module == "legal") "A linked client sees only their own matter (not team-only comments or unrecoverable expenses)."
+                else "A linked ${sp.clientWord} sees only their own records (“Managed by you”).", color = Look.soft, fontSize = 12.sp)
         }
         if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp)
         ButtonBar {
@@ -555,7 +564,9 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
                     else -> p.put(k.name, (values[k] ?: "").trim())
                 }
                 if (kind.extras.isNotEmpty()) { val x = p.optJSONObject("extra") ?: JSONObject(); kind.extras.forEach { k -> val v = (extras[k] ?: "").trim(); if (v.isEmpty()) x.remove(k) else x.put(k, v) }; p.put("extra", x) }
-                if (existing == null && parent == null && LawPro.on && Engine.store.pref("biz.allCompanies.legal", "1") != "1")
+                val ownCompany = if (sp.module == "legal") LawPro.on && Engine.store.pref("biz.allCompanies.legal", "1") != "1"
+                    else sp.module in BizPc.byCompany && Engine.store.pref("biz.allCompanies." + sp.module, "0") != "1"
+                if (existing == null && parent == null && ownCompany)
                     p.put("extra", (p.optJSONObject("extra") ?: JSONObject()).put("company", Engine.store.pref("activeCompanyID")))
                 val conv: String
                 if (parent != null) { p.put("subjectID", parent.subjectID); conv = parent.conv }
@@ -579,7 +590,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
             }
         }
     }
-    if (pickPerson) ContactPicker("Link a client", multi = false, { pickPerson = false }) { subject = it.firstOrNull() ?: ""; pickPerson = false }
+    if (pickPerson) ContactPicker("Link a ${sp.clientWord.ifEmpty { "person" }}", multi = false, { pickPerson = false }) { subject = it.firstOrNull() ?: ""; pickPerson = false }
     if (pickCourt) CourtPicker({ pickCourt = false }) { c -> if (courtInExtra) extras["Court / bench"] = c else values[BK.subtitle] = c; pickCourt = false }
 }
 
@@ -686,22 +697,22 @@ private fun TeamCard(m: Rec) {
 }
 
 @Composable
-private fun DocumentsCard(m: Rec, tick: Int) {
-    val docs = remember(tick, m.id) { Engine.sync.docs("legal", m.id).filter { !it.deleted } }
+fun DocumentsCard(m: Rec, tick: Int, module: String = "legal") {
+    val docs = remember(tick, m.id) { Engine.sync.docs(module, m.id).filter { !it.deleted } }
     var folder by remember(m.id) { mutableStateOf("") }
     var adding by remember(m.id) { mutableStateOf(false) }
-    val folders = (DocFolders.defaults("legal") + docs.map { it.s("folder") }).distinct()
+    val folders = (DocFolders.defaults(module) + docs.map { it.s("folder") }).distinct()
     val numbered = docs.sortedBy { it.p.optDoubleOrNull("date")?.let { d -> SwiftDate.toMillis(d) } ?: it.created }.mapIndexed { i, d -> "D-${i + 1}" to d }
     GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { CardTitle("Documents (${docs.size})"); Spacer(Modifier.weight(1f))
             if (docs.isNotEmpty()) { SoftBtn("Index (PDF)") {
                 val t = PdfTable("Index of documents", listOf("No.", "Document", "Folder", "Date", "Notes"),
                     numbered.map { (n, d) -> listOf(n, d.s("title"), d.s("folder"), d.p.optDoubleOrNull("date")?.let { dateText(SwiftDate.toMillis(it)) } ?: "", d.s("notes")) }, listOf(0.7f, 3f, 2f, 1.2f, 2.5f), size = 9f, centre = false)
-                bg { val f = PdfMaker.make(if (LawPro.on) "Law Pro" else "Legal", "Documents — " + m.title, emptyList(), color = java.awt.Color(0x41, 0x43, 0x45), tables = listOf(t)); Toast.show("PDF saved: ${f.name}") } }
+                bg { val f = PdfMaker.make(if (module != "legal") (BizSpecs.spec(module)?.title ?: "Documents") else if (LawPro.on) "Law Pro" else "Legal", "Documents — " + m.title, emptyList(), color = java.awt.Color(0x41, 0x43, 0x45), tables = listOf(t)); Toast.show("PDF saved: ${f.name}") } }
                 Spacer(Modifier.width(8.dp)) }
             Btn("Add documents") { adding = true } }
         Choice(listOf("" to "All") + folders.filter { f -> docs.any { it.s("folder") == f } }.map { it to it }, folder) { folder = it }
-        if (docs.isEmpty()) Text("No documents yet. Petitions, orders, evidence — one paper per item, in folders, numbered D-1, D-2…", color = Look.soft, fontSize = 12.sp)
+        if (docs.isEmpty()) Text("No documents yet. One paper per item, in folders, numbered D-1, D-2…", color = Look.soft, fontSize = 12.sp)
         numbered.filter { folder.isEmpty() || it.second.s("folder") == folder }.forEach { (n, d) ->
             val att = d.p.optJSONObject("ref")?.let { Att.from(it) }
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(10.dp)).background(Look.t.card).androidxClick { att?.let { Files.open(it) } }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -714,7 +725,7 @@ private fun DocumentsCard(m: Rec, tick: Int) {
     } }
     if (adding) {
         var files by remember { mutableStateOf<List<java.io.File>>(emptyList()) }
-        var fold by remember { mutableStateOf(folder.ifEmpty { DocFolders.defaults("legal").first() }) }
+        var fold by remember { mutableStateOf(folder.ifEmpty { DocFolders.defaults(module).first() }) }
         var date by remember { mutableStateOf(dmyL(System.currentTimeMillis())) }
         var notes by remember { mutableStateOf("") }
         Sheet("Add documents — ${m.title}", { adding = false }, 600) {
@@ -727,7 +738,7 @@ private fun DocumentsCard(m: Rec, tick: Int) {
             ButtonBar { SoftBtn("Cancel") { adding = false }
                 Btn("Add ${files.size}", enabled = files.isNotEmpty()) { val fs = files; val fo = fold; val dm = parseDay(date); val n = notes.trim(); adding = false
                     Toast.show("Uploading ${fs.size}…")
-                    bg { fs.forEach { f -> val pr = Files.prepare(f); Engine.sync.docSave("legal", m.id, m.owner, m.conv, f.nameWithoutExtension, fo, dm, n, pr.att, files = mapOf(pr.blob)) }; Toast.show("Documents added") } } }
+                    bg { fs.forEach { f -> val pr = Files.prepare(f); Engine.sync.docSave(module, m.id, m.owner, m.conv, f.nameWithoutExtension, fo, dm, n, pr.att, files = mapOf(pr.blob)) }; Toast.show("Documents added") } } }
         }
     }
 }

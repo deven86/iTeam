@@ -35,6 +35,10 @@ fun main(args: Array<String>) {
     shot(out, "21-home-india-dark", "tasks", Triple("midnight", "violet", "aurora")) { Look.chooseScene("india"); Look.chooseChatScene("") }
     shot(out, "22-chat-wonders2", "chats", Triple("glass", "teal", "aurora")) { Look.chooseScene(""); Look.chooseChatScene("wall:wonders2") }
     Look.chooseScene(""); Look.chooseChatScene("")
+    shot(out, "23-modules", "modules", Triple("glass", "blue", "aurora")) {}
+    shot(out, "24-school", "modules", Triple("glass", "blue", "aurora")) { ShotStart.module = "admissions" }
+    shot(out, "25-student", "modules", Triple("glass", "blue", "aurora")) { ShotStart.module = "admissions"; ShotStart.record = "st1" }
+    ShotStart.module = null; ShotStart.record = null
     shot(out, "16-law-home", "law", Triple("glass", "blue", "aurora")) {}
     shot(out, "17-law-matter", "law", Triple("glass", "blue", "aurora")) { ShotStart.matter = "lm1" }
     ShotStart.matter = null
@@ -91,7 +95,7 @@ private fun shot(out: File, name: String, tab: String, look: Triple<String, Stri
 }
 
 /** Where the screen pictures start (only the picture maker changes these). */
-object ShotStart { var attView = "today"; var task: String? = null; var matter: String? = null; var rosterMode: String? = null }
+object ShotStart { var attView = "today"; var task: String? = null; var matter: String? = null; var rosterMode: String? = null; var module: String? = null; var record: String? = null }
 
 private fun seed() {
     val s = Engine.store
@@ -197,6 +201,31 @@ private fun seed() {
     biz("lm4", "case", "", "BCI — Law college affiliation", "Bar Council of India", "Filing", extra = JSONObject().put("Court / bench", "Bar Council of India, New Delhi"))
     biz("lh5", "hearing", "lm4", "Admission", status = "Upcoming", date = now + 4 * d)
     biz("ld1", "deadline", "lm4", "File compliance affidavit", status = "Open", due = now + 3 * d)
+    // School: students with fees, attendance, marks.
+    fun stu(id: String, name: String, type: String, grade: String, div: String, roll: String, gr: String, father: String) {
+        val p = Biz.new("admissions", "applicant", "").put("id", id).put("title", name).put("subtitle", type).put("status", "Studying").put("phone", "98200 1" + roll + "45")
+            .put("extra", JSONObject().put("Standard / year", grade).put("Division", div).put("Roll no.", roll).put("GR no.", gr).put("Father's name", father).put("Father's phone", "98200 11" + roll)
+                .put("Mother's name", "Sunita").put("Emergency contact name", "Ramesh (uncle)").put("Emergency contact phone", "98190 22110").put("Emergency relation", "Uncle")
+                .put("Board / university", if (type.startsWith("School")) "Maharashtra State Board" else "University of Mumbai").put("Academic year", "2026-27").put("Blood group", "B+"))
+        s.biz[id] = Rec(id, "", "me", "me", now - 90 * d, p)
+    }
+    fun sk(id: String, parent: String, kind: String, title: String, status: String = "", sub: String = "", amount: Double = 0.0, date: Long? = null, due: Long? = null, extra: JSONObject? = null) {
+        val p = Biz.new("admissions", kind, parent).put("id", id).put("title", title).put("status", status).put("subtitle", sub).put("amount", amount)
+        date?.let { p.put("date", SwiftDate.from(it)) }; due?.let { p.put("due", SwiftDate.from(it)) }; extra?.let { p.put("extra", it) }
+        s.biz[id] = Rec(id, "", "me", "me", now - d, p)
+    }
+    stu("st1", "Aarav Jondhale", "School — State board (SSC)", "8th", "A", "12", "GR-2041", "Devendra Jondhale")
+    stu("st2", "Ishita Patil", "School — State board (SSC)", "8th", "A", "14", "GR-2043", "Prashant Patil")
+    stu("st3", "Rohan Kale", "Engineering (B.E. / B.Tech)", "SE", "B", "31", "EN-5521", "Rahul Kale")
+    stu("st4", "Sneha More", "B.Pharm", "2nd year", "", "7", "PH-1102", "Kavita More")
+    s.biz["st5"] = Rec("st5", "", "me", "me", now, Biz.new("admissions", "applicant", "").put("id", "st5").put("title", "Kabir Shah").put("subtitle", "Law — 5 years (B.A. / B.B.A. LL.B.)").put("status", "Enquiry"))
+    sk("sf1", "st1", "fee", "Term 1 2026-27", "Paid", "Tuition", 18000.0, due = now - 60 * d); sk("sf2", "st1", "fee", "Term 2 2026-27", "Due", "Tuition", 18000.0, due = now + 5 * d)
+    sk("sp1", "st1", "payment", "", "", "UPI", 18000.0, date = now - 62 * d)
+    for (i in 0 until 12) { sk("sa$i", "st1", "attendance", "", if (i % 6 == 3) "Absent" else "Present", date = now - i * d) }
+    listOf("English" to 72.0, "Marathi" to 81.0, "Mathematics" to 88.0, "Science" to 76.0, "Social science" to 69.0).forEachIndexed { i, (sub, m) ->
+        sk("sm$i", "st1", "marks", "Term 1", "Pass", sub, m, date = now - 30 * d, extra = JSONObject().put("Out of", "100").put("Grade", if (m >= 80) "A" else "B")) }
+    sk("sh1", "st1", "homework", "Exercise 4.2 — algebra", "Assigned", "Mathematics", due = now + d)
+    sk("sk1", "st3", "kt", "Engineering Mathematics III", "Pending", "Sem 3", due = now + 20 * d)
     // Roster: today's plan for the team.
     val dk = AttData.key(now)
     val plan = listOf(Triple("u1", 570 to 780, "Accounts — vouchers"), Triple("u1", 810 to 1110, "Bank reconciliation"), Triple("u2", 600 to 840, "Front desk"),

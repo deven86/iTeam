@@ -12,6 +12,10 @@ on:
         description: "Upload to Play: none (just build) / internal / closed / production"
         required: false
         default: "none"
+      release_status:
+        description: "Play release status: completed (live to testers) or draft (waits in Play Console for Start rollout; needed while the app itself is a draft)"
+        required: false
+        default: "completed"
       pepk_key:
         description: "Optional: Play's encryption public key (PEM or hex) — builds encrypted_private_key.zip for 'Use existing app signing key'"
         required: false
@@ -81,7 +85,7 @@ jobs:
           packageName: com.jondhale.iteam.next
           releaseFiles: out/*.aab
           track: ${{ github.event.inputs.track == 'closed' && 'alpha' || github.event.inputs.track }}
-          status: completed
+          status: ${{ github.event.inputs.release_status || 'completed' }}
       - name: Remove key
         if: always()
         run: rm -f "$RUNNER_TEMP/iteam.jks"

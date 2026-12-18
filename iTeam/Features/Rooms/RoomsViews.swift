@@ -267,6 +267,7 @@ struct RoomChatView: View {
     @State private var newAlias = ""
     @State private var moreOlder = true
     @State private var loadingOlder = false
+    @State private var firstLoadDone = false
     private let tick = Timer.publish(every: 4, on: .main, in: .common).autoconnect()
 
     private var me: String { rooms.joined[room.id]?.id ?? "" }
@@ -279,7 +280,9 @@ struct RoomChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    if messages.isEmpty {
+                    if messages.isEmpty && !firstLoadDone {
+                        ProgressView("Loading the room chat…").frame(maxWidth: .infinity).padding(.top, 40)
+                    } else if messages.isEmpty {
                         Text("Say hello 👋").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
                     } else if moreOlder {
                         // The whole chat is kept on iTeam's server: older messages load a page at a time.
@@ -322,7 +325,18 @@ struct RoomChatView: View {
                 } label: { Image(systemName: "ellipsis.circle") }
             }
         }
-        .task { await rooms.refresh(room: room) }
+        .task {
+            // 18 Dec: the whole room chat is kept on iTeam's server. Opening a room (new members too) shows the
+            // latest messages whatever their age, not only the last 3 days, so a quiet room never looks empty.
+            await rooms.refresh(room: room)
+            var pages = 0
+            while messages.count < 60 && pages < 3 {
+                let n = await rooms.loadEarlier(room: room)
+                pages += 1
+                if n == 0 { moreOlder = false; break }
+            }
+            firstLoadDone = true
+        }
         .onReceive(tick) { _ in Task { await rooms.refresh(room: room) } }
         .navigationDestination(item: $dm) { t in RoomDMView(thread: t) }
         .confirmationDialog("Leave \(room.name)?", isPresented: $confirmLeave, titleVisibility: .visible) {

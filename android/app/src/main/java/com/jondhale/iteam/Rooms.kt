@@ -123,9 +123,12 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
         val list = recs.filter { (it.optJSONObject("created")?.optString("userRecordName") ?: "") !in banned }.map {
             RMsg(it.getString("recordName"), room.id, it.fstr("sndr"), "all", ((it.field("kind") as? Number)?.toInt() ?: 0), text(it),
                 it.optJSONObject("created")?.optLong("timestamp") ?: 0, it.optJSONObject("created")?.optString("userRecordName").orEmpty())
-        }.filter { it.kind != 2 }.sortedBy { it.at }
-        loadMembers(list.map { it.sndr })
-        return list
+        }
+        // Messages the room owner removed stay hidden in older pages too.
+        val hidden = list.filter { it.kind == 2 && it.sndr == room.owner }.map { it.text }.toSet()
+        val shown = list.filter { it.kind != 2 && it.id !in hidden }.sortedBy { it.at }
+        loadMembers(shown.map { it.sndr })
+        return shown
     }
 
     /** Public room chat (last 3 days). */

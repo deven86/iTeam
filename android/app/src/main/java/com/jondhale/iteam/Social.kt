@@ -114,6 +114,18 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
     var moreOlder by remember { mutableStateOf(true) }
     var loadingOlder by remember { mutableStateOf(false) }
     LaunchedEffect(persona) {
+        // 18 Dec: the whole room chat is kept on iTeam's server. Opening a room (new members too) shows the
+        // latest messages whatever their age, not only the last 3 days, so a quiet room never looks empty.
+        var pages = 0
+        while (pages < 3) {
+            val first = older.firstOrNull()?.at ?: System.currentTimeMillis()
+            val got = withContext(Dispatchers.IO) { runCatching { app.rooms.roomChatBefore(room, first) }.getOrDefault(emptyList()) }
+            val ids = older.map { it.id }.toHashSet(); val add = got.filter { it.id !in ids }
+            pages++
+            if (add.isEmpty()) { moreOlder = false; break }
+            older = add + older; msgs = older
+            if (older.size >= 60) break
+        }
         while (true) {
             val recent = withContext(Dispatchers.IO) { runCatching { app.rooms.roomChat(room) }.getOrNull() }
             if (recent != null) { val ids = recent.map { it.id }.toHashSet(); msgs = older.filter { it.id !in ids } + recent }
@@ -156,6 +168,7 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
             }
         } else LazyColumn(state = list, modifier = Modifier.padding(pad).padding(horizontal = 10.dp).fillMaxSize()) {
             item {
+                if (msgs.isEmpty() && !moreOlder) Text(tr("Say hello 👋"), Modifier.fillMaxWidth().padding(top = 40.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (msgs.isNotEmpty() && moreOlder) TextButton({
                     loadingOlder = true
                     scope.launch {

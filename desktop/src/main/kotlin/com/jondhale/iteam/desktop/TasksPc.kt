@@ -90,6 +90,7 @@ fun TasksTab() {
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var reports by remember { mutableStateOf(false) }
     val all = remember(tick) { Engine.store.taskList() }
     val active = all.filter { it.status != "done" }
     val mine = active.filter { me in it.assignees || it.assignees.isEmpty() }
@@ -107,6 +108,8 @@ fun TasksTab() {
         Column(Modifier.width(500.dp).fillMaxHeight().background(Look.t.list).padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Title("Tasks", Modifier.weight(1f))
+                SoftBtn("Reports") { reports = true }
+                Spacer(Modifier.width(8.dp))
                 SoftBtn("Export PDF") { exportTasks(names[filter], shown, all) }
                 Spacer(Modifier.width(8.dp))
                 Btn("New task") { creating = true }
@@ -121,11 +124,20 @@ fun TasksTab() {
             Spacer(Modifier.height(12.dp))
             Field(query, { query = it }, "Search tasks or chats", Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.horizontalScrollRow()) { names.forEachIndexed { i, s -> Chip(s, filter == i) { filter = i } } }
+            Choice(names.indices.map { it to names[it] }, filter) { filter = it }
             Spacer(Modifier.height(8.dp))
             if (shown.isEmpty()) Text("Nothing here.", Modifier.padding(8.dp), color = Look.soft)
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(shown, key = { it.id }) { t -> TaskRow(t, t.id == open, now) { open = t.id } }
+                // Grouped like the iPhone: Overdue · Due today · Upcoming · No due date · Completed.
+                val today = startOfDay(now); val tomorrow = today + 86_400_000L
+                val groups = shown.groupBy { t -> when {
+                    t.status == "done" -> 4; t.due == null -> 3; t.due!! < now -> 0; t.due!! < tomorrow -> 1; else -> 2 } }
+                val labels = listOf("Overdue", "Due today", "Upcoming", "No due date", "Completed")
+                for (g in 0..4) { val list = groups[g] ?: continue
+                    item(key = "h$g") { Text("${labels[g]} · ${list.size}", Modifier.padding(top = 8.dp, bottom = 2.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        color = if (g == 0) Look.redText else Look.soft) }
+                    items(list, key = { it.id }) { t -> TaskRow(t, t.id == open, now) { open = t.id } }
+                }
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(Look.line))
@@ -135,6 +147,7 @@ fun TasksTab() {
         }
     }
     if (creating) NewTaskDialog { creating = false }
+    if (reports) TaskReportsSheet { reports = false }
 }
 
 private fun Modifier.horizontalScrollRow(): Modifier = this.composed { this.horizontalScroll(rememberScrollState()) }
@@ -188,6 +201,10 @@ private fun TaskDetail(t: TaskRec, tick: Int, onGone: () -> Unit) {
     var newStep by remember(t.id) { mutableStateOf("") }
     var editing by remember(t.id) { mutableStateOf(false) }
     var addPeople by remember(t.id) { mutableStateOf(false) }
+    var reopening by remember(t.id) { mutableStateOf(false) }
+    var followEdit by remember(t.id) { mutableStateOf(false) }
+    var saveTemplate by remember(t.id) { mutableStateOf(false) }
+    var remind by remember(t.id) { mutableIntStateOf(Reminders.get(t.id)) }
     val conv = t.conv?.let { Engine.store.conv(it) }
     val stepList = remember(tick, t.id) { steps(t.id) }
     val history = remember(tick, t.id) {
@@ -198,6 +215,8 @@ private fun TaskDetail(t: TaskRec, tick: Int, onGone: () -> Unit) {
     Column(Modifier.fillMaxSize().slideIn(t.id).verticalScroll(rememberScrollState()).padding(24.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Text(t.title, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Look.ink)
+            if (t.conv != null) { SoftBtn("Open chat") { Nav.openChat(t.conv!!) }; Spacer(Modifier.width(8.dp)) }
+            SoftBtn("Save as template") { saveTemplate = true }; Spacer(Modifier.width(8.dp))
             if (canEdit) SoftBtn("Edit") { editing = true }
             Spacer(Modifier.width(8.dp))
             SoftBtn("Close") { onGone() }
@@ -243,9 +262,29 @@ private fun TaskDetail(t: TaskRec, tick: Int, onGone: () -> Unit) {
         Row(Modifier.padding(top = 6.dp)) {
             listOf("open" to "To do", "inProgress" to "In progress", "done" to "Done").forEach { (s, l) ->
                 Chip(l, t.status == s || (s == "open" && t.status !in listOf("inProgress", "done"))) {
-                    if (t.status != s) { bg { Engine.sync.setTaskStatus(t.id, s) }; if (s == "done") Toast.show("Marked done — ${t.title}") }
+                    if (t.status == "done" && s != "done") reopening = true
+                    else if (t.status != s) { bg { Engine.sync.setTaskStatus(t.id, s) }; if (s == "done") Toast.show("Marked done — ${t.title}") }
                 }
             }
+        }
+        // "Everyone must finish": each person marks their own part; the task completes when the last one does.
+        if (t.p.optString("policy") == "all" && me in t.assignees && t.status != "done") {
+            val mineDone = t.doneBy.containsKey(me)
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Everyone must finish · ${t.doneBy.size}/${t.assignees.size} done", color = Look.soft, fontSize = 13.sp); Spacer(Modifier.width(10.dp))
+                Btn(if (mineDone) "Undo my part" else "Mark my part done", color = if (mineDone) Look.orange else Look.green) { bg { Engine.sync.taskPart(t.id, !mineDone) } }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        CardTitle("Repeat")
+        Choice(repeatRules, t.p.optString("repeatRule").ifEmpty { "none" }) { k -> if (canEdit) bg { Engine.sync.updateTask(t.id, "set repeat: ${repeatRules.first { it.first == k }.second}") { p -> p.put("repeatRule", k); listOf("repeat") } } else Toast.show("Only the creator or a group admin can change this") }
+        if (t.p.optString("repeatRule").let { it.isNotEmpty() && it != "none" }) Text("When it's done, the next one is created automatically.", color = Look.soft, fontSize = 12.sp)
+
+        if (t.due != null && t.status != "done") {
+            Spacer(Modifier.height(12.dp))
+            CardTitle("My reminder (on this PC)")
+            Choice(Reminders.choices, remind) { remind = it; Reminders.set(t.id, it); if (it >= 0) Toast.show("I'll remind you — " + Reminders.choices.first { c -> c.first == it }.second.lowercase()) }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -280,14 +319,18 @@ private fun TaskDetail(t: TaskRec, tick: Int, onGone: () -> Unit) {
             }
         }
 
-        t.p.optString("followUp").takeIf { it.isNotBlank() && it != "null" }?.let { raw ->
-            runCatching { JSONObject(raw) }.getOrNull()?.let { fu ->
-                Spacer(Modifier.height(16.dp)); CardTitle("Follow-up reminders")
-                Text("${fu.optInt("times", fu.optJSONArray("times")?.length() ?: 1)} a day" +
-                    (if (fu.optBoolean("everyone")) " · to the whole group" else "") + (fu.optDouble("until", 0.0).takeIf { it > 0 }?.let { " · until " + day(SwiftDate.toMillis(it)) } ?: " · until the task is done"),
-                    color = Look.soft, fontSize = 13.sp)
+        if (t.conv != null) {
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CardTitle("Follow-up reminders"); Spacer(Modifier.weight(1f))
+                if (canEdit) SoftBtn(if (t.followUp() == null) "Set up" else "Change") { followEdit = true }
             }
+            val fu = t.followUp()
+            val active = fu != null && fu.optDouble("until", 0.0).let { it <= 0 || SwiftDate.toMillis(it) > System.currentTimeMillis() }
+            Text(if (fu != null && active) followUpText(fu) else "None — the people on it get reminded at the times you pick until it's done.", color = Look.soft, fontSize = 13.sp)
         }
+        TaskFilesBlock(t, tick)
+        TaskExpensesBlock(t, tick)
 
         Spacer(Modifier.height(18.dp))
         CardTitle("Comments")
@@ -326,6 +369,28 @@ private fun TaskDetail(t: TaskRec, tick: Int, onGone: () -> Unit) {
         }
     }
     if (editing) EditTaskDialog(t) { editing = false }
+    if (reopening) {
+        var why by remember { mutableStateOf("") }
+        Sheet("Reopen task", { reopening = false }, 460) {
+            Text("“${t.title}” goes back to To do. The reason is added as a comment for everyone on it.", color = Look.soft, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp)); Field(why, { why = it }, "Reason (optional)", Modifier.fillMaxWidth())
+            ButtonBar { SoftBtn("Cancel") { reopening = false }
+                Btn("Reopen") { val r = why.trim(); bg { Engine.sync.setTaskStatus(t.id, "open"); if (r.isNotEmpty()) Engine.sync.comment(t.id, "Reopened: $r") }; reopening = false } }
+        }
+    }
+    if (followEdit) FollowUpSheet(t.followUp(), conv?.isGroup == true, { followEdit = false }) { f ->
+        bg { if (f == null) Engine.sync.updateTask(t.id, "stopped follow-ups") { p -> p.put("followUp", JSONObject(t.followUp().toString()).put("until", SwiftDate.now()).toString()); listOf("followUp") }
+             else Engine.sync.updateTask(t.id, "set follow-ups: ${followUpText(f)}") { p -> p.put("followUp", f.toString()); listOf("followUp") } }
+    }
+    if (saveTemplate) {
+        var nm by remember { mutableStateOf(t.title) }
+        Sheet("Save as template", { saveTemplate = false }, 440) {
+            Text("Keeps the title, details, priority and steps so you can start the same task again in one click.", color = Look.soft, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp)); Field(nm, { nm = it }, "Template name", Modifier.fillMaxWidth())
+            ButtonBar { SoftBtn("Cancel") { saveTemplate = false }
+                Btn("Save", enabled = nm.isNotBlank()) { TaskTemplates.save(nm.trim(), t, stepList.map { it.p.optString("title") }); Toast.show("Template saved"); saveTemplate = false } }
+        }
+    }
     if (addPeople && conv != null) PeopleDialog(t, conv.members.filter { it != me && it.isNotEmpty() }) { addPeople = false }
 }
 
@@ -344,7 +409,7 @@ private fun EditTaskDialog(t: TaskRec, onClose: () -> Unit) {
         Text("Priority", color = Look.soft, fontSize = 12.sp); Choice(priorities.indices.map { it to priorities[it] }, pr) { pr = it }
         if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp)
         Spacer(Modifier.height(14.dp))
-        Row { Spacer(Modifier.weight(1f)); SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
+        ButtonBar { SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
             Btn("Save", enabled = title.isNotBlank()) {
                 val dueMs = parseDay(due)
                 if (due.isNotBlank() && dueMs == null) { err = "Write the date like 25-12-2026."; return@Btn }
@@ -369,7 +434,7 @@ private fun PeopleDialog(t: TaskRec, members: List<String>, onClose: () -> Unit)
                 Checkbox(u in pick, { pick = if (it) pick + u else pick - u }); Text(Engine.store.name(u), color = Look.ink) } }
         }
         Spacer(Modifier.height(12.dp))
-        Row { Spacer(Modifier.weight(1f)); SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
+        ButtonBar { SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
             Btn("Save") { val list = pick.toList()
                 bg { Engine.sync.updateTask(t.id, "changed who it's for", loud = true) { p -> p.put("assignees", JSONArray(list)); if (list.any { it != Engine.store.me }) p.put("needsAcceptance", true); listOf("assignees") } }
                 onClose() } }
@@ -380,19 +445,6 @@ fun parseDay(s: String): Long? = if (s.isBlank()) null else runCatching {
     val d = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).apply { isLenient = false }.parse(s.trim())!!
     Calendar.getInstance().apply { time = d; set(Calendar.HOUR_OF_DAY, 18) }.timeInMillis
 }.getOrNull()
-
-/** A centred dialog card in the current look. */
-@Composable
-fun Sheet(title: String, onClose: () -> Unit, width: Int = 560, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onCloseRequest = onClose) {
-        Column(Modifier.width(width.dp).heightIn(max = 720.dp).clip(RoundedCornerShape((Look.r + 8).dp))
-            .background(if (Look.dark) Color(0xFF1C1C24) else Color.White).verticalScroll(rememberScrollState()).padding(22.dp)) {
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Look.ink)
-            Spacer(Modifier.height(12.dp))
-            content()
-        }
-    }
-}
 
 @Composable
 private fun NewTaskDialog(onClose: () -> Unit) {
@@ -407,11 +459,21 @@ private fun NewTaskDialog(onClose: () -> Unit) {
     var people by remember { mutableStateOf(setOf<String>()) }
     var stepsText by remember { mutableStateOf("") }
     var startNow by remember { mutableStateOf(false) }
+    var policy by remember { mutableStateOf("any") }
+    var eachSteps by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    val templates = remember { TaskTemplates.all() }
     val conv = chats.firstOrNull { it.id == convID }
     val members = conv?.members?.filter { it != me && it.isNotEmpty() } ?: emptyList()
     LaunchedEffect(convID) { people = if (conv != null && !conv.isGroup) members.toSet() else emptySet() }
     Sheet("New task", onClose, 600) {
+        if (templates.isNotEmpty()) {
+            Text("Start from a template", color = Look.soft, fontSize = 12.sp)
+            Choice(templates.map { it.optString("name") to it.optString("name") }, "") { n -> templates.firstOrNull { it.optString("name") == n }?.let { tp ->
+                title = tp.optString("title"); notes = tp.optString("notes"); pr = tp.optInt("priority", 1)
+                stepsText = tp.optJSONArray("steps")?.let { a -> (0 until a.length()).joinToString("\n") { a.optString(it) } } ?: "" } }
+            Spacer(Modifier.height(10.dp))
+        }
         Field(title, { title = it }, "Title", Modifier.fillMaxWidth()); Spacer(Modifier.height(8.dp))
         Field(notes, { notes = it }, "Details (optional)", Modifier.fillMaxWidth(), singleLine = false, minHeight = 70); Spacer(Modifier.height(8.dp))
         Row { Field(due, { due = it }, "Due date dd-mm-yyyy (optional)", Modifier.weight(1f)); Spacer(Modifier.width(10.dp))
@@ -433,12 +495,16 @@ private fun NewTaskDialog(onClose: () -> Unit) {
                     Checkbox(u in people, { people = if (it) people + u else people - u }); Text(Engine.store.name(u), color = Look.ink) } }
             }
             Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(startNow, { startNow = it }); Text("Starts at once (no Accept needed)", color = Look.ink, fontSize = 13.sp) }
+            if (people.size > 1) {
+                Text("When is it done?", color = Look.soft, fontSize = 12.sp)
+                Choice(listOf("any" to "When anyone finishes", "all" to "When everyone finishes"), policy) { policy = it }
+                if (policy == "all") Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(eachSteps, { eachSteps = it }); Text("Each person gets their own copy of the steps", color = Look.ink, fontSize = 13.sp) }
+            }
         }
         Spacer(Modifier.height(8.dp))
         Field(stepsText, { stepsText = it }, "Steps — one per line (optional)", Modifier.fillMaxWidth(), singleLine = false, minHeight = 60)
         if (error.isNotEmpty()) Text(error, color = Look.redText, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-        Spacer(Modifier.height(14.dp))
-        Row { Spacer(Modifier.weight(1f)); SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
+        ButtonBar { SoftBtn("Cancel") { onClose() }
             Btn("Create task", enabled = title.isNotBlank() && convID.isNotEmpty()) {
                 val dueMs = parseDay(due)
                 if (due.isNotBlank() && dueMs == null) { error = "Write the date like 25-12-2026."; return@Btn }
@@ -447,9 +513,10 @@ private fun NewTaskDialog(onClose: () -> Unit) {
                 val t = title.trim(); val n = notes.trim(); val c = convID; val p = pr
                 val st = stepsText.lines().map { it.trim() }.filter { it.isNotEmpty() }
                 val id = com.jondhale.iteam.newID()
+                val pol = if (who.size > 1) policy else "any"; val each = pol == "all" && eachSteps
                 bg {
-                    Engine.sync.createTask(c, t, n, who, dueMs, p, everyone, taskID = id)
-                    st.forEachIndexed { i, s -> Engine.sync.checklistSave(id, c, null, s, false, i.toDouble()) }
+                    Engine.sync.createTask(c, t, n, who, dueMs, p, everyone, policy = pol, personSteps = if (each) who.associateWith { st } else emptyMap(), taskID = id)
+                    if (!each) st.forEachIndexed { i, s -> Engine.sync.checklistSave(id, c, null, s, false, i.toDouble()) }
                 }
                 Toast.show("Task created — $t"); onClose()
             } }

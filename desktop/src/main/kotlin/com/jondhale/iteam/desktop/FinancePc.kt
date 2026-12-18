@@ -288,9 +288,7 @@ private fun EntryDialog(existing: Rec?, book: String, isIn0: Boolean, onClose: (
 }
 
 @Composable
-private fun FlowRowChips(options: List<String>, selected: String, onPick: (String) -> Unit) {
-    Column { options.chunked(5).forEach { row -> Row(Modifier.padding(vertical = 3.dp)) { row.forEach { o -> Chip(o, o == selected) { onPick(o) } } } } }
-}
+private fun FlowRowChips(options: List<String>, selected: String, onPick: (String) -> Unit) = Choice(options.map { it to it }, selected, onPick)
 
 /** A receipt (money received) or payment voucher (money paid) as a PDF with the book's company logo and a QR for this entry. */
 private fun voucherPdf(r: Rec, book: String) {
@@ -331,7 +329,7 @@ private fun ExportDialog(book: String, bookName: String, y: Int, mo: Int, onClos
         Choice(listOf("both" to "Both", "income" to "Only income", "expense" to "Only expenses"), what) { what = it }
         if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(16.dp))
-        Row { Spacer(Modifier.weight(1f)); SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
+        ButtonBar { SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
             SoftBtn("CSV (Excel)") { val rs = rows() ?: run { err = "Write months like 04-2026."; return@SoftBtn }
                 if (rs.isEmpty()) { err = "Nothing in this period."; return@SoftBtn }
                 bg { val f = finCsv(rs, "$bookName – ${label()}"); runCatching { java.awt.Desktop.getDesktop().open(f) }; Toast.show("CSV saved: ${f.name}") }; onClose() }

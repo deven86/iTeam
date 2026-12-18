@@ -11,6 +11,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -221,19 +224,27 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
         val t = text.trim(); if (t.isEmpty()) return
         text = ""
         scope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { Engine.sync.sendText(id, t) } }
+            val rp = replyTo?.id; replyTo = null
+            val r = withContext(Dispatchers.IO) { runCatching { Engine.sync.sendText(id, t, replyTo = rp) } }
             r.exceptionOrNull()?.let { Toast.show("Not sent: ${it.message}", ok = false); text = t }
             Engine.tick.intValue++
         }
     }
     val group = (conv?.members?.size ?: 0) > 2
+    var replyTo by remember(id) { mutableStateOf<Msg?>(null) }
+    fun attach() {
+        val files = Files.pick("Send files to ${conv?.let { chatTitle(it) } ?: "this chat"}")
+        if (files.isEmpty()) return
+        Toast.show("Sending ${files.size} file${if (files.size == 1) "" else "s"}…")
+        bg { files.forEach { f -> val p = Files.prepare(f); Engine.sync.sendText(id, "", atts = listOf(p.att), files = mapOf(p.blob)) }; Toast.show("Sent") }
+    }
     Column(Modifier.fillMaxSize().slideIn(id)) {
         Row(Modifier.padding(20.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(conv?.let { chatTitle(it) } ?: "", 38)
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(conv?.let { chatTitle(it) } ?: "", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink)
-                Text(if (group) "${conv?.members?.size} members" else "Direct chat", fontSize = 12.sp, color = Look.soft)
+                Text((if (group) "${conv?.members?.size} members" else "Direct chat") + " · double-click a message to reply", fontSize = 12.sp, color = Look.soft)
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Look.line))
@@ -253,9 +264,17 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                     val bubbleBg = if (mine) (if (soft) Look.acc.copy(alpha = if (Look.dark) 0.32f else 0.16f) else Look.acc) else Look.t.theirs
                     val ink = if (mine) (if (soft) (if (Look.dark) Color.White else Look.acc) else Color.White) else Look.t.theirsInk
                     Column(Modifier.fillMaxWidth().then(if (fresh) Modifier.enter() else Modifier), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                        Column(Modifier.widthIn(max = 520.dp).clip(bubbleShape(mine)).background(bubbleBg).padding(14.dp, 9.dp)) {
+                        Column(Modifier.widthIn(max = 520.dp).clip(bubbleShape(mine)).background(bubbleBg)
+                            .pointerInput(m.id) { detectTapGestures(onDoubleTap = { replyTo = m }) }.padding(14.dp, 9.dp)) {
                             if (!mine && group) Text(Engine.store.name(m.from), color = Look.accText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(preview(m), color = ink, fontSize = 14.sp, lineHeight = 20.sp)
+                            m.replyTo?.let { rid -> msgs.firstOrNull { it.id == rid } }?.let { q ->
+                                Column(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.08f)).padding(8.dp, 4.dp)) {
+                                    Text(Engine.store.name(q.from), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = ink)
+                                    Text(preview(q), fontSize = 12.sp, color = ink.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            m.atts.forEach { att -> AttachmentView(att, ink) }
+                            if (m.text.isNotBlank() || m.atts.isEmpty()) Text(if (m.deleted) "Message deleted" else m.text, color = ink, fontSize = 14.sp, lineHeight = 20.sp)
                             Text(clock(m.at) + if (m.edited) " · edited" else "", Modifier.align(Alignment.End),
                                 color = if (mine && !soft) Color.White.copy(alpha = 0.8f) else Look.soft, fontSize = 10.sp)
                         }
@@ -263,7 +282,16 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                 }
             }
         }
+        replyTo?.let { q ->
+            Row(Modifier.fillMaxWidth().padding(16.dp, 8.dp, 16.dp, 0.dp).clip(RoundedCornerShape(10.dp)).background(Look.accTint).padding(10.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Text("Replying to ${Engine.store.name(q.from)}", fontSize = 11.sp, color = Look.accText, fontWeight = FontWeight.SemiBold)
+                    Text(preview(q), fontSize = 12.sp, color = Look.ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                SoftBtn("✕") { replyTo = null }
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp, 16.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            SoftBtn("📎") { attach() }
+            Spacer(Modifier.width(8.dp))
             Field(text, { text = it }, "Type a message and press Enter", Modifier.weight(1f).onPreviewKeyEvent {
                 if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && !it.isShiftPressed) { send(); true } else false
             }, singleLine = false)
@@ -464,6 +492,7 @@ private fun Appearance() {
 @Composable
 fun Shell(startTab: String = "chats", startChat: String? = null) {
     var tab by remember { mutableStateOf(startTab) }
+    LaunchedEffect(Unit) { Nav.goTab = { tab = it } }
     val tick by Engine.tick
     val unread = remember(tick) { synchronized(Engine.store) { Engine.store.convs.values.sumOf { it.unread } } }
     val me = Engine.store.me
@@ -507,7 +536,7 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
                         "attendance" -> AttendanceTab()
                         "finance" -> FinanceTab()
                         "settings" -> SettingsPane()
-                        else -> ChatsHome(startChat) { tab = "tasks" }
+                        else -> key(Nav.chatKey) { ChatsHome(Nav.chat ?: startChat) { tab = "tasks" } }
                     }
                 }
             }
@@ -525,4 +554,31 @@ object PathIcon {
                 stroke = androidx.compose.ui.graphics.SolidColor(Color.Black), strokeLineWidth = 1.8f,
                 strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round).build()
     }
+}
+
+
+/** A file or photo in a message: a picture preview when there is one, else its name and size. Click opens it. */
+@Composable
+private fun AttachmentView(att: com.jondhale.iteam.Att, ink: Color) {
+    val thumb = remember(att.id) { att.thumb?.let { runCatching { org.jetbrains.skia.Image.makeFromEncoded(com.jondhale.iteam.E2E.unb64(it)).toComposeImageBitmap() }.getOrNull() } }
+    if (thumb != null) {
+        androidx.compose.foundation.Image(thumb, att.name, Modifier.padding(bottom = 4.dp).widthIn(max = 300.dp).heightIn(max = 220.dp).clip(RoundedCornerShape(10.dp))
+            .androidxClick { Files.open(att) }, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+    } else {
+        Row(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.08f)).androidxClick { Files.open(att) }.padding(10.dp, 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("📄", fontSize = 18.sp); Spacer(Modifier.width(8.dp))
+            Column { Text(att.name, color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(Files.size(att.size) + " · click to open", color = ink.copy(alpha = 0.7f), fontSize = 11.sp) }
+        }
+    }
+}
+
+
+/** Jumps between modules (e.g. "Open chat" on a task). */
+object Nav {
+    var goTab: (String) -> Unit = {}
+    var chat: String? by mutableStateOf(null)
+    var chatKey by mutableIntStateOf(0)
+    fun openChat(id: String) { chat = id; chatKey++; goTab("chats") }
 }

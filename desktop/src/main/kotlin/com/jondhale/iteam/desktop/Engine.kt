@@ -30,6 +30,10 @@ object Engine {
     /** The company whose kiosk this PC is showing (kept across restarts). */
     val kiosk = mutableStateOf<String?>(null)
     @Volatile private var running = false
+    /** Shows a Windows notification (set by the window's tray icon). */
+    @Volatile var notify: (String, String) -> Unit = { _, _ -> }
+    /** True while the iTeam window is in front: no pop-ups then. */
+    @Volatile var focused = true
 
     val signedIn: Boolean get() = store.webToken.isNotEmpty() && store.me.isNotEmpty() && store.identity != null
 
@@ -40,9 +44,13 @@ object Engine {
         Thread({
             while (running) {
                 try {
+                    val before = unreadNow()
                     sync.poll()
                     status.value = ""
                     tick.intValue++
+                    val after = unreadNow()
+                    if (after > before && !focused) notify("iTeam", "${after - before} new message${if (after - before == 1) "" else "s"}")
+                    Reminders.check()
                     (sync.cloudKit as? RelayCloud)?.waitForNew(50)
                 } catch (e: AuthNeeded) {
                     status.value = "Signed out by the server. Sign in again."
@@ -56,6 +64,8 @@ object Engine {
     }
 
     fun stop() { running = false }
+
+    private fun unreadNow() = runCatching { synchronized(store) { store.convs.values.sumOf { it.unread } } }.getOrDefault(0)
 
     fun refreshNow() { Thread { runCatching { sync.poll(); tick.intValue++ } }.start() }
 

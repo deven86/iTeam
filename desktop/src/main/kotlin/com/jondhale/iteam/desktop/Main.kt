@@ -43,6 +43,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.Tray
 import java.io.File
 import javax.swing.JFileChooser
 
@@ -53,8 +54,18 @@ fun main() = application {
     val state = rememberWindowState(size = DpSize(1100.dp, 740.dp))
     val icon = remember { BitmapPainter(useResource("icon.png", ::loadImageBitmap)) }
     val kiosk by Engine.kiosk
+    // Tray icon: Windows notifications for new messages and task reminders while the window is in the back.
+    val tray = androidx.compose.ui.window.rememberTrayState()
+    Tray(icon = icon, state = tray, tooltip = "iTeam")
+    LaunchedEffect(Unit) { Engine.notify = { t, m -> tray.sendNotification(androidx.compose.ui.window.Notification(t, m)) }; Reminders }
     // In kiosk mode the window can't be closed from its corner: leaving needs the exit PIN.
     Window(onCloseRequest = { if (Engine.kiosk.value == null) exitApplication() }, title = "iTeam", state = state, icon = icon, alwaysOnTop = kiosk != null) {
+        LaunchedEffect(window) {
+            window.addWindowFocusListener(object : java.awt.event.WindowFocusListener {
+                override fun windowGainedFocus(e: java.awt.event.WindowEvent?) { Engine.focused = true }
+                override fun windowLostFocus(e: java.awt.event.WindowEvent?) { Engine.focused = false }
+            })
+        }
         MaterialTheme(colorScheme = Look.colors) {
             var signedIn by remember { mutableStateOf(runCatching { Engine.signedIn }.getOrDefault(false)) }
             LaunchedEffect(signedIn) {

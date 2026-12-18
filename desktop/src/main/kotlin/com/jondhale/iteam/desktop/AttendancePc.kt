@@ -111,21 +111,61 @@ private fun monthGrid(company: Rec, people: List<Rec>, y: Int, m: Int): Map<Stri
     return people.associate { p -> p.id to days.map { d -> attStatus(p, company.d, d, entries[p.id to AttData.key(d)]?.firstOrNull(), leaves, hols) } }
 }
 
+/** Soft cell colours for printed registers: easy to read in black and white too, unlike the strong app colours. */
+fun attSoft(st: String): java.awt.Color? = when (st) {
+    "present" -> java.awt.Color(0xD4, 0xF3, 0xDC); "grace" -> java.awt.Color(0xCF, 0xEE, 0xF4); "late" -> java.awt.Color(0xFF, 0xE3, 0xBF)
+    "halfday" -> java.awt.Color(0xFF, 0xF2, 0xB3); "absent" -> java.awt.Color(0xFF, 0xD0, 0xCC); "leave" -> java.awt.Color(0xDE, 0xDC, 0xFA)
+    "unpaid" -> java.awt.Color(0xEE, 0xD6, 0xF7); "holiday" -> java.awt.Color(0xD2, 0xE6, 0xFF); "off" -> java.awt.Color(0xEC, 0xEC, 0xEF); else -> null
+}
+
+class AttSummary(val present: Int, val late: Int, val half: Int, val absent: Int, val leave: Int, val unpaid: Int, val holiday: Int, val working: Int) {
+    val pct: Int get() = if (working == 0) 0 else Math.round((present + late + half * 0.5 + leave) * 100.0 / working).toInt()
+    companion object {
+        fun of(s: List<String>) = AttSummary(s.count { it == "present" || it == "grace" }, s.count { it == "late" }, s.count { it == "halfday" }, s.count { it == "absent" },
+            s.count { it == "leave" }, s.count { it == "unpaid" }, s.count { it == "holiday" }, s.count { it in listOf("present", "grace", "late", "halfday", "absent", "leave", "unpaid") })
+    }
+}
+
+/**
+ * Month report, written to be read by anyone (18 Dec 2026: "some attendance PDFs look very complicated"):
+ * page 1 = big totals, a colour key and charts; then one plain table (one line per person, words not codes);
+ * then the day-by-day register as a coloured grid, landscape so the whole month fits on one line.
+ */
 private fun monthReport(company: Rec, people: List<Rec>, y: Int, m: Int) {
     val grid = monthGrid(company, people, y, m)
-    val name = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(java.util.Date(monthDays(y, m).first()))
-    val count = { s: List<String>, k: String -> s.count { it == k } }
-    val lines = mutableListOf("## Summary", "${people.size} people · ${name}", "## Each person (P present · G grace · L late · H half day · A absent · PL paid leave · UL unpaid · HO holiday)")
-    people.forEach { p -> val s = grid[p.id] ?: emptyList()
-        lines += "${name(p)} — P ${count(s, "present")} · G ${count(s, "grace")} · L ${count(s, "late")} · H ${count(s, "halfday")} · A ${count(s, "absent")} · PL ${count(s, "leave")} · UL ${count(s, "unpaid")} · HO ${count(s, "holiday")}" }
-    lines += "## Day by day"
-    people.forEach { p -> lines += name(p) + ": " + (grid[p.id] ?: emptyList()).mapIndexed { i, s -> "${i + 1} ${AttData.code(s)}" }.joinToString("  ") }
-    val all = grid.values.flatten().filter { it !in listOf("none", "open", "off") }
     val days = monthDays(y, m)
-    val charts = listOf(ChartData.groupedColored("Days by status", all, { it }, { AttData.label(it) }, { AttData.color(it) }),
+    val name = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(java.util.Date(days.first()))
+    val sums = people.associate { it.id to AttSummary.of(grid[it.id] ?: emptyList()) }
+    val all = grid.values.flatten()
+    val tot = AttSummary.of(all)
+    val summary = listOf("People" to "${people.size}", "Attendance" to "${tot.pct}%", "Days present" to "${tot.present + tot.late}",
+        "Late arrivals" to "${tot.late}", "Absences" to "${tot.absent}", "Leave days" to "${tot.leave + tot.unpaid}")
+    val legend = listOf("present", "grace", "late", "halfday", "absent", "leave", "unpaid", "holiday", "off").map { "${AttData.code(it)} = ${AttData.label(it)}" to (attSoft(it) ?: java.awt.Color.WHITE) }
+    val sorted = people.sortedByDescending { sums[it.id]?.pct ?: 0 }
+    val charts = listOf(
+        ChartData.groupedColored("How the month went", all.filter { it !in listOf("none", "open", "off") }, { it }, { AttData.label(it) }, { AttData.color(it) }),
         ChartData(ChartData.Kind.BAR, "People present each day", days.map { SimpleDateFormat("d", Locale.getDefault()).format(java.util.Date(it)) },
-            days.indices.map { i -> grid.values.count { it.getOrNull(i) in listOf("present", "grace", "late", "halfday") }.toDouble() }))
-    bg { val f = PdfMaker.make("Attendance", "${company.d.optString("name")} — $name", lines, charts, AColorOf(Look.acc), qr = "iteam://open/attendance", company = company.id)
+            days.indices.map { i -> grid.values.count { it.getOrNull(i) in listOf("present", "grace", "late", "halfday") }.toDouble() }),
+        ChartData(ChartData.Kind.BAR, "Attendance % by person", sorted.take(12).map { name(it).substringBefore(' ') }, sorted.take(12).map { (sums[it.id]?.pct ?: 0).toDouble() }),
+        ChartData(ChartData.Kind.BAR, "Late arrivals by person", sorted.take(12).map { name(it).substringBefore(' ') }, sorted.take(12).map { (sums[it.id]?.late ?: 0).toDouble() }))
+    val sumRows = sorted.map { p -> val a = sums[p.id]!!
+        listOf(name(p), "${a.present}", "${a.late}", "${a.half}", "${a.absent}", "${a.leave}", "${a.unpaid}", "${a.holiday}", "${a.working}", "${a.pct}%") } +
+        listOf(listOf("Total", "${tot.present}", "${tot.late}", "${tot.half}", "${tot.absent}", "${tot.leave}", "${tot.unpaid}", "${tot.holiday}", "${tot.working}", "${tot.pct}%"))
+    val summaryTable = PdfTable("Each person this month", listOf("Name", "Present", "Late", "Half day", "Absent", "Paid leave", "Unpaid", "Holiday", "Working days", "Attendance"),
+        sumRows, listOf(3.2f, 1f, 1f, 1f, 1f, 1.1f, 1f, 1f, 1.3f, 1.3f), size = 9.5f, boldLast = true,
+        note = "Present includes arrivals within the grace time. Attendance = (present + late + ½ half days + paid leave) ÷ working days.",
+        cellFill = { _, c, v -> when { c == 9 && v.endsWith("%") -> v.removeSuffix("%").toIntOrNull()?.let { if (it >= 90) attSoft("present") else if (it >= 75) attSoft("halfday") else attSoft("absent") }
+            c == 4 && v != "0" -> attSoft("absent"); c == 2 && v != "0" -> attSoft("late"); else -> null } })
+    val wd = SimpleDateFormat("EEEEE", Locale.getDefault())
+    val regRows = listOf(listOf("Day") + days.map { wd.format(java.util.Date(it)) } + "") + people.map { p ->
+        val st = grid[p.id] ?: emptyList()
+        listOf(name(p)) + st.map { if (it in listOf("none", "open")) "" else AttData.code(it) } + "${sums[p.id]!!.pct}%" }
+    val register = PdfTable("Day-by-day register — $name", listOf("Name") + days.indices.map { "${it + 1}" } + "%", regRows,
+        listOf(5.5f) + days.map { 1f } + 1.8f, size = 7f,
+        note = "Blank = not marked yet or a future day. Colours match the key on page 1.",
+        cellFill = { r, c, _ -> if (r == 0) java.awt.Color(0xF0, 0xF0, 0xF4) else if (c in 1..days.size) attSoft(grid[people[r - 1].id]?.getOrNull(c - 1) ?: "") else null })
+    bg { val f = PdfMaker.make("Attendance", "${company.d.optString("name")} — $name", emptyList(), charts, AColorOf(Look.acc), qr = "iteam://open/attendance",
+            company = company.id, tables = listOf(summaryTable, register), landscape = true, legend = legend, summary = summary)
         Toast.show("PDF saved: ${f.name}") }
 }
 
@@ -347,7 +387,7 @@ private fun PcPunchDialog(company: Rec, onClose: () -> Unit) {
         if (!owner) Text("Only the owner can change this.", color = Look.orangeText, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         Text("Phones don't show this setting yet; it is kept with the company and applies to every iTeam PC.", color = Look.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(14.dp))
-        Row { Spacer(Modifier.weight(1f)); SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
+        ButtonBar { SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
             Btn("Save", enabled = owner) {
                 val d = JSONObject(c.toString()).put("pcPunch", rule)
                 val list = (c.optJSONArray("pcDevices")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()).toMutableSet()
@@ -366,7 +406,7 @@ private fun SetPinDialog(m: Rec, company: Rec, onDone: (Boolean) -> Unit) {
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text("New PIN") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
         Spacer(Modifier.height(12.dp))
-        Row { Spacer(Modifier.weight(1f)); SoftBtn("Cancel") { onDone(false) }; Spacer(Modifier.width(8.dp))
+        ButtonBar { SoftBtn("Cancel") { onDone(false) }; Spacer(Modifier.width(8.dp))
             Btn("Save", enabled = pin.length == 6) { val d = JSONObject(m.d.toString()).put("pinHash", kioskPinHash(pin)); bg { Engine.sync.attSaveMember(company, m, d) }; onDone(true) } }
     }
 }
@@ -380,7 +420,7 @@ private fun StartKioskDialog(company: Rec, onClose: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("Exit PIN (4–8 digits)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
         Spacer(Modifier.height(12.dp))
-        Row { Spacer(Modifier.weight(1f)); SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
+        ButtonBar { SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
             Btn("Start kiosk", enabled = pin.length >= 4) {
                 Engine.store.setSecret("pc.kioskExit", kioskPinHash(pin)); Engine.store.setPref("pc.kiosk", company.id); Engine.kiosk.value = company.id; onClose()
             } }

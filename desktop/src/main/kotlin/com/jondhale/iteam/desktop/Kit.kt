@@ -5,6 +5,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -159,9 +160,38 @@ fun InfoLine(label: String, value: String) {
 }
 
 /** Picks one of a few options (shown as chips). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> Choice(options: List<Pair<T, String>>, selected: T, onPick: (T) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) { options.forEach { (v, l) -> Chip(l, v == selected) { onPick(v) } } }
+    // Wraps onto more lines instead of running off the side (a mouse wheel can't scroll sideways).
+    FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp)) { options.forEach { (v, l) -> Chip(l, v == selected) { onPick(v) } } }
+}
+
+/** Buttons at the foot of a sheet: they wrap instead of squeezing ("Sav"). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ButtonBar(content: @Composable () -> Unit) {
+    FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+}
+
+/**
+ * A dialog as its own window with a real title and size: it scrolls inside, and its buttons never get cut
+ * (18 Dec 2026: the first dialogs opened as tiny "Untitled" windows).
+ */
+@Composable
+fun Sheet(title: String, onClose: () -> Unit, width: Int = 560, content: @Composable ColumnScope.() -> Unit) {
+    val state = androidx.compose.ui.window.rememberDialogState(size = androidx.compose.ui.unit.DpSize((width + 16).dp, androidx.compose.ui.unit.Dp.Unspecified))
+    androidx.compose.ui.window.DialogWindow(onCloseRequest = onClose, state = state, title = title, resizable = true,
+        icon = androidx.compose.ui.res.painterResource("logo.png")) {
+        androidx.compose.material3.MaterialTheme(colorScheme = Look.colors) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 760.dp).background(if (Look.dark) Color(0xFF1C1C24) else Color.White)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(22.dp)) {
+                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Look.ink)
+                Spacer(Modifier.height(12.dp))
+                content()
+            }
+        }
+    }
 }
 
 val Green get() = Look.green

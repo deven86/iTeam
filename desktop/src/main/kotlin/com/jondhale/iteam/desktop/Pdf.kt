@@ -23,15 +23,18 @@ import com.jondhale.iteam.*
  * then the lines ("## " starts a heading). Saved in the iTeam data folder under PDF and opened.
  */
 object PdfMaker {
-    private const val W = 595f; private const val H = 842f; private const val L = 40f
+    private var W = 595f; private var H = 842f; private const val L = 40f
 
     fun moduleLink(module: String): String = "iteam://open/" + when (module.trim().lowercase()) {
         "tasks", "business tasks" -> "tasks"; "attendance" -> "attendance"; "finance" -> "finance"; else -> module.trim().lowercase().substringBefore(' ')
     }
 
     /** Returns the saved file. [company]: whose logo and name go on top (the book's or record's company), else the iT logo. */
+    @Synchronized
     fun make(module: String, title: String, lines: List<String>, charts: List<ChartData> = emptyList(), color: AColor = AColor(0x5B, 0x5B, 0xF7),
-             qr: String? = null, company: String? = null, open: Boolean = true): File {
+             qr: String? = null, company: String? = null, open: Boolean = true, tables: List<PdfTable> = emptyList(),
+             landscape: Boolean = false, legend: List<Pair<String, AColor>> = emptyList(), summary: List<Pair<String, String>> = emptyList()): File {
+        if (landscape) { W = 842f; H = 595f } else { W = 595f; H = 842f }
         val doc = PDDocument()
         val fonts = loadFonts(doc)
         val f = fonts.first; val b = fonts.second; val canRupee = fonts.third
@@ -55,7 +58,7 @@ object PdfMaker {
 
         fun header() {
             cs?.close(); pageNo++
-            page = PDPage(PDRectangle.A4); doc.addPage(page); cs = PDPageContentStream(doc, page)
+            page = PDPage(if (landscape) PDRectangle(842f, 595f) else PDRectangle.A4); doc.addPage(page); cs = PDPageContentStream(doc, page)
             val logo = brand?.first
             if (brand != null && logo != null) {
                 val k = minOf(110f / logo.width, 30f / logo.height); val bw = logo.width * k; val bh = logo.height * k
@@ -84,6 +87,31 @@ object PdfMaker {
         }
         header()
 
+        // Big, plain numbers first: what a reader wants at a glance.
+        if (summary.isNotEmpty()) {
+            val per = minOf(summary.size, 6); val gap = 8f; val bw = (W - 2 * L - gap * (per - 1)) / per; val bh = 46f
+            summary.chunked(per).forEach { row ->
+                if (y + bh > H - 50) header()
+                row.forEachIndexed { i, (label, value) ->
+                    val x = L + i * (bw + gap)
+                    rect(x, y, bw, bh, AColor(0xF4, 0xF4, 0xF8)); rect(x, y, 3f, bh, color)
+                    text(value, x + 10, y + 22, 15f, b); text(label, x + 10, y + 37, 8.5f, f, AColor(0x66, 0x66, 0x70))
+                }
+                y += bh + 10
+            }
+            y += 4
+        }
+        if (legend.isNotEmpty()) {
+            var x = L
+            text("Key:", x, y + 9, 9f, b); x += width(b, "Key:", 9f) + 8
+            for ((label, c) in legend) {
+                val w = width(f, label, 8.5f) + 22
+                if (x + w > W - L) { x = L; y += 14 }
+                rect(x, y + 1.5f, 10f, 10f, c); text(label, x + 13, y + 9.5f, 8.5f, f, AColor(0x33, 0x33, 0x33)); x += w + 6
+            }
+            y += 20
+        }
+
         val usable = charts.filter { it.usable }
         if (usable.isNotEmpty()) {
             val cw = (W - 2 * L - 12) / 2; val chh = 160f
@@ -101,6 +129,40 @@ object PdfMaker {
             out += line
             if (head) y += 8
             for (l in out) { if (y > H - 50) header(); text(l, L, y, size, font); y += size + 5 }
+        }
+        for (t in tables) {
+            val total = t.widths.sum(); val tw = W - 2 * L
+            val cols = t.widths.map { it / total * tw }
+            val size = t.size; val rowH = size + 9f
+            fun fit(s: String, font: PDFont, w: Float): String { var v = s; while (v.isNotEmpty() && width(font, v, size) > w - 6) v = v.dropLast(1); return if (v.length < s.length && v.length > 1) v.dropLast(1) + "…" else v }
+            fun headRow() {
+                rect(L, y, tw, rowH, color); var x = L
+                t.head.forEachIndexed { i, h -> val c = fit(h, b, cols[i]); val tx = if (i == 0 || !t.centre) x + 4 else x + (cols[i] - width(b, c, size)) / 2; text(c, tx, y + rowH - 6, size, b, AColor.WHITE); x += cols[i] }
+                y += rowH
+            }
+            if (y + 22 + rowH * 3 > H - 50) header()
+            if (t.title.isNotEmpty()) { y += 6; text(t.title, L, y + 10, 12.5f, b); y += 18 }
+            headRow()
+            t.rows.forEachIndexed { r, row ->
+                if (y + rowH > H - 46) { header(); headRow() }
+                val bold = t.boldLast && r == t.rows.lastIndex
+                rect(L, y, tw, rowH, if (bold) AColor(0xEC, 0xEC, 0xF4) else if (r % 2 == 0) AColor.WHITE else AColor(0xF7, 0xF7, 0xFA))
+                var x = L
+                row.forEachIndexed { i, cell ->
+                    val fill = t.cellColor(r, i, cell)
+                    if (fill != null) rect(x + 1, y + 1, cols[i] - 2, rowH - 2, fill)
+                    val font = if (bold || i == 0) b else f
+                    val c = fit(cell, font, cols[i])
+                    var col = if (fill != null) t.cellText(fill) else AColor(0x22, 0x22, 0x22)
+                    if (t.statusColumn == i) col = statusInk(cell)
+                    val tx = if (i == 0 || !t.centre) x + 4 else x + (cols[i] - width(font, c, size)) / 2
+                    text(c, tx, y + rowH - 6, size, font, col); x += cols[i]
+                }
+                cs!!.setStrokingColor(AColor(0xE4, 0xE4, 0xEA)); cs!!.moveTo(L, H - y - rowH); cs!!.lineTo(L + tw, H - y - rowH); cs!!.stroke()
+                y += rowH
+            }
+            if (t.note.isNotEmpty()) { y += 4; text(t.note, L, y + 9, 8.5f, f, AColor(0x77, 0x77, 0x80)); y += 14 }
+            y += 12
         }
         cs?.close()
         val dir = File(Pc.dataDir, "PDF").apply { mkdirs() }
@@ -178,4 +240,20 @@ object PdfMaker {
             }
         }
     }
+}
+
+
+private fun statusInk(s: String) = when (s) { "Done", "Present", "Approved" -> AColor(0x1E, 0x8E, 0x3E); "Overdue", "Absent", "Rejected" -> AColor(0xC6, 0x28, 0x28); "In progress" -> AColor(0x3B, 0x5B, 0xDB); else -> AColor(0xB2, 0x6A, 0x00) }
+
+/**
+ * A real table in a PDF: a coloured header row (repeated on each new page), striped rows, cells cut with "…" instead of
+ * running over. [cellFill] colours a cell (the attendance register uses it for P / A / L…).
+ */
+class PdfTable(
+    val title: String, val head: List<String>, val rows: List<List<String>>, val widths: List<Float> = head.map { 1f },
+    val statusColumn: Int = -1, val size: Float = 9f, val centre: Boolean = true, val boldLast: Boolean = false, val note: String = "",
+    val cellFill: ((row: Int, col: Int, value: String) -> AColor?)? = null,
+) {
+    fun cellColor(r: Int, c: Int, v: String) = cellFill?.invoke(r, c, v)
+    fun cellText(fill: AColor): AColor = if ((fill.red * 299 + fill.green * 587 + fill.blue * 114) / 1000 < 150) AColor.WHITE else AColor(0x22, 0x22, 0x22)
 }

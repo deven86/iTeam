@@ -68,7 +68,9 @@ fun Sync.saveBiz(p: JSONObject, convID0: String) {
     val isNew = existing == null
     // Legal: a "Team only" comment never goes into a chat the client is in — it stays on this phone.
     val subject = p.optString("subjectID")
-    val convID = if (p.optString("module") == "legal" && p.optString("kind") == "comment" && p.optString("subtitle") == LegalMoney.TEAM_ONLY &&
+    val staffOnly = (p.optString("module") == "legal" && p.optString("kind") == "comment" && p.optString("subtitle") == LegalMoney.TEAM_ONLY) ||
+        (p.optString("module") == "admissions" && p.optString("kind") == "teachernote" && p.optString("subtitle") == School.STAFF_ONLY)
+    val convID = if (staffOnly &&
         subject.isNotEmpty() && store.conv(convID0)?.members?.contains(subject) == true) "" else convID0
     if (convID.isNotEmpty() && store.conv(convID) != null) {
         val answer = BizSpecs.spec(p.optString("module"))?.kind(p.optString("kind"))?.clientAnswers == true
@@ -81,10 +83,12 @@ fun Sync.saveBiz(p: JSONObject, convID0: String) {
     }
     runCatching { procBridge(p) }
     runCatching { legalBridge(p) }
+    runCatching { schoolBridge(p, existing) }
     // Rent: a payment settles the oldest due charges.
-    if (isNew && p.optString("module") == "rent" && p.optString("kind") == "payment" && !p.optBoolean("deleted")) {
+    // School: a fee payment settles the oldest due fees too.
+    if (isNew && p.optString("module") in listOf("rent", "admissions") && p.optString("kind") == "payment" && !p.optBoolean("deleted")) {
         var left = p.optDouble("amount", 0.0)
-        store.bizList("rent").filter { it.parentID == p.optString("parentID") && !it.deleted && it.kind == "charge" && it.status == "Due" }
+        store.bizList(p.optString("module")).filter { it.parentID == p.optString("parentID") && !it.deleted && it.kind in listOf("charge", "fee") && it.status == "Due" }
             .sortedBy { it.due ?: it.created }.forEach { c ->
                 if (c.amount <= left + 0.5) {
                     left -= c.amount
@@ -452,4 +456,82 @@ fun Sync.bResendRecentOnce() {
         flush()
     }
     if (sent > 0) CrashReport.crumb("stock/builder: sent $sent recent records again")
+}
+
+
+/**
+ * School & college (same as the iPhone's School.bridge): a fee payment goes into the school's Finance (received);
+ * a result of Passed / Promoted moves the student to the next standard or year (or Passed out); "Promoted with KT"
+ * adds the KT subjects to follow up.
+ */
+fun Sync.schoolBridge(p: JSONObject, existing: Rec?) {
+    if (p.optString("module") != "admissions") return
+    val student = store.bizRec(p.optString("parentID")) ?: return
+    when (p.optString("kind")) {
+        "payment" -> {
+            var book = student.extra("company")
+            if (book.isEmpty() || attCompany(book)?.let { isStaff(it, me) } != true) book = "personal"
+            val id = "fin_sf_" + p.optString("id")
+            val old = store.finList().firstOrNull { it.id == id }
+            val amount = p.optDouble("amount", 0.0).let { if (it.isNaN()) 0.0 else it }
+            val d = old?.d?.let { JSONObject(it.toString()) } ?: JSONObject()
+            d.put("title", "Fees — " + student.title).put("party", student.title).put("reference", p.optString("notes"))
+            p.optString("subtitle").takeIf { it.isNotEmpty() }?.let { d.put("mode", it) }
+            val date = p.optDoubleOrNull("date")?.let { SwiftDate.toMillis(it) } ?: System.currentTimeMillis()
+            finSave(old, book, date, amount, "in", "paid", "Fees received", d, deleted = p.optBoolean("deleted") || amount == 0.0, id = id)
+        }
+        "result" -> {
+            val st = p.optString("status")
+            if (p.optBoolean("deleted") || existing?.status == st) return
+            if (st !in School.movesUp && st != "Passed out") return
+            val type = student.s("subtitle")
+            val now = student.extra("Standard / year").ifEmpty { p.optString("title") }
+            val next = if (st == "Passed out") "" else School.next(type, now)
+            val sp = JSONObject(student.p.toString())
+            val x = sp.optJSONObject("extra") ?: JSONObject()
+            if (next.isEmpty()) sp.put("status", "Passed out") else { x.put("Standard / year", next); if (student.status !in listOf("Studying", "Admitted")) sp.put("status", "Studying") }
+            sp.put("extra", x)
+            saveBiz(sp, student.conv)
+            if (st == "Promoted with KT (ATKT)") p.optJSONObject("extra")?.optString("KT subjects").orEmpty().split(",", ";", "\n").map { it.trim() }.filter { it.isNotEmpty() }.forEach { sub ->
+                saveBiz(Biz.new("admissions", "kt", student.id).put("subjectID", student.subjectID).put("title", sub).put("subtitle", now).put("status", "Pending"), student.conv)
+            }
+        }
+    }
+}
+/** Mark sheet and fee statement as plain lines (Android PDF); the PC draws them as tables. */
+object SchoolPaper {
+    fun head(s: Rec) = listOf(s.title, listOf(s.s("subtitle"), s.extra("Standard / year"), s.extra("Division").let { if (it.isEmpty()) "" else "Div $it" }).filter { it.isNotEmpty() }.joinToString(" · "),
+        listOf("GR no. " + s.extra("GR no."), "Roll no. " + s.extra("Roll no."), s.extra("Academic year")).filter { !it.endsWith(" ") && it.isNotEmpty() }.joinToString(" · "),
+        listOf(s.extra("Board / university"), s.extra("Examining body")).filter { it.isNotEmpty() }.joinToString(" · "), "")
+    fun marksheet(s: Rec, kids: List<Rec>): List<String> {
+        val marks = kids.filter { it.kind == "marks" && !it.deleted }
+        val out = head(s).toMutableList()
+        if (marks.isEmpty()) out += "No marks entered yet."
+        for ((exam, list) in marks.groupBy { it.title.ifEmpty { "Exam" } }) {
+            out += "## $exam"
+            var got = 0.0; var max = 0.0
+            list.sortedBy { it.s("subtitle") }.forEach { m ->
+                val outOf = num(m.extra("Out of")); got += m.amount; max += outOf
+                out += "${m.s("subtitle").ifEmpty { "Subject" }}: ${fmtMarks(m.amount)}" + (if (outOf > 0) " / ${fmtMarks(outOf)}" else "") +
+                    (if (m.extra("Grade").isNotEmpty()) "  · Grade ${m.extra("Grade")}" else "") + (if (m.status.isNotEmpty()) "  · ${m.status}" else "")
+            }
+            out += "Total: ${fmtMarks(got)}" + (if (max > 0) " / ${fmtMarks(max)}  (" + "%.1f".format(got * 100 / max) + "%)" else "")
+        }
+        kids.filter { it.kind == "result" && !it.deleted }.sortedBy { it.date ?: it.created }.forEach { r ->
+            out += ""; out += "Result ${r.title}: ${r.status}" + r.extra("Percentage / CGPA").let { if (it.isEmpty()) "" else " · $it" } + r.extra("KT subjects").let { if (it.isEmpty()) "" else " · KT: $it" }
+        }
+        out += ""; out += "Class teacher: ______________     Principal: ______________"
+        return out
+    }
+    fun fees(s: Rec, kids: List<Rec>): List<String> {
+        val fees = kids.filter { it.kind == "fee" && !it.deleted }; val pays = kids.filter { it.kind == "payment" && !it.deleted }
+        val out = head(s).toMutableList()
+        out += "## Fees"
+        fees.sortedBy { it.due ?: it.created }.forEach { f -> out += "${f.s("subtitle")} ${f.title}: ${money(f.amount)} · ${f.status}" + (f.due?.let { " · due ${dateText(it)}" } ?: "") }
+        out += "## Payments"
+        pays.sortedBy { it.date ?: it.created }.forEach { p -> out += "${p.date?.let { dateText(it) } ?: ""}: ${money(p.amount)} · ${p.s("subtitle")}" + (if (p.s("notes").isEmpty()) "" else " · Receipt ${p.s("notes")}") }
+        out += ""; out += "Total fees ${money(fees.sumOf { it.amount })} · Paid ${money(pays.sumOf { it.amount })} · Due ${money(fees.filter { it.status == "Due" }.sumOf { it.amount })}"
+        return out
+    }
+    fun fmtMarks(v: Double) = if (v % 1.0 == 0.0) "%.0f".format(v) else "%.1f".format(v)
 }

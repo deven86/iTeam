@@ -292,30 +292,67 @@ enum BizSpecs {
         balanceLabel: bizL("Spent"), clientWord: bizL("pet parent"))
 
     // MARK: Admissions (schools & colleges)
+    // School & college (18 Dec 2026, same keys as Android/PC): every kind of institution, full student file, parents and
+    // emergency contact, fees into the company's Finance, attendance, homework, marks & mark sheet, results with promotion
+    // (pass / promoted / KT / fail), teacher notes, notices, meetings, grievances and feedback.
     static let admissions = BizSpec(
-        module: "admissions", tab: .admissions, title: bizL("Admissions"), icon: "graduationcap.circle.fill", colors: [0x00B4DB, 0x0083B0],
-        parent: BizKind(id: "applicant", label: bizL("Applicant"), plural: bizL("Applicants"), icon: "person.crop.circle.badge.plus",
-                        fields: [.init(key: .title, label: bizL("Student name")), .init(key: .subtitle, label: bizL("Class / course applying for")),
-                                 .init(key: .phone, label: bizL("Parent / student phone")), .init(key: .date, label: bizL("Enquiry date")),
+        module: "admissions", tab: .admissions, title: bizL("Admissions & School"), icon: "graduationcap.circle.fill", colors: [0x00B4DB, 0x0083B0],
+        parent: BizKind(id: "applicant", label: bizL("Student"), plural: bizL("Students"), icon: "person.crop.circle.badge.plus",
+                        fields: [.init(key: .title, label: bizL("Student name")), .init(key: .subtitle, label: bizL("Institution / course"), options: School.types),
+                                 .init(key: .phone, label: bizL("Parent / student phone")), .init(key: .date, label: bizL("Enquiry / registration date")),
                                  .init(key: .status, label: bizL("Stage")), .init(key: .notes, label: bizL("Notes"))],
-                        statuses: ["Enquiry", "Applied", "Documents pending", "Test / interview", "Selected", "Waitlisted", "Admitted", "Rejected", "Withdrawn"],
-                        doneStatuses: ["Admitted", "Rejected", "Withdrawn"], linkable: true,
-                        extras: ["Parent / guardian", "Academic year", "Previous school / college", "Marks / %", "Category", "Source (walk-in, website, referral)"]),
+                        statuses: ["Enquiry", "Registered", "Applied", "Documents pending", "Test / interview", "Selected", "Waitlisted", "Admitted", "Studying",
+                                   "Passed out", "Left / TC issued", "Rejected", "Withdrawn"],
+                        doneStatuses: ["Passed out", "Left / TC issued", "Rejected", "Withdrawn"], linkable: true,
+                        extras: School.extras),
         children: [
-            BizKind(id: "followup", label: bizL("Follow-up"), plural: bizL("Follow-ups"), icon: "phone.arrow.up.right",
+            BizKind(id: "followup", label: bizL("Enquiry follow-up"), plural: bizL("Enquiry follow-ups"), icon: "phone.arrow.up.right",
                     fields: [.init(key: .date, label: bizL("Date & time")), .init(key: .title, label: bizL("Call / visit about")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Outcome"))],
                     statuses: ["Planned", "Done", "No answer"], doneStatuses: ["Done", "No answer"]),
             BizKind(id: "test", label: bizL("Entrance test / interview"), plural: bizL("Tests & interviews"), icon: "pencil.and.list.clipboard",
                     fields: [.init(key: .date, label: bizL("Date & time")), .init(key: .title, label: bizL("Test / interview")), .init(key: .status, label: bizL("Result")), .init(key: .notes, label: bizL("Marks, remarks"))],
                     statuses: ["Scheduled", "Passed", "Failed", "Absent"], doneStatuses: ["Passed", "Failed", "Absent"]),
             BizKind(id: "document", label: bizL("Document"), plural: bizL("Documents checklist"), icon: "doc.badge.ellipsis",
-                    fields: [.init(key: .title, label: bizL("Document (LC, marksheet, Aadhaar…)")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Notes"))],
+                    fields: [.init(key: .title, label: bizL("Document (LC / TC, marksheet, birth certificate, Aadhaar, photos…)")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Notes"))],
                     statuses: ["Pending", "Received", "Verified"], doneStatuses: ["Verified"], clientCanAdd: true),
-            BizKind(id: "fee", label: bizL("Admission fee"), plural: bizL("Fees"), icon: Currency.icon(".circle"),
-                    fields: [.init(key: .title, label: bizL("For (form, admission, term 1…)")), .init(key: .amount, label: bizL("Amount")), .init(key: .due, label: bizL("Due")), .init(key: .status, label: bizL("Status"))],
-                    statuses: ["Due", "Paid"], doneStatuses: ["Paid"], sign: 1, countWhen: "Due"),
+            BizKind(id: "fee", label: bizL("Fee"), plural: bizL("Fees"), icon: Currency.icon(".circle"),
+                    fields: [.init(key: .subtitle, label: bizL("Fee head"), options: School.feeHeads), .init(key: .title, label: bizL("For (term 1, year 2026-27…)")),
+                             .init(key: .amount, label: bizL("Amount")), .init(key: .due, label: bizL("Due")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Notes / concession"))],
+                    statuses: ["Due", "Paid", "Waived"], doneStatuses: ["Paid", "Waived"], sign: 1, countWhen: "Due"),
             BizKind(id: "payment", label: bizL("Payment received"), plural: bizL("Payments"), icon: "arrow.down.circle.fill",
                     fields: [.init(key: .amount, label: bizL("Amount")), .init(key: .date, label: bizL("Date")), .init(key: .subtitle, label: bizL("Mode"), options: ["Cash", "UPI", "Bank", "Cheque", "DD"]), .init(key: .notes, label: bizL("Receipt no."))]),
+            BizKind(id: "attendance", label: bizL("Attendance"), plural: bizL("Attendance"), icon: "checkmark.circle",
+                    fields: [.init(key: .date, label: bizL("Date")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Note"))],
+                    statuses: ["Present", "Absent", "Late", "Leave"], doneStatuses: ["Present", "Absent", "Late", "Leave"]),
+            BizKind(id: "homework", label: bizL("Homework"), plural: bizL("Homework"), icon: "book.closed",
+                    fields: [.init(key: .title, label: bizL("Homework")), .init(key: .subtitle, label: bizL("Subject")), .init(key: .due, label: bizL("Due")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Details"))],
+                    statuses: ["Assigned", "Submitted", "Checked", "Not done"], doneStatuses: ["Checked", "Not done"], clientAnswers: true),
+            BizKind(id: "marks", label: bizL("Marks"), plural: bizL("Marks"), icon: "chart.bar.doc.horizontal",
+                    fields: [.init(key: .title, label: bizL("Exam (unit test 1, term 1, semester 1, final…)")), .init(key: .subtitle, label: bizL("Subject")),
+                             .init(key: .amount, label: bizL("Marks obtained")), .init(key: .date, label: bizL("Date")), .init(key: .status, label: bizL("Result")), .init(key: .notes, label: bizL("Remarks"))],
+                    statuses: ["Pass", "Fail", "Absent"], doneStatuses: ["Pass", "Fail", "Absent"], extras: ["Out of", "Grade"]),
+            BizKind(id: "result", label: bizL("Year result"), plural: bizL("Results & promotion"), icon: "rosette",
+                    fields: [.init(key: .title, label: bizL("Standard / year (e.g. 8th, FY B.Pharm)")), .init(key: .date, label: bizL("Result date")),
+                             .init(key: .status, label: bizL("Result")), .init(key: .notes, label: bizL("Remarks"))],
+                    statuses: School.results, doneStatuses: School.results, extras: ["Percentage / CGPA", "KT subjects", "Next standard / year"]),
+            BizKind(id: "kt", label: bizL("KT / backlog subject"), plural: bizL("KT / backlog"), icon: "exclamationmark.triangle",
+                    fields: [.init(key: .title, label: bizL("Subject")), .init(key: .subtitle, label: bizL("Semester / year")), .init(key: .due, label: bizL("Re-exam date")),
+                             .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Notes"))],
+                    statuses: ["Pending", "Appeared", "Cleared"], doneStatuses: ["Cleared"]),
+            BizKind(id: "teachernote", label: bizL("Teacher's note"), plural: bizL("Teachers' notes"), icon: "note.text",
+                    fields: [.init(key: .title, label: bizL("Note")), .init(key: .subtitle, label: bizL("Who can see it"), options: ["Parent can see", School.staffOnly]),
+                             .init(key: .date, label: bizL("Date")), .init(key: .notes, label: bizL("Details"))]),
+            BizKind(id: "notice", label: bizL("Notice"), plural: bizL("Notices"), icon: "megaphone",
+                    fields: [.init(key: .title, label: bizL("Notice")), .init(key: .date, label: bizL("Date")), .init(key: .notes, label: bizL("Details"))]),
+            BizKind(id: "meeting", label: bizL("Parent meeting"), plural: bizL("Parent meetings"), icon: "person.2",
+                    fields: [.init(key: .title, label: bizL("About (PTM, counselling…)")), .init(key: .date, label: bizL("Date & time")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("What was discussed"))],
+                    statuses: ["Scheduled", "Done", "Missed"], doneStatuses: ["Done", "Missed"], clientAnswers: true),
+            BizKind(id: "grievance", label: bizL("Grievance"), plural: bizL("Grievances"), icon: "exclamationmark.bubble",
+                    fields: [.init(key: .title, label: bizL("Grievance")), .init(key: .date, label: bizL("Raised")), .init(key: .status, label: bizL("Status")), .init(key: .notes, label: bizL("Details and action taken"))],
+                    statuses: ["Open", "Under review", "Resolved", "Closed"], doneStatuses: ["Resolved", "Closed"], clientCanAdd: true),
+            BizKind(id: "feedback", label: bizL("Feedback"), plural: bizL("Feedback"), icon: "star.bubble",
+                    fields: [.init(key: .title, label: bizL("Feedback")), .init(key: .subtitle, label: bizL("Rating"), options: ["5 — Excellent", "4 — Good", "3 — Okay", "2 — Poor", "1 — Very poor"]),
+                             .init(key: .date, label: bizL("Date")), .init(key: .notes, label: bizL("Details"))], clientCanAdd: true),
         ],
         balanceLabel: bizL("Fees due"), clientWord: bizL("parent"))
 
@@ -607,5 +644,53 @@ extension Double {
     var wholeText: String {
         guard isFinite else { return "0" }
         return abs(self) < 9e18 ? String(Int(self)) : String(format: "%.0f", self)
+    }
+}
+
+
+/// School & college lists and rules — the same on iPhone, Android and the PC (android/…/BizSpec.kt `School`).
+enum School {
+    static let staffOnly = "Staff only (not the parent)"
+    static let types = ["School — State board (SSC)", "School — CBSE", "School — ICSE", "International school (IB / IGCSE / Cambridge)", "Junior college (11th–12th)",
+        "Engineering (B.E. / B.Tech)", "Polytechnic (Diploma)", "Law — 3 years (LL.B.)", "Law — 5 years (B.A. / B.B.A. LL.B.)", "B.Pharm", "D.Pharm", "Other college / course"]
+    static let branches = ["Artificial Intelligence & ML", "Computer", "Information Technology", "Civil", "Mechanical", "Electrical", "Electronics & Telecommunication",
+        "Electronics", "Chemical", "Data Science", "Automobile"]
+    static let feeHeads = ["Admission", "Tuition", "Term", "Exam", "Development", "Library", "Laboratory", "Transport", "Hostel", "Uniform & books", "Activity", "Other"]
+    static let results = ["Passed", "Promoted", "Promoted with KT (ATKT)", "Failed", "Detained / year down", "Passed out"]
+    static let movesUp: Set<String> = ["Passed", "Promoted", "Promoted with KT (ATKT)"]
+    static let extras = ["Standard / year", "Division", "Roll no.", "GR no.", "Govt ID (APAAR / PEN / Saral)", "Branch / stream", "Custom branch / course",
+        "Board / university", "Affiliated to", "Examining body", "Academic year", "Date of birth", "Gender", "Blood group", "Address",
+        "Father's name", "Father's phone", "Mother's name", "Mother's phone", "Parent / guardian", "Parent email", "Parent occupation",
+        "Emergency contact name", "Emergency contact phone", "Emergency relation", "Previous school / college", "Marks / %", "Category",
+        "Source (walk-in, website, referral)", "Special notes (medical, allergy)", "Transport (bus route)"]
+
+    static func years(_ type: String) -> Int {
+        if type.hasPrefix("Engineering") || type == "B.Pharm" { return 4 }
+        if type.hasPrefix("Polytechnic") || type.hasPrefix("Law — 3") { return 3 }
+        if type.hasPrefix("Law — 5") { return 5 }
+        if type == "D.Pharm" || type.hasPrefix("Junior college") { return 2 }
+        if type.hasPrefix("Other college") { return 3 }
+        return 0
+    }
+    private static let school = ["Nursery", "Jr. KG", "Sr. KG", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"]
+    private static let eng = ["FE", "SE", "TE", "BE"]
+    static func yearName(_ n: Int) -> String { n == 1 ? "1st year" : n == 2 ? "2nd year" : n == 3 ? "3rd year" : "\(n)th year" }
+    private static func ordinal(_ m: Int) -> String {
+        let suf = (11...13).contains(m % 100) ? "th" : m % 10 == 1 ? "st" : m % 10 == 2 ? "nd" : m % 10 == 3 ? "rd" : "th"
+        return "\(m)\(suf)"
+    }
+    /// The next standard or year after a pass / promotion; "" = the course is over (passed out).
+    static func next(_ type: String, _ current: String) -> String {
+        let c = current.trimmingCharacters(in: .whitespaces)
+        if let i = eng.firstIndex(where: { $0.caseInsensitiveCompare(c) == .orderedSame }) { return i + 1 < eng.count ? eng[i + 1] : "" }
+        if let i = school.firstIndex(where: { $0.caseInsensitiveCompare(c) == .orderedSame }) {
+            return i + 1 < school.count ? school[i + 1] : (type.hasPrefix("International") ? "11th (IB DP 1)" : "")
+        }
+        guard let r = c.range(of: "\\d+", options: .regularExpression), let n = Int(c[r]) else { return "" }
+        let max = years(type) > 0 ? years(type) : (type.hasPrefix("International") ? 12 : 10)
+        let last = type.hasPrefix("Junior college") ? 12 : max
+        if n >= last { return "" }
+        if c.localizedCaseInsensitiveContains("year") || (years(type) > 0 && !type.hasPrefix("Junior")) { return yearName(n + 1) }
+        return ordinal(n + 1)
     }
 }

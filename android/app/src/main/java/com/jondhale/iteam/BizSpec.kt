@@ -239,30 +239,67 @@ object BizSpecs {
 
 
 
+    // School & college (18 Dec 2026, his list): every kind of institution, full student file, parents and emergency
+    // contact, fees linked to the company's Finance, attendance, homework, marks & mark sheet, results with promotion
+    // (pass / promoted / KT / fail), teacher notes, notices, meetings, grievances and feedback. Same keys as the iPhone.
     val admissions = BizSpec(
-        module = "admissions", tab = "admissions", title = "Admissions", icon = "graduationcap.circle.fill", colors = longListOf(0xFF00B4DB, 0xFF0083B0),
-        parent = BizKind(id = "applicant", label = "Applicant", plural = "Applicants", icon = "person.crop.circle.badge.plus",
-                        fields = listOf(BF(key = BK.title, label = "Student name"), BF(key = BK.subtitle, label = "Class / course applying for"),
-                                 BF(key = BK.phone, label = "Parent / student phone"), BF(key = BK.date, label = "Enquiry date"),
+        module = "admissions", tab = "admissions", title = "Admissions & School", icon = "graduationcap.circle.fill", colors = longListOf(0xFF00B4DB, 0xFF0083B0),
+        parent = BizKind(id = "applicant", label = "Student", plural = "Students", icon = "person.crop.circle.badge.plus",
+                        fields = listOf(BF(key = BK.title, label = "Student name"), BF(key = BK.subtitle, label = "Institution / course", options = School.types),
+                                 BF(key = BK.phone, label = "Parent / student phone"), BF(key = BK.date, label = "Enquiry / registration date"),
                                  BF(key = BK.status, label = "Stage"), BF(key = BK.notes, label = "Notes")),
-                        statuses = listOf("Enquiry", "Applied", "Documents pending", "Test / interview", "Selected", "Waitlisted", "Admitted", "Rejected", "Withdrawn"),
-                        doneStatuses = listOf("Admitted", "Rejected", "Withdrawn"), linkable = true,
-                        extras = listOf("Parent / guardian", "Academic year", "Previous school / college", "Marks / %", "Category", "Source (walk-in, website, referral)")),
+                        statuses = listOf("Enquiry", "Registered", "Applied", "Documents pending", "Test / interview", "Selected", "Waitlisted", "Admitted", "Studying",
+                            "Passed out", "Left / TC issued", "Rejected", "Withdrawn"),
+                        doneStatuses = listOf("Passed out", "Left / TC issued", "Rejected", "Withdrawn"), linkable = true,
+                        extras = School.extras),
         children = listOf(
-            BizKind(id = "followup", label = "Follow-up", plural = "Follow-ups", icon = "phone.arrow.up.right",
+            BizKind(id = "followup", label = "Enquiry follow-up", plural = "Enquiry follow-ups", icon = "phone.arrow.up.right",
                     fields = listOf(BF(key = BK.date, label = "Date & time"), BF(key = BK.title, label = "Call / visit about"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Outcome")),
                     statuses = listOf("Planned", "Done", "No answer"), doneStatuses = listOf("Done", "No answer")),
             BizKind(id = "test", label = "Entrance test / interview", plural = "Tests & interviews", icon = "pencil.and.list.clipboard",
                     fields = listOf(BF(key = BK.date, label = "Date & time"), BF(key = BK.title, label = "Test / interview"), BF(key = BK.status, label = "Result"), BF(key = BK.notes, label = "Marks, remarks")),
                     statuses = listOf("Scheduled", "Passed", "Failed", "Absent"), doneStatuses = listOf("Passed", "Failed", "Absent")),
             BizKind(id = "document", label = "Document", plural = "Documents checklist", icon = "doc.badge.ellipsis",
-                    fields = listOf(BF(key = BK.title, label = "Document (LC, marksheet, Aadhaar…)"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Notes")),
+                    fields = listOf(BF(key = BK.title, label = "Document (LC / TC, marksheet, birth certificate, Aadhaar, photos…)"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Notes")),
                     statuses = listOf("Pending", "Received", "Verified"), doneStatuses = listOf("Verified"), clientCanAdd = true),
-            BizKind(id = "fee", label = "Admission fee", plural = "Fees", icon = "indianrupeesign.circle",
-                    fields = listOf(BF(key = BK.title, label = "For (form, admission, term 1…)"), BF(key = BK.amount, label = "Amount"), BF(key = BK.due, label = "Due"), BF(key = BK.status, label = "Status")),
-                    statuses = listOf("Due", "Paid"), doneStatuses = listOf("Paid"), sign = 1, countWhen = "Due"),
+            BizKind(id = "fee", label = "Fee", plural = "Fees", icon = "indianrupeesign.circle",
+                    fields = listOf(BF(key = BK.subtitle, label = "Fee head", options = School.feeHeads), BF(key = BK.title, label = "For (term 1, year 2026-27…)"),
+                             BF(key = BK.amount, label = "Amount"), BF(key = BK.due, label = "Due"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Notes / concession")),
+                    statuses = listOf("Due", "Paid", "Waived"), doneStatuses = listOf("Paid", "Waived"), sign = 1, countWhen = "Due"),
             BizKind(id = "payment", label = "Payment received", plural = "Payments", icon = "arrow.down.circle.fill",
                     fields = listOf(BF(key = BK.amount, label = "Amount"), BF(key = BK.date, label = "Date"), BF(key = BK.subtitle, label = "Mode", options = listOf("Cash", "UPI", "Bank", "Cheque", "DD")), BF(key = BK.notes, label = "Receipt no."))),
+            BizKind(id = "attendance", label = "Attendance", plural = "Attendance", icon = "checkmark.circle",
+                    fields = listOf(BF(key = BK.date, label = "Date"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Note")),
+                    statuses = listOf("Present", "Absent", "Late", "Leave"), doneStatuses = listOf("Present", "Absent", "Late", "Leave")),
+            BizKind(id = "homework", label = "Homework", plural = "Homework", icon = "book.closed",
+                    fields = listOf(BF(key = BK.title, label = "Homework"), BF(key = BK.subtitle, label = "Subject"), BF(key = BK.due, label = "Due"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Details")),
+                    statuses = listOf("Assigned", "Submitted", "Checked", "Not done"), doneStatuses = listOf("Checked", "Not done"), clientAnswers = true),
+            BizKind(id = "marks", label = "Marks", plural = "Marks", icon = "chart.bar.doc.horizontal",
+                    fields = listOf(BF(key = BK.title, label = "Exam (unit test 1, term 1, semester 1, final…)"), BF(key = BK.subtitle, label = "Subject"),
+                             BF(key = BK.amount, label = "Marks obtained"), BF(key = BK.date, label = "Date"), BF(key = BK.status, label = "Result"), BF(key = BK.notes, label = "Remarks")),
+                    statuses = listOf("Pass", "Fail", "Absent"), doneStatuses = listOf("Pass", "Fail", "Absent"), extras = listOf("Out of", "Grade")),
+            BizKind(id = "result", label = "Year result", plural = "Results & promotion", icon = "rosette",
+                    fields = listOf(BF(key = BK.title, label = "Standard / year (e.g. 8th, FY B.Pharm)"), BF(key = BK.date, label = "Result date"),
+                             BF(key = BK.status, label = "Result"), BF(key = BK.notes, label = "Remarks")),
+                    statuses = School.results, doneStatuses = School.results, extras = listOf("Percentage / CGPA", "KT subjects", "Next standard / year")),
+            BizKind(id = "kt", label = "KT / backlog subject", plural = "KT / backlog", icon = "exclamationmark.triangle",
+                    fields = listOf(BF(key = BK.title, label = "Subject"), BF(key = BK.subtitle, label = "Semester / year"), BF(key = BK.due, label = "Re-exam date"),
+                             BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Notes")),
+                    statuses = listOf("Pending", "Appeared", "Cleared"), doneStatuses = listOf("Cleared")),
+            BizKind(id = "teachernote", label = "Teacher's note", plural = "Teachers' notes", icon = "note.text",
+                    fields = listOf(BF(key = BK.title, label = "Note"), BF(key = BK.subtitle, label = "Who can see it", options = listOf("Parent can see", School.STAFF_ONLY)),
+                             BF(key = BK.date, label = "Date"), BF(key = BK.notes, label = "Details"))),
+            BizKind(id = "notice", label = "Notice", plural = "Notices", icon = "megaphone",
+                    fields = listOf(BF(key = BK.title, label = "Notice"), BF(key = BK.date, label = "Date"), BF(key = BK.notes, label = "Details"))),
+            BizKind(id = "meeting", label = "Parent meeting", plural = "Parent meetings", icon = "person.2",
+                    fields = listOf(BF(key = BK.title, label = "About (PTM, counselling…)"), BF(key = BK.date, label = "Date & time"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "What was discussed")),
+                    statuses = listOf("Scheduled", "Done", "Missed"), doneStatuses = listOf("Done", "Missed"), clientAnswers = true),
+            BizKind(id = "grievance", label = "Grievance", plural = "Grievances", icon = "exclamationmark.bubble",
+                    fields = listOf(BF(key = BK.title, label = "Grievance"), BF(key = BK.date, label = "Raised"), BF(key = BK.status, label = "Status"), BF(key = BK.notes, label = "Details and action taken")),
+                    statuses = listOf("Open", "Under review", "Resolved", "Closed"), doneStatuses = listOf("Resolved", "Closed"), clientCanAdd = true),
+            BizKind(id = "feedback", label = "Feedback", plural = "Feedback", icon = "star.bubble",
+                    fields = listOf(BF(key = BK.title, label = "Feedback"), BF(key = BK.subtitle, label = "Rating", options = listOf("5 — Excellent", "4 — Good", "3 — Okay", "2 — Poor", "1 — Very poor")),
+                             BF(key = BK.date, label = "Date"), BF(key = BK.notes, label = "Details")), clientCanAdd = true),
         ),
         balanceLabel = "Fees due", clientWord = "parent")
 
@@ -523,4 +560,61 @@ object BizSpecs {
     private val allPro by lazy { allBase.map { if (it.module == "legal") legalPro else it } }
     val all: List<BizSpec> get() = if (LawPro.on) allPro else allBase
     fun spec(module: String) = all.firstOrNull { it.module == module }
+}
+
+
+/** School & college lists and rules, the same on iPhone, Android and the PC. */
+object School {
+    const val STAFF_ONLY = "Staff only (not the parent)"
+    val types = listOf("School — State board (SSC)", "School — CBSE", "School — ICSE", "International school (IB / IGCSE / Cambridge)", "Junior college (11th–12th)",
+        "Engineering (B.E. / B.Tech)", "Polytechnic (Diploma)", "Law — 3 years (LL.B.)", "Law — 5 years (B.A. / B.B.A. LL.B.)", "B.Pharm", "D.Pharm", "Other college / course")
+    val branches = listOf("Artificial Intelligence & ML", "Computer", "Information Technology", "Civil", "Mechanical", "Electrical", "Electronics & Telecommunication",
+        "Electronics", "Chemical", "Data Science", "Automobile")
+    val streams = listOf("Science", "Commerce", "Arts", "Vocational (MCVC)")
+    val feeHeads = listOf("Admission", "Tuition", "Term", "Exam", "Development", "Library", "Laboratory", "Transport", "Hostel", "Uniform & books", "Activity", "Other")
+    val results = listOf("Passed", "Promoted", "Promoted with KT (ATKT)", "Failed", "Detained / year down", "Passed out")
+    /** Results that move the student up to the next standard or year. */
+    val movesUp = setOf("Passed", "Promoted", "Promoted with KT (ATKT)")
+    val extras = listOf("Standard / year", "Division", "Roll no.", "GR no.", "Govt ID (APAAR / PEN / Saral)", "Branch / stream", "Custom branch / course",
+        "Board / university", "Affiliated to", "Examining body", "Academic year", "Date of birth", "Gender", "Blood group", "Address",
+        "Father's name", "Father's phone", "Mother's name", "Mother's phone", "Parent / guardian", "Parent email", "Parent occupation",
+        "Emergency contact name", "Emergency contact phone", "Emergency relation", "Previous school / college", "Marks / %", "Category",
+        "Source (walk-in, website, referral)", "Special notes (medical, allergy)", "Transport (bus route)")
+
+    /** How many years a course runs (0 = school standards). */
+    fun years(type: String): Int = when {
+        type.startsWith("Engineering") || type == "B.Pharm" -> 4
+        type.startsWith("Polytechnic") || type.startsWith("Law — 3") -> 3
+        type.startsWith("Law — 5") -> 5
+        type == "D.Pharm" || type.startsWith("Junior college") -> 2
+        type.startsWith("Other college") -> 3
+        else -> 0
+    }
+    private val school = listOf("Nursery", "Jr. KG", "Sr. KG", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th")
+    private val eng = listOf("FE", "SE", "TE", "BE")
+    fun yearName(n: Int) = when (n) { 1 -> "1st year"; 2 -> "2nd year"; 3 -> "3rd year"; else -> "${n}th year" }
+    /** Standards / years to pick from for this kind of institution. */
+    fun grades(type: String): List<String> = when {
+        type.startsWith("Junior college") -> listOf("11th", "12th")
+        years(type) > 0 -> (1..years(type)).map { yearName(it) }
+        type.startsWith("International") -> school + listOf("11th (IB DP 1)", "12th (IB DP 2)")
+        else -> school
+    }
+    /**
+     * The next standard or year after a pass / promotion; "" = the course is over (passed out).
+     * Understands "8th", "Std 8", "FE/SE/TE/BE", "2nd year", "Jr. KG".
+     */
+    fun next(type: String, current: String): String {
+        val c = current.trim()
+        eng.indexOfFirst { c.equals(it, true) }.takeIf { it >= 0 }?.let { return eng.getOrNull(it + 1) ?: "" }
+        school.indexOfFirst { c.equals(it, true) }.takeIf { it >= 0 }?.let { i ->
+            return if (i + 1 < school.size) school[i + 1] else if (type.startsWith("International")) "11th (IB DP 1)" else ""
+        }
+        val n = Regex("\\d+").find(c)?.value?.toIntOrNull() ?: return ""
+        val max = if (years(type) > 0) years(type) else if (type.startsWith("International")) 12 else 10
+        val last = if (type.startsWith("Junior college")) 12 else max
+        if (n >= last) return ""
+        return if (c.contains("year", true) || years(type) > 0 && !type.startsWith("Junior")) yearName(n + 1)
+            else { val m = n + 1; m.toString() + when { m % 100 in 11..13 -> "th"; m % 10 == 1 -> "st"; m % 10 == 2 -> "nd"; m % 10 == 3 -> "rd"; else -> "th" } }
+    }
 }

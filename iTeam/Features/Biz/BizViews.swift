@@ -8,8 +8,12 @@ import UserNotifications
 extension SyncEngine {
     /// Saves a business record: in the linked person's direct chat (they see their own records), or only on my devices.
     func saveBiz(_ p: BizPayload, convID: String, uploads: [String: String] = [:]) {
-        let isNew = (try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == p.id })).first) == nil
+        let old = try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == p.id })).first
+        let isNew = old == nil
+        let oldStatus = old?.status
         var convID = convID
+        // School: a "Staff only" teacher's note never goes into a chat the parent is in.
+        if p.module == "admissions", p.kind == "teachernote", p.subtitle == School.staffOnly, LegalMoney.clientIn(convID, subject: p.subjectID, engine: self) { convID = "" }
         // Legal: a "Team only" comment never goes into a chat the client is in — it stays on my devices.
         if p.module == "legal", p.kind == "comment", p.subtitle == LegalMoney.teamOnly, LegalMoney.clientIn(convID, subject: p.subjectID, engine: self) { convID = "" }
         if !convID.isEmpty, let conv = conversation(convID) {
@@ -26,11 +30,13 @@ extension SyncEngine {
         legalBridge(p)
         // Rent: a payment settles the oldest due charges (so "rent due" always matches what's been paid).
         if isNew && p.module == "rent" && p.kind == "payment" && !p.deleted { settleRent(tenantID: p.parentID, paid: p.amount) }
+        if isNew && p.module == "admissions" && p.kind == "payment" && !p.deleted { settleRent(tenantID: p.parentID, paid: p.amount, kind: "fee") }
+        schoolBridge(p, oldStatus: oldStatus)
         BizReminders.reschedule(self)
     }
 
-    private func settleRent(tenantID: String, paid: Double) {
-        let due = ((try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.parentID == tenantID && !$0.deleted && $0.kind == "charge" && $0.status == "Due" }))) ?? [])
+    private func settleRent(tenantID: String, paid: Double, kind: String = "charge") {
+        let due = ((try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.parentID == tenantID && !$0.deleted && $0.kind == kind && $0.status == "Due" }))) ?? [])
             .sorted { ($0.due ?? $0.createdAt) < ($1.due ?? $1.createdAt) }
         var left = paid
         for c in due where c.amount <= left + 0.5 {
@@ -215,7 +221,7 @@ enum BizRole {
 
 /// Record modules that are kept per company.
 /// Modules kept per company. Legal also has "All companies" (every matter, as before).
-enum BizCompany { static let modules: Set<String> = ["procurement", "vendors", "legal", "grievance"] }
+enum BizCompany { static let modules: Set<String> = ["procurement", "vendors", "legal", "grievance", "admissions"] }
 
 struct BizHomeView: View {
     private let given: BizSpec
@@ -742,6 +748,7 @@ struct BizParentView: View {
             }
             header(r, mine: mine, balance: bal)
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted && r.status != "Disposed" { nextDateCard(children.filter { $0.kind == "hearing" }, canAdd: mine || engine.conversation(r.convID)?.isGroup == true, matter: r) }
+            if spec.module == "admissions" && r.parentID.isEmpty && !r.deleted { SchoolSection(student: r, kids: Array(children)).lookRows() }
             if spec.module == "procurement" { QuoteCompareSection(quotes: children.filter { $0.kind == "quote" }, canPick: mine).lookRows() }
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LawShareSection(matter: r, children: children).lookRows() }
             if spec.module == "legal" && LawPro.on && !isClient { LawSheetSection(matter: r).lookRows() }

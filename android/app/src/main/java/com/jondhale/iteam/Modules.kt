@@ -155,7 +155,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     var lawPro by remember { mutableStateOf(LawPro.on) }
     // Legal (Law Pro) can show one company's matters, or every matter as before.
     var lawAll by remember { mutableStateOf(app.store.pref("biz.allCompanies.legal", "1") == "1") }
-    val byCompany = module in listOf("procurement", "vendors", "grievance") || (module == "legal" && lawPro && !lawAll)
+    val byCompany = module in listOf("procurement", "vendors", "grievance", "admissions") || (module == "legal" && lawPro && !lawAll)
     var companyID by remember { mutableStateOf(app.store.pref("activeCompanyID")) }
     val companies = remember(app.tick) { app.sync.crmCompanies() }
     var moving by remember { mutableStateOf<Rec?>(null) }
@@ -604,6 +604,8 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                     }
                 }
             }
+            // School (18 Dec 2026): class, GR no., parents and emergency contact at a glance; mark sheet and fee statement as PDFs.
+            if (parent != null && module == "admissions" && !parent.deleted) item(key = "school") { SchoolCard(app, parent, kids) }
             // Order (9 Dec redesign): the entries of the record first; money, sharing, team, papers and links after them.
             if (parent != null && module == "procurement" && !parent.deleted && (owner || parent.subjectID != me)) item(key = "procitems") { ProcItemsCard(app, parent, kids, owner) }
             if (parent != null && module == "procurement") item { QuoteCompareCard(app, kids.filter { it.kind == "quote" && !it.deleted }, parent.owner == app.store.me) }
@@ -793,7 +795,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 }
                 // A new vendor or purchase belongs to the company chosen at the top of the module. So does a new matter
                 // when Law Pro shows one company (with "All companies" showing it starts without one, as on iPhone).
-                val ownCompany = spec.module in listOf("procurement", "vendors", "grievance") ||
+                val ownCompany = spec.module in listOf("procurement", "vendors", "grievance", "admissions") ||
                     (spec.module == "legal" && LawPro.on && app.store.pref("biz.allCompanies.legal", "1") != "1")
                 if (existing == null && parent == null && ownCompany)
                     p.put("extra", (p.optJSONObject("extra") ?: JSONObject()).put("company", app.store.pref("activeCompanyID")))
@@ -953,4 +955,35 @@ fun HearingSwipe(onNext: () -> Unit, onOrder: () -> Unit, content: @Composable (
             Text(tr(if (right) "Next date" else "Order passed"), color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
         }
     }) { content() }
+}
+
+
+/** Student at a glance: standard, GR no., parents, emergency contact; attendance %, fees due; mark sheet & fee statement PDFs. */
+@Composable
+fun SchoolCard(app: AppState, s: Rec, kids: List<Rec>) {
+    val att = kids.filter { it.kind == "attendance" && !it.deleted }
+    val present = att.count { it.status in listOf("Present", "Late") }
+    val due = kids.filter { it.kind == "fee" && it.status == "Due" && !it.deleted }.sumOf { it.amount }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(listOf(s.s("subtitle"), s.extra("Standard / year"), s.extra("Division").let { if (it.isEmpty()) "" else "Div $it" }, s.extra("Branch / stream")).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { tr("Student") },
+                fontWeight = FontWeight.Bold)
+            listOf("GR no." to s.extra("GR no."), "Roll no." to s.extra("Roll no."), "Govt ID" to s.extra("Govt ID (APAAR / PEN / Saral)"), "Board / university" to s.extra("Board / university"),
+                "Father" to listOf(s.extra("Father's name"), s.extra("Father's phone")).filter { it.isNotEmpty() }.joinToString(" · "),
+                "Mother" to listOf(s.extra("Mother's name"), s.extra("Mother's phone")).filter { it.isNotEmpty() }.joinToString(" · "),
+                "Emergency" to listOf(s.extra("Emergency contact name"), s.extra("Emergency relation"), s.extra("Emergency contact phone")).filter { it.isNotEmpty() }.joinToString(" · "),
+                "Special notes" to s.extra("Special notes (medical, allergy)")).filter { it.second.isNotEmpty() }.forEach { (k, v) ->
+                Row { Text(tr(k), Modifier.weight(0.4f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v, Modifier.weight(0.6f), style = MaterialTheme.typography.bodySmall) }
+            }
+            Text((if (att.isEmpty()) "" else tr("Attendance") + " ${present * 100 / att.size}% ($present/${att.size}) · ") + tr("Fees due") + " " + money(due), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Mark sheet (PDF)"), Modifier.weight(1f), fontSize = 13.sp)
+                PdfButton("Admissions", tr("Mark sheet") + " — " + s.title) { SchoolPaper.marksheet(s, kids) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Fee statement (PDF)"), Modifier.weight(1f), fontSize = 13.sp)
+                PdfButton("Admissions", tr("Fee statement") + " — " + s.title) { SchoolPaper.fees(s, kids) }
+            }
+        }
+    }
 }

@@ -102,7 +102,7 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
     var classAct by remember(module) { mutableStateOf<String?>(null) }
     var grade by remember(module) { mutableStateOf("") }
     val now = System.currentTimeMillis()
-    val upcoming = mine.filter { r -> r.kind != sp.parent?.id && !isDoneIn(sp, r) && (r.whenMs()?.let { it < now + 7 * 86_400_000L } ?: false) }.sortedBy { it.whenMs() }
+    val upcoming = mine.filter { r -> r.kind != sp.parent?.id && sp.kind(r.kind)?.statuses?.isNotEmpty() == true && !isDoneIn(sp, r) && (r.whenMs()?.let { it < now + 7 * 86_400_000L } ?: false) }.sortedBy { it.whenMs() }
     val balance = if (sp.parent != null) parents.sumOf { p -> Biz.balance(sp, kids.filter { it.parentID == p.id }) } else Biz.balance(sp, mine)
     val school = module == "admissions"
     val grades = if (school) parents.map { it.extra("Standard / year") }.filter { it.isNotEmpty() }.distinct().sorted() else emptyList()
@@ -206,7 +206,8 @@ private fun bizCharts(sp: BizSpec, mine: List<Rec>, parents: List<Rec>, kids: Li
     val out = mutableListOf<ChartData>()
     val main = sp.parent ?: sp.flat
     if (main != null && main.statuses.isNotEmpty()) { val base = if (sp.parent != null) parents else mine
-        out += ChartData(ChartData.Kind.PIE, "${main.plural} by status", main.statuses, main.statuses.map { s -> base.count { it.status == s }.toDouble() }) }
+        val used = main.statuses.filter { s -> base.any { it.status == s } }
+        out += ChartData(ChartData.Kind.PIE, "${main.plural} by status", used, used.map { s -> base.count { it.status == s }.toDouble() }) }
     val months = (5 downTo 0).map { back -> java.util.Calendar.getInstance().apply { add(java.util.Calendar.MONTH, -back) } }
     val mName = SimpleDateFormat("MMM", Locale.getDefault())
     fun inMonth(ms: Long?, c: java.util.Calendar) = ms != null && java.util.Calendar.getInstance().apply { timeInMillis = ms }.let { it.get(java.util.Calendar.YEAR) == c.get(java.util.Calendar.YEAR) && it.get(java.util.Calendar.MONTH) == c.get(java.util.Calendar.MONTH) }

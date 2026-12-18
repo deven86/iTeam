@@ -28,8 +28,8 @@ fun LifeTab(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             SoftBtn("‹ Modules") { onBack() }; Spacer(Modifier.width(12.dp))
-            Choice(listOf("events" to "Events", "views" to "Views & posts", "care" to "iLife Care"), view) { view = it } }
-        when (view) { "events" -> EventsPane(); "views" -> ViewsPane(); else -> CarePane() }
+            Choice(listOf("events" to "Events", "views" to "Views & posts", "care" to "iLife Care", "rx" to "Doctor Rx"), view) { view = it } }
+        when (view) { "events" -> EventsPane(); "views" -> ViewsPane(); "rx" -> RxPane(); else -> CarePane() }
     }
 }
 
@@ -284,5 +284,82 @@ private fun MedSheet(pr: Rec, m: Rec?, onClose: () -> Unit) {
                 if (ts.any { it < 0 || it >= 1440 }) { err = "Write times like 09:00, 21:00."; return@Btn }
                 val v = listOf(name, dose, instr).map { it.trim() }; val f = form
                 bg { Engine.sync.saveMedicine(pr, m, v[0], v[1], f, ts.sorted(), v[2]) }; Toast.show("Saved"); onClose() } }
+    }
+}
+
+// MARK: Doctor Rx
+
+@Composable
+private fun RxPane() {
+    val tick by Engine.tick
+    val me = Engine.store.me
+    val rxs = remember(tick) { Engine.store.miscList("rx").filter { !it.p.optBoolean("deleted") }.sortedByDescending { it.p.optDouble("at", 0.0) } }
+    val sent = rxs.filter { it.owner == me }; val got = rxs.filter { it.owner != me }
+    var add by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) { Title("Doctor Rx", Modifier.weight(1f)); Btn("New prescription") { add = true } }
+        Text("A doctor sends a prescription to a patient's chat. When the patient accepts, the medicines go into their iLife Care with dose reminders.", color = Look.soft, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatTile("Sent by me", "${sent.size}", Look.accText, Modifier.weight(1f), 0) {}
+            StatTile("Waiting for patient", "${sent.count { it.s("status").isEmpty() }}", Look.orange, Modifier.weight(1f), 50) {}
+            StatTile("For me", "${got.size}", Look.blue, Modifier.weight(1f), 100) {}
+        }
+        Spacer(Modifier.height(10.dp))
+        if (rxs.isEmpty()) Text("No prescriptions yet.", color = Look.soft)
+        rxs.forEach { r -> RxCard(r, me) }
+    }
+    if (add) RxSheet { add = false }
+}
+
+@Composable
+private fun RxCard(r: Rec, me: String) {
+    val at = SwiftDate.toMillis(r.p.optDouble("at", 0.0))
+    val items = r.p.optJSONArray("items")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } } ?: emptyList()
+    var note by remember(r.id) { mutableStateOf("") }
+    GlassCard(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Column(Modifier.padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text((if (r.owner == me) "To " + r.s("patientName").ifEmpty { Engine.store.name(r.s("patientID")) } else "From Dr. " + Engine.store.name(r.owner)), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Text(dateText(at) + " · " + when (r.s("status")) { "accepted" -> "✅ Accepted"; "declined" -> "✋ Declined"; else -> "Waiting" }, color = Look.soft, fontSize = 12.sp) }
+        if (r.s("diagnosis").isNotEmpty()) Text("Diagnosis: " + r.s("diagnosis"), color = Look.ink, fontSize = 13.sp)
+        items.forEach { i -> val ts = i.optJSONArray("times")?.let { a -> (0 until a.length()).joinToString(", ") { val x = a.optInt(it); "%02d:%02d".format(x / 60, x % 60) } } ?: ""
+            Text("💊 " + i.optString("name") + " " + i.optString("dose") + (if (ts.isNotEmpty()) " · $ts" else "") + (if (i.optString("instructions").isNotEmpty()) " · " + i.optString("instructions") else ""), color = Look.ink, fontSize = 13.sp) }
+        if (r.s("advice").isNotEmpty()) Text("Advice: " + r.s("advice"), color = Look.ink, fontSize = 12.sp)
+        r.p.optDoubleOrNull("nextVisit")?.let { Text("Next visit: " + dateText(SwiftDate.toMillis(it)), color = Look.accText, fontSize = 12.sp) }
+        if (r.s("answerNote").isNotEmpty()) Text("Patient's note: " + r.s("answerNote"), color = Look.soft, fontSize = 12.sp)
+        if (r.owner != me && r.s("patientID") == me && r.s("status").isEmpty()) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Field(note, { note = it }, "Note to the doctor (optional)", Modifier.weight(1f)); Spacer(Modifier.width(8.dp))
+            SoftBtn("Decline", color = Look.redText) { bg { Engine.sync.answerRx(r, false, note) } }; Spacer(Modifier.width(6.dp))
+            Btn("Accept — add to my Care", color = Look.green) { bg { Engine.sync.answerRx(r, true, note) }; Toast.show("Medicines added to iLife Care") } }
+    } }
+}
+
+@Composable
+private fun RxSheet(onClose: () -> Unit) {
+    val me = Engine.store.me
+    val people = remember { Engine.store.convList().filter { !it.isGroup && !it.left && it.members.size == 2 }.mapNotNull { c -> c.members.firstOrNull { it != me }?.let { it to chatTitle(c) } } }
+    var patient by remember { mutableStateOf("") }; var q by remember { mutableStateOf("") }
+    var diag by remember { mutableStateOf("") }; var advice by remember { mutableStateOf("") }; var next by remember { mutableStateOf("") }
+    var meds by remember { mutableStateOf("") }; var err by remember { mutableStateOf("") }
+    Sheet("New prescription", onClose, 600) {
+        Text("Patient (an iTeam contact)", color = Look.soft, fontSize = 12.sp)
+        Field(q, { q = it }, "Search", Modifier.fillMaxWidth())
+        Column(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState())) {
+            people.filter { q.isBlank() || it.second.contains(q, true) }.forEach { (u, n) ->
+                Text(n, Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (u == patient) Look.accTint else androidx.compose.ui.graphics.Color.Transparent).androidxClick { patient = u }.padding(8.dp), color = Look.ink, fontSize = 13.sp) } }
+        Spacer(Modifier.height(6.dp)); Field(diag, { diag = it }, "Diagnosis", Modifier.fillMaxWidth())
+        Spacer(Modifier.height(6.dp)); Field(meds, { meds = it }, "Medicines — one per line: name | dose | 09:00, 21:00 | instructions", Modifier.fillMaxWidth(), singleLine = false, minHeight = 80)
+        Spacer(Modifier.height(6.dp)); Field(advice, { advice = it }, "Advice (diet, rest, tests…)", Modifier.fillMaxWidth())
+        Spacer(Modifier.height(6.dp)); Field(next, { next = it }, "Next visit dd-mm-yyyy (optional)", Modifier.fillMaxWidth())
+        if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp)
+        ButtonBar { SoftBtn("Cancel") { onClose() }
+            Btn("Send", enabled = patient.isNotEmpty() && meds.isNotBlank()) {
+                val items = meds.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { l -> val f = l.split("|").map { it.trim() }
+                    val ts = f.getOrNull(2)?.split(",")?.mapNotNull { t -> t.trim().split(":").let { x -> x[0].toIntOrNull()?.let { h -> h * 60 + (x.getOrNull(1)?.toIntOrNull() ?: 0) } } }?.filter { it in 0..1439 }?.ifEmpty { null } ?: listOf(540)
+                    JSONObject().put("name", f[0]).put("dose", f.getOrNull(1) ?: "").put("form", "Tablet").put("times", org.json.JSONArray(ts)).put("instructions", f.getOrNull(3) ?: "") }
+                val nv = if (next.isBlank()) null else parseDay(next)
+                if (next.isNotBlank() && nv == null) { err = "Write the next visit like 25-12-2026."; return@Btn }
+                val pt = patient; val pn = people.firstOrNull { it.first == pt }?.second ?: ""; val d = diag.trim(); val a = advice.trim()
+                bg { Engine.sync.prescribe(pt, pn, d, a, items, nv) }; Toast.show("Prescription sent"); onClose() } }
     }
 }

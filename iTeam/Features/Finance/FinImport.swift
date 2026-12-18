@@ -84,7 +84,7 @@ enum FinImport {
     }
 
     static func parse(_ table: [[String]]) -> Parsed {
-        if let h = table.prefix(30).firstIndex(where: { r in r.contains { words($0) == ["vch", "type"] } && r.contains { words($0).contains("debit") } }) {
+        if let h = table.prefix(30).firstIndex(where: { (r: [String]) -> Bool in r.contains { words($0) == ["vch", "type"] } && r.contains { words($0).contains("debit") } }) {
             return tally(table, header: h)
         }
         return plain(table)
@@ -145,12 +145,12 @@ enum FinImport {
 
     /// The iTeam import sheet, or any sheet / bank CSV with a Date column.
     private static func plain(_ t: [[String]]) -> Parsed {
-        guard let h = t.prefix(30).firstIndex(where: { r in r.contains { w in let x = words(w); return x.first == "date" || x.suffix(1) == ["date"] } }) else { return Parsed() }
+        guard let h = t.prefix(30).firstIndex(where: { (r: [String]) -> Bool in r.contains { (w: String) -> Bool in words(w).first == "date" || words(w).last == "date" } }) else { return Parsed() }
         let hw = t[h].map(words)
         func find(_ keys: [[String]], not: [String] = []) -> Int? {
             hw.firstIndex { w in !w.contains { not.contains($0) } && keys.contains { k in k.allSatisfy { w.contains($0) } } }
         }
-        let dc = hw.firstIndex { $0.first == "date" } ?? hw.firstIndex { $0.suffix(1) == ["date"] }
+        let dc = hw.firstIndex { $0.first == "date" } ?? hw.firstIndex { $0.last == "date" }
         let typeC = find([["type"], ["dr", "cr"], ["direction"], ["in", "out"]], not: ["vch", "voucher", "payment", "account"])
         let drc = find([["debit"], ["withdrawal"], ["withdrawals"], ["dr"], ["paid", "out"]], not: ["cr", "type"])
         let crc = find([["credit"], ["deposit"], ["deposits"], ["cr"], ["received"]], not: ["dr", "type", "card"])

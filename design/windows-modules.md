@@ -1,0 +1,43 @@
+# iTeam for Windows — module by module (18 Dec 2026)
+
+His ask (20:34): "graphs in modules, export to pdf, and other all parameters, and all other things module by module. get all details of each module and then add to the application."
+Approved look: design canvas "iTeam for Windows — theme options" (artboard 4 "Full app"): themes Liquid Glass / Windows 11 / Midnight Glass, 7 colour schemes, 7 app backgrounds (behind the whole app), chat bubbles (Rounded / Soft tint / Classic tail), chat background (Clear / Dots / Grid / Glow).
+
+Source of truth for each module = the Android app (same data and events, shared engine). Every PC screen must keep: dashboard tiles first, graphs, Export PDF (branded: company logo or iT logo, module name in its colour, QR that opens the module, "Page n", charts two per row, then lines), member-only access, change lines in the chat.
+
+Legend: [x] on PC · [~] partly · [ ] not yet
+
+## Wave 1 (now)
+### Chats  [~]
+- [x] list, search, unread, open, send text, live sync, Recovery PIN, Android backup restore
+- [ ] attachments (send/receive/open files, photos), voice notes (play), replies, reactions, edit/delete, forward, mentions
+- [ ] groups: info, members, admins, tools the creator allows, task chips at the top
+- [ ] new chat / new group, contacts, QR/invite
+### Tasks  [~]
+- [x] dashboard tiles, filters, detail, accept/decline, status, comments, delete, new task (chat, people, due)
+- [ ] status Working on it / Waiting, priority, people add/remove, steps per person (checklist), follow-up reminders (times a day, days, whole group), repeat
+- [ ] history (everything that happened), Open vs done pie, done-per-day line, "Tasks report" PDF
+### Attendance  [~]
+- [x] companies, own punch (when rules allow), today board, kiosk PINs, full-screen kiosk
+- [ ] company screen: members (add / link to iTeam / remove / resign / hand over / send old data / admins), day by day, mark day (change → owner approval)
+- [ ] leaves (request, approve paid/unpaid, swap cover), holidays, visits (request, approve), rules & settings (duty, grace, half day, weekly off, selfie/QR/location, distance), working hours (regular / visiting), salaries (pay, slips, mark paid, promotion review), archive
+- [ ] monthly report PDF with charts (status pie, present per day bar, hours line)
+### Finance  [ ]
+- [ ] books (Personal + companies I run), month wheel, tiles (income / expenses / balance), 6-month chart, category pie
+- [ ] entry: income/expense, amount, date, category (lists from Fin), what for, party, mode (Cash/UPI/Bank/Cheque/Card/RTGS/NEFT), reference, cheque no + bank, repeat, note; company money → owner approval
+- [ ] due & waiting approval: approve / reject / mark paid (repeat makes the next one)
+- [ ] all entries (bank-statement list, running balance, search, income/expense filter)
+- [ ] export: period (this month / choose months / all data) × what (income / expenses / both) → PDF with charts + CSV
+- [ ] receipts / payment vouchers PDF with QR; Finance Pro (cheques by status, savings goals, Tally XML, bank-statement CSV match), loan & EMI calculator
+### Settings  [~]
+- [x] data folder, restore from phone backup
+- [ ] Appearance (theme, colour scheme, app background, bubbles, chat background), profile, privacy, sign out, languages
+
+## Wave 2 (after he checks wave 1)
+Stock / Stock Pro, Procurement (requirements), Builder (projects, units, sales, FSI, machines), CRM (leads), Meetings, Polls, Approvals, Law Pro / Legal (matters, hearings, documents), Grievances, HR, Roster, Salaries, Documents (case files), Company desk.
+
+## Wave 3
+Views/Posts/Status, Events, Travel, Safety, Bills & Renewals, Kids, Wallet, Albums, Care / Doctor / Pets, Gym / Fitness / Mind, Rooms / Nearby, Games, Rewards, Module Store, Owner panel, Private server & vault, Society, Shop & Khata, Rent, Tuition, Clinic, Survey, Home, Research, Library, Marketing, Lost & Found.
+
+## Not possible on a PC (say so in the app)
+FaceTime calls, Apple Health / steps, Nearby (Bluetooth), haptics, Watch, widgets, in-app purchases. Selfie punch needs a webcam; location on a PC is rough → Attendance on PC = kiosk.

@@ -10,11 +10,7 @@ import java.security.SecureRandom
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
-import javax.crypto.Cipher
-import javax.crypto.CipherInputStream
-import javax.crypto.CipherOutputStream
 import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
@@ -33,12 +29,24 @@ object Backup {
         return SecretKeySpec(f.generateSecret(PBEKeySpec(password.toCharArray(), salt, ROUNDS, 256)).encoded, "AES")
     }
 
+    // 18 Dec 2026: Android's own AES-GCM keeps the WHOLE backup in memory until the end ("Failed to allocate a 221159216
+    // byte allocation … OOM": no backup since 16 Dec on a large phone). Bouncy Castle's GCM streams a piece at a time.
+    // Same file format (AES-256-GCM, 128-bit tag), so old backups still open and new ones open on old builds and on the PC.
+    // A wrong password or a damaged file still fails: the tag is checked at the end, and restore writes to a temp folder first.
+    private fun gcm(encrypt: Boolean, key: SecretKeySpec, nonce: ByteArray) =
+        org.bouncycastle.crypto.modes.GCMBlockCipher.newInstance(org.bouncycastle.crypto.engines.AESEngine.newInstance()).apply {
+            init(encrypt, org.bouncycastle.crypto.params.AEADParameters(org.bouncycastle.crypto.params.KeyParameter(key.encoded), 128, nonce))
+        }
+    private fun gcmOut(out: OutputStream, key: SecretKeySpec, nonce: ByteArray): OutputStream =
+        org.bouncycastle.crypto.io.CipherOutputStream(out, gcm(true, key, nonce))
+    private fun gcmIn(input: InputStream, key: SecretKeySpec, nonce: ByteArray): InputStream =
+        org.bouncycastle.crypto.io.CipherInputStream(input, gcm(false, key, nonce))
+
     fun write(ctx: Context, store: Store, out: OutputStream, password: String, progress: (Float) -> Unit = {}) {
         store.flush()       // the backup copies the file on disk: it must hold everything up to this moment
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val nonce = ByteArray(12).also { SecureRandom().nextBytes(it) }
         out.write(MAGIC); out.write(1); out.write(salt); out.write(nonce)
-        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key(password, salt), GCMParameterSpec(128, nonce)) }
         // "data" = chats, tasks and module data without media files (photos/videos/files kept on the phone, wallpapers).
         val dataOnly = store.pref("backup.include", "all") == "data"
         val mediaDirs = setOf("media", "files", "wall", "att", "blobs", "cache")
@@ -48,7 +56,7 @@ object Backup {
         }.toList()
         val total = files.sumOf { it.length() }.coerceAtLeast(1)
         var done = 0L
-        ZipOutputStream(CipherOutputStream(out, c)).use { zip ->
+        ZipOutputStream(gcmOut(out, key(password, salt), nonce)).use { zip ->
             zip.putNextEntry(ZipEntry("secrets.json"))
             zip.write(JSONObject(store.exportSecrets()).toString().toByteArray()); zip.closeEntry()
             for (f in files) {
@@ -66,12 +74,11 @@ object Backup {
         var n = 0; while (n < head.size) { val r = input.read(head, n, head.size - n); if (r < 0) break; n += r }
         if (n < head.size || !head.copyOfRange(0, 4).contentEquals(MAGIC)) throw IllegalArgumentException("This isn't an iTeam backup file")
         val salt = head.copyOfRange(5, 21); val nonce = head.copyOfRange(21, 33)
-        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key(password, salt), GCMParameterSpec(128, nonce)) }
         // Decrypt fully into a temp folder first, so a wrong password never touches current data.
         val tmp = File(ctx.cacheDir, "restore").apply { deleteRecursively(); mkdirs() }
         var secrets: Map<String, String> = emptyMap()
         try {
-            ZipInputStream(CipherInputStream(input, c)).use { zip ->
+            ZipInputStream(gcmIn(input, key(password, salt), nonce)).use { zip ->
                 while (true) {
                     val e = zip.nextEntry ?: break
                     if (e.name == "secrets.json") {

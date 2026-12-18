@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -136,6 +138,7 @@ fun ChatsHome() {
                 Row(Modifier.padding(16.dp, 16.dp, 16.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Chats", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Glass.ink, modifier = Modifier.weight(1f))
                     TextButton({ Engine.refreshNow() }) { Text("Refresh") }
+                    TextButton({ open = SETTINGS }) { Text("Settings") }
                 }
                 OutlinedTextField(query, { query = it }, placeholder = { Text("Search") }, singleLine = true,
                     modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(), shape = RoundedCornerShape(14.dp))
@@ -176,7 +179,7 @@ fun ChatsHome() {
             val id = open
             if (id == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Pick a chat", color = Glass.soft, fontSize = 16.sp)
-            } else ChatPane(id, tick)
+            } else if (id == SETTINGS) SettingsPane() else ChatPane(id, tick)
         }
     }
 }
@@ -276,5 +279,24 @@ private fun RestoreButton() {
         if (note.isNotEmpty()) Text(note, Modifier.padding(top = 8.dp), color = if (done) Glass.accent else Color(0xFFB26A00), fontSize = 12.sp)
         Text("On the phone: iTeam → Settings → Backup. The file is in Google Drive or wherever you saved it — download it to this PC first.",
             Modifier.padding(top = 8.dp), color = Glass.soft, fontSize = 11.sp)
+    }
+}
+
+
+private const val SETTINGS = "__settings"
+
+@Composable
+private fun SettingsPane() {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
+        Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Glass.ink)
+        Spacer(Modifier.height(12.dp))
+        Text("Signed in as ${Engine.store.myName.ifBlank { "you" }}", color = Glass.ink)
+        Text("iTeam for Windows ${Pc.version}", color = Glass.soft, fontSize = 13.sp)
+        Spacer(Modifier.height(16.dp))
+        StorageCard(canMove = false)
+        Spacer(Modifier.height(16.dp))
+        Text("Bring older chats from a phone backup", fontWeight = FontWeight.SemiBold, color = Glass.ink)
+        Spacer(Modifier.height(6.dp))
+        RestoreButton()
     }
 }

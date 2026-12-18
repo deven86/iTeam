@@ -4,10 +4,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.util.zip.ZipInputStream
-import javax.crypto.Cipher
-import javax.crypto.CipherInputStream
 import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
@@ -32,13 +29,16 @@ object PcRestore {
         val salt = head.copyOfRange(5, 21); val nonce = head.copyOfRange(21, 33)
         val key = SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
             .generateSecret(PBEKeySpec(password.toCharArray(), salt, 210_000, 256)).encoded, "AES")
-        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, nonce)) }
+        // Bouncy Castle streams; Java's own GCM would hold the whole backup in memory first.
+        val gcm = org.bouncycastle.crypto.modes.GCMBlockCipher.newInstance(org.bouncycastle.crypto.engines.AESEngine.newInstance()).apply {
+            init(false, org.bouncycastle.crypto.params.AEADParameters(org.bouncycastle.crypto.params.KeyParameter(key.encoded), 128, nonce))
+        }
 
         val dir = Pc.dataDir
         val tmp = File(dir, "restore-tmp").apply { deleteRecursively(); mkdirs() }
         var secrets: Map<String, String> = emptyMap()
         try {
-            ZipInputStream(CipherInputStream(input, c)).use { zip ->
+            ZipInputStream(org.bouncycastle.crypto.io.CipherInputStream(input, gcm)).use { zip ->
                 while (true) {
                     val e = zip.nextEntry ?: break
                     if (e.name == "secrets.json") {

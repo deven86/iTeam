@@ -73,7 +73,7 @@ fun Welcome(onDone: () -> Unit) {
 
 /** Where iTeam keeps its data. C: is often small, so the drive is the user's choice. */
 @Composable
-private fun StorageCard() {
+fun StorageCard(canMove: Boolean = true) {
     var dir by remember { mutableStateOf(Pc.dataDir) }
     var drives by remember { mutableStateOf(Pc.drives()) }
     var error by remember { mutableStateOf("") }
@@ -88,7 +88,8 @@ private fun StorageCard() {
             Text("Drives (iTeam keeps chats, files and backups on the one you choose)", color = Glass.soft, fontSize = 12.sp)
             drives.forEach { (path, free) -> InfoRow(path, Pc.size(free) + " free") }
             Spacer(Modifier.height(10.dp))
-            OutlinedButton({
+            if (!canMove) Text("The data folder can't be changed after signing in yet (moving it comes later).", color = Glass.soft, fontSize = 12.sp)
+            if (canMove) OutlinedButton({
                 val chooser = JFileChooser().apply {
                     fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
                     dialogTitle = "Choose the drive or folder for iTeam data"

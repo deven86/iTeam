@@ -215,9 +215,9 @@ fun WorkTab() {
             "polls" -> { if (polls.isEmpty()) Text("No polls yet.", color = Look.soft)
                 polls.forEach { pl -> val opts = pl.p.optJSONArray("options")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
                     val votes = pl.p.optJSONObject("votes") ?: JSONObject()
-                    val counts = opts.associate { o -> o.optString("id") to votes.keys().asSequence().count { u -> votes.optJSONObject(u)?.optJSONArray("optionIDs")?.let { a -> (0 until a.length()).any { a.optString(it) == o.optString("id") } } == true } }
+                    val counts = opts.associate { o -> o.optString("id") to votes.keys().asSequence().count { u -> votes.optJSONObject(u)?.optJSONArray("options")?.let { a -> (0 until a.length()).any { a.optString(it) == o.optString("id") } } == true } }
                     val total = counts.values.sum().coerceAtLeast(1)
-                    val mine = votes.optJSONObject(me)?.optJSONArray("optionIDs")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+                    val mine = votes.optJSONObject(me)?.optJSONArray("options")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
                     GlassCard(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Column(Modifier.padding(14.dp)) {
                         Text(pl.s("question"), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Text("in " + (Engine.store.conv(pl.conv)?.let { chatTitle(it) } ?: "chat") + " · ${votes.length()} voted" + if (pl.p.optBoolean("multiple")) " · several answers allowed" else "", color = Look.soft, fontSize = 12.sp)

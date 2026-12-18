@@ -1,6 +1,16 @@
 package com.jondhale.iteam.desktop
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -101,13 +111,6 @@ fun SignInFlow(onDone: () -> Unit) {
 
 // MARK: - Chats
 
-private fun title(c: Conv): String {
-    if (c.title.isNotBlank()) return c.title
-    if (c.id.startsWith("s_")) return "Notes to self"
-    val other = Engine.sync.peerOf(c.id) ?: return "Chat"
-    return Engine.store.name(other)
-}
-
 private fun preview(m: Msg): String = when {
     m.deleted -> "Message deleted"
     m.text.isNotBlank() -> m.text
@@ -122,50 +125,50 @@ private fun clock(ms: Long): String {
 }
 
 @Composable
-fun ChatsHome() {
+fun ChatsHome(openTasks: () -> Unit) {
     val tick by Engine.tick
     val status by Engine.status
     var open by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
+    val t = Look.t
     val convs = remember(tick, query) {
         synchronized(Engine.store) { Engine.store.convs.values.filter { !it.left }.map { it.copy() } }
-            .filter { query.isBlank() || title(it).contains(query, true) }
+            .filter { query.isBlank() || chatTitle(it).contains(query, true) }
             .sortedByDescending { it.updated }
     }
-    Row(Modifier.fillMaxSize().padding(16.dp)) {
-        GlassCard(Modifier.width(340.dp).fillMaxHeight()) {
-            Column(Modifier.fillMaxSize()) {
-                Row(Modifier.padding(16.dp, 16.dp, 16.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Chats", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Glass.ink, modifier = Modifier.weight(1f))
-                    TextButton({ Engine.refreshNow() }) { Text("Refresh") }
-                }
-                OutlinedTextField(query, { query = it }, placeholder = { Text("Search") }, singleLine = true,
-                    modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(), shape = RoundedCornerShape(14.dp))
-                if (status.isNotEmpty()) Text(status, Modifier.padding(12.dp, 6.dp), color = Color(0xFFB26A00), fontSize = 12.sp)
-                if (convs.isEmpty()) {
-                    Text("A new device starts empty: the server only keeps messages that haven't been collected yet. " +
-                        "New messages arrive here from now on. To bring your old chats, use your phone's backup:",
-                        Modifier.padding(16.dp, 10.dp, 16.dp, 6.dp), color = Glass.soft, fontSize = 13.sp)
-                    RestoreButton()
-                }
-                LazyColumn(Modifier.fillMaxSize().padding(top = 6.dp)) {
-                    items(convs, key = { it.id }) { c ->
-                        val last = remember(tick, c.id) { Engine.store.messages(c.id).lastOrNull() }
-                        val sel = c.id == open
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(RoundedCornerShape(14.dp))
-                            .background(if (sel) Glass.accent.copy(alpha = 0.14f) else Color.Transparent)
-                            .clickable { open = c.id }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Initials(title(c))
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(title(c), fontWeight = FontWeight.SemiBold, color = Glass.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(last?.let { (if (c.members.size > 2 && !it.system) Engine.store.name(it.from) + ": " else "") + preview(it) } ?: "",
-                                    color = Glass.soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.width(330.dp).fillMaxHeight().background(t.list)) {
+            Row(Modifier.padding(16.dp, 16.dp, 16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Title("Chats", Modifier.weight(1f))
+                SoftBtn("Refresh") { Engine.refreshNow() }
+            }
+            Field(query, { query = it }, "Search", Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+            if (status.isNotEmpty()) Text(status, Modifier.padding(16.dp, 8.dp), color = Look.orangeText, fontSize = 12.sp)
+            if (convs.isEmpty()) {
+                Text("A new device starts empty: the server only keeps messages that haven't been collected yet. New messages arrive here from now on. " +
+                    "To bring your old chats, use your phone's backup (Settings).", Modifier.padding(16.dp), color = Look.soft, fontSize = 13.sp)
+            }
+            LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
+                items(convs, key = { it.id }) { c ->
+                    val last = remember(tick, c.id) { Engine.store.messages(c.id).lastOrNull() }
+                    val sel = c.id == open
+                    val white = sel && Look.themeId == "glass"
+                    val bgc by animateColorAsState(if (!sel) Color.Transparent else if (Look.themeId == "glass") Look.acc else Look.acc.copy(alpha = if (Look.dark) 0.28f else 0.14f), tween(250))
+                    val src = remember { MutableInteractionSource() }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 1.dp).nudge(src).clip(RoundedCornerShape(Look.r.dp))
+                        .background(bgc).clickable(src, null) { open = c.id }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(chatTitle(c), 44, white)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row {
+                                Text(chatTitle(c), Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (white) Color.White else Look.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                last?.let { Text(clock(it.at), fontSize = 11.sp, color = if (white) Color.White.copy(alpha = 0.85f) else Look.soft) }
                             }
-                            Column(horizontalAlignment = Alignment.End) {
-                                last?.let { Text(clock(it.at), fontSize = 11.sp, color = Glass.soft) }
-                                if (c.unread > 0) Box(Modifier.padding(top = 4.dp).clip(CircleShape).background(Glass.accent).padding(horizontal = 7.dp, vertical = 1.dp)) {
-                                    Text("${c.unread}", color = Color.White, fontSize = 11.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(last?.let { (if (c.members.size > 2 && !it.system && it.from != Engine.store.me) Engine.store.name(it.from).substringBefore(' ') + ": " else if (it.from == Engine.store.me) "You: " else "") + preview(it) } ?: "",
+                                    Modifier.weight(1f), color = if (white) Color.White.copy(alpha = 0.85f) else Look.soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (c.unread > 0) Box(Modifier.padding(start = 6.dp).clip(CircleShape).background(if (white) Color.White else Look.acc).padding(horizontal = 7.dp, vertical = 1.dp)) {
+                                    Text("${c.unread}", color = if (white) Look.acc else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -173,33 +176,43 @@ fun ChatsHome() {
                 }
             }
         }
-        Spacer(Modifier.width(16.dp))
-        GlassCard(Modifier.weight(1f).fillMaxHeight()) {
+        Box(Modifier.width(1.dp).fillMaxHeight().background(Look.line))
+        Box(Modifier.weight(1f).fillMaxHeight().background(t.pane)) {
             val id = open
-            if (id == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Pick a chat", color = Glass.soft, fontSize = 16.sp)
-            } else if (id == SETTINGS) SettingsPane() else ChatPane(id, tick)
+            if (id == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Pick a chat", color = Look.soft, fontSize = 16.sp) }
+            else ChatPane(id, tick, openTasks)
         }
     }
 }
 
-@Composable
-private fun Initials(name: String) {
-    val letters = name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
-    Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)))), contentAlignment = Alignment.Center) {
-        Text(letters, color = Color.White, fontWeight = FontWeight.Bold)
+/** My bubble and theirs in the chosen bubble style. */
+private fun bubbleShape(mine: Boolean): RoundedCornerShape = when (Look.bubble) {
+    "classic" -> if (mine) RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)
+    "soft" -> RoundedCornerShape(12.dp)
+    else -> RoundedCornerShape(18.dp)
+}
+
+/** The chosen chat background drawn behind the messages. */
+private fun Modifier.chatBackground(): Modifier = this.drawBehind {
+    val c = Look.acc
+    when (Look.chatBg) {
+        "dots" -> { val step = 18.dp.toPx(); var y = step / 2; while (y < size.height) { var x = step / 2; while (x < size.width) { drawCircle(c.copy(alpha = 0.22f), 1.4.dp.toPx(), Offset(x, y)); x += step }; y += step } }
+        "grid" -> { val step = 24.dp.toPx(); var x = 0f; while (x < size.width) { drawLine(c.copy(alpha = 0.10f), Offset(x, 0f), Offset(x, size.height)); x += step }
+                    var y = 0f; while (y < size.height) { drawLine(c.copy(alpha = 0.10f), Offset(0f, y), Offset(size.width, y)); y += step } }
+        "tint" -> drawRect(Brush.radialGradient(listOf(c.copy(alpha = 0.20f), Color.Transparent), center = Offset(size.width, size.height), radius = size.maxDimension * 0.9f))
     }
 }
 
 @Composable
-private fun ChatPane(id: String, tick: Int) {
+private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
     val scope = rememberCoroutineScope()
     val conv = remember(tick, id) { Engine.store.conv(id) }
     val msgs = remember(tick, id) { Engine.store.messages(id).filter { it.showAt == null || it.showAt!! <= System.currentTimeMillis() } }
+    val tasks = remember(tick, id) { Engine.store.taskList().filter { it.conv == id && it.status != "done" }.sortedBy { it.due ?: Long.MAX_VALUE }.take(4) }
     val list = rememberLazyListState()
     var text by remember(id) { mutableStateOf("") }
-    var err by remember(id) { mutableStateOf("") }
-    LaunchedEffect(id, msgs.size) { if (msgs.isNotEmpty()) list.scrollToItem(msgs.size - 1) }
+    val seen = remember(id) { msgs.map { it.id }.toHashSet() }
+    LaunchedEffect(id, msgs.size) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size - 1) }
     LaunchedEffect(id) {
         withContext(Dispatchers.IO) { runCatching { synchronized(Engine.store) { Engine.store.convs[id]?.unread = 0 }; Engine.store.save(); Engine.sync.readReceipt(id) } }
         Engine.tick.intValue++
@@ -209,42 +222,56 @@ private fun ChatPane(id: String, tick: Int) {
         text = ""
         scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { Engine.sync.sendText(id, t) } }
-            r.exceptionOrNull()?.let { err = "Not sent: ${it.message}"; text = t }
+            r.exceptionOrNull()?.let { Toast.show("Not sent: ${it.message}", ok = false); text = t }
             Engine.tick.intValue++
         }
     }
-    Column(Modifier.fillMaxSize()) {
-        Text(conv?.let { title(it) } ?: "", Modifier.padding(18.dp, 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Glass.ink)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), state = list) {
+    val group = (conv?.members?.size ?: 0) > 2
+    Column(Modifier.fillMaxSize().slideIn(id)) {
+        Row(Modifier.padding(20.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(conv?.let { chatTitle(it) } ?: "", 38)
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(conv?.let { chatTitle(it) } ?: "", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink)
+                Text(if (group) "${conv?.members?.size} members" else "Direct chat", fontSize = 12.sp, color = Look.soft)
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Look.line))
+        if (tasks.isNotEmpty()) {
+            Row(Modifier.padding(20.dp, 10.dp)) { tasks.forEach { tk -> Chip(tk.title.take(32) + (tk.due?.let { " · " + day(it).substringBeforeLast(' ') } ?: ""), false) { openTasks() } } }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Look.line))
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().chatBackground().padding(horizontal = 24.dp), state = list, verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 16.dp)) {
             items(msgs, key = { it.id }) { m ->
+                val fresh = m.id !in seen
                 if (m.system) {
-                    Text(m.text, Modifier.fillMaxWidth().padding(vertical = 4.dp), textAlign = TextAlign.Center, color = Glass.soft, fontSize = 12.sp)
+                    Text(m.text, Modifier.fillMaxWidth().padding(vertical = 2.dp).then(if (fresh) Modifier.enter() else Modifier), textAlign = TextAlign.Center, color = Look.soft, fontSize = 12.sp)
                 } else {
                     val mine = m.from == Engine.store.me
-                    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                        Column(Modifier.widthIn(max = 520.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (mine) Glass.accent else Color.White.copy(alpha = 0.85f)).padding(12.dp, 8.dp)) {
-                            if (!mine && (conv?.members?.size ?: 0) > 2) Text(Engine.store.name(m.from), color = Glass.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(preview(m), color = if (mine) Color.White else Glass.ink, fontSize = 14.sp)
-                            Text(clock(m.at) + if (m.edited) " · edited" else "", color = if (mine) Color.White.copy(alpha = 0.75f) else Glass.soft, fontSize = 10.sp)
+                    val soft = Look.bubble == "soft"
+                    val bubbleBg = if (mine) (if (soft) Look.acc.copy(alpha = if (Look.dark) 0.32f else 0.16f) else Look.acc) else Look.t.theirs
+                    val ink = if (mine) (if (soft) (if (Look.dark) Color.White else Look.acc) else Color.White) else Look.t.theirsInk
+                    Column(Modifier.fillMaxWidth().then(if (fresh) Modifier.enter() else Modifier), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                        Column(Modifier.widthIn(max = 520.dp).clip(bubbleShape(mine)).background(bubbleBg).padding(14.dp, 9.dp)) {
+                            if (!mine && group) Text(Engine.store.name(m.from), color = Look.accText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(preview(m), color = ink, fontSize = 14.sp, lineHeight = 20.sp)
+                            Text(clock(m.at) + if (m.edited) " · edited" else "", Modifier.align(Alignment.End),
+                                color = if (mine && !soft) Color.White.copy(alpha = 0.8f) else Look.soft, fontSize = 10.sp)
                         }
                     }
                 }
             }
         }
-        if (err.isNotEmpty()) Text(err, Modifier.padding(horizontal = 16.dp), color = Color(0xFFD32F2F), fontSize = 12.sp)
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(text, { text = it }, placeholder = { Text("Message") }, shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.weight(1f).onPreviewKeyEvent {
-                    // Enter sends; Shift+Enter makes a new line.
-                    if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && !it.isShiftPressed) { send(); true } else false
-                })
-            Spacer(Modifier.width(8.dp))
-            Button({ send() }, shape = RoundedCornerShape(18.dp), enabled = text.isNotBlank()) { Text("Send") }
+        Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp, 16.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Field(text, { text = it }, "Type a message and press Enter", Modifier.weight(1f).onPreviewKeyEvent {
+                if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && !it.isShiftPressed) { send(); true } else false
+            }, singleLine = false)
+            Spacer(Modifier.width(10.dp))
+            Btn("Send", enabled = text.isNotBlank()) { send() }
         }
     }
 }
-
 
 /** Opens an Android backup file and puts its chats and records on this PC. */
 @Composable
@@ -282,60 +309,220 @@ private fun RestoreButton() {
 }
 
 
-private const val SETTINGS = "__settings"
 
 @Composable
 fun SettingsPane() {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-        Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Glass.ink)
-        Spacer(Modifier.height(12.dp))
-        Text("Signed in as ${Engine.store.myName.ifBlank { "you" }}", color = Glass.ink)
-        Text("iTeam for Windows ${Pc.version}", color = Glass.soft, fontSize = 13.sp)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp, 20.dp)) {
+        Title("Settings")
+        Text("Signed in as ${Engine.store.myName.ifBlank { "you" }} · iTeam for Windows ${Pc.version}", color = Look.soft, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
-        StorageCard(canMove = false)
+        Appearance()
         Spacer(Modifier.height(16.dp))
-        Text("Bring older chats from a phone backup", fontWeight = FontWeight.SemiBold, color = Glass.ink)
-        Spacer(Modifier.height(6.dp))
-        RestoreButton()
+        Row {
+            Box(Modifier.weight(1f)) { StorageCard(canMove = false) }
+            Spacer(Modifier.width(16.dp))
+            GlassCard(Modifier.weight(1f)) {
+                Column(Modifier.padding(18.dp)) {
+                    CardTitle("Bring older chats from a phone backup")
+                    Spacer(Modifier.height(8.dp))
+                    RestoreButton()
+                }
+            }
+        }
     }
 }
 
+/** Theme, colour scheme, app background, chat bubbles and chat background: each changes the whole app at once. */
+@Composable
+private fun Appearance() {
+    val ring: @Composable (Boolean) -> Modifier = { on -> if (on) Modifier.border(3.dp, Look.acc, RoundedCornerShape(12.dp)) else Modifier.border(1.dp, Look.line, RoundedCornerShape(12.dp)) }
+    Row {
+        GlassCard(Modifier.weight(1f).enter()) {
+            Column(Modifier.padding(16.dp)) {
+                CardTitle("Theme"); Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Look.themes.forEach { th ->
+                        val wall = Look.w
+                        Column(Modifier.weight(1f).androidxClick { Look.setTheme(th.id); Toast.show("Theme: ${th.name}") }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.fillMaxWidth().height(74.dp).then(ring(Look.themeId == th.id)).clip(RoundedCornerShape(12.dp)).background(if (th.dark) wall.baseDark else wall.base).padding(10.dp)) {
+                                Row(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if (th.dark) Color(0xCC1E1E28) else th.win.copy(alpha = 0.9f)).padding(6.dp)) {
+                                    Box(Modifier.width(16.dp).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(if (th.dark) Color(0x1FFFFFFF) else Color(0x14000000)))
+                                    Spacer(Modifier.width(5.dp))
+                                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
+                                        Box(Modifier.fillMaxWidth(0.6f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(th.theirs)); Spacer(Modifier.height(4.dp))
+                                        Box(Modifier.fillMaxWidth(0.5f).height(8.dp).align(Alignment.End).clip(RoundedCornerShape(4.dp)).background(Look.acc))
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(th.name, fontSize = 12.sp, color = if (Look.themeId == th.id) Look.accText else Look.soft, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        GlassCard(Modifier.weight(1f).enter(60)) {
+            Column(Modifier.padding(16.dp)) {
+                CardTitle("Colour scheme"); Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Look.accents.forEach { a ->
+                        val on = Look.accentId == a.id
+                        val s by animateFloatAsState(if (on) 1.12f else 1f, spring(dampingRatio = 0.5f))
+                        Column(Modifier.width(54.dp).androidxClick { Look.setAccent(a.id); Toast.show("Colour scheme: ${a.name}") }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.size(36.dp).graphicsLayer { scaleX = s; scaleY = s }.then(if (on) Modifier.border(3.dp, Look.t.card, CircleShape).padding(3.dp) else Modifier)
+                                .clip(CircleShape).background(a.hex))
+                            Spacer(Modifier.height(5.dp))
+                            Text(a.name, fontSize = 11.sp, color = if (on) Look.accText else Look.soft)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(Look.calm, { Look.setCalm(it) })
+                    Text("Calm motion (fewer animations, for slow PCs)", color = Look.ink, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    GlassCard(Modifier.fillMaxWidth().enter(120)) {
+        Column(Modifier.padding(16.dp)) {
+            CardTitle("App background")
+            Text("Shows behind the whole app — every module, not only chats.", color = Look.soft, fontSize = 12.sp)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Look.walls.forEach { w ->
+                    val on = Look.wallId == w.id
+                    val cols = if (Look.dark) w.cd else w.c
+                    Column(Modifier.weight(1f).androidxClick { Look.setWall(w.id); Toast.show("App background: ${w.name}") }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.fillMaxWidth().height(58.dp).then(ring(on)).clip(RoundedCornerShape(12.dp)).background(if (Look.dark) w.baseDark else w.base)
+                            .drawBehind {
+                                drawCircle(Brush.radialGradient(listOf(cols[0], Color.Transparent), Offset(size.width * 0.15f, size.height * 0.2f), size.width * 0.7f), size.width, Offset(size.width * 0.15f, size.height * 0.2f))
+                                drawCircle(Brush.radialGradient(listOf(cols[1], Color.Transparent), Offset(size.width * 0.9f, size.height * 0.9f), size.width * 0.7f), size.width, Offset(size.width * 0.9f, size.height * 0.9f))
+                                drawCircle(Brush.radialGradient(listOf(cols[2], Color.Transparent), Offset(size.width * 0.7f, size.height * 0.1f), size.width * 0.5f), size.width, Offset(size.width * 0.7f, size.height * 0.1f))
+                            })
+                        Spacer(Modifier.height(5.dp))
+                        Text(w.name, fontSize = 11.sp, color = if (on) Look.accText else Look.soft)
+                    }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    Row {
+        GlassCard(Modifier.weight(1f).enter(180)) {
+            Column(Modifier.padding(16.dp)) {
+                CardTitle("Chat bubbles"); Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Look.bubbleStyles.forEach { (id, name) ->
+                        val on = Look.bubble == id
+                        val mineShape = when (id) { "classic" -> RoundedCornerShape(12.dp, 12.dp, 3.dp, 12.dp); "soft" -> RoundedCornerShape(10.dp); else -> RoundedCornerShape(14.dp) }
+                        val theirShape = when (id) { "classic" -> RoundedCornerShape(12.dp, 12.dp, 12.dp, 3.dp); "soft" -> RoundedCornerShape(10.dp); else -> RoundedCornerShape(14.dp) }
+                        Column(Modifier.weight(1f).androidxClick { Look.setBubble(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.fillMaxWidth().height(70.dp).then(ring(on)).clip(RoundedCornerShape(12.dp)).background(Look.t.pane).padding(10.dp), verticalArrangement = Arrangement.Center) {
+                                Text("Hello", Modifier.clip(theirShape).background(Look.t.theirs).padding(8.dp, 3.dp), fontSize = 10.sp, color = Look.t.theirsInk)
+                                Spacer(Modifier.height(5.dp))
+                                Text("Hi there", Modifier.align(Alignment.End).clip(mineShape).background(if (id == "soft") Look.acc.copy(alpha = if (Look.dark) 0.32f else 0.16f) else Look.acc).padding(8.dp, 3.dp),
+                                    fontSize = 10.sp, color = if (id == "soft") (if (Look.dark) Color.White else Look.acc) else Color.White)
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(name, fontSize = 11.sp, color = if (on) Look.accText else Look.soft)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        GlassCard(Modifier.weight(1f).enter(220)) {
+            Column(Modifier.padding(16.dp)) {
+                CardTitle("Chat background"); Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Look.chatBackgrounds.forEach { (id, name) ->
+                        val on = Look.chatBg == id
+                        Column(Modifier.weight(1f).androidxClick { Look.setChatBg(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.fillMaxWidth().height(70.dp).then(ring(on)).clip(RoundedCornerShape(12.dp)).background(Look.t.pane).drawBehind {
+                                val c = Look.acc
+                                when (id) {
+                                    "dots" -> { val st = 14.dp.toPx(); var y = st / 2; while (y < size.height) { var x = st / 2; while (x < size.width) { drawCircle(c.copy(alpha = 0.3f), 1.3.dp.toPx(), Offset(x, y)); x += st }; y += st } }
+                                    "grid" -> { val st = 16.dp.toPx(); var x = 0f; while (x < size.width) { drawLine(c.copy(alpha = 0.15f), Offset(x, 0f), Offset(x, size.height)); x += st }
+                                                var y = 0f; while (y < size.height) { drawLine(c.copy(alpha = 0.15f), Offset(0f, y), Offset(size.width, y)); y += st } }
+                                    "tint" -> drawRect(Brush.radialGradient(listOf(c.copy(alpha = 0.3f), Color.Transparent), Offset(size.width, size.height), size.maxDimension))
+                                }
+                            })
+                            Spacer(Modifier.height(5.dp))
+                            Text(name, fontSize = 11.sp, color = if (on) Look.accText else Look.soft)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
-/** Left rail: the modules on this PC. */
+/** The window: a frosted glass pane over the app background, with the module rail on the left. */
 @Composable
 fun Shell() {
     var tab by remember { mutableStateOf("chats") }
     val tick by Engine.tick
     val unread = remember(tick) { synchronized(Engine.store) { Engine.store.convs.values.sumOf { it.unread } } }
     val me = Engine.store.me
-    val toAccept = remember(tick) { Engine.store.taskList().count { it.status != "done" && it.needsAcceptance && me in it.assignees && it.answer(me) == null } }
-    Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(92.dp).fillMaxHeight().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Logo()
-            Spacer(Modifier.height(18.dp))
-            listOf(Triple("chats", "💬", "Chats") to unread, Triple("tasks", "☑️", "Tasks") to toAccept,
-                Triple("attendance", "🕘", "Attendance") to 0, Triple("settings", "⚙️", "Settings") to 0).forEach { (t, badge) ->
-                val (id, icon, label) = t
-                Column(Modifier.padding(vertical = 4.dp).width(78.dp).clip(RoundedCornerShape(16.dp))
-                    .background(if (tab == id) Color.White.copy(alpha = 0.8f) else Color.Transparent).clickable { tab = id }.padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box {
-                        Text(icon, fontSize = 22.sp)
-                        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-4).dp).clip(CircleShape).background(Red).padding(horizontal = 5.dp)) {
-                            Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp)
+    val openTasks = remember(tick) { Engine.store.taskList().count { it.status != "done" && (me in it.assignees || it.assignees.isEmpty()) } }
+    val t = Look.t
+    val tabs = listOf(Triple("chats", "Chats", "M4 5h16v10H9l-5 4z") to unread, Triple("tasks", "Tasks", "M5 12l4 4 10-10") to openTasks,
+        Triple("attendance", "Attendance", "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4l3 2") to 0, Triple("finance", "Finance", "M7 5h10M7 9h10M9 5c5 0 5 8 0 8H7l7 6") to 0,
+        Triple("settings", "Settings", "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1") to 0)
+    val idx = tabs.indexOfFirst { it.first.first == tab }.coerceAtLeast(0)
+    val pillY by animateDpAsState((72 + idx * 70).dp, spring(dampingRatio = 0.6f, stiffness = 380f))
+    val winBg by animateColorAsState(t.win, tween(600))
+    Box(Modifier.fillMaxSize().padding(14.dp)) {
+        Box(Modifier.fillMaxSize().clip(RoundedCornerShape((t.r + 6).dp)).background(winBg).border(1.dp, t.winLine, RoundedCornerShape((t.r + 6).dp))) {
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.width(92.dp).fillMaxHeight().background(t.rail)) {
+                    Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.TopCenter) { Logo(44) }
+                    Box(Modifier.offset(10.dp, pillY).size(72.dp, 64.dp).clip(RoundedCornerShape(t.r.dp)).background(t.railSel))
+                    Column(Modifier.fillMaxSize().padding(top = 72.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        tabs.forEach { (info, badge) ->
+                            val (id, label, d) = info
+                            val on = id == tab
+                            val src = remember { MutableInteractionSource() }
+                            val col by animateColorAsState(if (on) Look.accText else Look.soft, tween(250))
+                            Box(Modifier.size(72.dp, 64.dp).springy(src).clickable(src, null) { tab = id }, contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(PathIcon.of(d), label, Modifier.size(22.dp), tint = col)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(label, fontSize = 11.sp, color = col, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                                }
+                                if (badge > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 12.dp).clip(CircleShape).background(Color(0xFFFF3B30)).padding(horizontal = 5.dp)) {
+                                    Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
-                    Text(label, fontSize = 11.sp, color = if (tab == id) Glass.accent else Glass.ink)
+                }
+                Box(Modifier.width(1.dp).fillMaxHeight().background(Look.line))
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    when (tab) {
+                        "tasks" -> TasksTab()
+                        "attendance" -> AttendanceTab()
+                        "finance" -> FinanceTab()
+                        "settings" -> SettingsPane()
+                        else -> ChatsHome { tab = "tasks" }
+                    }
                 }
             }
         }
-        Box(Modifier.weight(1f)) {
-            when (tab) {
-                "tasks" -> TasksTab()
-                "attendance" -> AttendanceTab()
-                "settings" -> Box(Modifier.padding(16.dp)) { GlassCard(Modifier.fillMaxSize()) { SettingsPane() } }
-                else -> ChatsHome()
-            }
-        }
+        ToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
+    }
+}
+
+/** Thin line icons from an SVG path (24×24), like the phone apps' symbols. */
+object PathIcon {
+    private val cache = HashMap<String, androidx.compose.ui.graphics.vector.ImageVector>()
+    fun of(d: String) = cache.getOrPut(d) {
+        androidx.compose.ui.graphics.vector.ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+            .addPath(androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toNodes(), fill = null,
+                stroke = androidx.compose.ui.graphics.SolidColor(Color.Black), strokeLineWidth = 1.8f,
+                strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round).build()
     }
 }

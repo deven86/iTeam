@@ -66,7 +66,15 @@ fun Sync.trailCanCut(link: Rec, user: String): Boolean = false
 fun Sync.ledgerCanConfirm(company: String, user: String): Boolean = false
 fun Sync.ledgerIsOwner(company: String, user: String) = store.attRec(company)?.d?.optString("ownerID") == user
 fun Sync.ledgerFollow(r: Rec) {}
-fun Sync.taskHist(taskID: String, text: String, at: Long = System.currentTimeMillis()) {}
+/** Same as android/…/Trail.kt: the task's own history, kept on this device. */
+fun Sync.taskHist(taskID: String, text: String, at: Long = System.currentTimeMillis()) {
+    if (taskID.isEmpty()) return
+    val k = "tasklog.$taskID"
+    val arr = runCatching { org.json.JSONArray(store.pref(k, "[]")) }.getOrDefault(org.json.JSONArray())
+    arr.put(org.json.JSONObject().put("t", text.replace(" You ", " ${store.myName} ")).put("at", at))
+    while (arr.length() > 400) arr.remove(0)
+    store.setPrefQuiet(k, arr.toString())
+}
 fun Sync.procBridge(p: org.json.JSONObject) {}
 fun Sync.legalBridge(p: org.json.JSONObject) {}
 fun Sync.reqRepairStock() {}

@@ -55,7 +55,7 @@ fun main() = application {
     val kiosk by Engine.kiosk
     // In kiosk mode the window can't be closed from its corner: leaving needs the exit PIN.
     Window(onCloseRequest = { if (Engine.kiosk.value == null) exitApplication() }, title = "iTeam", state = state, icon = icon, alwaysOnTop = kiosk != null) {
-        MaterialTheme(colorScheme = Glass.colors) {
+        MaterialTheme(colorScheme = Look.colors) {
             var signedIn by remember { mutableStateOf(runCatching { Engine.signedIn }.getOrDefault(false)) }
             LaunchedEffect(signedIn) {
                 if (signedIn) {
@@ -88,7 +88,7 @@ fun StorageCard(canMove: Boolean = true) {
     var dir by remember { mutableStateOf(Pc.dataDir) }
     var drives by remember { mutableStateOf(Pc.drives()) }
     var error by remember { mutableStateOf("") }
-    GlassCard(Modifier.width(460.dp)) {
+    GlassCard(if (canMove) Modifier.width(460.dp) else Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp).fillMaxWidth()) {
             Text("This PC", fontWeight = FontWeight.SemiBold, color = Glass.ink)
             Spacer(Modifier.height(6.dp))
@@ -126,10 +126,8 @@ private fun InfoRow(label: String, value: String) {
 }
 
 @Composable
-fun Logo() {
-    Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp))
-        .background(Brush.linearGradient(listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8))))
-        .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-        Text("iT", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
-    }
+fun Logo(size: Int = 72) {
+    // The iTeam glass logo (his icon.png, 18 Dec 2026): window icon, installer, rail, sign-in and PDFs all use it.
+    val img = remember { BitmapPainter(useResource("logo.png", ::loadImageBitmap)) }
+    androidx.compose.foundation.Image(img, "iTeam", Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.24f).dp)))
 }

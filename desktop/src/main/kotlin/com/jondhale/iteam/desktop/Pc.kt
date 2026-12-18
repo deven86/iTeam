@@ -14,6 +14,12 @@ object Pc {
     }
     private val pointer: File get() = File(home, "location.txt")
 
+    /** Small settings of this PC that are not account data (the look): kept beside the pointer, so they work before sign-in. */
+    private val settingsFile: File get() = File(home, "settings.properties")
+    private val settings by lazy { java.util.Properties().also { p -> runCatching { settingsFile.inputStream().use { p.load(it) } } } }
+    fun setting(k: String): String = synchronized(settings) { settings.getProperty(k, "") }
+    fun setSetting(k: String, v: String) = synchronized(settings) { settings.setProperty(k, v); runCatching { settingsFile.outputStream().use { settings.store(it, "iTeam") } } }
+
     /** Where iTeam keeps chats, files and backups on this PC (the chosen drive, or %APPDATA%\iTeam until one is chosen). */
     var dataDir: File = readPointer()
         private set

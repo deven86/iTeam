@@ -18,7 +18,9 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.json:json:20240303")
     implementation("org.bouncycastle:bcprov-jdk18on:1.79")
-    implementation("com.google.code.gson:gson:2.11.0")           // the streaming reader the shared Store uses
+    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("org.apache.pdfbox:pdfbox:3.0.3")                 // branded PDF reports
+    implementation("com.google.zxing:core:3.5.3")                    // the QR on every PDF           // the streaming reader the shared Store uses
     implementation("net.java.dev.jna:jna-platform:5.15.0")       // Windows key protection (DPAPI)
 }
 

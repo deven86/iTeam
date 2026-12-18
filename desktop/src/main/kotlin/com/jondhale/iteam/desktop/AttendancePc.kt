@@ -1,14 +1,19 @@
 package com.jondhale.iteam.desktop
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,10 +28,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.jondhale.iteam.*
 import kotlinx.coroutines.delay
+import org.json.JSONArray
+import org.json.JSONObject
 import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
-// Attendance on the PC: punch in/out for myself, today's board for owners/admins, and the kiosk (staff punch with their PIN).
-// Same records as the phones (Sync.attPunch, attSaveMember), so a punch here shows on every phone of the company.
+// Attendance on the PC: the same records as the phones (attPunch, attSaveEntry, attSaveMember, attDecideLeave, attDecideVisit).
+// Punching from a computer follows the company's own rule (18 Dec 2026, his question "what if the employee installs it on his laptop
+// and punches in and out on it"): off unless the owner allows it, either from any computer or only from PCs the owner approved
+// (the office PC). The kiosk is separate: a PC an owner or admin set up, where staff type their own PIN.
 
 /** Same hash as the phones (android/…/StockPro.kt kioskPinHash): the member's PIN is never stored as it is. */
 fun kioskPinHash(pin: String) = if (pin.isEmpty()) "" else MessageDigest.getInstance("SHA-256").digest("att.pin.$pin".toByteArray()).joinToString("") { "%02x".format(it) }
@@ -45,11 +57,11 @@ fun name(m: Rec): String = m.memberName.ifBlank { m.d.optString("userID").takeIf
 
 /** "In 9:02 AM · Out 6:10 PM", or "Not in yet". */
 private fun todayLine(m: Rec): Pair<String, Color> {
-    val e = Engine.sync.attTodayEntry(m) ?: return "Not in yet" to Glass.soft
+    val e = Engine.sync.attTodayEntry(m) ?: return "Not in yet" to Look.soft
     val pairs = attPairs(e.d)
-    if (pairs.isEmpty()) return (AttData.label(e.status).ifBlank { "Marked" }) to Blue
+    if (pairs.isEmpty()) return (AttData.label(e.status).ifBlank { "Marked" }) to Look.blue
     val (a, b) = pairs.last()
-    return if (b == null) "In since ${hm(a)}" to Green else "In ${hm(pairs.first().first)} · Out ${hm(b)}" to Glass.ink
+    return if (b == null) "In since ${hm(a)}" to Look.green else "In ${hm(pairs.first().first)} · Out ${hm(b)}" to Look.ink
 }
 
 private fun punchResult(r: String, who: String) = when (r) {
@@ -60,6 +72,63 @@ private fun punchResult(r: String, who: String) = when (r) {
     else -> r
 }
 
+
+/** This PC's id for the "approved computers" list: its server device id, or one made once and kept. */
+private fun pcID(): String = Engine.store.secret("relay.device").ifEmpty {
+    Engine.store.pref("pc.id").ifEmpty { newID().also { Engine.store.setPref("pc.id", it) } }
+}
+private fun pcRule(c: JSONObject) = c.optString("pcPunch").ifEmpty { "off" }
+private fun pcApproved(c: JSONObject) = c.optJSONArray("pcDevices")?.let { a -> (0 until a.length()).any { a.optString(it) == pcID() } } == true
+
+/** Why I can't punch myself on this PC, or null when I can. */
+private fun pcBlock(c: JSONObject, m: Rec): String? {
+    when (pcRule(c)) {
+        "off" -> return "Punching from a computer is off for this company. Use your phone, or the office kiosk."
+        "approved" -> if (!pcApproved(c)) return "This computer isn't one of the company's approved computers. Use your phone or the office kiosk."
+    }
+    val rules = attRules(c, m.d)
+    val need = listOfNotNull("a selfie".takeIf { rules.optBoolean("needPhoto") }, "the office QR".takeIf { rules.optBoolean("needQR") },
+        "your location".takeIf { rules.optBoolean("needGeo") })
+    if (!rules.optBoolean("selfPunch", true)) return "Your admin marks attendance for you."
+    if (need.isNotEmpty()) return "Your company needs ${need.joinToString(" and ")} to punch — use your phone or the kiosk."
+    return null
+}
+
+private fun statusColor(s: String) = Color(AttData.color(s))
+
+private fun monthDays(y: Int, m: Int): List<Long> {
+    val c = Calendar.getInstance().apply { clear(); set(y, m, 1, 12, 0) }
+    val n = c.getActualMaximum(Calendar.DAY_OF_MONTH)
+    return (0 until n).map { c.timeInMillis + it * 86_400_000L }
+}
+
+/** Each member's status for each day of the month. */
+private fun monthGrid(company: Rec, people: List<Rec>, y: Int, m: Int): Map<String, List<String>> {
+    val all = Engine.store.attList().filter { it.s("companyID") == company.id && !it.deleted }
+    val entries = all.filter { it.ak == "entry" }.groupBy { it.s("memberID") to it.s("day") }
+    val leaves = all.filter { it.ak == "leave" }; val hols = all.filter { it.ak == "holiday" }
+    val days = monthDays(y, m)
+    return people.associate { p -> p.id to days.map { d -> attStatus(p, company.d, d, entries[p.id to AttData.key(d)]?.firstOrNull(), leaves, hols) } }
+}
+
+private fun monthReport(company: Rec, people: List<Rec>, y: Int, m: Int) {
+    val grid = monthGrid(company, people, y, m)
+    val name = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(java.util.Date(monthDays(y, m).first()))
+    val count = { s: List<String>, k: String -> s.count { it == k } }
+    val lines = mutableListOf("## Summary", "${people.size} people · ${name}", "## Each person (P present · G grace · L late · H half day · A absent · PL paid leave · UL unpaid · HO holiday)")
+    people.forEach { p -> val s = grid[p.id] ?: emptyList()
+        lines += "${name(p)} — P ${count(s, "present")} · G ${count(s, "grace")} · L ${count(s, "late")} · H ${count(s, "halfday")} · A ${count(s, "absent")} · PL ${count(s, "leave")} · UL ${count(s, "unpaid")} · HO ${count(s, "holiday")}" }
+    lines += "## Day by day"
+    people.forEach { p -> lines += name(p) + ": " + (grid[p.id] ?: emptyList()).mapIndexed { i, s -> "${i + 1} ${AttData.code(s)}" }.joinToString("  ") }
+    val all = grid.values.flatten().filter { it !in listOf("none", "open", "off") }
+    val days = monthDays(y, m)
+    val charts = listOf(ChartData.grouped("Days by status", all, key = { AttData.label(it) }),
+        ChartData(ChartData.Kind.BAR, "People present each day", days.map { SimpleDateFormat("d", Locale.getDefault()).format(java.util.Date(it)) },
+            days.indices.map { i -> grid.values.count { it.getOrNull(i) in listOf("present", "grace", "late", "halfday") }.toDouble() }))
+    bg { val f = PdfMaker.make("Attendance", "${company.d.optString("name")} — $name", lines, charts, AColorOf(Look.acc), qr = "iteam://open/attendance", company = company.id)
+        Toast.show("PDF saved: ${f.name}") }
+}
+
 @Composable
 fun AttendanceTab() {
     val tick by Engine.tick
@@ -68,129 +137,253 @@ fun AttendanceTab() {
     var cid by remember { mutableStateOf(Engine.store.pref("pc.attCompany")) }
     if (list.isNotEmpty() && list.none { it.id == cid }) cid = list.first().id
     val company = list.firstOrNull { it.id == cid }
-    var banner by remember { mutableStateOf("") }
     var pinFor by remember { mutableStateOf<Rec?>(null) }
+    var memberOpen by remember { mutableStateOf<Rec?>(null) }
     var kioskAsk by remember { mutableStateOf(false) }
-    LaunchedEffect(banner) { if (banner.isNotEmpty()) { delay(5000); banner = "" } }
+    var rulesOpen by remember { mutableStateOf(false) }
+    val now = Calendar.getInstance()
+    val y = now.get(Calendar.YEAR); val mo = now.get(Calendar.MONTH)
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        if (company == null) {
-            GlassCard(Modifier.fillMaxWidth()) {
-                Text("You're not in any company yet. A company is made on the phone (Attendance → Set up my company); it appears here by itself.",
-                    Modifier.padding(20.dp), color = Glass.soft)
-            }
-            return@Column
-        }
-        val c = company.d
-        val staff = isStaff(c, me)
-        val people = remember(tick, company.id) { members(company.id) }
-        val mine = people.firstOrNull { it.d.optString("userID") == me }
-        val entries = remember(tick, company.id) { people.associate { it.id to Engine.sync.attTodayEntry(it) } }
-        val inNow = entries.values.count { it != null && attOpen(it.d) }
-        val came = entries.values.count { it != null && attPairs(it.d).isNotEmpty() }
+    if (company == null) {
+        Box(Modifier.fillMaxSize().padding(24.dp)) { GlassCard(Modifier.fillMaxWidth()) {
+            Text("You're not in any company yet. A company is made on the phone (Attendance → Set up my company); it appears here by itself.", Modifier.padding(20.dp), color = Look.soft) } }
+        return
+    }
+    val c = company.d
+    val staff = isStaff(c, me)
+    val people = remember(tick, company.id) { members(company.id) }
+    val mine = people.firstOrNull { it.d.optString("userID") == me }
+    val today = remember(tick, company.id) { people.associate { it.id to Engine.sync.attTodayEntry(it) } }
+    val inNow = today.values.count { it != null && attOpen(it.d) }
+    val came = today.values.count { it != null && attPairs(it.d).isNotEmpty() }
+    val waiting = remember(tick, company.id) { Engine.store.attList().filter { it.s("companyID") == company.id && !it.deleted && it.ak in listOf("leave", "visit", "change") && it.status == "pending" } }
+    val grid = remember(tick, company.id) { monthGrid(company, people, y, mo) }
 
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Attendance", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Glass.ink)
-            Spacer(Modifier.width(16.dp))
+            Title("Attendance")
+            Spacer(Modifier.width(14.dp))
             list.forEach { co -> Chip(co.d.optString("name"), co.id == company.id) { cid = co.id; Engine.store.setPref("pc.attCompany", co.id) } }
             Spacer(Modifier.weight(1f))
-            if (staff && c.optBoolean("kiosk", true)) Button({ kioskAsk = true }, shape = RoundedCornerShape(14.dp)) { Text("Start kiosk on this PC") }
+            if (staff) { SoftBtn("Month report PDF") { monthReport(company, people, y, mo) }; Spacer(Modifier.width(8.dp)); SoftBtn("Computer punching") { rulesOpen = true }; Spacer(Modifier.width(8.dp)) }
+            if (staff && c.optBoolean("kiosk", true)) Btn("Start kiosk on this PC") { kioskAsk = true }
         }
-        if (banner.isNotEmpty()) Text(banner, Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Green).padding(12.dp), color = Color.White, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(12.dp))
-        Row {
-            StatTile("Team", "${people.size}", Glass.accent, Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
-            StatTile("Came today", "$came", Green, Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
-            StatTile("In now", "$inNow", Blue, Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
-            StatTile("Not in yet", "${people.size - came}", Orange, Modifier.weight(1f))
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatTile("Team", "${people.size}", Look.accText, Modifier.weight(1f), 0)
+            StatTile("Came today", "$came", Look.green, Modifier.weight(1f), 50)
+            StatTile("In now", "$inNow", Look.blue, Modifier.weight(1f), 100)
+            StatTile("Not in yet", "${people.size - came}", Look.orange, Modifier.weight(1f), 150)
         }
-        Spacer(Modifier.height(12.dp))
 
-        // My own punch
-        if (mine != null) GlassCard(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Me — ${name(mine)}", fontWeight = FontWeight.SemiBold, color = Glass.ink)
-                    val (t, col) = todayLine(mine); Text(t, color = col, fontSize = 13.sp)
+        if (mine != null) {
+            Spacer(Modifier.height(14.dp))
+            val e = today[mine.id]
+            val isIn = e != null && attOpen(e.d)
+            val block = pcBlock(c, mine)
+            GlassCard(Modifier.fillMaxWidth().enter(180)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(name(mine), 48)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Me — ${name(mine)}", fontWeight = FontWeight.Bold, color = Look.ink, fontSize = 15.sp)
+                        val (t, col) = todayLine(mine); Text(t, color = col, fontSize = 13.sp)
+                        if (block != null) Text(block, color = Look.soft, fontSize = 12.sp)
+                    }
+                    if (block == null) Btn(if (isIn) "Punch out" else "Punch in", color = if (isIn) Look.red else Look.green) {
+                        val who = name(mine)
+                        Thread { val r = runCatching { Engine.sync.attPunch(mine, company) }.getOrElse { it.message ?: "Not saved" }
+                            Toast.show(punchResult(r, who), ok = r in listOf("in", "out")); Engine.tick.intValue++ }.start()
+                    }
                 }
-                val rules = attRules(c, mine.d)
-                val blocked = listOfNotNull(
-                    "a selfie".takeIf { rules.optBoolean("needPhoto") }, "the office QR".takeIf { rules.optBoolean("needQR") },
-                    "your location".takeIf { rules.optBoolean("needGeo") }, "permission to punch yourself".takeIf { !rules.optBoolean("selfPunch", true) })
-                if (blocked.isEmpty()) Button({
-                    val who = name(mine)
-                    Thread { val r = runCatching { Engine.sync.attPunch(mine, company) }.getOrElse { it.message ?: "Not saved" }; banner = punchResult(r, who); Engine.tick.intValue++ }.start()
-                }, shape = RoundedCornerShape(14.dp)) { Text(if (entries[mine.id]?.let { attOpen(it.d) } == true) "Punch out" else "Punch in") }
-                else Text("Your company needs ${blocked.joinToString(" and ")} to punch — use your phone or the kiosk.",
-                    Modifier.width(320.dp), color = Glass.soft, fontSize = 12.sp, textAlign = TextAlign.End)
             }
+            Spacer(Modifier.height(10.dp))
+            val myMonth = grid[mine.id] ?: emptyList()
+            Row { ChartCard(ChartData.grouped("My ${SimpleDateFormat("MMMM", Locale.getDefault()).format(java.util.Date())}", myMonth.filter { it !in listOf("none", "open", "off") },
+                key = { AttData.label(it) }), Modifier.weight(1f), 220, 160)
+                Spacer(Modifier.width(14.dp))
+                GlassCard(Modifier.weight(1f).enter(260)) { Column(Modifier.padding(16.dp)) { CardTitle("My month"); Spacer(Modifier.height(8.dp)); MonthStrip(myMonth) } } }
         }
 
-        if (staff) {
-            Spacer(Modifier.height(12.dp))
-            GlassCard(Modifier.fillMaxWidth().weight(1f)) {
+        if (staff && waiting.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            GlassCard(Modifier.fillMaxWidth().enter(220)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Today", fontWeight = FontWeight.SemiBold, color = Glass.ink, fontSize = 17.sp)
-                    LazyColumn {
-                        items(people, key = { it.id }) { m ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(name(m), Modifier.weight(1f), color = Glass.ink)
-                                val (t, col) = todayLine(m)
-                                Text(t, Modifier.width(260.dp), color = col, fontSize = 13.sp)
-                                TextButton({ pinFor = m }) { Text(if (m.d.optString("pinHash").isEmpty()) "Set kiosk PIN" else "Change kiosk PIN") }
+                    CardTitle("Needs your approval (${waiting.size})")
+                    waiting.forEach { r ->
+                        val m = people.firstOrNull { it.id == r.s("memberID") }
+                        val who = m?.let { name(it) } ?: "Someone"
+                        val what = when (r.ak) {
+                            "leave" -> "Leave (${r.d.optString("type")}) " + (r.d.dateMs("from")?.let { day(it) } ?: "") + " → " + (r.d.dateMs("to")?.let { day(it) } ?: "") +
+                                r.d.optString("reason").takeIf { it.isNotEmpty() }?.let { " — $it" }.orEmpty()
+                            "visit" -> "Visit to ${r.d.optString("place")}" + r.d.optString("purpose").takeIf { it.isNotEmpty() }?.let { " — $it" }.orEmpty()
+                            else -> "Change to ${r.s("day")}: ${AttData.label(r.d.optString("proposedStatus"))}"
+                        }
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(who, 32); Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) { Text(who, color = Look.ink, fontWeight = FontWeight.SemiBold); Text(what, color = Look.soft, fontSize = 12.sp) }
+                            when (r.ak) {
+                                "leave" -> { SoftBtn("Approve paid", color = Look.greenText) { bg { Engine.sync.attDecideLeave(r, true, true) }; Toast.show("Leave approved") }; Spacer(Modifier.width(6.dp))
+                                    SoftBtn("Unpaid") { bg { Engine.sync.attDecideLeave(r, true, false) } }; Spacer(Modifier.width(6.dp))
+                                    SoftBtn("Reject", color = Look.redText) { bg { Engine.sync.attDecideLeave(r, false, false) } } }
+                                "visit" -> { SoftBtn("Approve", color = Look.greenText) { bg { Engine.sync.attDecideVisit(r, true, "") } }; Spacer(Modifier.width(6.dp))
+                                    SoftBtn("Reject", color = Look.redText) { bg { Engine.sync.attDecideVisit(r, false, "") } } }
+                                else -> if (c.optString("ownerID") == me) { SoftBtn("Approve", color = Look.greenText) { bg { Engine.sync.attDecideChange(r, true) } }; Spacer(Modifier.width(6.dp))
+                                    SoftBtn("Reject", color = Look.redText) { bg { Engine.sync.attDecideChange(r, false) } } }
                             }
                         }
                     }
                 }
             }
         }
+
+        if (staff) {
+            Spacer(Modifier.height(14.dp))
+            val days = monthDays(y, mo)
+            val todayIdx = now.get(Calendar.DAY_OF_MONTH) - 1
+            Row {
+                ChartCard(ChartData.grouped("Today", people.map { grid[it.id]?.getOrNull(todayIdx) ?: "open" }, key = { AttData.label(it) }), Modifier.weight(1f), 260, 170)
+                Spacer(Modifier.width(14.dp))
+                ChartCard(ChartData(ChartData.Kind.BAR, "People present each day", days.map { SimpleDateFormat("d", Locale.getDefault()).format(java.util.Date(it)) },
+                    days.indices.map { i -> grid.values.count { it.getOrNull(i) in listOf("present", "grace", "late", "halfday") }.toDouble() }), Modifier.weight(2f), 300, 170)
+            }
+            Spacer(Modifier.height(14.dp))
+            GlassCard(Modifier.fillMaxWidth().enter(320)) {
+                Column(Modifier.padding(16.dp)) {
+                    CardTitle("Today · ${people.size} people")
+                    people.forEach { m ->
+                        val src = remember { MutableInteractionSource() }
+                        val st = grid[m.id]?.getOrNull(todayIdx) ?: "open"
+                        Row(Modifier.fillMaxWidth().nudge(src).clickable(src, null) { memberOpen = m }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(name(m), 32); Spacer(Modifier.width(12.dp))
+                            Text(name(m), Modifier.weight(1f), color = Look.ink)
+                            val (t, col) = todayLine(m)
+                            Text(t, Modifier.width(220.dp), color = col, fontSize = 13.sp)
+                            Box(Modifier.width(110.dp)) { Pill(AttData.label(st), statusColor(st)) }
+                            SoftBtn(if (m.d.optString("pinHash").isEmpty()) "Set kiosk PIN" else "Change PIN") { pinFor = m }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Look.line))
+                    }
+                }
+            }
+        }
     }
 
-    pinFor?.let { m -> SetPinDialog(m, company!!) { ok -> pinFor = null; if (ok) banner = "Kiosk PIN saved for ${name(m)}" } }
-    if (kioskAsk && company != null) StartKioskDialog(company) { kioskAsk = false }
+    pinFor?.let { m -> SetPinDialog(m, company) { ok -> pinFor = null; if (ok) Toast.show("Kiosk PIN saved for ${name(m)}") } }
+    memberOpen?.let { m -> MemberSheet(company, m, grid[m.id] ?: emptyList(), y, mo) { memberOpen = null } }
+    if (kioskAsk) StartKioskDialog(company) { kioskAsk = false }
+    if (rulesOpen) PcPunchDialog(company) { rulesOpen = false }
+}
+
+/** One coloured square per day of the month, with the day number. */
+@Composable
+private fun MonthStrip(days: List<String>) {
+    Column { days.chunked(10).forEachIndexed { row, chunk ->
+        Row(Modifier.padding(vertical = 2.dp)) { chunk.forEachIndexed { i, s ->
+            Box(Modifier.padding(2.dp).size(26.dp).clip(RoundedCornerShape(6.dp)).background(if (s in listOf("none", "open")) Look.line else statusColor(s).copy(alpha = 0.85f)),
+                contentAlignment = Alignment.Center) { Text("${row * 10 + i + 1}", fontSize = 10.sp, color = if (s in listOf("none", "open")) Look.soft else Color.White, fontWeight = FontWeight.Bold) }
+        } }
+    } }
+}
+
+/** A member: this month day by day, mark or change a day, their leaves. A change by an admin goes to the owner for approval. */
+@Composable
+private fun MemberSheet(company: Rec, m: Rec, month: List<String>, y: Int, mo: Int, onClose: () -> Unit) {
+    var markDay by remember { mutableStateOf<Int?>(null) }
+    val leaves = remember { Engine.store.attList().filter { it.ak == "leave" && it.s("memberID") == m.id && !it.deleted }.sortedByDescending { it.d.dateMs("from") ?: 0 } }
+    Sheet(name(m), onClose, 640) {
+        Text(listOf(m.d.optString("designation"), m.d.optString("department"), m.d.optString("mobile")).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "Member" }, color = Look.soft, fontSize = 13.sp)
+        Spacer(Modifier.height(12.dp))
+        CardTitle(SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(java.util.Date(monthDays(y, mo).first())) + " — tap a day to mark it")
+        Spacer(Modifier.height(6.dp))
+        Column { month.chunked(7).forEachIndexed { row, chunk -> Row { chunk.forEachIndexed { i, s ->
+            val d = row * 7 + i
+            Column(Modifier.padding(3.dp).width(78.dp).clip(RoundedCornerShape(10.dp)).background(if (s in listOf("none", "open")) Look.line else statusColor(s).copy(alpha = 0.18f))
+                .androidxClick { markDay = d }.padding(6.dp)) {
+                Text("${d + 1}", fontWeight = FontWeight.Bold, color = Look.ink, fontSize = 12.sp)
+                Text(AttData.label(s), color = if (s in listOf("none", "open")) Look.soft else statusColor(s), fontSize = 10.sp, maxLines = 1)
+            }
+        } } } }
+        Spacer(Modifier.height(12.dp))
+        CardTitle("Leaves")
+        if (leaves.isEmpty()) Text("No leaves.", color = Look.soft, fontSize = 13.sp)
+        leaves.take(12).forEach { l -> Text("${l.d.optString("type")} · ${l.d.dateMs("from")?.let { day(it) }} → ${l.d.dateMs("to")?.let { day(it) }} · ${l.status}" +
+            (if (l.d.optBoolean("paid", true)) "" else " · unpaid"), color = Look.ink, fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp)) }
+        Spacer(Modifier.height(12.dp))
+        Row { Spacer(Modifier.weight(1f)); Btn("Close") { onClose() } }
+    }
+    markDay?.let { d ->
+        val dayMs = monthDays(y, mo)[d]
+        Sheet("${name(m)} · ${day(dayMs)}", { markDay = null }, 460) {
+            if (company.d.optString("ownerID") != Engine.store.me) Text("Changing a marked day goes to the owner for approval.", color = Look.orangeText, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            listOf("present", "late", "halfday", "absent", "leave", "unpaid").chunked(3).forEach { row -> Row { row.forEach { s ->
+                Chip(AttData.label(s), month.getOrNull(d) == s) {
+                    val existing = Engine.store.attList().firstOrNull { it.ak == "entry" && it.s("memberID") == m.id && it.s("day") == AttData.key(dayMs) && !it.deleted }
+                    bg { Engine.sync.attSaveEntry(company, m, existing, dayMs, s) }; Toast.show("${name(m)}: ${AttData.label(s)}"); markDay = null }
+            } } }
+        }
+    }
+}
+
+/** The owner's rule for punching from computers, and approving this PC as an office computer. */
+@Composable
+private fun PcPunchDialog(company: Rec, onClose: () -> Unit) {
+    val c = company.d
+    var rule by remember { mutableStateOf(pcRule(c)) }
+    var thisPc by remember { mutableStateOf(pcApproved(c)) }
+    val owner = c.optString("ownerID") == Engine.store.me
+    Sheet("Punching from computers", onClose, 560) {
+        Text("Staff who install iTeam on their own laptop could punch from home. Choose what this company allows. The kiosk is not affected.", color = Look.soft, fontSize = 13.sp)
+        Spacer(Modifier.height(12.dp))
+        listOf("off" to "Off — phones and the kiosk only (safest)", "approved" to "Only from approved office computers", "any" to "From any computer").forEach { (id, label) ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().androidxClick { if (owner) rule = id }) {
+                RadioButton(rule == id, { if (owner) rule = id }); Text(label, color = Look.ink)
+            }
+        }
+        if (rule == "approved") Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            Checkbox(thisPc, { if (owner) thisPc = it }); Text("This computer is an approved office computer", color = Look.ink)
+        }
+        if (!owner) Text("Only the owner can change this.", color = Look.orangeText, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("Phones don't show this setting yet; it is kept with the company and applies to every iTeam PC.", color = Look.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Spacer(Modifier.height(14.dp))
+        Row { Spacer(Modifier.weight(1f)); SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
+            Btn("Save", enabled = owner) {
+                val d = JSONObject(c.toString()).put("pcPunch", rule)
+                val list = (c.optJSONArray("pcDevices")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()).toMutableSet()
+                if (thisPc) list += pcID() else list -= pcID()
+                d.put("pcDevices", JSONArray(list.toList()))
+                bg { Engine.sync.attSaveCompany(company, d) }; Toast.show("Saved"); onClose()
+            } }
+    }
 }
 
 @Composable
 private fun SetPinDialog(m: Rec, company: Rec, onDone: (Boolean) -> Unit) {
     var pin by remember { mutableStateOf("") }
-    Dialog(onCloseRequest = { onDone(false) }) {
-        Column(Modifier.width(380.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).padding(22.dp)) {
-            Text("Kiosk PIN · ${name(m)}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Glass.ink)
-            Text("6 digits. ${name(m)} types it at the kiosk to punch.", color = Glass.soft, fontSize = 13.sp)
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text("New PIN") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-            Row(Modifier.padding(top = 12.dp)) {
-                Spacer(Modifier.weight(1f)); TextButton({ onDone(false) }) { Text("Cancel") }
-                Button({ val d = org.json.JSONObject(m.d.toString()).put("pinHash", kioskPinHash(pin)); bg { Engine.sync.attSaveMember(company, m, d) }; onDone(true) },
-                    enabled = pin.length == 6) { Text("Save") }
-            }
-        }
+    Sheet("Kiosk PIN · ${name(m)}", { onDone(false) }, 420) {
+        Text("6 digits. ${name(m)} types it at the kiosk to punch.", color = Look.soft, fontSize = 13.sp)
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text("New PIN") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        Spacer(Modifier.height(12.dp))
+        Row { Spacer(Modifier.weight(1f)); SoftBtn("Cancel") { onDone(false) }; Spacer(Modifier.width(8.dp))
+            Btn("Save", enabled = pin.length == 6) { val d = JSONObject(m.d.toString()).put("pinHash", kioskPinHash(pin)); bg { Engine.sync.attSaveMember(company, m, d) }; onDone(true) } }
     }
 }
 
 @Composable
 private fun StartKioskDialog(company: Rec, onClose: () -> Unit) {
     var pin by remember { mutableStateOf("") }
-    Dialog(onCloseRequest = onClose) {
-        Column(Modifier.width(420.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).padding(22.dp)) {
-            Text("Kiosk for ${company.d.optString("name")}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Glass.ink)
-            Text("This PC becomes the punch-in screen: full screen, staff tap their name and type their own PIN. " +
-                "Set an exit PIN now — it's needed to leave the kiosk.", color = Glass.soft, fontSize = 13.sp)
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("Exit PIN (4–8 digits)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-            Row(Modifier.padding(top = 12.dp)) {
-                Spacer(Modifier.weight(1f)); TextButton(onClose) { Text("Cancel") }
-                Button({
-                    Engine.store.setSecret("pc.kioskExit", kioskPinHash(pin))
-                    Engine.store.setPref("pc.kiosk", company.id)
-                    Engine.kiosk.value = company.id
-                    onClose()
-                }, enabled = pin.length >= 4) { Text("Start kiosk") }
-            }
-        }
+    Sheet("Kiosk for ${company.d.optString("name")}", onClose, 460) {
+        Text("This PC becomes the punch-in screen: full screen, staff tap their name and type their own PIN. Set an exit PIN now — it's needed to leave the kiosk.",
+            color = Look.soft, fontSize = 13.sp)
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("Exit PIN (4–8 digits)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        Spacer(Modifier.height(12.dp))
+        Row { Spacer(Modifier.weight(1f)); SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
+            Btn("Start kiosk", enabled = pin.length >= 4) {
+                Engine.store.setSecret("pc.kioskExit", kioskPinHash(pin)); Engine.store.setPref("pc.kiosk", company.id); Engine.kiosk.value = company.id; onClose()
+            } }
     }
 }
 
@@ -218,15 +411,15 @@ fun KioskScreen(companyID: String) {
         Column(Modifier.fillMaxSize().padding(28.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(company.d.optString("name"), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Glass.ink)
-                    Text("Tap your name, then type your PIN to punch in or out", color = Glass.soft, fontSize = 16.sp)
+                    Text(company.d.optString("name"), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Look.ink)
+                    Text("Tap your name, then type your PIN to punch in or out", color = Look.soft, fontSize = 16.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(hm(clock), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Glass.accent)
-                    Text(day(clock), color = Glass.soft)
+                    Text(hm(clock), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Look.accText)
+                    Text(day(clock), color = Look.soft)
                 }
                 Spacer(Modifier.width(16.dp))
-                TextButton({ exit = true; exitPin = "" }) { Text("Exit", color = Glass.soft) }
+                TextButton({ exit = true; exitPin = "" }) { Text("Exit", color = Look.soft) }
             }
             if (banner.isNotEmpty()) Text(banner, Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(if (bannerOk) Green else Red).padding(16.dp), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
@@ -244,7 +437,7 @@ fun KioskScreen(companyID: String) {
                                 else -> { who = m; pin = "" }
                             }
                         }.padding(16.dp)) {
-                        Text(name(m), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Glass.ink)
+                        Text(name(m), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Look.ink)
                         Text(t, color = col, fontSize = 13.sp)
                     }
                 }
@@ -255,8 +448,8 @@ fun KioskScreen(companyID: String) {
     who?.let { m ->
         Dialog(onCloseRequest = { who = null }) {
             Column(Modifier.width(380.dp).clip(RoundedCornerShape(22.dp)).background(Color.White).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(name(m), fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Glass.ink)
-                Text("Type your PIN", color = Glass.soft)
+                Text(name(m), fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Look.ink)
+                Text("Type your PIN", color = Look.soft)
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(pin, { p ->
                     pin = p.filter(Char::isDigit).take(6)
@@ -282,7 +475,7 @@ fun KioskScreen(companyID: String) {
     }
     if (exit) Dialog(onCloseRequest = { exit = false }) {
         Column(Modifier.width(360.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).padding(22.dp)) {
-            Text("Leave the kiosk", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Glass.ink)
+            Text("Leave the kiosk", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Look.ink)
             OutlinedTextField(exitPin, { exitPin = it.filter(Char::isDigit).take(8) }, label = { Text("Exit PIN") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
             Row(Modifier.padding(top = 12.dp)) {
                 Spacer(Modifier.weight(1f)); TextButton({ exit = false }) { Text("Cancel") }

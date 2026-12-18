@@ -38,3 +38,41 @@ object Media {
     fun qrCard(text: String, caption: String): Any = throw UnsupportedOperationException("QR cards are not on the PC yet")
     fun bitmap(ctx: Context, b: Any, name: String = "Photo.jpg"): Prepared = throw UnsupportedOperationException()
 }
+
+// ---- Shared helpers that live inside Android screen files today -----------------------------------------------
+// Debt (design/windows.md): Trail.kt, LegalMoney.kt, ProcureBridge.kt, Salary.kt and StockPro.kt mix screens with
+// logic. Until their logic is split out and shared, the PC keeps the records but skips these side effects.
+
+fun time(ms: Long): String {
+    val f = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.getDefault())
+    val same = f.format(java.util.Date()) == f.format(java.util.Date(ms))
+    return java.text.SimpleDateFormat(if (same) "HH:mm" else "d MMM", java.util.Locale.getDefault()).format(java.util.Date(ms))
+}
+fun dateText(ms: Long): String = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(ms))
+fun fmtQty(v: Double) = if (v % 1.0 == 0.0) "%.0f".format(v) else "%.2f".format(v)
+
+object Pay {
+    fun monthName(key: String): String = runCatching {
+        val d = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse("$key-01")!!
+        java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault()).format(d)
+    }.getOrDefault(key)
+}
+
+object Trail {
+    data class Kind(val id: String, val title: String, val sign: Int, val category: String)
+    fun kind(id: String): Kind? = null
+}
+fun Sync.trailCanCut(link: Rec, user: String): Boolean = false
+fun Sync.ledgerCanConfirm(company: String, user: String): Boolean = false
+fun Sync.ledgerIsOwner(company: String, user: String) = store.attRec(company)?.d?.optString("ownerID") == user
+fun Sync.ledgerFollow(r: Rec) {}
+fun Sync.taskHist(taskID: String, text: String, at: Long = System.currentTimeMillis()) {}
+fun Sync.procBridge(p: org.json.JSONObject) {}
+fun Sync.legalBridge(p: org.json.JSONObject) {}
+fun Sync.reqRepairStock() {}
+
+object LegalMoney {
+    val expenseTypes = listOf("Court fee stamps", "Filing & process fees", "Typing & xerox", "Certified copies", "Notary & affidavit",
+        "Travel", "Courier & postage", "Clerk charges", "Counsel / senior advocate fees", "Other")
+    const val TEAM_ONLY = "Team only (not the client)"
+}

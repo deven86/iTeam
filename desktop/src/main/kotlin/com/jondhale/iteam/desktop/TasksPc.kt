@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -136,7 +137,7 @@ fun TasksTab() {
     if (creating) NewTaskDialog { creating = false }
 }
 
-private fun Modifier.horizontalScrollRow(): Modifier = androidx.compose.ui.composed { this.horizontalScroll(rememberScrollState()) }
+private fun Modifier.horizontalScrollRow(): Modifier = this.composed { this.horizontalScroll(rememberScrollState()) }
 
 @Composable
 private fun TaskRow(t: TaskRec, selected: Boolean, now: Long, onClick: () -> Unit) {

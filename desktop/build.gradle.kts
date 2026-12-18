@@ -44,7 +44,7 @@ compose.desktop {
             packageVersion = "1.0.$buildNo"
             description = "iTeam Chat for Windows"
             vendor = "Devendra Jondhale"
-            modules("java.net.http", "java.sql", "java.naming", "jdk.crypto.ec", "jdk.unsupported")
+            modules("java.net.http", "java.sql", "java.naming", "jdk.httpserver", "jdk.crypto.ec", "jdk.unsupported")
             windows {
                 menuGroup = "iTeam"
                 shortcut = true

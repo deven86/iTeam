@@ -51,42 +51,19 @@ fun main() = application {
     val state = rememberWindowState(size = DpSize(1100.dp, 740.dp))
     val icon = remember { BitmapPainter(useResource("icon.png", ::loadImageBitmap)) }
     Window(onCloseRequest = ::exitApplication, title = "iTeam", state = state, icon = icon) {
-        MaterialTheme(colorScheme = Glass.colors) { Welcome() }
+        MaterialTheme(colorScheme = Glass.colors) {
+            var signedIn by remember { mutableStateOf(runCatching { Engine.signedIn }.getOrDefault(false)) }
+            LaunchedEffect(signedIn) { if (signedIn) Engine.startSync() }
+            if (signedIn) GlassBackground { ChatsHome() } else Welcome { signedIn = true }
+        }
     }
 }
 
 @Composable
-fun Welcome() {
-    var note by remember { mutableStateOf("") }
+fun Welcome(onDone: () -> Unit) {
     GlassBackground {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            GlassCard(Modifier.width(460.dp)) {
-                Column(Modifier.padding(28.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Logo()
-                    Spacer(Modifier.height(14.dp))
-                    Text("iTeam Chat", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Glass.ink)
-                    Text("for Windows", fontSize = 15.sp, color = Glass.soft)
-                    Spacer(Modifier.height(22.dp))
-                    Button({ note = "Google sign-in arrives in the next build." }, Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(14.dp)) {
-                        Text("Continue with Google")
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedButton({ note = "Apple sign-in arrives after Google sign-in." }, Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(14.dp)) {
-                        Text("Continue with Apple")
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedButton({ note = "Kiosk mode arrives with Attendance." }, Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(14.dp)) {
-                        Text("Use this PC as a kiosk")
-                    }
-                    if (note.isNotEmpty()) {
-                        Spacer(Modifier.height(14.dp))
-                        Text(note, color = Glass.accent, fontSize = 14.sp, textAlign = TextAlign.Center)
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    Text("Test build ${Pc.version}. Sign-in and chats come in the next builds.",
-                        color = Glass.soft, fontSize = 12.sp, textAlign = TextAlign.Center)
-                }
-            }
+            SignInFlow(onDone)
             Spacer(Modifier.height(16.dp))
             StorageCard()
         }
@@ -136,7 +113,7 @@ private fun InfoRow(label: String, value: String) {
 }
 
 @Composable
-private fun Logo() {
+fun Logo() {
     Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp))
         .background(Brush.linearGradient(listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8))))
         .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {

@@ -80,9 +80,9 @@ object Look {
     fun setTheme(v: String) { themeId = v; keep("theme", v) }
     fun setAccent(v: String) { accentId = v; keep("accent", v) }
     fun setWall(v: String) { wallId = v; keep("wall", v) }
-    fun setBubble(v: String) { bubble = v; keep("bubble", v) }
-    fun setChatBg(v: String) { chatBg = v; keep("chatbg", v) }
-    fun setCalm(v: Boolean) { calm = v; keep("calm", if (v) "yes" else "no") }
+    fun chooseBubble(v: String) { bubble = v; keep("bubble", v) }
+    fun chooseChatBg(v: String) { chatBg = v; keep("chatbg", v) }
+    fun chooseCalm(v: Boolean) { calm = v; keep("calm", if (v) "yes" else "no") }
 
     val t: Theme get() = themes.firstOrNull { it.id == themeId } ?: themes[0]
     val a: Accent get() = accents.firstOrNull { it.id == accentId } ?: accents[0]

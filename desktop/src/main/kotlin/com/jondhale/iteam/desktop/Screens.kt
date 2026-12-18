@@ -379,7 +379,7 @@ private fun Appearance() {
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(Look.calm, { Look.setCalm(it) })
+                    Checkbox(Look.calm, { Look.chooseCalm(it) })
                     Text("Calm motion (fewer animations, for slow PCs)", color = Look.ink, fontSize = 13.sp)
                 }
             }
@@ -419,7 +419,7 @@ private fun Appearance() {
                         val on = Look.bubble == id
                         val mineShape = when (id) { "classic" -> RoundedCornerShape(12.dp, 12.dp, 3.dp, 12.dp); "soft" -> RoundedCornerShape(10.dp); else -> RoundedCornerShape(14.dp) }
                         val theirShape = when (id) { "classic" -> RoundedCornerShape(12.dp, 12.dp, 12.dp, 3.dp); "soft" -> RoundedCornerShape(10.dp); else -> RoundedCornerShape(14.dp) }
-                        Column(Modifier.weight(1f).androidxClick { Look.setBubble(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.weight(1f).androidxClick { Look.chooseBubble(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
                             Column(Modifier.fillMaxWidth().height(70.dp).then(ring(on)).clip(RoundedCornerShape(12.dp)).background(Look.t.pane).padding(10.dp), verticalArrangement = Arrangement.Center) {
                                 Text("Hello", Modifier.clip(theirShape).background(Look.t.theirs).padding(8.dp, 3.dp), fontSize = 10.sp, color = Look.t.theirsInk)
                                 Spacer(Modifier.height(5.dp))
@@ -440,7 +440,7 @@ private fun Appearance() {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Look.chatBackgrounds.forEach { (id, name) ->
                         val on = Look.chatBg == id
-                        Column(Modifier.weight(1f).androidxClick { Look.setChatBg(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.weight(1f).androidxClick { Look.chooseChatBg(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.fillMaxWidth().height(70.dp).then(ring(on)).clip(RoundedCornerShape(12.dp)).background(Look.t.pane).drawBehind {
                                 val c = Look.acc
                                 when (id) {

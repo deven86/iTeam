@@ -29,7 +29,8 @@ enum FinImport {
     // MARK: Reading cells
 
     static func words(_ s: String) -> [String] {
-        s.lowercased().map { $0.isLetter || $0.isNumber ? $0 : " " }.split(separator: " ").map(String.init)
+        let chars: [Character] = s.lowercased().map { (c: Character) -> Character in (c.isLetter || c.isNumber) ? c : " " }
+        return String(chars).split(separator: " ").map { String($0) }
     }
 
     /// "1,23,456.00", "₹ 500", "500 Dr", "(500)", "-500" → number. Empty or text → nil.

@@ -185,12 +185,18 @@ $v</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>"""
         fun date(s: String): Long? = fmts.firstNotNullOfOrNull { f -> runCatching { f.parse(s.trim())?.time }.getOrNull() }
         var matched = 0; var added = 0
         val used = mutableSetOf<String>()
-        for (line in csv.lines().drop(0)) {
-            val cols = line.split(',', ';', '\t').map { it.trim().trim('"') }
-            if (cols.size < 3) continue
-            val d = cols.firstNotNullOfOrNull { date(it) } ?: continue
-            val amt = cols.reversed().firstNotNullOfOrNull { Currency.strip(it).toDoubleOrNull()?.takeIf { v -> v != 0.0 } } ?: continue
-            val desc = cols.firstOrNull { c -> date(c) == null && c.replace(",", "").toDoubleOrNull() == null && c.isNotBlank() } ?: "Bank entry"
+        // 18 Dec 2026: statements with a header (Debit / Credit columns, quoted text with commas) go through FinImport, which reads them
+        // correctly; headerless "date, description, amount" lines keep the old reading below.
+        val table = FinImport.csv(csv)
+        val known = FinImport.parse(table).rows
+        val lines: List<Triple<Long, String, Double>> = if (known.isNotEmpty()) known.map { Triple(it.date, it.note.ifEmpty { it.title }, if (it.isIn) it.amount else -it.amount) }
+        else table.mapNotNull { cols ->
+            if (cols.size < 3) return@mapNotNull null
+            val d = cols.firstNotNullOfOrNull { date(it) } ?: return@mapNotNull null
+            val amt = cols.reversed().firstNotNullOfOrNull { Currency.strip(it).toDoubleOrNull()?.takeIf { v -> v != 0.0 } } ?: return@mapNotNull null
+            Triple(d, cols.firstOrNull { c -> date(c) == null && c.replace(",", "").toDoubleOrNull() == null && c.isNotBlank() } ?: "Bank entry", amt)
+        }
+        for ((d, desc, amt) in lines) {
             val inFlow = amt > 0
             val hit = all.firstOrNull { r -> r.id !in used && r.s("kind") == "entry" && kotlin.math.abs(r.amount - kotlin.math.abs(amt)) < 0.01 &&
                 r.isIn == inFlow && kotlin.math.abs(r.finDate - d) <= 3 * 86_400_000L }

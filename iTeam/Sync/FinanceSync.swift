@@ -14,6 +14,12 @@ extension EventApplier {
     /// Approvals and decisions on a company's payments: only the owner.
     func applyFinance(_ p: FinPayload, _ e: Event, conv: Conversation?, personal: Bool) -> Result {
         var n = 0
+        // An import sends many entries at once: one summary line in the chat instead of one per entry (18 Dec 2026).
+        let firstBook = p.items.first?.book ?? "personal"
+        let adminConv: String? = firstBook == "personal" ? nil
+            : (try? ctx.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.id == firstBook })).first)?.company.adminConvID
+        let bulk = p.items.count > 1 && adminConv != nil && conv?.id == adminConv
+        var added = 0, addIn = 0.0, addOut = 0.0
         for it in p.items {
             let id = it.id
             let ex = try? ctx.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.id == id })).first
@@ -34,7 +40,8 @@ extension EventApplier {
             r.status = it.status; r.category = it.category; r.data = it.data; r.updatedAt = it.at
             if it.deleted && !r.deleted { r.deleted = true; r.deletedBy = e.from }
             n += 1
-            if let conv, !personal, it.book != "personal" {
+            if bulk, ex == nil, !r.deleted, it.status != "pending" { added += 1; if r.isIn { addIn += r.amount } else { addOut += r.amount } }
+            if let conv, !personal, it.book != "personal", !(bulk && ex == nil && !r.deleted && it.status != "pending") {
                 let who = e.from == me ? "You" : engine.name(of: e.from)
                 let what = "\(Fin.money(it.amount)) \(r.isIn ? "income" : "expense") — \(r.d.title.isEmpty ? r.category : r.d.title)"
                 let line: String
@@ -48,6 +55,10 @@ extension EventApplier {
                     ctx.insert(ActivityItem(kind: .approval, text: line, convID: conv.id, actorID: e.from, date: e.at))
                 }
             }
+        }
+        if added > 0, let conv, !personal {
+            let who = e.from == me ? "You" : engine.name(of: e.from)
+            system(conv, "📥 \(who) imported \(added) entries — \(Fin.money(addIn)) in, \(Fin.money(addOut)) out", at: e.at)
         }
         if n > 0 { FinReminders.update(engine) }
         return n > 0 ? .applied : .ignored

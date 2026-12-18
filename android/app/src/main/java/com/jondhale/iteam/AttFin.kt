@@ -929,6 +929,10 @@ fun Sync.finMarkPaid(r: Rec) {
 internal fun Sync.applyFinance(payload: JSONObject, from: String, convID: String, sys: (String) -> Unit) {
     val arr = payload.optJSONArray("items") ?: return
     val personal = convID.isEmpty() || convID.startsWith("s_")
+    // An import sends many entries at once: one summary line in the company's chat instead of one per entry (18 Dec 2026).
+    val firstBook = arr.optJSONObject(0)?.optString("book") ?: "personal"
+    val bulk = arr.length() > 1 && firstBook != "personal" && convID.isNotEmpty() && store.att[firstBook]?.d?.optString("adminConvID") == convID
+    var added = 0; var addIn = 0.0; var addOut = 0.0
     for (i in 0 until arr.length()) {
         val it = arr.optJSONObject(i) ?: continue
         val id = it.optString("id")
@@ -948,7 +952,9 @@ internal fun Sync.applyFinance(payload: JSONObject, from: String, convID: String
         r.p = p; r.updated = it.optDouble("at")
         if (it.optBoolean("deleted") && ex?.deleted != true) r.deletedBy = from
         store.fin[id] = r
-        if (!personal && book != "personal") {
+        val quiet = bulk && ex == null && !r.deleted && it.optString("status") != "pending"
+        if (quiet) { added++; if (r.isIn) addIn += r.amount else addOut += r.amount }
+        if (!personal && book != "personal" && !quiet) {
             val who = if (from == me) "You" else store.name(from)
             val what = "${money(r.amount)} ${if (r.isIn) "income" else "expense"} — ${data.optString("title").ifEmpty { r.s("category") }}"
             val st = it.optString("status")
@@ -962,6 +968,7 @@ internal fun Sync.applyFinance(payload: JSONObject, from: String, convID: String
             })
         }
     }
+    if (added > 0 && !personal) sys("📥 ${if (from == me) "You" else store.name(from)} imported $added entries — ${money(addIn)} in, ${money(addOut)} out")
 }
 
 

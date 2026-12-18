@@ -38,6 +38,8 @@ fun main(args: Array<String>) {
     shot(out, "23-modules", "modules", Triple("glass", "blue", "aurora")) {}
     shot(out, "24-school", "modules", Triple("glass", "blue", "aurora")) { ShotStart.module = "admissions" }
     shot(out, "25-student", "modules", Triple("glass", "blue", "aurora")) { ShotStart.module = "admissions"; ShotStart.record = "st1" }
+    shot(out, "26-sales", "modules", Triple("glass", "teal", "aurora")) { ShotStart.module = "sales"; ShotStart.record = null }
+    shot(out, "27-work", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "work" }
     ShotStart.module = null; ShotStart.record = null
     shot(out, "16-law-home", "law", Triple("glass", "blue", "aurora")) {}
     shot(out, "17-law-matter", "law", Triple("glass", "blue", "aurora")) { ShotStart.matter = "lm1" }
@@ -226,6 +228,11 @@ private fun seed() {
         sk("sm$i", "st1", "marks", "Term 1", "Pass", sub, m, date = now - 30 * d, extra = JSONObject().put("Out of", "100").put("Grade", if (m >= 80) "A" else "B")) }
     sk("sh1", "st1", "homework", "Exercise 4.2 — algebra", "Assigned", "Mathematics", due = now + d)
     sk("sk1", "st3", "kt", "Engineering Mathematics III", "Pending", "Sem 3", due = now + 20 * d)
+    // Sales: a few leads.
+    listOf(Triple("Kabir Shah (parent)", "new", 45000.0), Triple("Vrindavan Bunglow — Sharad Gaikwad", "proposal", 2500000.0), Triple("Shinde Builders", "negotiation", 800000.0),
+        Triple("Meera Nair (B.Pharm enquiry)", "contacted", 95000.0), Triple("Library furniture", "won", 120000.0)).forEachIndexed { i, (n, st, v) ->
+        val p = newLead("c1", "").put("id", "crm$i").put("name", n).put("stage", st).put("dealValue", v).put("source", listOf("Walk-in", "Referral", "Website", "Instagram", "Phone call")[i]).put("t", "crml")
+        s.misc["crml:crm$i"] = Rec("crm$i", "", "me", "me", now - i * d, p) }
     // Roster: today's plan for the team.
     val dk = AttData.key(now)
     val plan = listOf(Triple("u1", 570 to 780, "Accounts — vouchers"), Triple("u1", 810 to 1110, "Bank reconciliation"), Triple("u2", 600 to 840, "Front desk"),

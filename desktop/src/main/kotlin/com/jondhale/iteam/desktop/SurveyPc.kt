@@ -79,7 +79,7 @@ private fun SurveyPane() {
                     if (isOpen && (!answered || mineOwn)) { Btn(if (mineOwn) "Add entry" else "Answer") { answer = s }; Spacer(Modifier.width(6.dp)) }
                     if (mineOwn) { SoftBtn(if (open == s.id) "Hide results" else "Results") { open = if (open == s.id) null else s.id }; Spacer(Modifier.width(6.dp))
                         SoftBtn("PDF") { surveyPdf(s, rs) }; Spacer(Modifier.width(6.dp)); SoftBtn("CSV") { surveyCsv(s, rs) }; Spacer(Modifier.width(6.dp))
-                        SoftBtn(if (isOpen) "Close" else "Reopen") { val d = JSONObject(s.d.toString()).put("open", !isOpen); bg { Engine.sync.surveySave(s, "survey", "", d, s.conv) } } }
+                        SoftBtn(if (isOpen) "Stop answers" else "Reopen") { val d = JSONObject(s.d.toString()).put("open", !isOpen); bg { Engine.sync.surveySave(s, "survey", "", d, s.conv) } } }
                 }
                 if (open == s.id) SurveyResults(s, rs)
             } }

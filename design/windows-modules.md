@@ -77,4 +77,6 @@ FaceTime calls, Apple Health / steps, Nearby (Bluetooth), haptics, Watch, widget
 - PC Modules hub: every record module (19), Sales & enquiries (CRM pipeline; enquiry → admission), Meetings/Polls/Approvals, Construction,
   Society & apartments, Gym & Training.
 - PC also: Events (invite, RSVP, edit/cancel), Views & posts (text posts/statuses, reactions, comments), iLife Care (people & pets, medicines, today's doses), Doctor Rx (send; patient accepts → Care).
-- Not on PC yet: Survey, Family safety / Check In, Games, Rooms, Wallet, Mind, photo/video posting.
+- PC also: Survey (own questions, results with bars, PDF/CSV) and Family Safety Check In (no GPS on PC).
+- Not on PC yet: Games, Rooms, Wallet, Mind, photo/video posting.
+- 19 Dec: relay deployed (accepts windows devices + hold-for-new-people change).

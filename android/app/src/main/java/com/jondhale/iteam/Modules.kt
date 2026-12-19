@@ -155,6 +155,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
     var lawPro by remember { mutableStateOf(LawPro.on) }
     // Legal (Law Pro) can show one company's matters, or every matter as before.
     var lawAll by remember { mutableStateOf(app.store.pref("biz.allCompanies.$module", "1") == "1") }
+    var showInstitutes by remember { mutableStateOf(false) }
     // School: all companies by default (records made before 18 Dec 2026 have no company), or one school's students.
     val byCompany = module in listOf("procurement", "vendors", "grievance") || ((module == "legal" && lawPro || module == "admissions") && !lawAll)
     var companyID by remember { mutableStateOf(app.store.pref("activeCompanyID")) }
@@ -232,6 +233,11 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                         }, { Text(name) }, Modifier.padding(end = 6.dp))
                     }
                 }
+            }
+            if (module == "admissions") item {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FilledTonalButton({ showInstitutes = true }) { Text("🏫 " + tr("Schools & institutes")) }
+                    Spacer(Modifier.width(8.dp)); Text(tr("Classes, fees, class teacher, roster"), style = MaterialTheme.typography.bodySmall) }
             }
             if (words != null && role.isEmpty() && mine.isEmpty()) item {
                 // "Who are you here?" — both-sides modules (advocate / client, landlord / tenant…). Change any time.
@@ -389,6 +395,7 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
         }
     }
     // A new matter, customer, supplier… opens straight away, ready for its first entry.
+    if (showInstitutes) SchoolInstitutesDialog(app) { showInstitutes = false }
     adding?.let { k -> BizEditor(app, spec, k, null, null, onSaved = { id -> if (k.id == spec.parent?.id && id.isNotEmpty()) open(Page.BizParent(module, id)) },
         presetExtra = if (newISBN.isEmpty()) emptyMap() else mapOf("ISBN" to newISBN)) { adding = null } }
     moving?.let { r ->
@@ -606,7 +613,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                 }
             }
             // School (18 Dec 2026): class, GR no., parents and emergency contact at a glance; mark sheet and fee statement as PDFs.
-            if (parent != null && module == "admissions" && !parent.deleted) item(key = "school") { SchoolCard(app, parent, kids) }
+            if (parent != null && module == "admissions" && !parent.deleted) item(key = "school") { StudentPortalCard(app, parent, kids) }
             // Order (9 Dec redesign): the entries of the record first; money, sharing, team, papers and links after them.
             if (parent != null && module == "procurement" && !parent.deleted && (owner || parent.subjectID != me)) item(key = "procitems") { ProcItemsCard(app, parent, kids, owner) }
             if (parent != null && module == "procurement") item { QuoteCompareCard(app, kids.filter { it.kind == "quote" && !it.deleted }, parent.owner == app.store.me) }
@@ -705,6 +712,11 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
     val dates = remember { mutableStateMapOf<BK, Long?>().apply { put(BK.date, p0.optDoubleOrNull("date")?.let { SwiftDate.toMillis(it) }); put(BK.due, p0.optDoubleOrNull("due")?.let { SwiftDate.toMillis(it) }) } }
     val extras = remember { mutableStateMapOf<String, String>().apply { kind.extras.forEach { x -> put(x, p0.optJSONObject("extra")?.optString(x)?.takeIf { it.isNotEmpty() } ?: presetExtra[x] ?: "") } } }
     var subject by remember { mutableStateOf(p0.optString("subjectID")) }
+    // School: a class teacher (not the owner or an admin) fills only the details the school chose.
+    val isStudent = spec.module == "admissions" && kind.id == "applicant"
+    val canAll = !isStudent || app.sync.schoolCanEditAll(existing)
+    val teacherFields = remember { SchoolSetup.teacherFields(SchoolSetup.of(app.sync.attCompany(existing?.extra("company") ?: ""))) }
+    if (isStudent) remember { listOf("company", SchoolSetup.CLASS_ID, SchoolSetup.CLASS_TEACHER).forEach { k -> if (extras[k] == null) extras[k] = p0.optJSONObject("extra")?.optString(k) ?: "" }; 0 }
     var pickDate by remember { mutableStateOf<BK?>(null) }
     var pickPerson by remember { mutableStateOf(false) }
     // Law: the court from the list for a country, my own saved courts, or typed.
@@ -736,7 +748,9 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 }
                 if (spec.module == "legal" && kind.id == "case") OutlinedButton({ pickCourt = true }, Modifier.padding(bottom = 4.dp)) { Text("🏛️ " + tr("Pick the court")) }
                 if (spec.module == "library" && kind.id == "book") BookScanBlock(values, extras, if (existing == null) presetExtra["ISBN"] ?: "" else "")
-                kind.fields.forEach { f ->
+                if (isStudent && canAll) StudentPlacement(app, extras, values, existing == null)
+                if (!canAll) Text(tr("You are the class teacher: you can fill the details the school chose for teachers."), style = MaterialTheme.typography.bodySmall)
+                kind.fields.filter { canAll }.forEach { f ->
                     when (f.key) {
                         BK.date, BK.due -> PickRow(f.label, dates[f.key]?.let { dateText(it) } ?: tr("No date")) { pickDate = f.key }
                         BK.status -> if (kind.statuses.isNotEmpty()) {
@@ -763,7 +777,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                         if (others.isNotEmpty()) NoteCard("⚠️ " + tr("You also have other hearings on this day:") + "\n" + others.joinToString("\n"), warn = true, inset = false)
                     }
                 }
-                kind.extras.forEach { x -> OutlinedTextField(extras[x] ?: "", { extras[x] = it }, label = { Text(x) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), singleLine = true) }
+                kind.extras.filter { canAll || it in teacherFields }.forEach { x -> OutlinedTextField(extras[x] ?: "", { extras[x] = it }, label = { Text(x) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), singleLine = true) }
                 if (hearingPapers) {
                     OutlinedButton({ runCatching { pickOrder.launch(arrayOf("*/*")) } }, Modifier.padding(top = 6.dp)) { Text("📎 " + tr("Attach the order") + (if (orderPapers.isEmpty()) "" else " (${orderPapers.size})")) }
                     OutlinedButton({ runCatching { pickPapers.launch(arrayOf("*/*")) } }) { Text("📎 " + tr("Other documents") + (if (papers.isEmpty()) "" else " (${papers.size})")) }
@@ -773,7 +787,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                     OutlinedButton({ runCatching { pickPapers.launch(arrayOf("*/*")) } }, Modifier.padding(top = 6.dp)) { Text("📎 " + tr("Attach the order paper") + (if (papers.isEmpty()) "" else " (${papers.size})")) }
                     Text(tr("On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (kind.linkable && parent == null)
+                if (kind.linkable && parent == null && canAll)
                     PickRow("Link to an iTeam contact", if (subject.isEmpty()) tr("Not linked — they would see their own records") else app.store.name(subject), icon = Icons.Default.Link) { pickPerson = true }
             }
         },
@@ -791,7 +805,8 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                     // Only this form's own boxes are rewritten: whatever else is kept there (the company, the person it is
                     // filed under) stays. Replacing the whole thing took an edited vendor or matter out of its company.
                     val x = p.optJSONObject("extra") ?: JSONObject()
-                    kind.extras.forEach { k -> val v = (extras[k] ?: "").trim(); if (v.isEmpty()) x.remove(k) else x.put(k, v) }
+                    (if (isStudent) kind.extras + listOf("company", SchoolSetup.CLASS_ID, SchoolSetup.CLASS_TEACHER) else kind.extras).filter { canAll || it in teacherFields }
+                        .forEach { k -> val v = (extras[k] ?: "").trim(); if (v.isEmpty()) x.remove(k) else x.put(k, v) }
                     p.put("extra", x)
                 }
                 // A new vendor or purchase belongs to the company chosen at the top of the module. So does a new matter
@@ -799,11 +814,12 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                 val ownCompany = spec.module in listOf("procurement", "vendors", "grievance") ||
                     (spec.module == "admissions" && app.store.pref("biz.allCompanies.admissions", "1") != "1") ||
                     (spec.module == "legal" && LawPro.on && app.store.pref("biz.allCompanies.legal", "1") != "1")
-                if (existing == null && parent == null && ownCompany)
+                if (existing == null && parent == null && ownCompany && p.optJSONObject("extra")?.optString("company").isNullOrEmpty())
                     p.put("extra", (p.optJSONObject("extra") ?: JSONObject()).put("company", app.store.pref("activeCompanyID")))
                 val conv: String
                 if (parent != null) { p.put("subjectID", parent.subjectID); conv = parent.conv }
-                else { p.put("subjectID", subject); conv = if (subject.isNotEmpty()) app.sync.directID(app.store.me, subject) else existing?.conv ?: "" }
+                else { if (canAll) p.put("subjectID", subject); val fb = if (subject.isNotEmpty() && canAll) app.sync.directID(app.store.me, subject) else existing?.conv ?: ""
+                    conv = if (spec.module == "admissions") app.sync.schoolConv(p, fb) else fb }
                 val nextAt = nextExact ?: (System.currentTimeMillis() + nextDays * 86_400_000L)
                 val next = if (hearingDone && (nextDays > 0 || nextExact != null) && !closesParent) Biz.new(spec.module, kind.id, p.optString("parentID")).put("subjectID", p.optString("subjectID"))
                     .put("title", p.optString("title")).put("status", "Upcoming").put("date", SwiftDate.from(nextAt))

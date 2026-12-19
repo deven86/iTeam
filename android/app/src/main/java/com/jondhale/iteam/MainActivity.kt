@@ -167,6 +167,7 @@ class AppState(val store: Store, val sync: Sync) {
     var reconnect by mutableStateOf<String?>(null)
     var signIn: (String?) -> Unit = {}
     fun changed() { tick++ }
+    init { sync.onLocalChange = { tick++ } }
     fun hurry() { fastUntil.longValue = System.currentTimeMillis() + 90_000; nextPoll.longValue = System.currentTimeMillis() + 2_000 }
 }
 

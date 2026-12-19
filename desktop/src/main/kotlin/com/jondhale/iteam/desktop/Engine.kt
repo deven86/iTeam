@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 /** The iTeam engine on this PC: the Android app's own Store and Sync, kept in the chosen data folder. */
 object Engine {
     val store: Store by lazy { Store.get(Context(Pc.dataDir, File(Pc.dataDir, "cache").also { it.mkdirs() })) }
-    val sync: Sync by lazy { Sync(store) }
+    val sync: Sync by lazy { Sync(store).also { it.onLocalChange = { tick.intValue++ } } }
 
     /** Bumped after every change the screens should show. */
     val tick = mutableIntStateOf(0)

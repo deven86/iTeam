@@ -223,7 +223,31 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         return (if (sortByCreated) all.sortedBy(ts) else all.sortedByDescending(ts)).take(limit)
     }
 
-    override fun uploadBlob(name: String, sealed: ByteArray) { call("PUT", "/v1/blobs/$name", sealed) }
+    /** Files over 4 MB go up in 2 MB pieces (19 Dec 2026): after a dropped connection the upload carries on from what
+     *  the server already has instead of starting again (like Signal and Telegram). An older server: in one go. */
+    override fun uploadBlob(name: String, sealed: ByteArray) {
+        if (sealed.size <= 4 * 1_048_576) { call("PUT", "/v1/blobs/$name", sealed); return }
+        val have = runCatching { call("GET", "/v1/blobs/$name/r") }.getOrElse { call("PUT", "/v1/blobs/$name", sealed); return }
+        if (have.optBoolean("done")) return
+        var at = have.optLong("have").coerceIn(0, sealed.size.toLong()).toInt()
+        val piece = 2 * 1_048_576
+        var fails = 0
+        while (true) {
+            val end = minOf(at + piece, sealed.size)
+            val last = end == sealed.size
+            try {
+                val o = call("PUT", "/v1/blobs/$name/r?offset=$at" + (if (last) "&last=1" else ""), sealed.copyOfRange(at, end))
+                if (o.optBoolean("done")) return
+                at = o.optLong("have", end.toLong()).toInt()
+                fails = 0
+            } catch (e: Exception) {
+                if (++fails > 4) throw e
+                Thread.sleep(1500L * fails)
+                // Ask the server how much arrived, then carry on from there.
+                at = runCatching { call("GET", "/v1/blobs/$name/r").let { if (it.optBoolean("done")) return; it.optLong("have").toInt() } }.getOrDefault(at)
+            }
+        }
+    }
 
     override fun downloadBlob(name: String): ByteArray {
         if (store.webToken.isEmpty()) throw AuthNeeded("")

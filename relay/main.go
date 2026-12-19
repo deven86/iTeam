@@ -154,6 +154,7 @@ func (s *Server) housekeeping(ctx context.Context, backupKey []byte) {
 		s.sweep(time.Now())
 		s.prunePubs()
 		s.vaultSweep()
+		s.cleanResumes()
 		s.st.mu.Lock()
 		big := s.st.jsize > 32<<20
 		s.st.mu.Unlock()

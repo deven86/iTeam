@@ -141,6 +141,8 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /v1/inbox", s.auth(s.inboxH))
 	m.HandleFunc("POST /v1/ack", s.auth(s.ack))
 	m.HandleFunc("PUT /v1/blobs/{id}", s.auth(s.putBlob))
+	m.HandleFunc("GET /v1/blobs/{id}/r", s.auth(s.blobResumeInfo))
+	m.HandleFunc("PUT /v1/blobs/{id}/r", s.auth(s.blobResumePut))
 	m.HandleFunc("GET /v1/blobs/{id}", s.auth(s.getBlob))
 	return s.limit(m)
 }

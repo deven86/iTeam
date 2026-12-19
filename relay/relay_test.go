@@ -1111,3 +1111,36 @@ func TestPairing(t *testing.T) {
 		t.Fatalf("linked PC cannot read the inbox: %d", c)
 	}
 }
+
+// Resumable files (19 Dec 2026): pieces at exact offsets, a wrong offset is refused with what arrived, last=1 completes.
+func TestBlobResume(t *testing.T) {
+	_, hs, _ := newTestServer(t, t.TempDir())
+	ira := login(t, hs.URL, "ira", "ira-iphone", "ios", "")
+	kabir := login(t, hs.URL, "kabir", "kabir-pixel", "android", "")
+	id := "B1234567-89AB-CDEF-0123-456789ABCDEF"
+	var info map[string]any
+	ira.do("GET", "/v1/blobs/"+id+"/r", nil, &info)
+	if info["have"] != float64(0) {
+		t.Fatalf("info %v", info)
+	}
+	if c := ira.do("PUT", "/v1/blobs/"+id+"/r?offset=0", []byte("hello"), nil); c != 200 {
+		t.Fatalf("piece 1 %d", c)
+	}
+	if c := ira.do("PUT", "/v1/blobs/"+id+"/r?offset=2", []byte("zz"), nil); c != 409 {
+		t.Fatalf("wrong offset %d", c)
+	}
+	ira.do("GET", "/v1/blobs/"+id+"/r", nil, &info)
+	if info["have"] != float64(5) {
+		t.Fatalf("after piece 1 %v", info)
+	}
+	if c := ira.do("PUT", "/v1/blobs/"+id+"/r?offset=5&last=1", []byte("world"), &info); c != 200 || info["done"] != true {
+		t.Fatalf("last piece %d %v", c, info)
+	}
+	var got []byte
+	if c := kabir.do("GET", "/v1/blobs/"+id, nil, &got); c != 200 || string(got) != "helloworld" {
+		t.Fatalf("read back %d %q", c, got)
+	}
+	if c := kabir.do("PUT", "/v1/blobs/"+id+"/r?offset=0&last=1", []byte("x"), nil); c != 409 {
+		t.Fatalf("someone else's id %d", c)
+	}
+}

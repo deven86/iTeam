@@ -99,7 +99,10 @@ final class RelayClient {
     }
 
     private func call(_ method: String, _ path: String, json: Any? = nil, raw: Data? = nil, auth: Bool = true) async throws -> [String: Any] {
-        var req = URLRequest(url: Self.base.appendingPathComponent(path))
+        // A path with a query ("…/r?offset=…") is joined as text: appendingPathComponent would escape the "?".
+        var urlText = Self.base.absoluteString
+        if !urlText.hasSuffix("/") { urlText += "/" }
+        var req = URLRequest(url: path.contains("?") ? (URL(string: urlText + path) ?? Self.base.appendingPathComponent(path)) : Self.base.appendingPathComponent(path))
         req.httpMethod = method
         req.timeoutInterval = 60
         if auth && !token.isEmpty { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
@@ -447,8 +450,34 @@ final class RelayClient {
 
     // MARK: Files
 
+    /// Files over 4 MB go up in 2 MB pieces (19 Dec 2026): after a dropped connection the upload carries on from what the
+    /// server already has instead of starting again (like Signal and Telegram). An older server: in one go.
     func putBlob(_ id: String, fileURL: URL) async throws {
-        _ = try await call("PUT", "v1/blobs/\(id)", raw: try Data(contentsOf: fileURL))
+        let data = try Data(contentsOf: fileURL)
+        guard data.count > 4 << 20 else { _ = try await call("PUT", "v1/blobs/\(id)", raw: data); return }
+        let info: [String: Any]
+        do { info = try await call("GET", "v1/blobs/\(id)/r") } catch { _ = try await call("PUT", "v1/blobs/\(id)", raw: data); return }
+        if info["done"] as? Bool == true { return }
+        var at = min(max((info["have"] as? NSNumber)?.intValue ?? 0, 0), data.count)
+        var fails = 0
+        while true {
+            let end = min(at + (2 << 20), data.count)
+            let last = end == data.count
+            do {
+                let o = try await call("PUT", "v1/blobs/\(id)/r?offset=\(at)" + (last ? "&last=1" : ""), raw: data.subdata(in: at..<end))
+                if o["done"] as? Bool == true { return }
+                at = (o["have"] as? NSNumber)?.intValue ?? end
+                fails = 0
+            } catch {
+                fails += 1
+                if fails > 4 { throw error }
+                try await Task.sleep(for: .seconds(Double(fails) * 1.5))
+                if let o = try? await call("GET", "v1/blobs/\(id)/r") {
+                    if o["done"] as? Bool == true { return }
+                    at = (o["have"] as? NSNumber)?.intValue ?? at
+                }
+            }
+        }
     }
 
     func getBlob(_ id: String) async throws -> Data {

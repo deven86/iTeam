@@ -232,6 +232,9 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     private val sentHere = java.util.Collections.synchronizedSet(object : LinkedHashSet<String>() {
         override fun add(element: String): Boolean { if (size > 3000) iterator().let { it.next(); it.remove() }; return super.add(element) } })
 
+    /** Called (on the sending thread) when a change of mine is shown before it has been sent — a photo while it uploads. */
+    @Volatile var onLocalChange: (() -> Unit)? = null
+
     fun send(convID: String, body: JSONObject, loud: Boolean = false, hintText: String? = null, files: Map<String, ByteArray> = emptyMap(), only: Set<String>? = null, also: Set<String> = emptySet()) {
         val event = JSONObject().put("id", newID()).put("conv", convID).put("from", me).put("at", SwiftDate.now()).put("body", body)
         sentHere.add(event.getString("id"))
@@ -248,31 +251,44 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             // `also`: people the record itself names (a store's team, admins, owner): this phone's member list of the chat may be behind.
             Triple(sealedBody, h, (conv.members + also.filter { it.isNotEmpty() && it !in conv.members }).filter { it != me && (only == null || it in only) })
         }
+        // 19 Dec 2026: with a photo or file, my own copy shows at once (like WhatsApp); the upload and the sending
+        // follow. Anything the server can't take now waits in the outbox and goes by itself later.
+        var shown = false
+        if (files.isNotEmpty()) {
+            if (files.values.any { it.size > 100 * 1_048_576 }) throw CloudError(tr("File too large (100 MB max)"))
+            synchronized(store) { apply(event, me, convID, mutableListOf()); store.save() }
+            shown = true
+            runCatching { onLocalChange?.invoke() }
+        }
         // Offline: the change is saved on this phone and sent automatically when the network is back.
         var offline = false
         val obDir = java.io.File(store.dir, "outbox")
         files.forEach { (name, bytes) ->
             if (offline) { obDir.mkdirs(); java.io.File(obDir, name).writeBytes(bytes); return@forEach }
-            try { cloud.uploadBlob(name, bytes) } catch (e: java.io.IOException) { offline = true; obDir.mkdirs(); java.io.File(obDir, name).writeBytes(bytes) }
+            try { cloud.uploadBlob(name, bytes) } catch (e: Exception) {
+                if (e is AuthNeeded || (e !is java.io.IOException && !shown)) throw e
+                offline = true; obDir.mkdirs(); java.io.File(obDir, name).writeBytes(bytes)
+            }
         }
         // 19 Dec 2026: a copy for my other devices too (the PC and the phone of one person), like the iPhone has always
         // done — a message sent from the PC never reached the sender's own phone. Quiet: you don't get a notification
         // for your own message.
         val echo = cloud.envelope(me, me, convID, 0, false, sealed, null)
         if (offline && to.isNotEmpty()) {
-            synchronized(store) { to.forEach { store.outbox += cloud.envelope(it, me, convID, 0, loud, sealed, hint) }; store.outbox += echo; apply(event, me, convID, mutableListOf()); store.save() }
+            synchronized(store) { to.forEach { store.outbox += cloud.envelope(it, me, convID, 0, loud, sealed, hint) }; store.outbox += echo; if (!shown) apply(event, me, convID, mutableListOf()); store.save() }
             return
         }
         // A group where one member can't be reached used to throw before saving my own copy, so the sender
         // never saw their message (and kept resending it). Now: delivered to anyone → shown in my chat.
         var partial: PartialDelivery? = null
         val ops = to.map { cloud.envelope(it, me, convID, 0, loud, sealed, hint) }
-        if (ops.isNotEmpty()) try { cloud.modify(ops + echo) } catch (e: PartialDelivery) { partial = e } catch (e: java.io.IOException) {
-            synchronized(store) { store.outbox += ops; apply(event, me, convID, mutableListOf()); store.save() }
+        if (ops.isNotEmpty()) try { cloud.modify(ops + echo) } catch (e: PartialDelivery) { partial = e } catch (e: Exception) {
+            if (e is AuthNeeded || (e !is java.io.IOException && !shown)) throw e
+            synchronized(store) { store.outbox += ops; store.outbox += echo; if (!shown) apply(event, me, convID, mutableListOf()); store.save() }
             return
         }
         synchronized(store) {
-            apply(event, me, convID, mutableListOf())
+            if (!shown) apply(event, me, convID, mutableListOf())
             store.save()
         }
         partial?.let { throw it }

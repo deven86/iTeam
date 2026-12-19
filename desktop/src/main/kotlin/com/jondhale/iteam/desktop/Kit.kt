@@ -188,7 +188,7 @@ fun <T> Pick(label: String, options: List<Pair<T, String>>, selected: T, modifie
 /** A titled group inside a form, so a long form reads in parts. */
 @Composable
 fun FormSection(title: String, hint: String = "", content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).enter(60).clip(RoundedCornerShape(18.dp)).background(Look.accTint.copy(alpha = 0.35f)).padding(20.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).enter(60).clip(RoundedCornerShape(18.dp)).background(Look.accTint.copy(alpha = 0.16f)).padding(20.dp)) {
         Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink)
         if (hint.isNotEmpty()) Text(hint, fontSize = 12.5.sp, color = Look.soft, modifier = Modifier.padding(top = 2.dp))
         Spacer(Modifier.height(14.dp))

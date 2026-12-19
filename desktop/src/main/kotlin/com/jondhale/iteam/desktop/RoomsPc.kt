@@ -262,7 +262,7 @@ private fun Board(g: Game, me: String) {
         Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Look.t.card).border(1.dp, Look.t.cardLine, RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             (0 until 3).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { (0 until 3).forEach { col -> val i = row * 3 + col; val c = g.board[i]
                 val src = remember(i) { MutableInteractionSource() }
-                Box(Modifier.size(110.dp).enter(i * 50).lift(src).background(if (c == '-') Look.accTint.copy(alpha = 0.5f) else Look.accTint)
+                Box(Modifier.size(110.dp).enter(i * 50).lift(src).background(if (c == '-') Look.accTint.copy(alpha = 0.18f) else Look.t.card)
                     .clickable(src, null, enabled = myTurn && c == '-') { bg { Engine.sync.gameAct(g.id, "move", i) } }, contentAlignment = Alignment.Center) {
                     Text(when (c) { 'X' -> "❌"; 'O' -> "⭕"; else -> "" }, fontSize = 46.sp) } } } }
         }

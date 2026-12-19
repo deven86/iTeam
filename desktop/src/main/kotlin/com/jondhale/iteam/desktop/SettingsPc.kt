@@ -47,7 +47,7 @@ private val sections = listOf(
 
 @Composable
 fun SettingsHome() {
-    var sec by remember { mutableStateOf("profile") }
+    var sec by remember { mutableStateOf(ShotStart.sub ?: "profile") }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(320.dp).fillMaxHeight().background(Look.t.list).verticalScroll(rememberScrollState()).padding(20.dp)) {
             Row(Modifier.padding(bottom = 18.dp).enter(0), verticalAlignment = Alignment.CenterVertically) {

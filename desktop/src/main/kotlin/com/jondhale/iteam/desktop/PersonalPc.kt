@@ -33,7 +33,7 @@ import java.io.File
 
 @Composable
 fun PersonalTab(onBack: () -> Unit) {
-    var view by remember { mutableStateOf("day") }
+    var view by remember { mutableStateOf(ShotStart.sub ?: "day") }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             SoftBtn("‹ Modules") { onBack() }; Spacer(Modifier.width(14.dp))

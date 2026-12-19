@@ -34,7 +34,7 @@ object PcRooms { val r by lazy { Rooms(Engine.store, Engine.sync.cloudKit) } }
 
 @Composable
 fun RoomsGamesTab(onBack: () -> Unit) {
-    var view by remember { mutableStateOf("rooms") }
+    var view by remember { mutableStateOf(ShotStart.sub ?: "rooms") }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             SoftBtn("‹ Modules") { onBack() }; Spacer(Modifier.width(14.dp))
@@ -203,7 +203,7 @@ private fun GamesPane() {
     val tick by Engine.tick
     val me = Engine.store.me
     val games = remember(tick) { synchronized(Engine.store) { Engine.store.games.values.map { it.copy() } }.sortedByDescending { it.updated } }
-    var open by remember { mutableStateOf<String?>(null) }
+    var open by remember { mutableStateOf<String?>(if (ShotStart.sub == "games") "xo1" else null) }
     var challenge by remember { mutableStateOf(false) }
     val live = games.filter { it.status in listOf("invite", "playing") }
     val wins = games.count { it.status == "won" && it.winner == me }; val losses = games.count { it.status == "won" && it.winner.isNotEmpty() && it.winner != me }

@@ -42,6 +42,11 @@ fun main(args: Array<String>) {
     shot(out, "27-work", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "work" }
     shot(out, "28-life", "modules", Triple("glass", "pink", "aurora")) { ShotStart.module = "life" }
     shot(out, "29-survey", "modules", Triple("glass", "teal", "aurora")) { ShotStart.module = "survey" }
+    shot(out, "30-settings", "settings", Triple("glass", "blue", "aurora")) { ShotStart.module = null; ShotStart.sub = "notify" }
+    shot(out, "31-myday", "modules", Triple("glass", "orange", "aurora")) { ShotStart.module = "personal"; ShotStart.sub = "day" }
+    shot(out, "32-wallet", "modules", Triple("glass", "blue", "aurora")) { ShotStart.module = "personal"; ShotStart.sub = "wallet" }
+    shot(out, "33-mind", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "personal"; ShotStart.sub = "mind" }
+    shot(out, "34-games", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "rooms"; ShotStart.sub = "games" }
     ShotStart.module = null; ShotStart.record = null
     shot(out, "16-law-home", "law", Triple("glass", "blue", "aurora")) {}
     shot(out, "17-law-matter", "law", Triple("glass", "blue", "aurora")) { ShotStart.matter = "lm1" }
@@ -99,7 +104,7 @@ private fun shot(out: File, name: String, tab: String, look: Triple<String, Stri
 }
 
 /** Where the screen pictures start (only the picture maker changes these). */
-object ShotStart { var attView = "today"; var task: String? = null; var matter: String? = null; var rosterMode: String? = null; var module: String? = null; var record: String? = null }
+object ShotStart { var sub: String? = null; var attView = "today"; var task: String? = null; var matter: String? = null; var rosterMode: String? = null; var module: String? = null; var record: String? = null }
 
 private fun seed() {
     val s = Engine.store
@@ -176,6 +181,12 @@ private fun seed() {
         listOf(Triple("u1", "5", "Yes"), Triple("u2", "4", "Yes"), Triple("u3", "3", "No")).forEachIndexed { i, (u, r, y) ->
             s.misc["sv:r$i"] = Rec("r$i", "g_acc", u, u, now, JSONObject().put("t", "sv").put("id", "r$i").put("kind", "response").put("surveyID", "sv1").put("ownerID", "me")
                 .put("d", JSONObject().put("answers", JSONObject().put("q1", JSONObject().put("choices", org.json.JSONArray().put(r))).put("q2", JSONObject().put("choices", org.json.JSONArray().put(y))).put("q3", JSONObject().put("text", if (i == 0) "More sports" else ""))))) } }
+    run { val now2 = System.currentTimeMillis()
+        s.prefs.put("wallet", org.json.JSONArray().put(JSONObject().put("id", "w1").put("title", "Aadhaar — Devendra").put("kind", "Aadhaar").put("number", "123456789012").put("expires", 0L))
+            .put(JSONObject().put("id", "w2").put("title", "Passport").put("kind", "Passport").put("number", "Z1234567").put("expires", now2 + 40 * 86_400_000L))
+            .put(JSONObject().put("id", "w3").put("title", "Driving licence").put("kind", "Licence").put("number", "MH05 2011 0012345").put("expires", now2 + 900 * 86_400_000L)))
+        s.prefs.put("mind", org.json.JSONArray().put(JSONObject().put("t", "Box breathing").put("m", 5).put("at", now2 - 86_400_000L)).put(JSONObject().put("t", "Calm focus").put("m", 10).put("at", now2 - 3 * 86_400_000L)))
+        s.games["xo1"] = Game("xo1", "g_acc", "me", "u1", "XO-X-O---", "playing", "", "u1", 0.0) }
     s.misc["chk:k1"] = Rec("k1", "g_acc", "me", "me", now, JSONObject().put("t", "chk").put("taskID", "t2").put("id", "k1").put("title", "Download HDFC statement").put("done", true).put("position", 0.0))
     s.misc["chk:k2"] = Rec("k2", "g_acc", "me", "me", now, JSONObject().put("t", "chk").put("taskID", "t2").put("id", "k2").put("title", "Match cheques").put("done", false).put("position", 1.0))
     s.misc["exp:x1"] = Rec("x1", "g_acc", "u1", "u1", now, JSONObject().put("t", "exp").put("taskID", "t2").put("id", "x1").put("title", "Bank statement charges").put("amount", 590.0).put("category", "Fees").put("paidBy", "u1").put("date", SwiftDate.from(now)))

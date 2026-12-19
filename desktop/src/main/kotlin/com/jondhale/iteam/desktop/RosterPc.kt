@@ -97,7 +97,7 @@ fun RosterTab() {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Title("Roster"); Spacer(Modifier.width(14.dp))
-            if (companies.size > 1) Box(Modifier.weight(1f)) { Choice(companies.map { it.id to it.d.optString("name") }, company.id) { companyID = it; person = ""; Engine.store.setPref("activeCompanyID", it) } }
+            if (companies.size > 1) { Pick("", companies.map { it.id to it.d.optString("name") }, company.id, Modifier.width(320.dp)) { companyID = it; person = ""; Engine.store.setPref("activeCompanyID", it) }; Spacer(Modifier.weight(1f)) }
             else { Text(company.d.optString("name"), color = Look.soft); Spacer(Modifier.weight(1f)) }
             SoftBtn("Week PDF") { rosterWeekPdf(b, company, date, if (!b.isStaff) b.people.filter { it.id == b.myMember } else if (person.isEmpty()) b.people else b.people.filter { it.id == person }) }
             Spacer(Modifier.width(8.dp))

@@ -98,7 +98,7 @@ fun LawTab() {
             }
             if (pro) {
                 Spacer(Modifier.height(10.dp))
-                Choice(listOf("*" to "All companies", "" to "Personal") + companies, if (lawAll) "*" else companyID) { id ->
+                Pick("Company", listOf("*" to "All companies", "" to "Personal") + companies, if (lawAll) "*" else companyID, Modifier.fillMaxWidth()) { id ->
                     if (id == "*") { lawAll = true; Engine.store.setPref("biz.allCompanies.legal", "1") }
                     else { lawAll = false; companyID = id; Engine.store.setPref("activeCompanyID", id); Engine.store.setPref("biz.allCompanies.legal", "0") }
                 }

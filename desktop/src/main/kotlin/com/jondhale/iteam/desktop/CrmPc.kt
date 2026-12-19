@@ -45,7 +45,7 @@ fun SalesTab() {
             Btn("New lead / enquiry") { adding = true }
         }
         Spacer(Modifier.height(10.dp))
-        Choice(listOf("*" to "All companies", "" to "Personal") + companies, company) { company = it; if (it != "*") Engine.store.setPref("activeCompanyID", it) }
+        Pick("Company", listOf("*" to "All companies", "" to "Personal") + companies, company, Modifier.width(360.dp)) { company = it; if (it != "*") Engine.store.setPref("activeCompanyID", it) }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("Open leads", "${shown.count { it.s("stage") !in listOf("won", "lost") }}", Look.accText, Modifier.weight(1f), 0)

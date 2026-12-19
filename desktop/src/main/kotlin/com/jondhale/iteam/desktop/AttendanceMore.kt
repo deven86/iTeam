@@ -99,7 +99,7 @@ private fun LeaveSheet(company: Rec, staff: Boolean, mine: Rec?, onClose: () -> 
     var err by remember { mutableStateOf("") }
     val forOther = who != mine?.id
     Sheet(if (staff && forOther) "Record leave" else "Apply for leave", onClose, 560) {
-        if (staff) { Text("For", color = Look.soft, fontSize = 12.sp); Choice(people.map { it.id to name(it) }, who) { who = it }; Spacer(Modifier.height(10.dp)) }
+        if (staff) { Pick("For", people.map { it.id to name(it) }, who, Modifier.width(380.dp)) { who = it }; Spacer(Modifier.height(14.dp)) }
         Text("Type", color = Look.soft, fontSize = 12.sp); Choice(types.map { it to it }, type) { type = it }
         Spacer(Modifier.height(10.dp))
         Row { Field(from, { from = it }, "From dd-mm-yyyy", Modifier.weight(1f)); Spacer(Modifier.width(8.dp)); Field(to, { to = it }, "To dd-mm-yyyy (empty = one day)", Modifier.weight(1f)) }

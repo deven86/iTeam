@@ -97,7 +97,8 @@ fun FinanceTab() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Title("Finance")
                 Spacer(Modifier.width(14.dp))
-                books.forEach { (id, name) -> Chip(name, id == book) { book = id; Engine.store.setPref("pc.finBook", id) } }
+                Spacer(Modifier.weight(1f))
+                Pick("", books, book, Modifier.width(340.dp)) { id -> book = id; Engine.store.setPref("pc.finBook", id) }
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

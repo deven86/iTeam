@@ -56,7 +56,7 @@ fun BuildTab(onBack: () -> Unit) {
             Title("Construction")
             Spacer(Modifier.height(8.dp))
             if (companies.isEmpty()) Text("No construction company yet.", color = Look.soft, fontSize = 13.sp)
-            Choice(companies.map { it.id to it.btitle }, company?.id ?: "") { companyID = it; Engine.store.setPref("build.company", it); projectID = null }
+            if (companies.isNotEmpty()) Pick("Company", companies.map { it.id to it.btitle }, company?.id ?: "", Modifier.fillMaxWidth().padding(bottom = 10.dp)) { companyID = it; Engine.store.setPref("build.company", it); projectID = null }
             Row { SoftBtn("+ Company") { newCompany = true }; Spacer(Modifier.width(6.dp)); if (company != null) Btn("+ Project") { editing = "project" to null } }
             Spacer(Modifier.height(12.dp)); CardTitle("Projects (${projects.size})")
             projects.forEach { p ->

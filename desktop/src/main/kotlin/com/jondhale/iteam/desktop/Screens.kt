@@ -135,6 +135,8 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
     val status by Engine.status
     var open by remember { mutableStateOf(startChat) }
     var query by remember { mutableStateOf("") }
+    var newChat by remember { mutableStateOf(false) }
+    if (newChat) NewChatSheet({ newChat = false }) { id -> open = id }
     val t = Look.t
     val convs = remember(tick, query) {
         synchronized(Engine.store) { Engine.store.convs.values.filter { !it.left }.map { it.copy() } }
@@ -145,6 +147,8 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
         Column(Modifier.width(330.dp).fillMaxHeight().background(t.list)) {
             Row(Modifier.padding(16.dp, 16.dp, 16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Title("Chats", Modifier.weight(1f))
+                Btn("+ New") { newChat = true }
+                Spacer(Modifier.width(8.dp))
                 SoftBtn("Refresh") { Engine.refreshNow() }
             }
             Field(query, { query = it }, "Search", Modifier.padding(horizontal = 16.dp).fillMaxWidth())
@@ -217,6 +221,12 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
     val list = rememberLazyListState()
     var text by remember(id) { mutableStateOf("") }
     var replyTo by remember(id) { mutableStateOf<Msg?>(null) }
+    var editing by remember(id) { mutableStateOf<Msg?>(null) }
+    var forwarding by remember(id) { mutableStateOf<Msg?>(null) }
+    var info by remember(id) { mutableStateOf(false) }
+    editing?.let { EditMessageSheet(it) { editing = null } }
+    forwarding?.let { ForwardSheet(it) { forwarding = null } }
+    if (info) GroupInfoSheet(id) { info = false }
     val seen = remember(id) { msgs.map { it.id }.toHashSet() }
     LaunchedEffect(id, msgs.size) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size - 1) }
     LaunchedEffect(id) {
@@ -246,8 +256,10 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(conv?.let { chatTitle(it) } ?: "", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink)
-                Text((if (group) "${conv?.members?.size} members" else "Direct chat") + " · double-click a message to reply", fontSize = 12.sp, color = Look.soft)
+                Text((if (group) "${conv?.members?.size} members" else "Direct chat") + " · right-click a message for reply, react, forward, edit, delete", fontSize = 12.sp, color = Look.soft)
             }
+            Spacer(Modifier.weight(1f))
+            if (conv != null && conv.id.startsWith("g_")) SoftBtn("Group info") { info = true }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Look.line))
         if (tasks.isNotEmpty()) {
@@ -273,6 +285,7 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                         val bubbleBg = if (mine) (if (soft) Look.acc.copy(alpha = if (Look.dark) 0.32f else 0.16f) else Look.acc) else Look.t.theirs
                         val ink = if (mine) (if (soft) (if (Look.dark) Color.White else Look.acc) else Color.White) else Look.t.theirsInk
                         Column(Modifier.fillMaxWidth().then(if (fresh) Modifier.enter() else Modifier), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                            androidx.compose.foundation.ContextMenuArea(items = { messageMenu(m, mine, { replyTo = m }, { forwarding = m }, { editing = m }) }) {
                             Column(Modifier.widthIn(max = 520.dp).clip(bubbleShape(mine)).background(bubbleBg)
                                 .pointerInput(m.id) { detectTapGestures(onDoubleTap = { replyTo = m }) }.padding(14.dp, 9.dp)) {
                                 if (!mine && group) Text(Engine.store.name(m.from), color = Look.accText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -287,6 +300,9 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                                 Text(clock(m.at) + if (m.edited) " · edited" else "", Modifier.align(Alignment.End),
                                     color = if (mine && !soft) Color.White.copy(alpha = 0.8f) else Look.soft, fontSize = 10.sp)
                             }
+                            }
+                            if (m.reactions.isNotEmpty()) Text(m.reactions.values.groupingBy { it }.eachCount().entries.joinToString("  ") { (e, n) -> if (n > 1) "$e $n" else e },
+                                Modifier.padding(top = 2.dp).clip(RoundedCornerShape(12.dp)).background(Look.t.card).padding(8.dp, 3.dp), fontSize = 13.sp, color = Look.ink)
                         }
                     }
                 }

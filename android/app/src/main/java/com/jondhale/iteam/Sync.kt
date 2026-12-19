@@ -306,6 +306,15 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         send(convID, ev("group", groupPayload(c, c.members, c.keyVersion)), loud = false)
     }
 
+    /** Creator and admins rename a group (same "group" event the phones send). */
+    fun renameGroup(convID: String, title: String) {
+        val c = store.conv(convID) ?: return
+        if (!c.canManage(me) || c.left || title.isBlank()) return
+        synchronized(store) { store.convs[convID]?.title = title.trim(); store.save() }
+        val now = store.conv(convID) ?: return
+        send(convID, ev("group", groupPayload(now, now.members, now.keyVersion)), loud = false)
+    }
+
     fun createGroup(title: String, people: List<String>): String {
         val id = "g_" + newID()
         val key = E2E.newKey()

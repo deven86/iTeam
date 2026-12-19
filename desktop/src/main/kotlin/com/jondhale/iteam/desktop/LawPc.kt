@@ -249,6 +249,12 @@ private fun CauseList(tick: Int, open: (String) -> Unit) {
     var range by remember { mutableStateOf(1) }
     val cut = when (range) { 0 -> startOfDay(System.currentTimeMillis()) + 86_400_000L; 1 -> System.currentTimeMillis() + 7 * 86_400_000L; else -> Long.MAX_VALUE }
     val shown = lines.filter { it.ms < cut }
+    var act by remember { mutableStateOf<Triple<String, String, Int>?>(null) }
+    act?.let { (hid, mid, mode) ->
+        val h = Engine.store.bizRec(hid); val m = Engine.store.bizRec(mid); val sp = spec()
+        if (h == null || m == null || sp.kind("hearing") == null) act = null
+        else BizSheet(sp.kind("hearing")!!, h, m, presetStatus = "Done", presetNotes = if (mode == 1) "Order passed: " else "Order passed — case closed: ", closesCase = mode == 2) { act = null }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Title("Cause list & diary", Modifier.weight(1f))
@@ -284,6 +290,13 @@ private fun CauseList(tick: Int, open: (String) -> Unit) {
                         Text(listOf(x.court, x.caseNo, x.advocate).filter { it.isNotEmpty() }.joinToString(" · "), color = Look.soft, fontSize = 12.sp)
                     }
                     Text(whenWord(x.ms), color = if (b == 0) Look.redText else Look.soft, fontSize = 12.sp)
+                    // 19 Dec 2026: the phones' one-tap "Next date" / "Order passed" on the PC too.
+                    if (!x.deadline && x.ms < System.currentTimeMillis() + 86_400_000L) {
+                        Spacer(Modifier.width(12.dp))
+                        Btn("Next date") { act = Triple(x.id, x.matterID, 1) }
+                        Spacer(Modifier.width(8.dp))
+                        SoftBtn("Case closed") { act = Triple(x.id, x.matterID, 2) }
+                    }
                 }
             }
         }
@@ -304,6 +317,7 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
     var editMatter by remember(m.id) { mutableStateOf(false) }
     var confirmDelete by remember(m.id) { mutableStateOf(false) }
     var closingHearing by remember(m.id) { mutableStateOf<Rec?>(null) }
+    var closingCase by remember(m.id) { mutableStateOf<Rec?>(null) }
     val hearings = kids.filter { it.kind == "hearing" }
     val next = hearings.filter { it.status == "Upcoming" && it.date != null && dayDiff(it.date!!) >= 0 }.minByOrNull { it.date!! }
     val last = hearings.filter { it.date != null && dayDiff(it.date!!) < 0 }.maxByOrNull { it.date!! }
@@ -351,7 +365,7 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Look.orange.copy(alpha = 0.12f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text("Date passed: " + dateText(h.date!!) + " — " + h.title.ifEmpty { "Hearing" }, color = Look.orangeText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Text("Write what happened and set the next date.", color = Look.soft, fontSize = 12.sp) }
-                if (owner) Btn("Write outcome") { closingHearing = h }
+                if (owner) { Btn("Next date") { closingHearing = h }; Spacer(Modifier.width(8.dp)); SoftBtn("Case closed") { closingCase = h } }
             }
         }
 
@@ -402,7 +416,8 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
     }
     adding?.let { k -> BizSheet(k, null, m) { adding = null } }
     editing?.let { r -> val k = sp.kind(r.kind); if (k != null) { if (r.owner == me || owner) BizSheet(k, r, m) { editing = null } else ClientAnswerSheet(k, r) { editing = null } } }
-    closingHearing?.let { h -> BizSheet(sp.kind("hearing")!!, h, m, presetStatus = "Done", presetNotes = "Today: ") { closingHearing = null } }
+    closingHearing?.let { h -> BizSheet(sp.kind("hearing")!!, h, m, presetStatus = "Done", presetNotes = "Order passed: ") { closingHearing = null } }
+    closingCase?.let { h -> BizSheet(sp.kind("hearing")!!, h, m, presetStatus = "Done", presetNotes = "Order passed — case closed: ", closesCase = true) { closingCase = null } }
     if (editMatter) BizSheet(sp.parent!!, m, null) { editMatter = false }
     if (confirmDelete) Sheet("Delete “${m.title}”?", { confirmDelete = false }, 460) {
         Text("It stays visible as deleted to anyone it was shared with.", color = Look.ink, fontSize = 14.sp)
@@ -473,7 +488,7 @@ private fun ClientAnswerSheet(k: BizKind, r: Rec, onDone: () -> Unit) {
  * offers the next date and adds it, like the phones. A new order can take its paper, filed under Documents.
  */
 @Composable
-fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? = null, presetNotes: String = "", sp: BizSpec = spec(), onDone: (String?) -> Unit) {
+fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? = null, presetNotes: String = "", sp: BizSpec = spec(), closesCase: Boolean = false, onDone: (String?) -> Unit) {
     val p0 = remember { existing?.p?.let { JSONObject(it.toString()) } ?: Biz.new(sp.module, kind.id, parent?.id ?: "") }
     val values = remember { mutableStateMapOf<BK, String>().apply {
         BK.values().forEach { k -> put(k, if (k == BK.amount) p0.optDouble("amount", 0.0).let { if (it == 0.0 || it.isNaN()) "" else if (it % 1.0 == 0.0) "%.0f".format(it) else "$it" }
@@ -487,7 +502,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
     var subject by remember { mutableStateOf(p0.optString("subjectID")) }
     var pickPerson by remember { mutableStateOf(false) }
     var pickCourt by remember { mutableStateOf(false) }
-    var nextDays by remember { mutableIntStateOf(14) }
+    var nextDays by remember { mutableIntStateOf(if (closesCase) 0 else 14) }
     var nextExact by remember { mutableStateOf("") }
     var papers by remember { mutableStateOf<List<java.io.File>>(emptyList()) }
     var err by remember { mutableStateOf("") }

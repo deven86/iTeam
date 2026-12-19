@@ -215,7 +215,7 @@ struct FinanceHomeView: View {
         }
         ToolbarItem(placement: .secondaryAction) {
             Button("New receipt / voucher", systemImage: "doc.text.below.ecg") {
-                voucher = Voucher(kind: .receipt, number: Voucher.nextNumber(.receipt, book: book), book: book, preparedBy: engine.myName)
+                voucher = Voucher(kind: .receipt, number: engine.voucherNext(.receipt, book: book), book: book, preparedBy: engine.myName)
             }
         }
         ToolbarItem(placement: .secondaryAction) {
@@ -379,7 +379,7 @@ struct FinEntryEditor: View {
             }
             Section { TextField("Note", text: $d.note, axis: .vertical) }
             if let existing {
-                NavigationLink { VoucherEditor(v: VoucherEditor.from(existing, engine: engine)) } label: {
+                NavigationLink { VoucherEditor(v: VoucherEditor.from(existing, engine: engine), locked: Voucher.issued(existing) != nil) } label: {
                     Label(existing.isIn ? "Receipt (PDF)" : "Payment voucher (PDF)", systemImage: "doc.text.below.ecg")
                 }
             }

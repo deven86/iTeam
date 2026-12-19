@@ -12,6 +12,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Calendar
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Receipts (money received) and payment vouchers (money paid), the same as on iPhone: numbered, company logo, amount in
  *  words, signature lines. From any Finance entry or filled in by hand. */
@@ -54,39 +56,49 @@ object Vouchers {
 fun VoucherDialog(app: AppState, book: String, from: Rec?, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val d0 = from?.d
-    var receipt by remember { mutableStateOf(from?.let { it.s("direction") == "in" || it.s("direction") == "refundIn" } ?: true) }
-    var number by remember { mutableStateOf(Vouchers.next(app.store, receipt, book)) }
-    var party by remember { mutableStateOf(d0?.optString("party") ?: "") }
+    // Issued before: the same number and details, read-only — this makes a duplicate copy (19 Dec 2026).
+    val issued = VoucherNo.of(from)
+    var receipt by remember { mutableStateOf(if (issued.isNotEmpty()) d0?.optString("voucherKind") != "payment" else from?.let { it.s("direction") == "in" || it.s("direction") == "refundIn" } ?: true) }
+    val number = if (issued.isNotEmpty()) issued else app.sync.voucherNext(receipt, book)
+    var party by remember { mutableStateOf(d0?.optString("voucherParty")?.ifBlank { null } ?: d0?.optString("party") ?: "") }
     var amount by remember { mutableStateOf(from?.amount?.let { fmtQty(it) } ?: "") }
-    var mode by remember { mutableStateOf(d0?.optString("mode")?.ifBlank { null } ?: "Cash") }
-    var ref by remember { mutableStateOf(listOf(d0?.optString("chequeNo") ?: "", d0?.optString("reference") ?: "").filter { it.isNotBlank() }.joinToString(" ")) }
-    var purpose by remember { mutableStateOf(d0?.optString("title")?.ifBlank { null } ?: (from?.s("category") ?: "")) }
-    var by by remember { mutableStateOf(app.store.myName) }
+    var mode by remember { mutableStateOf(d0?.optString("voucherMode")?.ifBlank { null } ?: d0?.optString("mode")?.ifBlank { null } ?: "Cash") }
+    var ref by remember { mutableStateOf(d0?.optString("voucherRef")?.ifBlank { null } ?: listOf(d0?.optString("chequeNo") ?: "", d0?.optString("reference") ?: "").filter { it.isNotBlank() }.joinToString(" ")) }
+    var purpose by remember { mutableStateOf(d0?.optString("voucherPurpose")?.ifBlank { null } ?: d0?.optString("title")?.ifBlank { null } ?: (from?.s("category") ?: "")) }
+    var by by remember { mutableStateOf(d0?.optString("voucherPreparedBy")?.ifBlank { null } ?: app.store.myName) }
     val date = from?.finDate ?: System.currentTimeMillis()
     val company = if (book == "personal") "" else app.sync.attCompany(book)?.optString("name") ?: ""
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = onDone, title = { Text(tr(if (receipt) "Receipt" else "Payment voucher")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(receipt, { receipt = true; number = Vouchers.next(app.store, true, book) }, { Text(tr("Receipt (money received)")) })
-                FilterChip(!receipt, { receipt = false; number = Vouchers.next(app.store, false, book) }, { Text(tr("Payment voucher (money paid)")) })
+            if (issued.isEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(receipt, { receipt = true }, { Text(tr("Receipt (money received)")) })
+                FilterChip(!receipt, { receipt = false }, { Text(tr("Payment voucher (money paid)")) })
             }
-            OutlinedTextField(number, { number = it }, label = { Text(tr("Number")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(party, { party = it }, label = { Text(tr(if (receipt) "Received from" else "Paid to")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(amount, { amount = it }, label = { Text(Currency.label("Amount")) }, singleLine = true,
+            Text(if (issued.isNotEmpty()) "No. $issued — already issued. Its number and details can't be changed; this makes a duplicate copy."
+                else "No. $number — given when you make it, saved with the Finance entry, and can't be changed afterwards.",
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 6.dp))
+            OutlinedTextField(enabled = issued.isEmpty(), value = party, onValueChange = { party = it }, label = { Text(tr(if (receipt) "Received from" else "Paid to")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(enabled = issued.isEmpty(), value = amount, onValueChange = { amount = it }, label = { Text(Currency.label("Amount")) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
             if (num(amount) > 0) Text(Vouchers.words(num(amount)), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow { Fin.modes.forEach { c -> FilterChip(mode == c, { mode = c }, label = { Text(c) }, modifier = Modifier.padding(end = 4.dp)) } }
-            OutlinedTextField(ref, { ref = it }, label = { Text(tr("Cheque / UPI / transaction no.")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(purpose, { purpose = it }, label = { Text(tr("Towards (purpose)")) }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(by, { by = it }, label = { Text(tr("Prepared by")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            FlowRow { Fin.modes.forEach { c -> FilterChip(mode == c, { if (issued.isEmpty()) mode = c }, label = { Text(c) }, modifier = Modifier.padding(end = 4.dp)) } }
+            OutlinedTextField(enabled = issued.isEmpty(), value = ref, onValueChange = { ref = it }, label = { Text(tr("Cheque / UPI / transaction no.")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(enabled = issued.isEmpty(), value = purpose, onValueChange = { purpose = it }, label = { Text(tr("Towards (purpose)")) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(enabled = issued.isEmpty(), value = by, onValueChange = { by = it }, label = { Text(tr("Prepared by")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
     }, confirmButton = {
-        TextButton({
-            Vouchers.use(app.store, receipt, book, number)
+        TextButton({ if (!busy) { busy = true; scope.launch {
             val a = num(amount)
+            // Issue it (saved in Finance, number locked) — or reprint the one already issued. Saved first, on the network thread.
+            val res = withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { app.sync.issueVoucher(from, book, receipt, date, party, a, mode, ref, purpose, by) } }
+            val (saved, dup) = res.getOrElse { app.toast = it.message ?: "Could not save — check the internet and try again"; busy = false; return@launch }
+            val no = VoucherNo.of(saved).ifEmpty { number }
+            app.changed()
             val lines = listOf(
-                "## " + (if (receipt) "RECEIPT" else "PAYMENT VOUCHER"),
-                (if (company.isNotBlank()) "$company    ·    " else "") + "No. $number    ·    " + tr("Date") + " " + dateText(date), "",
+                "## " + (if (receipt) "RECEIPT" else "PAYMENT VOUCHER") + (if (dup) "  —  DUPLICATE COPY" else ""),
+                (if (company.isNotBlank()) "$company    ·    " else "") + "No. $no    ·    " + tr("Date") + " " + dateText(date), "",
                 (if (receipt) "Received with thanks from " else "Paid to ") + party.trim(),
                 "the sum of " + Vouchers.words(a),
                 "by $mode" + (if (ref.isBlank()) "" else " (ref. ${ref.trim()})") + (if (purpose.isBlank()) "" else "  towards ${purpose.trim()}"), "",
@@ -98,11 +110,11 @@ fun VoucherDialog(app: AppState, book: String, from: Rec?, onDone: () -> Unit) {
             val keep = app.store.pref("activeCompanyID")
             if (book != "personal") app.store.setPref("activeCompanyID", book)
             // QR: the entry it was made from (members of the book only), or that month's receipts / payments of the book.
-            val qr = from?.let { "iteam://item/fin/$book/${it.id}" }
-                ?: FinLink(book, app.store.me, FinPeriod(System.currentTimeMillis(), System.currentTimeMillis()), if (receipt) "income" else "expenses").url
-            runCatching { Reports.share(ctx, "Finance", (if (receipt) "Receipt " else "Payment voucher ") + number, lines, qr = qr) }
+            val qr = "iteam://item/fin/$book/${saved.id}"
+            runCatching { Reports.share(ctx, "Finance", (if (receipt) "Receipt " else "Payment voucher ") + no + (if (dup) " (duplicate)" else ""), lines, qr = qr) }
             app.store.setPref("activeCompanyID", keep)
+            busy = false
             onDone()
-        }, enabled = num(amount) > 0 && party.isNotBlank()) { Text(tr("Make PDF and share")) }
+        } }         }, enabled = num(amount) > 0 && party.isNotBlank() && !busy) { Text(tr(if (issued.isNotEmpty()) "Make duplicate copy" else "Issue and share PDF")) }
     }, dismissButton = { TextButton(onDone) { Text(tr("Close")) } })
 }

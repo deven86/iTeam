@@ -947,7 +947,13 @@ internal fun Sync.applyFinance(payload: JSONObject, from: String, convID: String
         }
         val data = runCatching { JSONObject(String(E2E.unb64(it.optString("data")))) }.getOrElse { Fin.data() }
         val wasPending = ex?.status == "pending"
-        val p = JSONObject(it.toString()).apply { remove("data"); put("d", data); if (ex?.deleted == true) put("deleted", true) }
+        // A receipt / voucher once issued is locked (19 Dec 2026): its number and details, and the amount and direction of
+        // its entry, stay as they were — whoever sends a change. Payment papers must never be renumbered or altered.
+        val exD = ex?.d
+        val locked = exD != null && exD.optString("voucherNo").isNotEmpty()
+        if (locked) VoucherNo.keys.forEach { k -> if (exD!!.has(k)) data.put(k, exD.get(k)) }
+        val p = JSONObject(it.toString()).apply { remove("data"); put("d", data); if (ex?.deleted == true) put("deleted", true)
+            if (locked) { put("amount", ex!!.p.optDouble("amount")); put("direction", ex.s("direction")) } }
         val r = ex ?: Rec(id, "", from, from, System.currentTimeMillis(), p)
         r.p = p; r.updated = it.optDouble("at")
         if (it.optBoolean("deleted") && ex?.deleted != true) r.deletedBy = from
@@ -1423,4 +1429,45 @@ private fun Sync.webSendRecords(ids: Set<String>, c: Rec, user: String) {
     val fin = store.finList().filter { it.s("book") == c.id && it.id in ids }
     fin.chunked(100).forEach { ch -> runCatching { send(dm, ev("finance", JSONObject().put("items", JSONArray(ch.map { finItemOf(it) }))), only = setOf(user)) } }
     store.setPref("web.lastHealed", (items.size + fin.size).toString())
+}
+
+
+// MARK: Receipt & voucher numbers (19 Dec 2026)
+//
+// A receipt (money received) or payment voucher (money paid) is always tied to its Finance entry, which every member of
+// the book has. Its number is given once, written into that entry, and from then on can't be changed or removed by
+// anyone (see the lock in applyFinance). Making the PDF again gives the same number, marked "Duplicate copy". A receipt
+// filled in by hand first becomes a Finance entry, so nothing is issued without a record. Same rules on iPhone and PC.
+
+object VoucherNo {
+    val keys = listOf("voucherNo", "voucherKind", "voucherAt", "voucherBy", "voucherParty", "voucherMode", "voucherRef", "voucherPurpose", "voucherPreparedBy")
+    fun of(r: Rec?): String = r?.d?.optString("voucherNo").orEmpty()
+    fun prefix(receipt: Boolean) = if (receipt) "R" else "PV"
+}
+
+/** The next free number for this book and kind this year: past every number already issued in the book (from any
+ *  device of any member) and every number this device gave. */
+fun Sync.voucherNext(receipt: Boolean, book: String, year: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)): String {
+    val pre = "${VoucherNo.prefix(receipt)}-$year-"
+    val used = synchronized(store) { store.fin.values.filter { it.s("book") == book }.mapNotNull { r ->
+        r.d.optString("voucherNo").takeIf { it.startsWith(pre) }?.removePrefix(pre)?.toIntOrNull() } }.maxOrNull() ?: 0
+    val local = store.pref("voucher.${if (receipt) "receipt" else "payment"}.$book.$year").toIntOrNull() ?: 0
+    return pre + (maxOf(used, local) + 1).toString().padStart(4, '0')
+}
+
+/** Issues the receipt / voucher: returns the saved entry and true when it had been issued before (a duplicate copy). */
+fun Sync.issueVoucher(entry: Rec?, book: String, receipt: Boolean, date: Long, party: String, amount: Double, mode: String,
+                      ref: String, purpose: String, preparedBy: String): Pair<Rec, Boolean> {
+    if (entry != null && VoucherNo.of(entry).isNotEmpty()) return entry to true
+    val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+    val no = voucherNext(receipt, book, year)
+    store.setPref("voucher.${if (receipt) "receipt" else "payment"}.$book.$year", no.substringAfterLast('-').toInt().toString())
+    val d = JSONObject((entry?.d ?: Fin.data(title = purpose, party = party, mode = mode)).toString())
+    if (entry == null && ref.isNotBlank()) d.put("reference", ref)
+    d.put("voucherNo", no).put("voucherKind", if (receipt) "receipt" else "payment").put("voucherAt", System.currentTimeMillis()).put("voucherBy", me)
+        .put("voucherParty", party.trim()).put("voucherMode", mode).put("voucherRef", ref.trim()).put("voucherPurpose", purpose.trim()).put("voucherPreparedBy", preparedBy.trim())
+    val id = entry?.id ?: ("fin_" + newID())
+    finSave(entry, book, entry?.finDate ?: date, entry?.amount ?: amount, entry?.s("direction") ?: (if (receipt) "in" else "out"),
+        entry?.status ?: "paid", entry?.s("category") ?: (if (receipt) "Receipt" else "Payment voucher"), d, id = id)
+    return (store.fin[id] ?: entry ?: Rec(id, "", me, me, System.currentTimeMillis(), JSONObject().put("d", d))) to false
 }

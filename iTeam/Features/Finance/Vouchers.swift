@@ -21,16 +21,13 @@ struct Voucher: Identifiable {
     /// The Finance entry it was made from ("" = filled in by hand): its QR opens that entry, for members of the book only.
     var entryID = ""
 
-    /// R-2026-0007: one running number per book (company or personal) and kind, on this phone.
-    static func nextNumber(_ kind: Kind, book: String) -> String {
-        let key = "voucher.\(kind.rawValue).\(book).\(Calendar.current.component(.year, from: .now))"
-        let n = UserDefaults.standard.integer(forKey: key) + 1
-        return "\(kind.prefix)-\(Calendar.current.component(.year, from: .now))-" + String(format: "%04d", n)
-    }
-    static func use(_ v: Voucher) {
-        let key = "voucher.\(v.kind.rawValue).\(v.book).\(Calendar.current.component(.year, from: .now))"
-        let parts = v.number.split(separator: "-")
-        if let last = parts.last, let n = Int(last), n > UserDefaults.standard.integer(forKey: key) { UserDefaults.standard.set(n, forKey: key) }
+    /// A receipt already issued from this entry (its saved, locked details), or nil.
+    static func issued(_ r: FinRecord) -> Voucher? {
+        let d = r.d
+        guard let no = d.voucherNo, !no.isEmpty else { return nil }
+        return Voucher(kind: d.voucherKind == "payment" ? .payment : .receipt, number: no, date: r.date, party: d.voucherParty ?? d.party, amount: r.amount,
+                       mode: d.voucherMode ?? d.mode, reference: d.voucherRef ?? d.reference, purpose: d.voucherPurpose ?? d.title,
+                       book: r.book, preparedBy: d.voucherPreparedBy ?? "", entryID: r.id)
     }
 }
 
@@ -89,13 +86,15 @@ enum VoucherPDF {
         """
     }
 
-    @MainActor static func make(_ v: Voucher, engine: SyncEngine) -> URL? {
+    @MainActor static func make(_ v: Voucher, engine: SyncEngine, duplicate: Bool = false) -> URL? {
         let company = v.book == "personal" ? "" : (engine.attRecord(v.book)?.company.name ?? "")
         // The PDF carries the logo of the company this money belongs to (not whichever company is selected).
         let keep = UserDefaults.standard.string(forKey: "activeCompanyID")
         if v.book != "personal" { UserDefaults.standard.set(v.book, forKey: "activeCompanyID") }
         defer { UserDefaults.standard.set(keep, forKey: "activeCompanyID") }
-        return PDFMaker.make(title: "\(v.kind == .receipt ? "Receipt" : "Payment voucher") \(v.number)", bodyHTML: html(v, companyName: company),
+        let body = html(v, companyName: company)
+        let marked = duplicate ? "<p style=\"text-align:center;font-weight:800;letter-spacing:3px;color:#B00020;border:2px solid #B00020;padding:6px;border-radius:8px\">DUPLICATE COPY</p>" + body : body
+        return PDFMaker.make(title: "\(v.kind == .receipt ? "Receipt" : "Payment voucher") \(v.number)\(duplicate ? " (duplicate)" : "")", bodyHTML: marked,
                              fileName: "\(v.kind == .receipt ? "Receipt" : "Voucher") \(v.number)", module: "Finance",
                              icon: Currency.icon(".circle.fill"), colors: [0x0BA360, 0x3CBA92],
                              qr: v.entryID.isEmpty ? FinLink(book: v.book, owner: engine.me, period: .month(v.date), what: v.kind == .receipt ? .income : .expenses).url
@@ -106,6 +105,8 @@ enum VoucherPDF {
 /// Fill in (or check) a receipt / voucher and make its PDF.
 struct VoucherEditor: View {
     @State var v: Voucher
+    /// Already issued: number and details are locked; this only makes a duplicate copy.
+    @State var locked = false
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.dismiss) private var dismiss
     @State private var amountText = ""
@@ -113,14 +114,18 @@ struct VoucherEditor: View {
 
     var body: some View {
         Form {
-            Picker("Type", selection: $v.kind) {
-                Text("Receipt (money received)").tag(Voucher.Kind.receipt)
-                Text("Payment voucher (money paid)").tag(Voucher.Kind.payment)
+            if !locked {
+                Picker("Type", selection: $v.kind) {
+                    Text("Receipt (money received)").tag(Voucher.Kind.receipt)
+                    Text("Payment voucher (money paid)").tag(Voucher.Kind.payment)
+                }
+                .onChange(of: v.kind) { _, k in v.number = engine.voucherNext(k, book: v.book) }
             }
-            .onChange(of: v.kind) { _, k in v.number = Voucher.nextNumber(k, book: v.book) }
             Section {
-                TextField("Number", text: $v.number)
-                DatePicker("Date", selection: $v.date, displayedComponents: .date)
+                Text(locked ? "No. \(v.number) — already issued. Its number and details can't be changed; this makes a duplicate copy."
+                     : "No. \(v.number) — given when you issue it, saved in Finance, and can't be changed afterwards.")
+                    .font(.footnote).foregroundStyle(locked ? .orange : .secondary)
+                DatePicker("Date", selection: $v.date, displayedComponents: .date).disabled(locked)
                 TextField(v.kind == .receipt ? "Received from" : "Paid to", text: $v.party)
                 TextField(Currency.label("Amount"), text: $amountText).keyboardType(.decimalPad)
                     .onChange(of: amountText) { _, t in v.amount = Double(t.replacingOccurrences(of: ",", with: "")) ?? 0 }
@@ -130,11 +135,13 @@ struct VoucherEditor: View {
                 TextField("Towards (purpose)", text: $v.purpose, axis: .vertical)
                 TextField("Prepared by", text: $v.preparedBy)
             }
+            .disabled(locked)
             Section {
                 Button {
-                    Voucher.use(v)
-                    if let u = VoucherPDF.make(v, engine: engine) { share = ShareItems(items: [u]); Haptics.success() }
-                } label: { Label("Make PDF and share", systemImage: "doc.richtext") }
+                    let (issued, dup) = engine.issueVoucher(v)
+                    v = issued; locked = true
+                    if let u = VoucherPDF.make(issued, engine: engine, duplicate: dup) { share = ShareItems(items: [u]); Haptics.success() }
+                } label: { Label(locked ? "Make duplicate copy" : "Issue and share PDF", systemImage: "doc.richtext") }
                 .disabled(v.amount <= 0 || v.party.trimmingCharacters(in: .whitespaces).isEmpty)
             } footer: {
                 Text("The PDF has your company’s logo, the amount in words and signature lines. Send it in an iTeam chat, share it (WhatsApp, Mail…) or print it.")
@@ -148,9 +155,10 @@ struct VoucherEditor: View {
 
     /// From a Finance entry: money in → receipt, money out → payment voucher.
     @MainActor static func from(_ r: FinRecord, engine: SyncEngine) -> Voucher {
+        if let v = Voucher.issued(r) { return v }
         let kind: Voucher.Kind = r.isIn ? .receipt : .payment
         let d = r.d
-        return Voucher(kind: kind, number: Voucher.nextNumber(kind, book: r.book), date: r.date, party: d.party, amount: r.amount,
+        return Voucher(kind: kind, number: engine.voucherNext(kind, book: r.book), date: r.date, party: d.party, amount: r.amount,
                        mode: d.mode.isEmpty ? "Cash" : d.mode, reference: [d.chequeNo, d.reference].filter { !$0.isEmpty }.joined(separator: " "),
                        purpose: d.title.isEmpty ? r.category : d.title, book: r.book, preparedBy: engine.myName, entryID: r.id)
     }

@@ -267,7 +267,7 @@ private fun EntryDialog(existing: Rec?, book: String, isIn0: Boolean, onClose: (
                 if (!confirmDelete) SoftBtn("Delete", color = Look.redText) { confirmDelete = true }
                 else Btn("Delete for everyone", color = Look.red) { bg { Engine.sync.finDelete(existing) }; Toast.show("Deleted"); onClose() }
                 Spacer(Modifier.width(8.dp))
-                SoftBtn(if (existing.isIn) "Receipt PDF" else "Voucher PDF") { voucherPdf(existing, book) }
+                SoftBtn(VoucherNo.of(existing).let { if (it.isNotEmpty()) "$it — duplicate PDF" else if (existing.isIn) "Issue receipt (PDF)" else "Issue voucher (PDF)" }) { voucherPdf(existing, book) }
             }
             Spacer(Modifier.weight(1f))
             SoftBtn("Cancel") { onClose() }; Spacer(Modifier.width(8.dp))
@@ -291,17 +291,24 @@ private fun EntryDialog(existing: Rec?, book: String, isIn0: Boolean, onClose: (
 @Composable
 private fun FlowRowChips(options: List<String>, selected: String, onPick: (String) -> Unit) = Choice(options.map { it to it }, selected, onPick)
 
-/** A receipt (money received) or payment voucher (money paid) as a PDF with the book's company logo and a QR for this entry. */
-private fun voucherPdf(r: Rec, book: String) {
-    val d = r.d
-    val lines = listOf("## " + (if (r.isIn) "Receipt" else "Payment voucher"),
-        "Date: " + day(r.finDate), (if (r.isIn) "Received from: " else "Paid to: ") + d.optString("party").ifEmpty { "—" },
-        "The sum of " + inr(r.amount), "By " + d.optString("mode") + (d.optString("chequeNo").takeIf { it.isNotEmpty() }?.let { " (ref. $it${d.optString("chequeBank").takeIf { b -> b.isNotEmpty() }?.let { b -> ", $b" } ?: ""})" }
-            ?: d.optString("reference").takeIf { it.isNotEmpty() }?.let { " (ref. $it)" } ?: ""),
-        "Towards: " + d.optString("title").ifEmpty { r.s("category") }, "Category: " + r.s("category"),
-        "Prepared by: " + Engine.store.name(r.by), "", "", "Signature: ______________________")
-    bg { val f = PdfMaker.make("Finance", (if (r.isIn) "Receipt" else "Payment voucher") + " — " + d.optString("party").ifEmpty { r.s("category") }, lines,
-        qr = "iteam://item/fin/$book/${r.id}", company = book.takeIf { it != "personal" }); Toast.show("PDF saved: ${f.name}") }
+/** A receipt (money received) or payment voucher (money paid) as a PDF with the book's company logo and a QR for this entry.
+ *  19 Dec 2026: issued once — the number is saved in the Finance entry and locked; printing again makes a "Duplicate copy". */
+private fun voucherPdf(r: Rec, book: String) = bg {
+    val d0 = r.d
+    val ref0 = d0.optString("chequeNo").takeIf { it.isNotEmpty() }?.let { it + (d0.optString("chequeBank").takeIf { b -> b.isNotEmpty() }?.let { b -> ", $b" } ?: "") } ?: d0.optString("reference")
+    val (saved, dup) = Engine.sync.issueVoucher(r, book, r.isIn, r.finDate, d0.optString("party"), r.amount, d0.optString("mode").ifEmpty { "Cash" }, ref0,
+        d0.optString("title").ifEmpty { r.s("category") }, Engine.store.myName)
+    val d = saved.d; val no = d.optString("voucherNo"); val receipt = d.optString("voucherKind") != "payment"
+    val party = d.optString("voucherParty").ifEmpty { d.optString("party") }; val ref = d.optString("voucherRef")
+    val lines = listOf("## " + (if (receipt) "Receipt" else "Payment voucher") + (if (dup) "  —  DUPLICATE COPY" else ""),
+        "No. $no    ·    Date: " + day(saved.finDate), (if (receipt) "Received with thanks from: " else "Paid to: ") + party.ifEmpty { "—" },
+        "The sum of " + inr(saved.amount), "By " + d.optString("voucherMode").ifEmpty { d.optString("mode") } + (if (ref.isNotEmpty()) " (ref. $ref)" else ""),
+        "Towards: " + d.optString("voucherPurpose").ifEmpty { d.optString("title").ifEmpty { saved.s("category") } },
+        "Prepared by: " + d.optString("voucherPreparedBy").ifEmpty { Engine.store.name(saved.by) }, "", "",
+        "______________________          ______________________", (if (receipt) "Payer's signature" else "Receiver's signature") + "                    Authorised signatory")
+    val f = PdfMaker.make("Finance", (if (receipt) "Receipt " else "Payment voucher ") + no + (if (dup) " (duplicate)" else ""), lines,
+        qr = "iteam://item/fin/$book/${saved.id}", company = book.takeIf { it != "personal" })
+    Toast.show((if (dup) "Duplicate copy of $no" else "Issued $no") + " — PDF saved: ${f.name}")
 }
 
 /** Export: this month, a range of months or all data × income / expenses / both, as a PDF with charts or a CSV for Excel. */

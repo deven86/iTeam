@@ -36,8 +36,20 @@ extension EventApplier {
             }
             let r = ex ?? { let x = FinRecord(id: it.id); x.createdAt = e.at; x.by = e.from; ctx.insert(x); return x }()
             let wasPending = r.status == "pending"
-            r.kind = it.kind; r.book = it.book; r.date = it.date; r.amount = it.amount; r.direction = it.direction
-            r.status = it.status; r.category = it.category; r.data = it.data; r.updatedAt = it.at
+            // A receipt / voucher once issued is locked (19 Dec 2026): its number and details, and the entry's amount and
+            // direction, stay as they were — whoever sends a change. Payment papers are never renumbered or altered.
+            var data = it.data, amount = it.amount, direction = it.direction
+            if let ex, let no = ex.d.voucherNo, !no.isEmpty {
+                let old = ex.d
+                var nd = (try? JSONDecoder().decode(FinData.self, from: it.data)) ?? old
+                nd.voucherNo = old.voucherNo; nd.voucherKind = old.voucherKind; nd.voucherAt = old.voucherAt; nd.voucherBy = old.voucherBy
+                nd.voucherParty = old.voucherParty; nd.voucherMode = old.voucherMode; nd.voucherRef = old.voucherRef
+                nd.voucherPurpose = old.voucherPurpose; nd.voucherPreparedBy = old.voucherPreparedBy
+                data = (try? JSONEncoder().encode(nd)) ?? ex.data
+                amount = ex.amount; direction = ex.direction
+            }
+            r.kind = it.kind; r.book = it.book; r.date = it.date; r.amount = amount; r.direction = direction
+            r.status = it.status; r.category = it.category; r.data = data; r.updatedAt = it.at
             if it.deleted && !r.deleted { r.deleted = true; r.deletedBy = e.from }
             n += 1
             if bulk, ex == nil, !r.deleted, it.status != "pending" { added += 1; if r.isIn { addIn += r.amount } else { addOut += r.amount } }
@@ -88,6 +100,42 @@ extension SyncEngine {
                            status: status, category: category, deleted: deleted, at: .now, data: (try? JSONEncoder().encode(data)) ?? Data())
         let ask = status == "pending" && r?.status != "pending"
         finSend([item], book: book, loud: ask, preview: ask ? "💸 Approval needed: \(Fin.money(amount)) — \(data.title.isEmpty ? category : data.title)" : nil, uploads: uploads)
+    }
+
+    /// The next free receipt / voucher number in this book this year: past every number issued in the book (by any
+    /// member, on any device) and every number this phone gave.
+    func voucherNext(_ kind: Voucher.Kind, book: String) -> String {
+        let year = Calendar.current.component(.year, from: .now)
+        let pre = "\(kind.prefix)-\(year)-"
+        let bk = book
+        let all = (try? context.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.book == bk }))) ?? []
+        let used = all.compactMap { r -> Int? in guard let n = r.d.voucherNo, n.hasPrefix(pre) else { return nil }; return Int(n.dropFirst(pre.count)) }.max() ?? 0
+        let local = UserDefaults.standard.integer(forKey: "voucher.\(kind.rawValue).\(book).\(year)")
+        return pre + String(format: "%04d", max(used, local) + 1)
+    }
+
+    /// Issues the receipt / voucher (saved in its Finance entry, number locked) — or returns the one issued before.
+    func issueVoucher(_ v: Voucher) -> (voucher: Voucher, duplicate: Bool) {
+        let eid = v.entryID
+        let entry = eid.isEmpty ? nil : (try? context.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.id == eid })))?.first
+        if let entry, let no = entry.d.voucherNo, !no.isEmpty { return (Voucher.issued(entry) ?? v, true) }
+        let year = Calendar.current.component(.year, from: .now)
+        let no = voucherNext(v.kind, book: v.book)
+        UserDefaults.standard.set(Int(no.split(separator: "-").last ?? "") ?? 0, forKey: "voucher.\(v.kind.rawValue).\(v.book).\(year)")
+        var d = entry?.d ?? FinData()
+        if entry == nil { d.title = v.purpose; d.party = v.party; d.mode = v.mode; d.reference = v.reference }
+        d.voucherNo = no; d.voucherKind = v.kind.rawValue; d.voucherAt = Date.now.timeIntervalSince1970 * 1000; d.voucherBy = me
+        d.voucherParty = v.party.trimmingCharacters(in: .whitespaces); d.voucherMode = v.mode; d.voucherRef = v.reference.trimmingCharacters(in: .whitespaces)
+        d.voucherPurpose = v.purpose.trimmingCharacters(in: .whitespaces); d.voucherPreparedBy = v.preparedBy.trimmingCharacters(in: .whitespaces)
+        let id = entry?.id ?? "fin_" + UUID().uuidString
+        if let entry {
+            finSave(entry, book: entry.book, date: entry.date, amount: entry.amount, direction: entry.direction, status: entry.status, category: entry.category, data: d)
+        } else {
+            finSave(nil, id: id, book: v.book, date: v.date, amount: v.amount, direction: v.kind == .receipt ? "in" : "out", status: "paid",
+                    category: v.kind == .receipt ? "Receipt" : "Payment voucher", data: d)
+        }
+        var out = v; out.number = no; out.entryID = id
+        return (out, false)
     }
 
     func finDelete(_ r: FinRecord) {

@@ -54,6 +54,16 @@ struct FinData: Codable, Equatable {
     /// Savings goal target (kind == "goal").
     var target: Double = 0
     var goalID = ""
+    /// Receipt / payment voucher issued from this entry (19 Dec 2026): set once, then locked for everyone.
+    var voucherNo: String? = nil
+    var voucherKind: String? = nil
+    var voucherAt: Double? = nil
+    var voucherBy: String? = nil
+    var voucherParty: String? = nil
+    var voucherMode: String? = nil
+    var voucherRef: String? = nil
+    var voucherPurpose: String? = nil
+    var voucherPreparedBy: String? = nil
 }
 
 struct FinItem: Codable {

@@ -79,6 +79,22 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     val muted = remember(app.tick, pinTick) { app.store.prefList("chats.muted", emptyList()).toSet() }
     val archived = remember(app.tick, pinTick) { app.store.prefList("chats.archived", emptyList()).toSet() }
     var showArchived by remember { mutableStateOf(false) }
+    // Chat lock (19 Dec 2026, as on iPhone): locked chats leave the list and open only after the phone's fingerprint,
+    // face or screen lock. "unlocked" lasts until the app goes to the background.
+    val locked = remember(app.tick, pinTick) { app.store.prefList("chats.locked", emptyList()).toSet() }
+    var showLocked by remember { mutableStateOf(false) }
+    val lockAct = LocalContext.current as? androidx.fragment.app.FragmentActivity
+    fun deviceAuth(title: String, done: () -> Unit) {
+        val a = lockAct ?: return
+        val prompt = androidx.biometric.BiometricPrompt(a, androidx.core.content.ContextCompat.getMainExecutor(a),
+            object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) { done() }
+            })
+        val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder().setTitle(tr(title))
+            .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL).build()
+        runCatching { prompt.authenticate(info) }.onFailure { app.toast = tr("Set a screen lock on this phone to use chat lock.") }
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { showLocked = false }
     var blocking by remember { mutableStateOf<Conv?>(null) }
     var naming by remember { mutableStateOf<Conv?>(null) }
     LaunchedEffect(pastedInvite.value) { if (pastedInvite.value != null) adding = true }
@@ -94,7 +110,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     var filter by remember { mutableStateOf(0) } // 0 all, 1 direct, 2 groups
     val unread = convs.sumOf { it.unread }
     val shown = when (filter) { 1 -> convs.filter { !it.isGroup }; 2 -> convs.filter { it.isGroup }; else -> convs }
-        .filter { (it.id in archived) == showArchived }
+        .filter { if (showLocked) it.id in locked else (it.id !in locked && (it.id in archived) == showArchived) }
     var query by remember { mutableStateOf("") }
     val shownQ = (if (query.isBlank()) shown else shown.filter { it.title.contains(query.trim(), true) || (lastMsgs[it.id]?.text ?: "").contains(query.trim(), true) })
         .sortedBy { if (it.id in pinned) pinned.indexOf(it.id) else Int.MAX_VALUE }
@@ -340,6 +356,13 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     }
                 }
             }
+            val lockCount = convs.count { it.id in locked }
+            if (lockCount > 0 || showLocked) item {
+                TextButton({ if (showLocked) showLocked = false else deviceAuth("Open locked chats") { showLocked = true } }, Modifier.padding(horizontal = 12.dp)) {
+                    Icon(if (showLocked) Icons.AutoMirrored.Filled.ArrowBack else Icons.Default.Lock, null); Spacer(Modifier.width(8.dp))
+                    Text(if (showLocked) tr("Back to chats") else tr("Locked chats") + " ($lockCount)")
+                }
+            }
             val archCount = convs.count { it.id in archived }
             if (archCount > 0 || showArchived) item {
                 TextButton({ showArchived = !showArchived }, Modifier.padding(horizontal = 12.dp)) {
@@ -404,6 +427,10 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                         Icon(if (isMuted) Icons.Default.NotificationsActive else Icons.Default.NotificationsOff, null); Spacer(Modifier.width(10.dp)); Text(tr(if (isMuted) "Unmute" else "Mute notifications")) }
                     TextButton({ actions = null; app.store.setPref("chats.archived", (if (isArch) archived - c.id else archived + c.id).toList()); pinTick++ }) {
                         Icon(if (isArch) Icons.Default.Unarchive else Icons.Default.Archive, null); Spacer(Modifier.width(10.dp)); Text(tr(if (isArch) "Unarchive" else "Archive")) }
+                    val isLocked = c.id in locked
+                    TextButton({ actions = null; deviceAuth(if (isLocked) "Unlock this chat" else "Lock this chat") {
+                        app.store.setPref("chats.locked", (if (isLocked) locked - c.id else locked + c.id).toList()); pinTick++ } }) {
+                        Icon(if (isLocked) Icons.Default.LockOpen else Icons.Default.Lock, null); Spacer(Modifier.width(10.dp)); Text(tr(if (isLocked) "Unlock chat" else "Lock chat")) }
                     if (!c.isGroup) TextButton({ actions = null; naming = c }) {
                         Icon(Icons.Default.Edit, null); Spacer(Modifier.width(10.dp)); Text(tr("Nickname & tags")) }
                     // Crush 💗 (13 Dec 2026): a secret heart to someone you chat with — 18+, same rules as Rooms.

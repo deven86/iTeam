@@ -22,7 +22,7 @@ fun GymTab(onBack: () -> Unit) {
     val tick by Engine.tick
     val members = remember(tick) { Engine.store.miscList("gymm").filter { !it.p.optBoolean("deleted") }.sortedBy { it.s("name") } }
     var open by remember { mutableStateOf<String?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(ShotStart.form == "gym") }
     var act by remember { mutableStateOf<String?>(null) }
     val m = members.firstOrNull { it.id == open }
     Row(Modifier.fillMaxSize()) {

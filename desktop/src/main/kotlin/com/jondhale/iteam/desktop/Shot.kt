@@ -50,7 +50,8 @@ fun main(args: Array<String>) {
     ShotStart.module = null; ShotStart.record = null
     shot(out, "35-form-task", "tasks", Triple("glass", "blue", "aurora")) { ShotStart.sub = null; ShotStart.form = "task" }
     shot(out, "36-form-finance", "finance", Triple("glass", "teal", "ocean")) { ShotStart.form = "fin" }
-    ShotStart.form = null
+    shot(out, "37-form-gym", "modules", Triple("glass", "orange", "aurora")) { ShotStart.module = "gym"; ShotStart.form = "gym" }
+    ShotStart.form = null; ShotStart.module = null
     shot(out, "16-law-home", "law", Triple("glass", "blue", "aurora")) {}
     shot(out, "17-law-matter", "law", Triple("glass", "blue", "aurora")) { ShotStart.matter = "lm1" }
     ShotStart.matter = null

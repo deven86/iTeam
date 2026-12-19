@@ -84,6 +84,8 @@ fun Sync.saveBiz(p: JSONObject, convID0: String) {
     runCatching { procBridge(p) }
     runCatching { legalBridge(p) }
     runCatching { schoolBridge(p, existing) }
+    runCatching { schoolMirror(p, convID) }
+    runCatching { schoolStudentChanged(p, existing) }
     // Rent: a payment settles the oldest due charges.
     // School: a fee payment settles the oldest due fees too.
     if (isNew && p.optString("module") in listOf("rent", "admissions") && p.optString("kind") == "payment" && !p.optBoolean("deleted")) {
@@ -103,6 +105,7 @@ fun Sync.deleteBiz(r: Rec) = saveBiz(JSONObject(r.p.toString()).put("deleted", t
 
 internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, sys: (String) -> Unit) {
     var p = incoming
+    val isMirror = incoming.optBoolean("mirror")
     val id = p.optString("id")
     if (id.isEmpty()) return
     val personal = convID.isEmpty() || convID.startsWith("s_")
@@ -117,9 +120,11 @@ internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, s
         val isOwner = existing.owner == from || parentOwner == from
         val team = conv?.isGroup == true && conv.members.contains(from) && existing.conv == conv.id && !p.optBoolean("deleted")
         val client = existing.subjectID.isNotEmpty() && existing.subjectID == from && !isOwner && (kind?.clientAnswers == true || existing.status == "Reverting")
+        // School: a copy for the family. On their phones it comes from the school (they are the linked person or in the family list).
+        val famCopy = isMirror && existing.module == "admissions" && from != me && (existing.subjectID == me || SchoolSetup.family(existing).contains(me))
         // One trail connection taken away: also by the owner of either thing it joins, or an admin of its group.
         val cut = existing.module == "trail" && p.optBoolean("deleted") && trailCanCut(existing, from)
-        if (!(isOwner || team || client || cut)) return
+        if (!(isOwner || team || client || cut || famCopy)) return
         if (existing.module == "ledger" && p.optString("status") != existing.status) {
             val company = existing.extra("company")
             val allowed = company.isEmpty() || (if (p.optString("status") == "Owner approved") ledgerIsOwner(company, from) else ledgerCanConfirm(company, from))
@@ -149,7 +154,11 @@ internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, s
         r = Rec(id, if (personal) "" else convID, from, from, System.currentTimeMillis(), p)
         store.biz[id] = r
     }
-    if (!personal && conv != null) r.conv = conv.id
+    // School: a family copy (or a parent's answer in a direct chat) never moves a student's record out of its class group.
+    val keepConv = existing != null && existing.module == "admissions" && existing.conv.isNotEmpty() && conv != null && existing.conv != conv.id &&
+        (isMirror || (store.conv(existing.conv)?.isGroup == true && !conv.isGroup))
+    if (!personal && conv != null && !keepConv) r.conv = conv.id
+    p.remove("mirror")
     val wasDeleted = r.deleted
     val old = r.p
     val merged = JSONObject(p.toString())
@@ -161,7 +170,7 @@ internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, s
     r.p = merged
     r.updated = at
     if (merged.optBoolean("deleted") && !wasDeleted) r.deletedBy = from
-    if (!personal && conv != null) {
+    if (!personal && conv != null && !keepConv && !isMirror) {
         val who = if (from == me) "You" else store.name(from)
         val title = merged.optString("title"); val amt = merged.optDouble("amount", 0.0)
         sys(when {

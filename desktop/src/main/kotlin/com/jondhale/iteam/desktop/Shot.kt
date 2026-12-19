@@ -140,6 +140,12 @@ private fun seed() {
         s.att[id] = Rec(id, "", "me", "me", now, JSONObject().put("kind", kind).put("companyID", company).put("memberID", member).put("day", day).put("status", status).put("d", data))
     }
     att("c1", "company", "c1", AttData.company("SAS Enterprises", "me").put("adminConvID", "g_acc").put("qrSecret", E2E.b64(ByteArray(32) { it.toByte() })))
+    att("c2", "company", "c2", AttData.company("Vaishalitai Jondhale English School", "me").put("adminConvID", "g_acc").put("school", SchoolSetup.newSchool("School — State board (SSC)")
+        .put("board", "Maharashtra State Board").put("year", "2026-27").put("principal", "Mrs. Kulkarni").put("phone", "0251 244 1100").put("address", "Dombivli (E)")
+        .put("classes", org.json.JSONArray().put(SchoolSetup.newClass("8th", "A").put("id", "cl8a").put("teacherID", "u2").put("teacherName", "Neha Joshi").put("room", "204").put("subjects", "Maths, Science, English, Marathi, Hindi, History")
+            .put("roster", "Mon–Fri 8:00 Assembly · 8:20 Maths · 9:00 Science · 9:40 English · 10:20 Break · 10:40 Marathi · 11:20 History")
+            .put("fees", org.json.JSONArray().put(JSONObject().put("head", "Tuition").put("amount", 36000.0).put("due", "")).put(JSONObject().put("head", "Exam").put("amount", 2000.0).put("due", ""))))
+            .put(SchoolSetup.newClass("9th", "A").put("id", "cl9a").put("teacherName", "Sudha Patil")))))
     att("mme", "member", "c1", AttData.member("me", "Devendra", "Jondhale", "").put("joined", SwiftDate.from(now - 60 * d)))
     people.forEachIndexed { i, (u, nm) -> att("m$u", "member", "c1", AttData.member(u, nm.substringBefore(' '), nm.substringAfter(' '), "").put("joined", SwiftDate.from(now - 60 * d))
         .put("pinHash", if (i % 2 == 0) "x" else "")) }
@@ -220,7 +226,7 @@ private fun seed() {
         val p = Biz.new("admissions", "applicant", "").put("id", id).put("title", name).put("subtitle", type).put("status", "Studying").put("phone", "98200 1" + roll + "45")
             .put("extra", JSONObject().put("Standard / year", grade).put("Division", div).put("Roll no.", roll).put("GR no.", gr).put("Father's name", father).put("Father's phone", "98200 11" + roll)
                 .put("Mother's name", "Sunita").put("Emergency contact name", "Ramesh (uncle)").put("Emergency contact phone", "98190 22110").put("Emergency relation", "Uncle")
-                .put("Board / university", if (type.startsWith("School")) "Maharashtra State Board" else "University of Mumbai").put("Academic year", "2026-27").put("Blood group", "B+"))
+                .put("Board / university", if (type.startsWith("School")) "Maharashtra State Board" else "University of Mumbai").put("Academic year", "2026-27").put("Blood group", "B+").put("company", "c2").put(SchoolSetup.CLASS_ID, "cl8a").put(SchoolSetup.CLASS_TEACHER, "Neha Joshi"))
         s.biz[id] = Rec(id, "", "me", "me", now - 90 * d, p)
     }
     fun sk(id: String, parent: String, kind: String, title: String, status: String = "", sub: String = "", amount: Double = 0.0, date: Long? = null, due: Long? = null, extra: JSONObject? = null) {

@@ -108,6 +108,7 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
     var adding by remember(module) { mutableStateOf<BizKind?>(null) }
     var editing by remember(module) { mutableStateOf<Rec?>(null) }
     var classAct by remember(module) { mutableStateOf<String?>(null) }
+    var institutes by remember(module) { mutableStateOf(false) }
     var grade by remember(module) { mutableStateOf("") }
     val now = System.currentTimeMillis()
     val upcoming = mine.filter { r -> r.kind != sp.parent?.id && sp.kind(r.kind)?.statuses?.isNotEmpty() == true && !isDoneIn(sp, r) && (r.whenMs()?.let { it < now + 7 * 86_400_000L } ?: false) }.sortedBy { it.whenMs() }
@@ -140,6 +141,9 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
                 Choice(listOf("*" to "All companies", "" to "Personal") + companies, if (allCos) "*" else companyID) { id ->
                     if (id == "*") { allCos = true; Engine.store.setPref("biz.allCompanies.$module", "1") }
                     else { allCos = false; companyID = id; Engine.store.setPref("activeCompanyID", id); Engine.store.setPref("biz.allCompanies.$module", "0") } } }
+            if (school) { Spacer(Modifier.height(8.dp)); Row(verticalAlignment = Alignment.CenterVertically) {
+                Btn("🏫 Schools & institutes") { institutes = true }; Spacer(Modifier.width(8.dp))
+                Text("Classes, fees per class, class teacher, roster", color = Look.soft, fontSize = 12.sp) } }
             if (school) { Spacer(Modifier.height(8.dp)); Text("Whole class at once", color = Look.soft, fontSize = 12.sp)
                 Choice(listOf("attendance" to "✓ Class attendance", "notice" to "📣 Notice", "homework" to "📚 Homework", "fee" to "₹ Fees", "promote" to "🎓 Results & promotion"), "") { classAct = it } }
             Spacer(Modifier.height(10.dp))
@@ -164,6 +168,7 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
     adding?.let { k -> BizSheet(k, null, null, sp = sp) { id -> adding = null; if (id != null && k.id == sp.parent?.id) open = id } }
     editing?.let { r -> sp.kind(r.kind)?.let { k -> BizSheet(k, r, null, sp = sp) { editing = null } } }
     classAct?.let { a -> ClassSheet(sp, a, parents, kids, grade) { classAct = null } }
+    if (institutes) InstitutesSheet { institutes = false }
 }
 
 @Composable
@@ -268,7 +273,10 @@ private fun RecordDetail(sp: BizSpec, r: Rec, tick: Int, onClose: () -> Unit) {
     var editParent by remember(r.id) { mutableStateOf(false) }
     var confirmDelete by remember(r.id) { mutableStateOf(false) }
     val school = sp.module == "admissions"
-    Column(Modifier.fillMaxSize().slideIn(r.id).verticalScroll(rememberScrollState()).padding(24.dp)) {
+    if (school) { Column(Modifier.fillMaxSize().slideIn(r.id).verticalScroll(rememberScrollState()).padding(24.dp)) {
+        StudentPortal(sp, r, kids, { editParent = true }, onClose, { confirmDelete = true }, { k -> adding = sp.kind(k) }) { c -> editing = c }
+        Spacer(Modifier.height(14.dp)); DocumentsCard(r, tick, sp.module); Spacer(Modifier.height(30.dp)) } }
+    else Column(Modifier.fillMaxSize().slideIn(r.id).verticalScroll(rememberScrollState()).padding(24.dp)) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(BizPc.color(sp))).padding(20.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
@@ -328,7 +336,7 @@ private fun RecordDetail(sp: BizSpec, r: Rec, tick: Int, onClose: () -> Unit) {
 }
 
 @Composable
-private fun KindRow(k: BizKind, c: Rec, onClick: () -> Unit) {
+internal fun KindRow(k: BizKind, c: Rec, onClick: () -> Unit) {
     val done = k.doneStatuses.contains(c.status)
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Look.t.card).androidxClick(onClick).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -385,7 +393,7 @@ private fun StudentPanel(sp: BizSpec, s: Rec, kids: List<Rec>, owner: Boolean, a
     } }
 }
 
-private fun markSheetPdf(s: Rec, kids: List<Rec>) {
+internal fun markSheetPdf(s: Rec, kids: List<Rec>) {
     val marks = kids.filter { it.kind == "marks" }
     val tables = marks.groupBy { it.title.ifEmpty { "Exam" } }.map { (exam, list) ->
         var got = 0.0; var max = 0.0
@@ -403,7 +411,7 @@ private fun markSheetPdf(s: Rec, kids: List<Rec>) {
             color = java.awt.Color(0x00, 0x83, 0xB0), tables = tables + resT, company = s.extra("company").ifEmpty { null }); Toast.show("PDF saved: ${f.name}") }
 }
 
-private fun feeStatementPdf(s: Rec, kids: List<Rec>) {
+internal fun feeStatementPdf(s: Rec, kids: List<Rec>) {
     val fees = kids.filter { it.kind == "fee" }.sortedBy { it.due ?: it.created }; val pays = kids.filter { it.kind == "payment" }.sortedBy { it.date ?: it.created }
     val t1 = PdfTable("Fees", listOf("Head", "For", "Amount", "Due", "Status"), fees.map { listOf(it.s("subtitle"), it.title, inr(it.amount), it.due?.let { d -> dateText(d) } ?: "", it.status) },
         listOf(1.4f, 2.4f, 1.2f, 1.2f, 1f), size = 10f, statusColumn = 4)

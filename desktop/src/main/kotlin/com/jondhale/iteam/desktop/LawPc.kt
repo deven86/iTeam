@@ -496,9 +496,14 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
     val orderPaper = kind.id == "order" && existing == null && parent != null
     val hearingPapers = kind.id == "hearing" && presetNotes.isNotEmpty() && parent != null
     val courtInExtra = "Court / bench" in kind.extras
+    // School: a class teacher (not the owner or an admin) fills only the details the school chose.
+    val canAll = !(sp.module == "admissions" && kind.id == "applicant") || Engine.sync.schoolCanEditAll(existing)
+    val teacherFields = remember { SchoolSetup.teacherFields(SchoolSetup.of(Engine.sync.attCompany(existing?.extra("company") ?: ""))) }
+    LaunchedEffect(Unit) { if (sp.module == "admissions" && kind.id == "applicant") (p0.optJSONObject("extra") ?: JSONObject()).let { x ->
+        listOf("company", SchoolSetup.CLASS_ID, SchoolSetup.CLASS_TEACHER, SchoolSetup.FAMILY, SchoolSetup.LEAD).forEach { k -> if (extras[k] == null) extras[k] = x.optString(k) } } }
     Sheet((if (existing == null) "New " else "Edit ") + kind.label.lowercase() + (parent?.let { " — " + it.title } ?: ""), { onDone(null) }, 640) {
         if (kind.id == "case") { SoftBtn("🏛 Pick the court") { pickCourt = true }; Spacer(Modifier.height(6.dp)) }
-        kind.fields.forEach { f ->
+        kind.fields.filter { canAll }.forEach { f ->
             when (f.key) {
                 BK.status -> if (kind.statuses.isNotEmpty()) { Text(f.label, color = Look.soft, fontSize = 12.sp); Choice(kind.statuses.map { it to it }, values[BK.status] ?: "") { values[BK.status] = it } }
                     else LabeledField(f.label, values[f.key] ?: "") { values[f.key] = it }
@@ -522,7 +527,8 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
         }
         if (kind.extras.isNotEmpty()) {
             Text(if (kind.id == "case") "Matter sheet (Law Pro)" else if (kind.id == "applicant") "Student file — class, IDs, parents, emergency contact" else "More details", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-            if (sp.module == "admissions" && kind.id == "applicant") {
+            if (sp.module == "admissions" && kind.id == "applicant" && canAll) StudentPlacement(extras, values, existing == null)
+            if (sp.module == "admissions" && kind.id == "applicant" && canAll) {
                 Text("Standard / year", color = Look.soft, fontSize = 12.sp)
                 Choice(School.grades(values[BK.subtitle] ?: "").map { it to it }, extras["Standard / year"] ?: "") { extras["Standard / year"] = it }
                 val br = if ((values[BK.subtitle] ?: "").let { it.startsWith("Engineering") || it.startsWith("Polytechnic") }) School.branches
@@ -531,7 +537,8 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
                     Choice(br.map { it to it }, extras["Branch / stream"] ?: "") { extras["Branch / stream"] = it } }
                 Spacer(Modifier.height(6.dp))
             }
-            kind.extras.chunked(2).forEach { row -> Row { row.forEachIndexed { i, x -> if (i > 0) Spacer(Modifier.width(10.dp))
+            if (!canAll) Text("You are the class teacher: you can fill the details the school chose for teachers.", color = Look.soft, fontSize = 12.sp)
+            kind.extras.filter { canAll || it in teacherFields }.chunked(2).forEach { row -> Row { row.forEachIndexed { i, x -> if (i > 0) Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) { LabeledField(x, extras[x] ?: "") { extras[x] = it } } }; if (row.size == 1) { Spacer(Modifier.width(10.dp)); Spacer(Modifier.weight(1f)) } } }
         }
         if (orderPaper || hearingPapers) {
@@ -541,7 +548,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
                 Spacer(Modifier.width(8.dp)); Text("Filed under Documents → Orders & judgments; everyone on the case is told.", color = Look.soft, fontSize = 12.sp)
             }
         }
-        if (kind.linkable && parent == null) {
+        if (kind.linkable && parent == null && canAll) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sp.clientWord.replaceFirstChar { it.uppercase() }.ifEmpty { "Person" } + " on iTeam: " + (if (subject.isEmpty()) "not linked" else Engine.store.name(subject)), Modifier.weight(1f), color = Look.ink, fontSize = 13.sp)
@@ -563,14 +570,17 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
                         p.put(k.name, SwiftDate.from(d + 10 * 3_600_000L)) } }
                     else -> p.put(k.name, (values[k] ?: "").trim())
                 }
-                if (kind.extras.isNotEmpty()) { val x = p.optJSONObject("extra") ?: JSONObject(); kind.extras.forEach { k -> val v = (extras[k] ?: "").trim(); if (v.isEmpty()) x.remove(k) else x.put(k, v) }; p.put("extra", x) }
+                if (kind.extras.isNotEmpty()) { val x = p.optJSONObject("extra") ?: JSONObject()
+                    val keys = if (sp.module == "admissions" && kind.id == "applicant") kind.extras + listOf("company", SchoolSetup.CLASS_ID, SchoolSetup.CLASS_TEACHER) else kind.extras
+                    keys.filter { canAll || it in teacherFields }.forEach { k -> val v = (extras[k] ?: "").trim(); if (v.isEmpty()) x.remove(k) else x.put(k, v) }; p.put("extra", x) }
                 val ownCompany = if (sp.module == "legal") LawPro.on && Engine.store.pref("biz.allCompanies.legal", "1") != "1"
                     else sp.module in BizPc.byCompany && Engine.store.pref("biz.allCompanies." + sp.module, "1") != "1"
-                if (existing == null && parent == null && ownCompany)
+                if (existing == null && parent == null && ownCompany && p.optJSONObject("extra")?.optString("company").isNullOrEmpty())
                     p.put("extra", (p.optJSONObject("extra") ?: JSONObject()).put("company", Engine.store.pref("activeCompanyID")))
                 val conv: String
                 if (parent != null) { p.put("subjectID", parent.subjectID); conv = parent.conv }
-                else { p.put("subjectID", subject); conv = if (subject.isNotEmpty()) Engine.sync.directID(Engine.store.me, subject) else existing?.conv ?: "" }
+                else { if (canAll) p.put("subjectID", subject); val fb = if (subject.isNotEmpty() && canAll) Engine.sync.directID(Engine.store.me, subject) else existing?.conv ?: ""
+                    conv = if (sp.module == "admissions") Engine.sync.schoolConv(p, fb) else fb }
                 val exact = nextExact.takeIf { it.isNotBlank() }?.let { parseDay(it) ?: run { err = "Write the next date like 25-12-2026."; return@Btn } }
                 val nextAt = exact ?: (System.currentTimeMillis() + nextDays * 86_400_000L)
                 val next = if (hearingDone && (nextDays > 0 || exact != null)) Biz.new(sp.module, "hearing", p.optString("parentID")).put("subjectID", p.optString("subjectID"))

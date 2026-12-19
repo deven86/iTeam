@@ -57,6 +57,9 @@ type Server struct {
 	// quietAt: when each device last got a push for a silent change (guarded by st.mu). Apple and Google throttle apps
 	// that send many pushes nobody sees, which then delays the real alerts too (19 Dec 2026).
 	quietAt map[string]time.Time
+
+	pairOnce sync.Once
+	pairs    *pairings
 }
 
 // quietEvery: at most one push for silent changes per device in this time; the app collects the rest when opened.
@@ -103,6 +106,9 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("POST /v1/claim/start", s.claimStart)
 	m.HandleFunc("POST /v1/logout", s.auth(s.logout))
 	m.HandleFunc("POST /v1/link", s.auth(s.link))
+	m.HandleFunc("POST /v1/pair/start", s.pairStart)
+	m.HandleFunc("GET /v1/pair/{id}", s.pairWait)
+	m.HandleFunc("POST /v1/pair/{id}/approve", s.auth(s.pairApprove))
 	m.HandleFunc("PUT /v1/me/profile", s.auth(s.putProfile))
 	m.HandleFunc("PUT /v1/me/seen", s.auth(s.putSeen))
 	m.HandleFunc("PUT /v1/me/device", s.auth(s.putDevice))

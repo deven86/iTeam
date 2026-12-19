@@ -797,6 +797,10 @@ fun SignInScreen(store: Store, sync: Sync, onAuth: (String) -> Unit, onDone: () 
             Button({ google() }, enabled = !busy && name.isNotBlank(), modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(27.dp)) { Text(if (busy) "Connecting…" else "Continue with Google") }
             Text(tr("Google only confirms it's you. Messages are end-to-end encrypted — Google and iTeam can't read them."),
                 style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
+            // 19 Dec 2026: use the account of an iPhone that already has iTeam (scan a QR code with it).
+            var linking by remember { mutableStateOf(false) }
+            TextButton({ linking = true }, enabled = !busy, modifier = Modifier.padding(top = 6.dp)) { Text(tr("Link with my iPhone instead")) }
+            if (linking) LinkWithIPhoneDialog(store, { linking = false }) { linking = false; onDone() }
         } else Button({ go(false) }, enabled = !busy && name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Connecting…" else "Continue with Apple ID") }
         if (!BuildConfig.RELAY) Text(tr("An Apple ID is needed because messages travel through Apple's iCloud. Any Apple ID works — create one free at appleid.apple.com."),
             style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))

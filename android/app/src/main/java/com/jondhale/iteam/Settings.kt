@@ -251,6 +251,19 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                     val pinSet = remember(app.tick, pinOpen) { app.store.pref("keybox.set") == "1" }
                     Row1(Icons.Default.Key, tr("Recovery PIN"), tr(if (pinSet) "Set — your key comes back after a reinstall. Tap to change." else "Not set — if you delete iTeam, your chats lock and company data stops arriving")) { pinOpen = true }
                     if (pinOpen) RecoveryPinDialog(app) { pinOpen = false }
+                    // 19 Dec 2026: this phone can use the account of the iPhone (scan a QR code with the iPhone).
+                    var linkAsk by remember { mutableStateOf(false) }
+                    var linkOpen by remember { mutableStateOf(false) }
+                    var linked by remember { mutableStateOf(false) }
+                    Row1(Icons.Default.Key, tr("Use my iPhone's account on this phone"), tr("Like WhatsApp Web: the same chats, matters and meetings as your iPhone")) { linkAsk = true }
+                    if (linkAsk) AlertDialog(onDismissRequest = { linkAsk = false }, title = { Text(tr("Switch this phone to your iPhone's account?")) },
+                        text = { Text(tr("The chats and records of the account this phone uses now stay on the server and on its other devices, but leave this phone.")) },
+                        confirmButton = { TextButton({ linkAsk = false; linkOpen = true }) { Text(tr("Show the QR code")) } },
+                        dismissButton = { TextButton({ linkAsk = false }) { Text(tr("Cancel")) } })
+                    if (linkOpen) LinkWithIPhoneDialog(app.store, { linkOpen = false }) { linkOpen = false; linked = true }
+                    if (linked) AlertDialog(onDismissRequest = {}, title = { Text(tr("Linked")) },
+                        text = { Text(tr("iTeam closes now. Open it again to finish.")) },
+                        confirmButton = { TextButton({ kotlin.system.exitProcess(0) }) { Text(tr("OK")) } })
                 }
                 Row1(Icons.Default.PersonRemove, "Delete my account") { deleteAcc = true }
                 Text(if (BuildConfig.RELAY) "Messages are end-to-end encrypted with a key that lives on this phone. With a recovery PIN, a copy locked with your PIN is kept on the server so the same key comes back after a reinstall; the server cannot open it. The iTeam relay only passes them on and deletes them once delivered — it can't read them.\n\nApp version ${BuildConfig.VERSION_NAME}" else "Messages are end-to-end encrypted with a key that lives on this phone. With a recovery PIN, a copy locked with your PIN is kept on the server so the same key comes back after a reinstall; the server cannot open it. They travel through Apple's iCloud — there is no iTeam server.\n\nApp version ${BuildConfig.VERSION_NAME}",

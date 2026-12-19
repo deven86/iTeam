@@ -384,6 +384,7 @@ struct SettingsView: View {
                         }
                     }
                     NavigationLink { AndroidBridgeView() } label: { Label("Talk to users on other phones", systemImage: "candybarphone") }
+                    NavigationLink { LinkDeviceView() } label: { Label("Link a computer or phone", systemImage: "laptopcomputer.and.iphone") }
                     if !blocked.isEmpty {
                         NavigationLink { BlockedView() } label: { Label("Blocked (\(blocked.count))", systemImage: "hand.raised") }
                     }

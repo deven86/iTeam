@@ -88,7 +88,7 @@ fun SettingsHome() {
 }
 
 @Composable
-private fun Group(title: String, hint: String = "", content: @Composable ColumnScope.() -> Unit) {
+internal fun Group(title: String, hint: String = "", content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).enter(40).clip(RoundedCornerShape(20.dp)).background(Look.t.card).padding(22.dp)) {
         Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink)
         if (hint.isNotEmpty()) Text(hint, fontSize = 13.sp, color = Look.soft, modifier = Modifier.padding(top = 2.dp))
@@ -123,6 +123,7 @@ private fun ProfileSec() {
             Text(Engine.store.me, Modifier.weight(1f), fontSize = 14.sp, color = Look.ink)
             SoftBtn("Copy") { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(Engine.store.me), null); Toast.show("ID copied") } }
     }
+    LinkSettingsGroup()
     Group("Recovery PIN", "Lets you get your chats back on a new phone or PC.") {
         var set by remember { mutableStateOf<Boolean?>(null) }
         LaunchedEffect(Unit) { set = runCatching { Engine.sync.recoveryPinSet() }.getOrNull() }

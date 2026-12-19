@@ -1072,3 +1072,42 @@ func TestLanes(t *testing.T) {
 		t.Fatalf("after both acks %+v", all.Envelopes)
 	}
 }
+
+// Linking a PC to an iPhone account with a QR code (19 Dec 2026).
+func TestPairing(t *testing.T) {
+	_, hs, _ := newTestServer(t, t.TempDir())
+	ira := login(t, hs.URL, "ira", "ira-iphone", "ios", "")
+	pc := &client{t: t, base: hs.URL}
+	pub := base64.StdEncoding.EncodeToString(make([]byte, 32))
+	var st struct{ Pair, Secret string }
+	if c := pc.do("POST", "/v1/pair/start", map[string]any{"pub": pub, "device": map[string]string{"id": "pc-1", "platform": "windows"}}, &st); c != 200 || st.Pair == "" {
+		t.Fatalf("start %d %+v", c, st)
+	}
+	var w map[string]any
+	if c := pc.do("GET", "/v1/pair/"+st.Pair+"?wait=0&secret="+st.Secret, nil, &w); c != 200 || w["waiting"] != true {
+		t.Fatalf("wait %d %v", c, w)
+	}
+	if c := pc.do("GET", "/v1/pair/"+st.Pair+"?wait=0&secret=wrong", nil, nil); c != 404 {
+		t.Fatalf("wrong secret %d", c)
+	}
+	if c := ira.do("POST", "/v1/pair/"+st.Pair+"/approve", map[string]string{"pub": "other", "from": "f", "box": "b"}, nil); c != 400 {
+		t.Fatalf("mismatched key approved: %d", c)
+	}
+	if c := ira.do("POST", "/v1/pair/"+st.Pair+"/approve", map[string]string{"pub": pub, "from": "f", "box": "b"}, nil); c != 200 {
+		t.Fatalf("approve %d", c)
+	}
+	if c := ira.do("POST", "/v1/pair/"+st.Pair+"/approve", map[string]string{"pub": pub, "from": "f", "box": "b"}, nil); c != 410 {
+		t.Fatalf("second approve %d", c)
+	}
+	var done struct{ Token, UserID, DeviceID, From, Box string }
+	if c := pc.do("GET", "/v1/pair/"+st.Pair+"?wait=0&secret="+st.Secret, nil, &done); c != 200 || done.UserID != ira.user || done.Token == "" || done.Box != "b" {
+		t.Fatalf("result %d %+v", c, done)
+	}
+	if c := pc.do("GET", "/v1/pair/"+st.Pair+"?wait=0&secret="+st.Secret, nil, nil); c != 404 {
+		t.Fatalf("result handed out twice: %d", c)
+	}
+	linked := &client{t: t, base: hs.URL, token: done.Token, user: done.UserID}
+	if c := linked.do("GET", "/v1/inbox", nil, nil); c != 200 {
+		t.Fatalf("linked PC cannot read the inbox: %d", c)
+	}
+}

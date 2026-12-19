@@ -692,12 +692,16 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             return
         }
         if (case == "replay") {
-            if (from == me || replaying) return
-            val c = store.convs[convID] ?: return
-            if (c.isGroup && from !in c.members) return
+            if (replaying) return
+            // History from my own iPhone for this newly linked device (19 Dec 2026): always trusted, and the chat is
+            // made if this device does not have it yet. Any other replay of my own is my own copy of what I sent.
+            val mine = from == me && p?.optBoolean("mine") == true
+            if (from == me && !mine) return
+            val c = store.convs[convID] ?: if (mine) ensureConv(convID, from) else return
+            if (c.isGroup && from !in c.members && !mine) return
             // While I am getting my data back (I asked, 48 hours) any member of this chat may put history back;
             // otherwise a person can only re-send what they wrote themselves.
-            val trusted = Web.recovering(store) || (p?.optBoolean("share") == true && mayShareHistory(from, c))
+            val trusted = mine || Web.recovering(store) || (p?.optBoolean("share") == true && mayShareHistory(from, c))
             val unread = c.unread
             replaying = true
             try {

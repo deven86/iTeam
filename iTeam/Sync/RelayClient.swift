@@ -420,6 +420,13 @@ final class RelayClient {
     /// iPhone people the server does not know (they have not connected): not asked again for 6 hours.
     private var notHere: [String: Date] = [:]
     func markNotHere(_ user: String) { notHere[user] = .now }
+
+    /// "Link a computer or phone": approves the code the new device showed, leaving it the sealed security key.
+    /// Returns the new device's kind ("windows", "android"…).
+    func approvePair(_ pair: String, pub: String, from: String, box: String) async throws -> String {
+        let o = try await call("POST", "v1/pair/\(pair)/approve", json: ["pub": pub, "from": from, "box": box])
+        return o["platform"] as? String ?? ""
+    }
     func mayBeHere(_ user: String) -> Bool {
         if let t = notHere[user], Date.now.timeIntervalSince(t) < 6 * 3600 { return false }
         return true

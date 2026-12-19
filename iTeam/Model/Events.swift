@@ -538,6 +538,9 @@ struct ReplayPayload: Codable {
     /// past messages" when someone is added to a group. Honoured only from the group's owner / admins, or (in a
     /// direct chat) from an owner / admin of a company the receiver belongs to. Older apps ignore it.
     var share: Bool? = nil
+    /// History from my own iPhone for my newly linked computer or phone (19 Dec 2026): always trusted there, and the
+    /// chat is made if that device does not have it yet. Older apps ignore it.
+    var mine: Bool? = nil
 }
 
 /// Deven's Web Network (see Sync/WebNetwork.swift). kind: ask · sent · digest · ids · want.

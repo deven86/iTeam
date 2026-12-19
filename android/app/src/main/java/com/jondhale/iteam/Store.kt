@@ -463,6 +463,22 @@ class Store private constructor(private val ctx: Context) {
     }
 
     fun signOut() { cache.remove("ck.web"); secure.edit().remove("ck.web").apply() }
+
+    /** "Link with my iPhone" (19 Dec 2026): this device becomes part of that account. Everything of the account it used
+     *  before leaves this device (its data stays on the server and on its other devices); the new account's sign-in and
+     *  security key are kept. iTeam then starts again on the new account. */
+    fun switchAccount(user: String, name: String, identity: ByteArray, token: String, deviceID: String) {
+        val push = secret("relay.push")
+        synchronized(this) {
+            clearAll()
+            cache.clear(); secure.edit().clear().commit()
+        }
+        push?.let { setSecret("relay.push", it) }
+        setSecret("ck.web", token); setSecret("relay.device", deviceID); setSecret("relay.user", user)
+        me = user; myName = name; this.identity = identity
+        setSecret("linked.at", System.currentTimeMillis().toString())
+        save()
+    }
     fun name(of: String): String = if (of == me) "You" else contacts[of]?.name ?: "Someone"
 
     /** Safe copies for the screen while the background check may be writing. */

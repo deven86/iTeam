@@ -55,6 +55,7 @@ fun SignInFlow(onDone: () -> Unit) {
     var note by remember { mutableStateOf("") }
     var askPin by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
+    var linking by remember { mutableStateOf(false) }
 
     fun finish(result: String?) {
         when (result) {
@@ -74,7 +75,11 @@ fun SignInFlow(onDone: () -> Unit) {
             Text("iTeam Chat", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Glass.ink)
             Text("for Windows", fontSize = 15.sp, color = Glass.soft)
             Spacer(Modifier.height(22.dp))
-            if (!askPin) {
+            if (linking) {
+                LinkWithIPhone(Glass.ink, Glass.soft) { onDone() }
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton({ linking = false }, Modifier.fillMaxWidth().height(42.dp), shape = RoundedCornerShape(14.dp)) { Text("Back") }
+            } else if (!askPin) {
                 Button({
                     busy = true; note = "Finish signing in with Google in your browser…"
                     scope.launch {
@@ -86,8 +91,9 @@ fun SignInFlow(onDone: () -> Unit) {
                     }
                 }, Modifier.fillMaxWidth().height(46.dp), enabled = !busy, shape = RoundedCornerShape(14.dp)) { Text(if (busy) "Waiting for the browser…" else "Continue with Google") }
                 Spacer(Modifier.height(10.dp))
-                OutlinedButton({ note = "Apple sign-in on Windows needs one more setup step in your Apple Developer account. Use Google for now." },
-                    Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(14.dp)) { Text("Continue with Apple") }
+                // 19 Dec 2026: an iPhone (Apple) account comes to this PC by scanning a QR code with the iPhone.
+                OutlinedButton({ linking = true; note = "" },
+                    Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(14.dp)) { Text("Link with my iPhone") }
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton({ note = "Kiosk mode arrives with Attendance in a later build." },
                     Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(14.dp)) { Text("Use this PC as a kiosk") }

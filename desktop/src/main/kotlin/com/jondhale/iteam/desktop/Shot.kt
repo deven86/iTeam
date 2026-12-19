@@ -41,6 +41,7 @@ fun main(args: Array<String>) {
     shot(out, "26-sales", "modules", Triple("glass", "teal", "aurora")) { ShotStart.module = "sales"; ShotStart.record = null }
     shot(out, "27-work", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "work" }
     shot(out, "28-life", "modules", Triple("glass", "pink", "aurora")) { ShotStart.module = "life" }
+    shot(out, "29-survey", "modules", Triple("glass", "teal", "aurora")) { ShotStart.module = "survey" }
     ShotStart.module = null; ShotStart.record = null
     shot(out, "16-law-home", "law", Triple("glass", "blue", "aurora")) {}
     shot(out, "17-law-matter", "law", Triple("glass", "blue", "aurora")) { ShotStart.matter = "lm1" }
@@ -164,6 +165,11 @@ private fun seed() {
             .put("rsvps", JSONObject().put("u1", "going").put("u2", "maybe")))
         s.misc["care:cp1"] = Rec("cp1", "g_acc", "me", "me", now, JSONObject().put("t", "care").put("id", "cp1").put("name", "Aai").put("relation", "Mother").put("bloodGroup", "B+").put("emergencyContact", "98200 00000"))
         s.misc["med:md1"] = Rec("md1", "g_acc", "me", "me", now, JSONObject().put("t", "med").put("id", "md1").put("profileID", "cp1").put("name", "Metformin").put("dose", "500 mg").put("form", "tablet").put("times", org.json.JSONArray(listOf(540, 1260))).put("instructions", "After food").put("active", true)) }
+    run { val qs = org.json.JSONArray().put(JSONObject().put("id", "q1").put("type", "rating").put("text", "Teaching quality").put("required", true)).put(JSONObject().put("id", "q2").put("type", "yesno").put("text", "Would you recommend us?")).put(JSONObject().put("id", "q3").put("type", "text").put("text", "Suggestions"))
+        s.misc["sv:sv1"] = Rec("sv1", "g_acc", "me", "me", now, JSONObject().put("t", "sv").put("id", "sv1").put("kind", "survey").put("surveyID", "sv1").put("ownerID", "me").put("d", JSONObject().put("title", "Parent feedback — Term 1").put("type", "school").put("open", true).put("questions", qs)))
+        listOf(Triple("u1", "5", "Yes"), Triple("u2", "4", "Yes"), Triple("u3", "3", "No")).forEachIndexed { i, (u, r, y) ->
+            s.misc["sv:r$i"] = Rec("r$i", "g_acc", u, u, now, JSONObject().put("t", "sv").put("id", "r$i").put("kind", "response").put("surveyID", "sv1").put("ownerID", "me")
+                .put("d", JSONObject().put("answers", JSONObject().put("q1", JSONObject().put("choices", org.json.JSONArray().put(r))).put("q2", JSONObject().put("choices", org.json.JSONArray().put(y))).put("q3", JSONObject().put("text", if (i == 0) "More sports" else ""))))) } }
     s.misc["chk:k1"] = Rec("k1", "g_acc", "me", "me", now, JSONObject().put("t", "chk").put("taskID", "t2").put("id", "k1").put("title", "Download HDFC statement").put("done", true).put("position", 0.0))
     s.misc["chk:k2"] = Rec("k2", "g_acc", "me", "me", now, JSONObject().put("t", "chk").put("taskID", "t2").put("id", "k2").put("title", "Match cheques").put("done", false).put("position", 1.0))
     s.misc["exp:x1"] = Rec("x1", "g_acc", "u1", "u1", now, JSONObject().put("t", "exp").put("taskID", "t2").put("id", "x1").put("title", "Bank statement charges").put("amount", 590.0).put("category", "Fees").put("paidBy", "u1").put("date", SwiftDate.from(now)))

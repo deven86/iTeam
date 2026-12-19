@@ -32,6 +32,7 @@ type PushMsg struct {
 	Sndr string
 	Hint []byte
 	Loud bool
+	Text string // plain text shown as is (only the "test notification" button uses it)
 }
 
 type Pusher interface {
@@ -137,7 +138,11 @@ func (a *APNs) Send(d *Device, m PushMsg) (bool, error) {
 	pushType, prio := "background", "5"
 	if m.Loud {
 		// The notification service extension decrypts "hint" and replaces this text.
-		data["aps"] = map[string]any{"alert": map[string]string{"title": "iTeam", "body": "New message"},
+		text := "New message"
+		if m.Text != "" {
+			text = m.Text
+		}
+		data["aps"] = map[string]any{"alert": map[string]string{"title": "iTeam", "body": text},
 			"sound": "default", "mutable-content": 1, "thread-id": m.Conv}
 		pushType, prio = "alert", "10"
 	} else {
@@ -264,6 +269,9 @@ func (f *FCM) Send(d *Device, m PushMsg) (bool, error) {
 	}
 	if len(m.Hint) > 0 {
 		data["hint"] = base64.StdEncoding.EncodeToString(m.Hint)
+	}
+	if m.Text != "" {
+		data["text"] = m.Text
 	}
 	// Always HIGH: NORMAL pushes are held back for hours on sleeping phones (Doze, Samsung/Xiaomi/Oppo battery savers),
 	// and the Android app shows a notification for almost every push it gets.

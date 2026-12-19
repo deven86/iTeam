@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import SwiftData
 
 struct ChatListView: View {
@@ -138,6 +139,7 @@ struct ChatListView: View {
                 NewPhoneRestoreBanner(chatCount: conversations.filter { !$0.isDemo }.count)
                 AppUpdateBanner()
                 AndroidBridgePrompt()
+                NotificationsOffCard()
                 if backup.iCloudFull {
                     NavigationLink { BackupView() } label: {
                         Label {
@@ -675,6 +677,31 @@ struct NewPhoneRestoreBanner: View {
             }
             .padding(.vertical, 6)
             .sheet(isPresented: $open, onDismiss: { done = true }) { NavigationStack { WebNetworkView() } }
+        }
+    }
+}
+
+
+/// 19 Dec 2026: when iOS notifications are off for iTeam, say so at the top of Chats (nothing arrives otherwise).
+struct NotificationsOffCard: View {
+    @State private var off = false
+    @Environment(\.scenePhase) private var phase
+    var body: some View {
+        Group {
+            if off {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Notifications are off for iTeam", systemImage: "bell.slash.fill").font(.subheadline.bold()).foregroundStyle(.red)
+                    Text("You won't hear about new messages, tasks or approvals. Turn them on: iPhone Settings → iTeam → Notifications → Allow.").font(.caption).foregroundStyle(.secondary)
+                    Button("Turn on notifications") {
+                        if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
+                    }.buttonStyle(.borderedProminent)
+                }
+                .listRowSeparator(.hidden)
+            }
+        }
+        .task(id: phase) {
+            let s = await UNUserNotificationCenter.current().notificationSettings()
+            off = s.authorizationStatus == .denied
         }
     }
 }

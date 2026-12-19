@@ -82,6 +82,7 @@ func main() {
 			log.Fatalf("fcm: %v", err)
 		}
 	}
+	s.pusher = mp
 	s.pushes = startPushWorkers(mp, 8, func(id string) {
 		st.mu.Lock()
 		if d := st.devices[id]; d != nil {

@@ -263,6 +263,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             task.expirationHandler = { work.cancel() }
         }
         application.registerForRemoteNotifications()
+        // 19 Dec 2026: permission was asked only at the end of setup (which can be skipped) — without it iOS hides every
+        // notification. Ask now if it was never asked.
+        Task {
+            let c = UNUserNotificationCenter.current()
+            if await c.notificationSettings().authorizationStatus == .notDetermined {
+                _ = try? await c.requestAuthorization(options: [.alert, .sound, .badge])
+            }
+        }
         return true
     }
 

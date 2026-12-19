@@ -32,6 +32,7 @@ final class NotificationService: UNNotificationServiceExtension {
             hintField = (request.content.userInfo["hint"] as? String).flatMap { Data(base64Encoded: $0) }.flatMap { String(data: $0, encoding: .utf8) }
         } else { return }
 
+        if conv == "test" { return }   // "Send me a test notification": the server's own text, as is
         content.threadIdentifier = conv
         var info = content.userInfo
         info["conv"] = conv

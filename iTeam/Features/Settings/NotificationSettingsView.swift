@@ -6,6 +6,8 @@ struct NotificationSettingsView: View {
     @State private var muted = AppGroup.mutedKinds
     @State private var previews = AppGroup.showPreviews
     @State private var allowed = true
+    @State private var testing = false
+    @State private var testLines: [String] = []
 
     var body: some View {
         List {
@@ -16,6 +18,25 @@ struct NotificationSettingsView: View {
                     }
                 }
             }
+            Section {
+                Button(testing ? "Sending…" : "Send me a test notification", systemImage: "bell.badge") {
+                    testing = true; testLines = []
+                    Task {
+                        let s = await UNUserNotificationCenter.current().notificationSettings()
+                        allowed = s.authorizationStatus == .authorized || s.authorizationStatus == .provisional
+                        var lines = ["This iPhone: notifications " + (allowed ? "allowed" : "OFF — turn them on in iPhone Settings → iTeam → Notifications")]
+                        if UserDefaults.standard.string(forKey: "relay.push") == nil { lines.append("This iPhone has no push token from Apple yet — keep iTeam open on Wi-Fi a minute and try again") }
+                        do {
+                            for d in try await RelayClient.shared.testPush() {
+                                let pf = (d["platform"] as? String) == "ios" ? "iPhone" : ((d["platform"] as? String) == "android" ? "Android phone" : "PC")
+                                lines.append("\(pf)\((d["thisDevice"] as? Bool) == true ? " (this one)" : ""): \(d["result"] as? String ?? "?")")
+                            }
+                        } catch { lines.append("Server: \(error.localizedDescription)") }
+                        testLines = lines; testing = false
+                    }
+                }.disabled(testing)
+                ForEach(testLines, id: \.self) { Text($0).font(.footnote) }
+            } footer: { Text("A notification should arrive within a few seconds (lock the phone or go to the home screen to see it).") }
             Section {
                 Toggle("Show message previews", isOn: $previews)
                     .onChange(of: previews) { _, v in AppGroup.showPreviews = v }

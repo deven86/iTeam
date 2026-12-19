@@ -230,6 +230,14 @@ final class RelayClient {
         _ = try await URLSession.shared.data(for: req)
     }
 
+    /// Settings → Notifications → "Send me a test notification": the server pushes to each of my devices now and says
+    /// what Apple / Google answered.
+    func testPush() async throws -> [[String: Any]] {
+        if !isOn { try await join(me: SyncEngine.shared.me, silent: true) }
+        if let hex = UserDefaults.standard.string(forKey: "relay.push") { await setPush(hex) }
+        return (try await call("POST", "v1/me/testpush", json: [:]))["devices"] as? [[String: Any]] ?? []
+    }
+
     /// Sends this iPhone's push token to the relay so Android messages notify instantly.
     func setPush(_ hex: String) async {
         guard isOn else { return }

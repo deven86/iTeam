@@ -41,6 +41,7 @@ type Server struct {
 	google      *Provider
 	dev         bool // allows provider "dev" logins for local testing only
 	pushes      chan<- pushJob
+	pusher      Pusher // for the "send me a test notification" button (sent at once, with the result)
 	started     time.Time
 	statusToken string
 
@@ -97,6 +98,7 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("PUT /v1/me/profile", s.auth(s.putProfile))
 	m.HandleFunc("PUT /v1/me/seen", s.auth(s.putSeen))
 	m.HandleFunc("PUT /v1/me/device", s.auth(s.putDevice))
+	m.HandleFunc("POST /v1/me/testpush", s.auth(s.testPush))
 	m.HandleFunc("DELETE /v1/me", s.auth(s.deleteMe))
 	m.HandleFunc("GET /v1/me/keybox", s.auth(s.keyboxInfo))
 	m.HandleFunc("PUT /v1/me/keybox", s.auth(s.keyboxPut))
@@ -882,4 +884,40 @@ func (s *Server) keyboxDelete(w http.ResponseWriter, r *http.Request, a ctxAuth)
 	u.KeyBox, u.KeyTag, u.KeyFails, u.KeyFailAt = "", "", 0, nil
 	s.st.write("user", u)
 	writeJSON(w, 200, map[string]bool{"ok": true})
+}
+
+// testPush (19 Dec 2026): Settings → Notifications → "Send me a test notification". Pushes to each of my devices now and
+// says what Apple / Google answered, so a phone that gets no notifications shows where they stop.
+func (s *Server) testPush(w http.ResponseWriter, r *http.Request, a ctxAuth) {
+	s.st.mu.Lock()
+	var devs []Device
+	for _, d := range s.st.devices {
+		if d.UserID == a.user {
+			devs = append(devs, *d)
+		}
+	}
+	s.st.mu.Unlock()
+	out := []map[string]any{}
+	for i := range devs {
+		d := devs[i]
+		res := map[string]any{"platform": d.Platform, "thisDevice": d.ID == a.device, "hasToken": d.PushToken != ""}
+		switch {
+		case d.PushToken == "":
+			res["result"] = "no push token from this device yet"
+		case s.pusher == nil:
+			res["result"] = "push is not set up on the server"
+		default:
+			gone, err := s.pusher.Send(&d, PushMsg{Conv: "test", Sndr: a.user, Loud: true, Text: "Test notification ✓ — notifications work on this device"})
+			switch {
+			case err != nil:
+				res["result"] = "error: " + err.Error()
+			case gone:
+				res["result"] = "Apple / Google say this device's token is no longer valid"
+			default:
+				res["result"] = "sent"
+			}
+		}
+		out = append(out, res)
+	}
+	writeJSON(w, 200, map[string]any{"devices": out})
 }

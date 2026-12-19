@@ -82,6 +82,7 @@ fun FinanceTab() {
     var adding by remember { mutableStateOf<Boolean?>(if (ShotStart.form == "fin") true else null) }
     var exporting by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
+    var pro by remember { mutableStateOf(false) }
     val all = remember(tick, book) { bookRows(book) }
     val month = all.filter { it.finDate in monthStart(y, mo) until monthEnd(y, mo) }
     val paid = month.filter { it.status == "paid" }
@@ -90,6 +91,7 @@ fun FinanceTab() {
     val charts = remember(tick, book, y, mo) { finCharts(all, y, mo) }
     val bal = remember(all) { balances(all) }
     val bookName = books.firstOrNull { it.first == book }?.second ?: "Personal"
+    if (pro) FinanceProSheet(book, bookName, isOwnerOf(book)) { pro = false }
     fun shift(k: Int) { val c = Calendar.getInstance().apply { clear(); set(y, mo, 1); add(Calendar.MONTH, k) }; y = c.get(Calendar.YEAR); mo = c.get(Calendar.MONTH) }
 
     Row(Modifier.fillMaxSize()) {
@@ -108,6 +110,8 @@ fun FinanceTab() {
                 SoftBtn("›") { shift(1) }
                 Spacer(Modifier.weight(1f))
                 SoftBtn("Export") { exporting = true }
+                Spacer(Modifier.width(8.dp))
+                Btn("Finance Pro") { pro = true }
                 Spacer(Modifier.width(8.dp))
                 SoftBtn("+ Income", color = Look.greenText) { adding = true }
                 Spacer(Modifier.width(8.dp))

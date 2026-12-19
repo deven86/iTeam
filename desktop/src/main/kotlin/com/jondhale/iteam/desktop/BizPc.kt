@@ -133,6 +133,8 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
     var editing by remember(module) { mutableStateOf<Rec?>(null) }
     var classAct by remember(module) { mutableStateOf<String?>(null) }
     var institutes by remember(module) { mutableStateOf(false) }
+    var quickBill by remember(module) { mutableStateOf(false) }
+    if (quickBill) QuickBillSheet(parents.filter { !it.deleted }) { quickBill = false }
     var grade by remember(module) { mutableStateOf("") }
     val now = System.currentTimeMillis()
     val upcoming = mine.filter { r -> r.kind != sp.parent?.id && sp.kind(r.kind)?.statuses?.isNotEmpty() == true && !isDoneIn(sp, r) && (r.whenMs()?.let { it < now + 7 * 86_400_000L } ?: false) }.sortedBy { it.whenMs() }
@@ -152,6 +154,7 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
                 SoftBtn("Report PDF") { bizReport(sp, if (sp.parent != null) parents else mine, kids) }
                 Spacer(Modifier.width(8.dp)); SoftBtn("Excel (CSV)") { bizCsv(sp, mine, parents) }
                 Spacer(Modifier.weight(1f))
+                if (module == "khata") { Btn("🧾 Quick Bill") { quickBill = true }; Spacer(Modifier.width(8.dp)) }
                 Btn("New " + ((sp.parent ?: sp.flat)?.label?.lowercase() ?: "entry")) { adding = sp.parent ?: sp.flat }
             }
             Spacer(Modifier.height(12.dp))

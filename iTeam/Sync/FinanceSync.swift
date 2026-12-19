@@ -24,12 +24,14 @@ extension EventApplier {
             let id = it.id
             let ex = try? ctx.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.id == id })).first
             if let ex, it.at < ex.updatedAt { continue }
+            var bookOwner = ""
             if it.book == "personal" {
                 guard e.from == me else { continue }
             } else {
                 let cid = it.book
                 guard let comp = try? ctx.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.id == cid })).first?.company,
                       comp.isStaff(e.from) else { continue }
+                bookOwner = comp.ownerID
                 // Only the owner decides on an approval, and only the owner deletes.
                 if let ex, ex.status == "pending", it.status != "pending", e.from != comp.ownerID { continue }
                 if it.deleted, e.from != comp.ownerID, ex?.by != e.from { continue }
@@ -41,7 +43,7 @@ extension EventApplier {
             var data = it.data, amount = it.amount, direction = it.direction
             // Only the company's owner issues originals: a new number from anyone else is not accepted.
             if ex?.d.voucherNo?.isEmpty ?? true, it.book != "personal", var nd = try? JSONDecoder().decode(FinData.self, from: it.data),
-               !(nd.voucherNo ?? "").isEmpty, e.from != voucherOwner(it.book) {
+               !(nd.voucherNo ?? "").isEmpty, e.from != bookOwner {
                 nd.voucherNo = nil; nd.voucherKind = nil; nd.voucherAt = nil; nd.voucherBy = nil; nd.voucherParty = nil
                 nd.voucherMode = nil; nd.voucherRef = nil; nd.voucherPurpose = nil; nd.voucherPreparedBy = nil
                 data = (try? JSONEncoder().encode(nd)) ?? it.data

@@ -211,7 +211,7 @@ fun AttendanceTab() {
             if (staff && c.optBoolean("kiosk", true)) Btn("Start kiosk on this PC") { kioskAsk = true }
         }
         Spacer(Modifier.height(12.dp))
-        val views = if (staff) listOf("today" to "Today", "leaves" to "Leaves", "holidays" to "Holidays", "requests" to "Visits & changes", "reports" to "Reports & hours", "members" to "Members", "rules" to "Rules & QR")
+        val views = if (staff) listOf("today" to "Today", "leaves" to "Leaves", "holidays" to "Holidays", "requests" to "Visits & changes", "reports" to "Reports & hours", "salaries" to "Salaries", "members" to "Members", "rules" to "Rules & QR")
             else listOf("today" to "Today", "leaves" to "My leaves", "holidays" to "Holidays", "requests" to "My requests", "reports" to "My reports")
         Choice(views, view) { view = it }
         when (view) {
@@ -221,6 +221,7 @@ fun AttendanceTab() {
             "reports" -> AttReports(company, staff, tick)
             "members" -> AttMembers(company, tick)
             "rules" -> AttRulesPane(company) { rulesOpen = true }
+            "salaries" -> AttSalaries(company, tick)
         }
         if (view == "today") {
         if (mine != null && c.optString("ownerID") != me) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) { SoftBtn("Resign from ${c.optString("name")}", color = Look.redText) { resign = true } }

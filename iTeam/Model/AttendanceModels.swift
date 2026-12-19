@@ -152,6 +152,8 @@ struct AttCompanyData: Codable, Equatable {
     var links: [String]? = nil
     /// The company's logo (small JPEG, base64), so every member's PDFs from company modules carry it.
     var logo: String? = nil
+    /// A school / college / institute (19 Dec 2026): classes, fees per class, class teacher, roster (see SchoolSetup.swift).
+    var school: SchoolSetupData? = nil
 
     var keepPhotoDays: Int { photoDays ?? 60 }
     var hasOffice: Bool { lat != 0 || lon != 0 }

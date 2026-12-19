@@ -32,6 +32,8 @@ extension SyncEngine {
         if isNew && p.module == "rent" && p.kind == "payment" && !p.deleted { settleRent(tenantID: p.parentID, paid: p.amount) }
         if isNew && p.module == "admissions" && p.kind == "payment" && !p.deleted { settleRent(tenantID: p.parentID, paid: p.amount, kind: "fee") }
         schoolBridge(p, oldStatus: oldStatus)
+        schoolMirror(p, convID: convID)
+        schoolStudentChanged(p, oldStatus: oldStatus, isNew: isNew)
         BizReminders.reschedule(self)
     }
 
@@ -389,6 +391,9 @@ struct BizHomeView: View {
                 }
                 if role == "client" && !shared.isEmpty { sharedSection }
                 if spec.module == "legal" && role != "client" { LawProSwitch().lookRows() }
+                if spec.module == "admissions" && role != "client" {
+                    Section { NavigationLink { SchoolInstitutesView() } label: { Label("Schools & institutes — classes, fees, class teacher, roster", systemImage: "building.columns.fill") } }.lookRows()
+                }
                 stats.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 if spec.module == "library" {
                     Section {
@@ -748,7 +753,7 @@ struct BizParentView: View {
             }
             header(r, mine: mine, balance: bal)
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted && r.status != "Disposed" { nextDateCard(children.filter { $0.kind == "hearing" }, canAdd: mine || engine.conversation(r.convID)?.isGroup == true, matter: r) }
-            if spec.module == "admissions" && r.parentID.isEmpty && !r.deleted { SchoolSection(student: r, kids: Array(children)).lookRows() }
+            if spec.module == "admissions" && r.parentID.isEmpty && !r.deleted { StudentPortalHeader(student: r, kids: Array(children)); SchoolSection(student: r, kids: Array(children)).lookRows() }
             if spec.module == "procurement" { QuoteCompareSection(quotes: children.filter { $0.kind == "quote" }, canPick: mine).lookRows() }
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LawShareSection(matter: r, children: children).lookRows() }
             if spec.module == "legal" && LawPro.on && !isClient { LawSheetSection(matter: r).lookRows() }
@@ -1151,7 +1156,8 @@ struct BizEditor: View {
                 CourtPickSection(court: kind.extras.contains("Court / bench") ? Binding(get: { extra["Court / bench"] ?? "" }, set: { extra["Court / bench"] = $0 }) : $subtitle)
             }
             if spec.module == "library" && kind.id == "book" { BookScanSection(title: $title, author: $subtitle, notes: $notes, extra: $extra, autoISBN: existing == nil ? (presetExtra["ISBN"] ?? "") : "") }
-            if existing == nil && parent == nil && kind.linkable {
+            if isStudent && canAll { StudentPlacementSection(extra: $extra, subtitle: $subtitle, status: $status, isNew: existing == nil) }
+            if existing == nil && parent == nil && kind.linkable && canAll {
                 Section {
                     Picker("Pick an iTeam user", selection: $linkTo) {
                         Text("Not on iTeam / later").tag("")
@@ -1171,8 +1177,9 @@ struct BizEditor: View {
                 }
             }
             Section(kind.label) {
-                ForEach(kind.fields, id: \.key.rawValue) { f in field(f) }
-                ForEach(kind.extras, id: \.self) { label in
+                if !canAll { Text("You are the class teacher: you can fill the details the school chose for teachers.").font(.caption).foregroundStyle(.secondary) }
+                if canAll { ForEach(kind.fields, id: \.key.rawValue) { f in field(f) } }
+                ForEach(kind.extras.filter { canAll || teacherFields.contains($0) }, id: \.self) { label in
                     TextField(label, text: Binding(get: { extra[label] ?? "" }, set: { extra[label] = $0 }))
                         .keyboardType(label.contains("%") ? .decimalPad : .default)
                 }
@@ -1338,6 +1345,11 @@ struct BizEditor: View {
         files = r.files; extra = r.extra
     }
 
+    private var isStudent: Bool { spec.module == "admissions" && kind.id == "applicant" }
+    /// School: a class teacher (not the owner or an admin) fills only the details the school chose.
+    private var canAll: Bool { !isStudent || engine.schoolCanEditAll(existing) }
+    private var teacherFields: [String] { existing.flatMap { engine.schoolOf($0).0?.allowed } ?? SchoolKeys.defaultTeacherFields }
+
     private func save() {
         let keys = Set(kind.fields.map(\.key))
         let r = existing
@@ -1354,13 +1366,23 @@ struct BizEditor: View {
         p.status = keys.contains(.status) ? (existing?.status == "Reverting" && status == "Reverting" ? "Reverting" : status) : ""
         p.files = files; p.extra = extra
         // A new vendor or purchase belongs to the company chosen at the top of the module.
-        if r == nil, parent == nil, BizCompany.modules.contains(spec.module) {
+        if !canAll, let r { var e = r.extra; for k in teacherFields { e[k] = extra[k] }; p.extra = e }
+        if r == nil, parent == nil, BizCompany.modules.contains(spec.module), !(isStudent && !(extra["company"] ?? "").isEmpty) {
             // With "All companies" showing (Legal), a new matter starts as Personal; move it from its row menu.
             let all = UserDefaults.standard.object(forKey: "biz.allCompanies." + spec.module) as? Bool ?? (spec.module == "legal")
             var x = extra; x["company"] = all ? "" : (UserDefaults.standard.string(forKey: "activeCompanyID") ?? ""); p.extra = x
         }
         p.at = .now
-        engine.saveBiz(p, convID: parent?.convID ?? r?.convID ?? "", uploads: uploads)
+        var conv = parent?.convID ?? r?.convID ?? ""
+        var classGroup = false
+        if isStudent {
+            let g = engine.schoolConv(p.extra, fallback: conv)
+            classGroup = engine.conversation(g)?.isGroup == true
+            conv = g
+            // In a class group the linked parent gets copies (no move to a direct chat).
+            if classGroup && existing == nil && !linkTo.isEmpty { p.subjectID = linkTo }
+        }
+        engine.saveBiz(p, convID: conv, uploads: uploads)
         // Order passed, case closed: the matter is disposed in the same step.
         if closesParent, let m = parent, let done = spec.parent?.doneStatuses.first, m.status != done {
             var q = BizPayload(m); q.status = done; q.at = .now
@@ -1386,7 +1408,7 @@ struct BizEditor: View {
         if spec.module == "petcare" { engine.petBridge(p) }
         if spec.module == "kids" { engine.kidsBridge(p) }
         if spec.module == "vendors" && kind.id == "contract" { engine.vendorRenewalBridge(p, vendor: parent?.title ?? "") }
-        if existing == nil, !linkTo.isEmpty, let c = engine.contact(linkTo),
+        if existing == nil, !linkTo.isEmpty, !classGroup, let c = engine.contact(linkTo),
            let rec = try? engine.context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == p.id })).first {
             engine.linkBiz(rec, to: c)
         }

@@ -67,6 +67,8 @@ struct BizPayload: Codable {
     var at: Date
     var files: [AttachmentRef]? = nil
     var extra: [String: String]? = nil
+    /// School: a copy sent to a student's family (their phones keep it; it never moves the record out of its class group).
+    var mirror: Bool? = nil
 
     init(_ r: BizRecord) {
         id = r.id; module = r.module; kind = r.kind; parentID = r.parentID; subjectID = r.subjectID

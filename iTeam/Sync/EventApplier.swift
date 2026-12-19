@@ -692,6 +692,8 @@ struct EventApplier {
 
         case .biz(let incoming):
             var p = incoming
+            let isMirror = incoming.mirror == true
+            p.mirror = nil
             let rid = p.id
             let existing = try? ctx.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == rid })).first
             let r: BizRecord
@@ -708,7 +710,9 @@ struct EventApplier {
                     && (kind?.clientAnswers == true || existing.status == "Reverting")
                 // One trail connection taken away: also by the owner of either thing it joins, or an admin of its group.
                 let cut = existing.module == "trail" && p.deleted && engine.trailCanCut(existing, user: e.from)
-                guard isOwner || team || client || cut else { return .ignored }
+                // School: a family copy — on their phones it comes from the school (they are the linked person or in the family list).
+                let famCopy = isMirror && existing.module == "admissions" && e.from != me && (existing.subjectID == me || SchoolKeys.family(existing).contains(me))
+                guard isOwner || team || client || cut || famCopy else { return .ignored }
                 if existing.module == "ledger", p.status != existing.status {
                     let company = existing.extra["company"] ?? ""
                     let allowed = company.isEmpty ? true
@@ -747,7 +751,12 @@ struct EventApplier {
                 r.convID = personal ? "" : (conv?.id ?? "")
                 ctx.insert(r)
             }
-            if !personal, let conv { r.convID = conv.id }
+            // School: a family copy (or a parent's answer in a direct chat) never moves a student's record out of its class group.
+            var keepConv = false
+            if let existing, existing.module == "admissions", !existing.convID.isEmpty, let conv, existing.convID != conv.id {
+                keepConv = isMirror || (engine.conversation(existing.convID)?.isGroup == true && !conv.isGroup)
+            }
+            if !personal, let conv, !keepConv { r.convID = conv.id }
             let wasDeleted = r.deleted
             r.module = p.module; r.kind = p.kind; r.parentID = p.parentID; r.subjectID = p.subjectID
             r.title = p.title; r.subtitle = p.subtitle; r.phone = p.phone; r.amount = p.amount
@@ -757,7 +766,7 @@ struct EventApplier {
             if p.deleted && !wasDeleted { r.deleted = true; r.deletedBy = e.from }
             // The owner restored it (a deleted matter opened from a link has a Restore button).
             if !p.deleted && wasDeleted && r.ownerID == e.from { r.deleted = false; r.deletedBy = "" }
-            if let conv, !personal {
+            if let conv, !personal, !keepConv, !isMirror {
                 let who = e.from == me ? "You" : engine.name(of: e.from)
                 let line = p.status == "Reverting" && existing?.status != "Reverting"
                     ? "↩️ \(who) wants to move “\(p.title)” back to Due — needs approval"

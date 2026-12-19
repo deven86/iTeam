@@ -44,19 +44,21 @@ private fun whenSay(ms: Long) = dDiff(ms).let { d -> when { d < -1 -> "${-d} day
 /** The hub: every record module as a tile. */
 @Composable
 fun ModulesTab() {
-    var open by remember { mutableStateOf(ShotStart.module) }
+    var open by remember { mutableStateOf(Nav.module ?: ShotStart.module) }
+    // "Connected to" from another module opens one here.
+    LaunchedEffect(Nav.moduleKey) { Nav.module?.let { open = it; Nav.module = null } }
     val tick by Engine.tick
-    if (open == "sales") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; SalesTab() }; return }
-    if (open == "build") { BuildTab { open = null }; return }
-    if (open == "society") { SocietyTab { open = null }; return }
-    if (open == "gym") { GymTab { open = null }; return }
-    if (open == "life") { LifeTab { open = null }; return }
-    if (open == "survey") { SurveySafetyTab { open = null }; return }
+    if (open == "sales") { WithConnected("crm") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; SalesTab() } }; return }
+    if (open == "build") { WithConnected("build") { BuildTab { open = null } }; return }
+    if (open == "society") { WithConnected("society") { SocietyTab { open = null } }; return }
+    if (open == "gym") { WithConnected("gym") { GymTab { open = null } }; return }
+    if (open == "life") { WithConnected("care") { LifeTab { open = null } }; return }
+    if (open == "survey") { WithConnected("survey") { SurveySafetyTab { open = null } }; return }
     if (open == "rooms") { RoomsGamesTab { open = null }; return }
     if (open == "personal") { PersonalTab { open = null }; return }
-    if (open == "work") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; WorkTab() }; return }
+    if (open == "work") { WithConnected("meetings") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; WorkTab() } }; return }
     val sp = open?.let { BizSpecs.spec(it) }
-    if (sp != null) { BizModuleTab(sp) { open = null }; return }
+    if (sp != null) { WithConnected(sp.module) { BizModuleTab(sp) { open = null } }; return }
     val counts = remember(tick) { Engine.store.bizList().filter { !it.deleted && it.parentID.isEmpty() }.groupBy { it.module }.mapValues { it.value.size } }
     var q by remember { mutableStateOf("") }
     data class Tile(val id: String, val title: String, val sub: String, val icon: String, val colors: List<Color>)

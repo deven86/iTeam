@@ -595,10 +595,10 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
                 }, label = "page") { tab ->
                 Box(Modifier.fillMaxSize()) {
                     when (tab) {
-                        "tasks" -> TasksTab()
-                        "attendance" -> AttendanceTab()
-                        "finance" -> FinanceTab()
-                        "law" -> LawTab()
+                        "tasks" -> WithConnected("tasks") { TasksTab() }
+                        "attendance" -> WithConnected("attendance") { AttendanceTab() }
+                        "finance" -> WithConnected("finance") { FinanceTab() }
+                        "law" -> WithConnected("legal") { LawTab() }
                         "roster" -> RosterTab()
                         "modules" -> ModulesTab()
                         "settings" -> SettingsHome()
@@ -661,6 +661,9 @@ object Nav {
     var chat: String? by mutableStateOf(null)
     var chatKey by mutableIntStateOf(0)
     fun openChat(id: String) { chat = id; chatKey++; goTab("chats") }
+    /** A module to open in the Modules tab ("Connected to"). */
+    var module: String? by mutableStateOf(null)
+    var moduleKey by mutableIntStateOf(0)
 }
 
 

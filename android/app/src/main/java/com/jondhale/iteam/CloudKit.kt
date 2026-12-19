@@ -174,6 +174,12 @@ open class CloudKit(private val store: Store) {
     /** Envelopes addressed to me, newer than [sinceMs], oldest first. */
     /** How far [inbox] has read (a place in the server's queue). */
     open fun inboxMark(): Long = 0
+    /** Lanes (19 Dec 2026, our server only): bulk data — repairs, replays, history — read apart from live items. */
+    open val lanesOn: Boolean get() = false
+    open val bulkWaiting: Boolean get() = false
+    open fun inboxBulk(): List<Incoming> = emptyList()
+    open fun bulkMark(): Long = 0
+    open fun bulkCommit(mark: Long) {}
     /** Everything read up to [mark] is safely stored on this phone: the server may now forget it. */
     open fun inboxCommit(mark: Long) {}
     /** True when the last [inbox] call stopped early and more is waiting on the server. */

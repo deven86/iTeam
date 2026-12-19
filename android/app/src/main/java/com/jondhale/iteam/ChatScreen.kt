@@ -457,10 +457,20 @@ fun AttachmentView(app: AppState, a: Att, fg: Color, onLong: (() -> Unit)? = nul
     when (a.kind) {
         "image", "video" -> {
             val thumb = remember(a.id) { Media.thumb(a) }
+            // 19 Dec 2026: the full photo downloads by itself (it used to stay a stretched 240-px preview until tapped),
+            // and tries again a few times if the sender's upload is still finishing.
+            var full by remember(a.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+            if (a.kind == "image") LaunchedEffect(a.id) {
+                for (wait in listOf(0L, 3_000L, 8_000L, 20_000L)) {
+                    if (wait > 0) kotlinx.coroutines.delay(wait)
+                    val bmp = withContext(Dispatchers.IO) { runCatching { decodeScaled(Media.load(ctx, app.sync.cloudKit, a), 1080) }.getOrNull() }
+                    if (bmp != null) { full = bmp; break }
+                }
+            }
             Box(Modifier.padding(bottom = 4.dp).size(220.dp, ((a.height ?: 3.0) / (a.width ?: 4.0) * 220).coerceIn(90.0, 300.0).dp)
                 .clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.2f))
                 .combinedClickable(onClick = { withFile { f -> if (a.kind == "image") onView(f) else Media.open(ctx, f, a) } }, onLongClick = onLong), contentAlignment = Alignment.Center) {
-                if (thumb != null) Image(thumb.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                (full ?: thumb)?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                 if (a.kind == "video") Icon(Icons.Default.PlayCircle, null, tint = Color.White, modifier = Modifier.size(48.dp))
                 if (busy) CircularProgressIndicator(color = Color.White)
             }
@@ -788,4 +798,13 @@ fun MessageSheet(app: AppState, m: Msg, conv: Conv, onDismiss: () -> Unit, react
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp))
         }
     }
+}
+
+/** A photo file decoded at most about [maxPx] on its long side (a full 2048-px photo per bubble would use too much memory). */
+private fun decodeScaled(f: java.io.File, maxPx: Int): android.graphics.Bitmap? {
+    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(f.absolutePath, o)
+    var s = 1
+    while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= maxPx) s *= 2
+    return BitmapFactory.decodeFile(f.absolutePath, BitmapFactory.Options().apply { inSampleSize = s })
 }

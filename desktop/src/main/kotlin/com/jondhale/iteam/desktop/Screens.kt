@@ -622,8 +622,21 @@ object PathIcon {
 @Composable
 fun AttachmentView(att: com.jondhale.iteam.Att, ink: Color) {
     val thumb = remember(att.id) { att.thumb?.let { runCatching { org.jetbrains.skia.Image.makeFromEncoded(com.jondhale.iteam.E2E.unb64(it)).toComposeImageBitmap() }.getOrNull() } }
-    if (thumb != null) {
-        androidx.compose.foundation.Image(thumb, att.name, Modifier.padding(bottom = 4.dp).widthIn(max = 300.dp).heightIn(max = 220.dp).clip(RoundedCornerShape(10.dp))
+    // 19 Dec 2026: the full photo loads by itself (the chat used to show only the small preview), retrying a few times
+    // if the sender's upload is still finishing.
+    var full by remember(att.id) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    if (att.kind == "image") LaunchedEffect(att.id) {
+        for (wait in listOf(0L, 3_000L, 8_000L, 20_000L)) {
+            if (wait > 0) kotlinx.coroutines.delay(wait)
+            val img = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { org.jetbrains.skia.Image.makeFromEncoded(Files.local(att).readBytes()).toComposeImageBitmap() }.getOrNull()
+            }
+            if (img != null) { full = img; break }
+        }
+    }
+    val shown = full ?: thumb
+    if (shown != null) {
+        androidx.compose.foundation.Image(shown, att.name, Modifier.padding(bottom = 4.dp).widthIn(max = 300.dp).heightIn(max = 220.dp).clip(RoundedCornerShape(10.dp))
             .androidxClick { Files.open(att) }, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
     } else {
         Row(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.08f)).androidxClick { Files.open(att) }.padding(10.dp, 8.dp),

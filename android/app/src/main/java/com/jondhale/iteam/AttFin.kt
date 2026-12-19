@@ -1268,7 +1268,8 @@ fun Sync.webAskEveryone() {
 fun Sync.webAnswer(user: String, force: Boolean = false) {
     if (user == me || user.isEmpty() || user in store.prefList("blocked", emptyList())) return
     val k = "web.answered.$user"; val now = System.currentTimeMillis()
-    if (!force && now - (store.pref(k, "0").toLongOrNull() ?: 0L) < 12 * 3600_000L) return
+    // At most once a day per person (19 Dec 2026: was 12 hours; these answers were most of the server's traffic).
+    if (!force && now - (store.pref(k, "0").toLongOrNull() ?: 0L) < 24 * 3600_000L) return
     store.setPref(k, now.toString())
     val n = attRestore(user, quiet = true) + webSendCompanyData(user)
     webSend(user, JSONObject().put("kind", "sent").put("n", n))

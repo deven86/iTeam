@@ -18,6 +18,11 @@ fun ev(case: String, payload: JSONObject) = JSONObject().put(case, JSONObject().
 fun evNamed(case: String, values: JSONObject) = JSONObject().put(case, values)
 fun newID() = UUID.randomUUID().toString().uppercase()
 
+/** One check of the server at a time in this app (the screen's loop, the live line and a push could overlap and handle
+ *  the same messages twice). */
+private val pollLock = Any()
+@Volatile private var lastBulkAt = 0L
+
 class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(store)) {
     /** link: "req/<id>" or "fin/<id>" when the alert can carry a one-tap Approve. */
     data class Notice(val conv: String, val title: String, val text: String, val link: String? = null, val approval: Boolean = false)
@@ -566,14 +571,24 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         }
     }
 
-    fun poll(): List<Notice> {
+    fun poll(): List<Notice> = synchronized(pollLock) { pollOnce() }
+
+    private fun pollOnce(): List<Notice> {
         runCatching { flushOutbox() }
         // Network first, outside the lock, so the screen never waits on it.
         val fresh = cloud.inbox(me, store.since)
         val mark = cloud.inboxMark()
-        val out = pollInPieces(fresh)
+        val out = pollInPieces(fresh).toMutableList()
         // Only once these are written to the phone's disk is the server told they were collected.
         if (fresh.isNotEmpty()) store.onSaved { cloud.inboxCommit(mark) }
+        // Bulk data (repairs, replays, history): at most every 30 s, a few MB at a time, after the live items (19 Dec 2026).
+        if (cloud.lanesOn && System.currentTimeMillis() - lastBulkAt > 30_000) {
+            lastBulkAt = System.currentTimeMillis()
+            runCatching {
+                val bulk = cloud.inboxBulk(); val bm = cloud.bulkMark()
+                if (bulk.isNotEmpty()) { out += pollInPieces(bulk); store.onSaved { cloud.bulkCommit(bm) } }
+            }
+        }
         // Deven's Web Network: ask newly learned people while recovering; once a day compare company data with the other owner / admins.
         runCatching { webAskEveryone(); webDailyCheck() }
         runCatching { bResendRecentOnce() }

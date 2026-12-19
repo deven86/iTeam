@@ -168,7 +168,8 @@ fun Sync.reqStockIn(r: Rec, d: JSONObject) {
  *  10 minutes after delivery, so the normal entries can arrive first). Same as the iPhone. */
 fun Sync.reqRepairStock() {
     val now = System.currentTimeMillis()
-    if (now - (store.pref("req.repairAt").toLongOrNull() ?: 0L) < 300_000) return
+    // Every 30 minutes (was 5): it copies every build record each time.
+    if (now - (store.pref("req.repairAt").toLongOrNull() ?: 0L) < 1_800_000) return
     store.setPrefQuiet("req.repairAt", now.toString())
     val all = store.buildList()
     for (r in all) {

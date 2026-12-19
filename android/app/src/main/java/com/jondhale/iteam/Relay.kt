@@ -38,6 +38,17 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
     private var acked: Long
         get() = store.secret("relay.acked")?.toLongOrNull() ?: 0
         set(v) { store.setSecret("relay.acked", v.toString()) }
+    // Lanes (19 Dec 2026): bulk data has its own place in the server's queue, so live items never wait behind it.
+    private var bulkSeq: Long
+        get() = store.secret("relay.bulkSeq")?.toLongOrNull() ?: 0
+        set(v) { store.setSecret("relay.bulkSeq", v.toString()) }
+    private var bulkAcked: Long
+        get() = store.secret("relay.bulkAcked")?.toLongOrNull() ?: 0
+        set(v) { store.setSecret("relay.bulkAcked", v.toString()) }
+    private var lanes: Boolean
+        get() = store.secret("relay.lanes") == "1"
+        set(v) { store.setSecret("relay.lanes", if (v) "1" else "0") }
+    override val lanesOn: Boolean get() = lanes
 
     /** Delete my account on the relay (and everything it holds). */
     fun deleteMe() { runCatching { call("DELETE", "/v1/me") } }
@@ -234,7 +245,8 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
 
     fun waitForNew(seconds: Int = 50): Boolean {
         if (store.webToken.isEmpty()) throw AuthNeeded("")
-        val req = Request.Builder().url("$base/v1/inbox?after=${maxOf(seq, fetched)}&limit=1&wait=$seconds")
+        // Only live items wake it (lanes): a big catch-up arriving never keeps the live line busy.
+        val req = Request.Builder().url("$base/v1/inbox?after=${maxOf(seq, fetched)}&limit=1&wait=$seconds&lanes=1&lane=live")
             .header("Authorization", "Bearer " + store.webToken)
             .header("X-iTeam-Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})").build()
         waitHttp.newCall(req).execute().use { r ->
@@ -262,26 +274,65 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
      * One call brings at most about 24 MB (it used to hold up to 2,000 messages in memory at once); [moreWaiting]
      * says to call again.
      */
+    private fun ackIfDue() {
+        if (seq > acked || (lanes && bulkSeq > bulkAcked)) {
+            val o = JSONObject().put("upTo", seq)
+            if (lanes) o.put("bulk", bulkSeq).put("lanes", true)
+            call("POST", "/v1/ack", o); acked = seq; bulkAcked = bulkSeq
+        }
+    }
+
+    /** Reads one answer's envelopes into [out]; returns the highest place seen and the bytes read. */
+    private fun readEnvelopes(list: JSONArray, out: MutableList<Incoming>, start: Long): Pair<Long, Long> {
+        var at = start; var bytes = 0L
+        list.forEachObj { e ->
+            at = maxOf(at, e.optLong("seq"))
+            // One entry that cannot be read is passed over; it must not stop everything behind it.
+            runCatching {
+                val from = e.getString("sndr")
+                val created = runCatching { java.time.Instant.parse(e.getString("created")).toEpochMilli() }.getOrDefault(System.currentTimeMillis())
+                val body = E2E.unb64(e.getString("body")); bytes += body.size
+                out += Incoming(e.getString("id"), from, from, e.optString("conv"), e.optInt("kind"), body, created)
+            }
+        }
+        return at to bytes
+    }
+
     override fun inbox(me: String, sinceMs: Long): List<Incoming> {
-        if (seq > acked) { call("POST", "/v1/ack", JSONObject().put("upTo", seq)); acked = seq }
+        ackIfDue()
         val out = mutableListOf<Incoming>()
         var at = maxOf(seq, fetched); var bytes = 0L; var again: Boolean
         do {
-            val o = call("GET", "/v1/inbox?after=$at&limit=200")
+            val o = call("GET", "/v1/inbox?lanes=1&lane=live&after=$at&limit=200")
+            val l = o.optBoolean("lanes")
+            if (l != lanes) { if (l && bulkSeq < seq) { bulkSeq = seq; bulkAcked = 0 }; lanes = l }
             val list = o.optJSONArray("envelopes") ?: JSONArray()
-            list.forEachObj { e ->
-                at = maxOf(at, e.optLong("seq"))
-                // One entry that cannot be read is passed over; it must not stop everything behind it.
-                runCatching {
-                    val from = e.getString("sndr")
-                    val created = runCatching { java.time.Instant.parse(e.getString("created")).toEpochMilli() }.getOrDefault(System.currentTimeMillis())
-                    val body = E2E.unb64(e.getString("body")); bytes += body.size
-                    out += Incoming(e.getString("id"), from, from, e.optString("conv"), e.optInt("kind"), body, created)
-                }
-            }
+            val (a, b) = readEnvelopes(list, out, at); at = a; bytes += b
             again = o.optBoolean("more") && list.length() > 0
         } while (again && out.size < 2000 && bytes < 24L * 1_048_576)
         fetched = at; more = again
+        return out
+    }
+
+    @Volatile private var bulkFetched = 0L
+    @Volatile private var bulkMore = false
+    override val bulkWaiting: Boolean get() = bulkMore
+    override fun bulkMark(): Long = bulkFetched
+    override fun bulkCommit(mark: Long) { if (mark > bulkSeq) bulkSeq = mark }
+
+    /** Bulk data (repairs, replays, history), at most about 8 MB a call, after the live items. */
+    override fun inboxBulk(): List<Incoming> {
+        if (!lanes) return emptyList()
+        ackIfDue()
+        val out = mutableListOf<Incoming>()
+        var at = maxOf(bulkSeq, bulkFetched); var bytes = 0L; var again: Boolean
+        do {
+            val o = call("GET", "/v1/inbox?lanes=1&lane=bulk&after=$seq&bulk=$at&limit=200")
+            val list = o.optJSONArray("envelopes") ?: JSONArray()
+            val (a, b) = readEnvelopes(list, out, at); at = a; bytes += b
+            again = o.optBoolean("bulkMore") && list.length() > 0
+        } while (again && out.size < 2000 && bytes < 8L * 1_048_576)
+        bulkFetched = at; bulkMore = again
         return out
     }
 }

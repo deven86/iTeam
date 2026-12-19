@@ -293,7 +293,7 @@ private fun CauseList(tick: Int, open: (String) -> Unit) {
                     // 19 Dec 2026: the phones' one-tap "Next date" / "Order passed" on the PC too.
                     if (!x.deadline && x.ms < System.currentTimeMillis() + 86_400_000L) {
                         Spacer(Modifier.width(12.dp))
-                        Btn("Next date") { act = Triple(x.id, x.matterID, 1) }
+                        Btn("Write outcome") { act = Triple(x.id, x.matterID, 1) }
                         Spacer(Modifier.width(8.dp))
                         SoftBtn("Case closed") { act = Triple(x.id, x.matterID, 2) }
                     }
@@ -365,7 +365,7 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Look.orange.copy(alpha = 0.12f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text("Date passed: " + dateText(h.date!!) + " — " + h.title.ifEmpty { "Hearing" }, color = Look.orangeText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Text("Write what happened and set the next date.", color = Look.soft, fontSize = 12.sp) }
-                if (owner) { Btn("Next date") { closingHearing = h }; Spacer(Modifier.width(8.dp)); SoftBtn("Case closed") { closingCase = h } }
+                if (owner) { Btn("Write outcome") { closingHearing = h }; Spacer(Modifier.width(8.dp)); SoftBtn("Case closed") { closingCase = h } }
             }
         }
 
@@ -380,7 +380,11 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
             if (list.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) { CardTitle("${k.plural} (${list.size})"); Spacer(Modifier.weight(1f)); if (owner || k.clientCanAdd) SoftBtn("Add") { adding = k } }
-                list.forEach { r -> KidRow(k, r) { editing = r } }
+                list.forEach { r ->
+                    // 19 Dec 2026: "Write outcome" on every open hearing (what happened, the order, the next date).
+                    val outcome = owner && k.id == "hearing" && !k.doneStatuses.contains(r.status)
+                    KidRow(k, r, if (outcome) ({ closingHearing = r }) else null) { editing = r }
+                }
             }
         }
 
@@ -433,7 +437,7 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
 }
 
 @Composable
-private fun KidRow(k: BizKind, r: Rec, onClick: () -> Unit) {
+private fun KidRow(k: BizKind, r: Rec, onOutcome: (() -> Unit)? = null, onClick: () -> Unit) {
     val done = k.doneStatuses.contains(r.status)
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Look.t.card).androidxClick(onClick).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -443,6 +447,7 @@ private fun KidRow(k: BizKind, r: Rec, onClick: () -> Unit) {
         }
         if (r.amount != 0.0) { Text(inr(r.amount), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp); Spacer(Modifier.width(8.dp)) }
         if (r.status.isNotEmpty()) Pill(r.status, if (done) Look.greenText else if ((r.whenMs() ?: Long.MAX_VALUE) < startOfDay(System.currentTimeMillis())) Look.redText else Look.accText)
+        if (onOutcome != null) { Spacer(Modifier.width(8.dp)); SoftBtn("Write outcome") { onOutcome() } }
     }
 }
 
@@ -474,6 +479,14 @@ private fun ClientAnswerSheet(k: BizKind, r: Rec, onDone: () -> Unit) {
         if (r.status.isNotEmpty()) Text("Status: " + r.status, color = Look.ink)
         if (r.s("notes").isNotEmpty()) Text(r.s("notes"), Modifier.padding(top = 6.dp), color = Look.ink)
         Text("Managed by ${Engine.store.name(r.owner)}", Modifier.padding(top = 8.dp), color = Look.soft, fontSize = 12.sp)
+        // 19 Dec 2026: no "Write outcome" here because this PC is not the matter's owner. Say so plainly.
+        if (k.id == "hearing" && r.subjectID != Engine.store.me) {
+            val same = Engine.store.name(r.owner).trim().equals(Engine.store.myName.trim(), ignoreCase = true)
+            Text("Only the account that made this matter can write the outcome or set the next date. " +
+                (if (same) "This PC is signed in with a different iTeam account (your Google sign-in) from the one that made it — iTeam treats them as two people."
+                 else "This PC is signed in as another iTeam account, so it can only view this hearing."),
+                Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(Look.orange.copy(alpha = 0.12f)).padding(10.dp), color = Look.orangeText, fontSize = 12.sp)
+        }
         if (k.clientAnswers) {
             Spacer(Modifier.height(8.dp)); Field(note, { note = it }, "Note (optional)", Modifier.fillMaxWidth())
             ButtonBar { k.statuses.drop(1).forEach { s -> Btn(s, enabled = r.status != s) { bg { Engine.sync.saveBiz(JSONObject(r.p.toString()).put("status", s).put("notes", note.ifBlank { r.s("notes") }), r.conv) }; onDone() } } }

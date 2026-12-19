@@ -136,7 +136,8 @@ private fun BuildForm(bk: BKind, existing: Rec?, company: String, project: Strin
             if (f.section.isNotEmpty() && f.section != section) { section = f.section; Text(section, Modifier.padding(top = 10.dp), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
             Text(f.label + if (f.type == BT.date) " (dd-mm-yyyy)" else "", Modifier.padding(top = 4.dp), color = Look.soft, fontSize = 12.sp)
             if (f.type == BT.choice) Choice(f.options.map { it to it }, vals[f.key] ?: "") { vals[f.key] = it }
-            else Field(vals[f.key] ?: "", { v -> vals[f.key] = if (f.type in listOf(BT.money, BT.number, BT.percent, BT.area)) v.filter { c -> c.isDigit() || c == '.' } else v }, f.label, Modifier.fillMaxWidth(),
+            else Field(vals[f.key] ?: "", { v -> vals[f.key] = if (f.type in listOf(BT.money, BT.number, BT.percent, BT.area)) v.filter { c -> c.isDigit() || c == '.' } else v },
+                if (f.type == BT.date) f.label + " (dd-mm-yyyy)" else f.label, Modifier.fillMaxWidth(),
                 singleLine = f.type != BT.long, minHeight = if (f.type == BT.long) 60 else 40)
         }
         if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp)

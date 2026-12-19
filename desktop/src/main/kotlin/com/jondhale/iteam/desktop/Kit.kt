@@ -16,6 +16,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
@@ -154,12 +158,25 @@ private fun FieldBox(value: String, onChange: (String) -> Unit, placeholder: Str
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val line by animateColorAsState(if (focused) Look.acc else t.fieldLine, tween(200))
+    // 19 Dec 2026: every date box gets a calendar and every time box a clock (typing still works too).
+    val pick = remember(placeholder, label) { pickKindOf((label ?: "") + " " + placeholder) }
+    var picking by remember { mutableStateOf(false) }
     val box = @Composable { m: Modifier ->
-        Box(m.heightIn(min = minHeight.dp).clip(shape).background(t.field).border(if (focused) 2.dp else 1.dp, line, shape).padding(horizontal = 16.dp, vertical = 13.dp),
+        Box(m.heightIn(min = minHeight.dp).clip(shape).background(t.field).border(if (focused) 2.dp else 1.dp, line, shape)
+            .padding(start = 16.dp, end = if (pick == 0) 16.dp else 8.dp, top = 13.dp, bottom = 13.dp),
             contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
-            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, color = Look.soft.copy(alpha = 0.75f), fontSize = 15.sp, maxLines = if (singleLine) 1 else 3, overflow = TextOverflow.Ellipsis)
-            BasicTextField(value, onChange, singleLine = singleLine, textStyle = TextStyle(color = Look.ink, fontSize = 15.sp), cursorBrush = SolidColor(Look.acc),
-                interactionSource = src, modifier = Modifier.fillMaxWidth())
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f), contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
+                    if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, color = Look.soft.copy(alpha = 0.75f), fontSize = 15.sp, maxLines = if (singleLine) 1 else 3, overflow = TextOverflow.Ellipsis)
+                    BasicTextField(value, onChange, singleLine = singleLine, textStyle = TextStyle(color = Look.ink, fontSize = 15.sp), cursorBrush = SolidColor(Look.acc),
+                        interactionSource = src, modifier = Modifier.fillMaxWidth())
+                }
+                if (pick != 0) androidx.compose.material3.Icon(
+                    if (pick == 1) Icons.Outlined.CalendarMonth else Icons.Outlined.Schedule,
+                    if (pick == 1) "Pick a date" else "Pick a time",
+                    Modifier.size(22.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { picking = true }, tint = Look.accText)
+            }
+            if (picking) PickerPopup(pick, value, { onChange(it); picking = false }) { picking = false }
         }
     }
     if (label == null) box(modifier)
@@ -292,3 +309,60 @@ val Green get() = Look.green
 val Orange get() = Look.orange
 val Red get() = Look.red
 val Blue get() = Look.blue
+
+// ───────────────────────── Date and time pickers (19 Dec 2026) ─────────────────────────
+
+/** 1 = a date box (its name says dd-mm-yyyy), 2 = a time box (24h / hh:mm, or named "Time…"), 0 = neither. */
+private fun pickKindOf(hint: String): Int {
+    val h = hint.lowercase().trim()
+    return when {
+        "dd-mm-yyyy" in h || "dd/mm/yyyy" in h -> 1
+        "24h" in h || "hh:mm" in h || h.startsWith("time") -> 2
+        else -> 0
+    }
+}
+
+private val dmyUtc get() = java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC"); isLenient = false }
+private fun parseDmyUtc(s: String): Long? = runCatching { dmyUtc.parse(s.trim())?.time }.getOrNull()
+private fun parseHm(s: String): Pair<Int, Int> = Regex("""(\d{1,2})[:.](\d{2})""").find(s)?.let { it.groupValues[1].toInt().coerceIn(0, 23) to it.groupValues[2].toInt().coerceIn(0, 59) }
+    ?: (java.time.LocalTime.now().hour to 0)
+
+/** Opens below its box (or above it when there is no room), always inside the window. */
+private object PickerPosition : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
+                                   layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize): androidx.compose.ui.unit.IntOffset {
+        val x = (anchorBounds.right - popupContentSize.width).coerceIn(0, maxOf(0, windowSize.width - popupContentSize.width))
+        val below = anchorBounds.bottom + 6
+        val y = if (below + popupContentSize.height <= windowSize.height) below else (anchorBounds.top - popupContentSize.height - 6)
+        return androidx.compose.ui.unit.IntOffset(x, y.coerceIn(0, maxOf(0, windowSize.height - popupContentSize.height)))
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun PickerPopup(kind: Int, value: String, onPick: (String) -> Unit, onClose: () -> Unit) {
+    androidx.compose.ui.window.Popup(popupPositionProvider = PickerPosition, onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true)) {
+        androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.lightColorScheme(primary = Look.acc, onPrimary = Color.White,
+            surface = Color.White, surfaceContainerHigh = Color.White, onSurface = Color(0xFF1C1B1F))) {
+            Column(Modifier.shadow(14.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(Color.White).padding(8.dp)) {
+                if (kind == 1) {
+                    val st = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = parseDmyUtc(value))
+                    androidx.compose.material3.DatePicker(st, Modifier.width(360.dp), title = null, headline = null, showModeToggle = false)
+                    androidx.compose.foundation.layout.Row(Modifier.align(Alignment.End)) {
+                        androidx.compose.material3.TextButton(onClose) { Text("Cancel") }
+                        androidx.compose.material3.TextButton({ st.selectedDateMillis?.let { onPick(dmyUtc.format(java.util.Date(it))) } ?: onClose() }) { Text("OK") }
+                    }
+                } else {
+                    val (h0, m0) = remember { parseHm(value) }
+                    val ts = androidx.compose.material3.rememberTimePickerState(h0, m0, is24Hour = true)
+                    Box(Modifier.padding(16.dp)) { androidx.compose.material3.TimePicker(ts) }
+                    androidx.compose.foundation.layout.Row(Modifier.align(Alignment.End)) {
+                        androidx.compose.material3.TextButton(onClose) { Text("Cancel") }
+                        androidx.compose.material3.TextButton({ onPick("%02d:%02d".format(ts.hour, ts.minute)) }) { Text("OK") }
+                    }
+                }
+            }
+        }
+    }
+}

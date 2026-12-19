@@ -247,9 +247,7 @@ fun Sheet(title: String, onClose: () -> Unit, width: Int = 560, content: @Compos
     val screen = remember { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }
     val w = minOf(maxOf(width + 260, 860), (screen.width * 0.9).toInt()).dp
     val h = minOf(980, (screen.height * 0.9).toInt()).dp
-    val state = androidx.compose.ui.window.rememberDialogState(size = androidx.compose.ui.unit.DpSize(w, h))
-    androidx.compose.ui.window.DialogWindow(onCloseRequest = onClose, state = state, title = title, resizable = true,
-        icon = androidx.compose.ui.res.painterResource("logo.png")) {
+    val body: @Composable () -> Unit = {
         androidx.compose.material3.MaterialTheme(colorScheme = Look.colors) {
             val p = remember { Animatable(if (Look.calm) 1f else 0f) }
             LaunchedEffect(Unit) { p.animateTo(1f, tween(420, easing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1.08f))) }
@@ -266,6 +264,14 @@ fun Sheet(title: String, onClose: () -> Unit, width: Int = 560, content: @Compos
                 }
             }
         }
+    }
+    // Pictures for checking (shots): a window can't be drawn off screen, so the form is drawn over the page instead.
+    if (ShotStart.form != null) androidx.compose.ui.window.Popup(alignment = Alignment.Center) {
+        Box(Modifier.size(1040.dp, 860.dp).clip(RoundedCornerShape(16.dp))) { body() } }
+    else {
+        val state = androidx.compose.ui.window.rememberDialogState(size = androidx.compose.ui.unit.DpSize(w, h))
+        androidx.compose.ui.window.DialogWindow(onCloseRequest = onClose, state = state, title = title, resizable = true,
+            icon = androidx.compose.ui.res.painterResource("logo.png")) { body() }
     }
 }
 

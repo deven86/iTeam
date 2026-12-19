@@ -48,6 +48,9 @@ fun main(args: Array<String>) {
     shot(out, "33-mind", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "personal"; ShotStart.sub = "mind" }
     shot(out, "34-games", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "rooms"; ShotStart.sub = "games" }
     ShotStart.module = null; ShotStart.record = null
+    shot(out, "35-form-task", "tasks", Triple("glass", "blue", "aurora")) { ShotStart.sub = null; ShotStart.form = "task" }
+    shot(out, "36-form-finance", "finance", Triple("glass", "teal", "ocean")) { ShotStart.form = "fin" }
+    ShotStart.form = null
     shot(out, "16-law-home", "law", Triple("glass", "blue", "aurora")) {}
     shot(out, "17-law-matter", "law", Triple("glass", "blue", "aurora")) { ShotStart.matter = "lm1" }
     ShotStart.matter = null
@@ -104,7 +107,7 @@ private fun shot(out: File, name: String, tab: String, look: Triple<String, Stri
 }
 
 /** Where the screen pictures start (only the picture maker changes these). */
-object ShotStart { var sub: String? = null; var attView = "today"; var task: String? = null; var matter: String? = null; var rosterMode: String? = null; var module: String? = null; var record: String? = null }
+object ShotStart { var form: String? = null; var sub: String? = null; var attView = "today"; var task: String? = null; var matter: String? = null; var rosterMode: String? = null; var module: String? = null; var record: String? = null }
 
 private fun seed() {
     val s = Engine.store

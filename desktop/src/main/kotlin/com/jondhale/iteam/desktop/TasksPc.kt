@@ -89,7 +89,7 @@ fun TasksTab() {
     var filter by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf(ShotStart.task) }
-    var creating by remember { mutableStateOf(false) }
+    var creating by remember { mutableStateOf(ShotStart.form == "task") }
     var reports by remember { mutableStateOf(false) }
     val all = remember(tick) { Engine.store.taskList() }
     val active = all.filter { it.status != "done" }

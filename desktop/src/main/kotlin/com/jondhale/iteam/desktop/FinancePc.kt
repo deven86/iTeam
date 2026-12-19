@@ -79,7 +79,7 @@ fun FinanceTab() {
     var what by remember { mutableStateOf("both") }
     var query by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<Rec?>(null) }
-    var adding by remember { mutableStateOf<Boolean?>(null) }
+    var adding by remember { mutableStateOf<Boolean?>(if (ShotStart.form == "fin") true else null) }
     var exporting by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     val all = remember(tick, book) { bookRows(book) }

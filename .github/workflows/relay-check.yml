@@ -1,36 +1,29 @@
-name: Relay server check (read only)
-
-# Looks at the relay server's health and its data in counts only (no names, no messages). Changes nothing.
+name: Relay check (read-only)
+# Says whether the server can send phone notifications (push keys set) and how many push errors it logged.
+# Prints only "set" / "missing" and counts — never a key, token, path or user id (this repo is public).
 on:
   workflow_dispatch:
-    inputs:
-      owner: { description: "First characters of a user id to report on (optional)", default: "_67c395" }
-
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Ask the server
+      - name: Check push set-up on the server
         env:
           HOST: ${{ secrets.RELAY_HOST }}
           KEY: ${{ secrets.RELAY_SSH_KEY }}
-          OWNER: ${{ inputs.owner }}
         run: |
-          test -n "$HOST" && test -n "$KEY" || { echo "::error::RELAY_HOST / RELAY_SSH_KEY secrets are missing"; exit 1; }
           install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
-          SSH="ssh -i key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 ubuntu@$HOST"
-          scp -i key -o StrictHostKeyChecking=accept-new ci/relay_check.py ubuntu@$HOST:/tmp/relay_check.py
-          {
-            echo "== machine"; $SSH 'uptime; df -h --output=size,used,avail,pcent / | tail -1; free -m | sed -n 2,3p; nproc'
-            echo "== where the server is"; $SSH 'T=$(curl -s -m 3 -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60"); curl -s -m 3 -H "X-aws-ec2-metadata-token: $T" http://169.254.169.254/latest/meta-data/placement/availability-zone; echo' || true
-            echo "== service"; $SSH 'systemctl show iteam-relay -p ActiveState -p SubState -p ActiveEnterTimestamp -p NRestarts -p MemoryCurrent; /opt/iteam-relay/iteam-relay -version 2>/dev/null | head -1'
-            echo "== restarts and errors, last 3 days"; $SSH 'sudo journalctl -u iteam-relay --since "3 days ago" --no-pager -o short-iso 2>/dev/null | grep -iE "relay 20|shutting|panic|fatal|error|failed|killed|oom|Started|Stopped|certificate|compact|backup|push " | cut -c1-200 | tail -60'
-            echo "== killed for memory"; $SSH 'sudo dmesg -T 2>/dev/null | grep -iE "out of memory|oom-kill|killed process" | tail -8'
-            echo "== data folder"; $SSH 'sudo ls -la --time-style=long-iso /var/lib/iteam-relay | cut -c1-120; sudo du -sh /var/lib/iteam-relay/blobs /var/lib/iteam-relay/backups /var/lib/iteam-relay/envs 2>/dev/null; sudo ls /var/lib/iteam-relay/blobs | wc -l'
-            echo "== data (counts only)"; $SSH "sudo bash -c 'ulimit -v 300000; nice python3 /tmp/relay_check.py $OWNER'; rm -f /tmp/relay_check.py"
-            echo "== from outside"; curl -s -o /dev/null -w 'https %{http_code} in %{time_total}s, certificate until ' https://relay.iteamchat.in/v1/health || true; echo | openssl s_client -connect relay.iteamchat.in:443 -servername relay.iteamchat.in 2>/dev/null | openssl x509 -noout -enddate
-          } 2>&1 | tee out.txt
+          ssh -i key -o StrictHostKeyChecking=accept-new ubuntu@$HOST '
+            E=/etc/iteam-relay/relay.env
+            for k in APNS_KEY_FILE APNS_KEY_ID APNS_TEAM_ID FCM_SERVICE_ACCOUNT; do
+              v=$(sudo grep -E "^$k=" $E | cut -d= -f2-)
+              if [ -n "$v" ]; then echo "$k: set"; else echo "$k: MISSING"; fi
+            done
+            f=$(sudo grep -E "^APNS_KEY_FILE=" $E | cut -d= -f2-); [ -n "$f" ] && { sudo test -s "$f" && echo "APNs key file: present" || echo "APNs key file: NOT FOUND"; }
+            g=$(sudo grep -E "^FCM_SERVICE_ACCOUNT=" $E | cut -d= -f2-); [ -n "$g" ] && { sudo test -s "$g" && echo "FCM file: present" || echo "FCM file: NOT FOUND"; }
+            L=$(sudo journalctl -u iteam-relay --since "48 hours ago" --no-pager 2>/dev/null)
+            echo "push errors (48 h), ios: $(echo "$L" | grep -c "push ios:")"
+            echo "push errors (48 h), android: $(echo "$L" | grep -c "push android:")"
+            echo "$L" | grep -E "push (ios|android):" | sed -E "s/[0-9a-f]{20,}/…/g; s/u_[A-Za-z0-9_-]+/u_…/g" | awk "{\$1=\$2=\$3=\$4=\$5=\"\"; print}" | sort | uniq -c | sort -rn | head -5
+          '
           rm -f key
-      - uses: actions/upload-artifact@v4
-        with: { name: relay-check, path: out.txt }

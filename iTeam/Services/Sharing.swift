@@ -92,11 +92,13 @@ enum PDFMaker {
         func drawHeader(pageNumber: Int, in page: CGRect) {
             let y: CGFloat = 22
             if let (brand, name) = CompanyBrand.current {
-                // Premium: the company's own logo (aspect-fit, up to 110 × 30) and name.
-                let k = min(110 / max(brand.size.width, 1), 30 / max(brand.size.height, 1))
+                // Premium: the company's own logo and name. 19 Dec 2026: the logo was too small to read (30 pt high);
+                // now up to 140 × 46, with the name beside it kept clear of the QR code in the middle.
+                let k = min(140 / max(brand.size.width, 1), 46 / max(brand.size.height, 1))
                 let w = brand.size.width * k
-                brand.draw(in: CGRect(x: 40, y: y + (30 - brand.size.height * k) / 2, width: w, height: brand.size.height * k))
-                if !name.isEmpty { PDFMaker.drawText(name, at: CGPoint(x: 40 + w + 8, y: y + 8), font: .boldSystemFont(ofSize: 13), color: .black) }
+                brand.draw(in: CGRect(x: 40, y: y - 6 + (46 - brand.size.height * k) / 2, width: w, height: brand.size.height * k))
+                if !name.isEmpty { PDFMaker.drawText(name, at: CGPoint(x: 40 + w + 10, y: y + 4), font: .boldSystemFont(ofSize: 14), color: .black,
+                                                     width: max(60, page.midX - 30 - (40 + w + 10))) }
             } else {
                 logo.draw(in: CGRect(x: 40, y: y, width: 30, height: 30))
                 PDFMaker.drawText("iTeam", at: CGPoint(x: 76, y: y + 2), font: .boldSystemFont(ofSize: 15), color: .black)
@@ -155,7 +157,10 @@ enum PDFMaker {
         // so the plain symbol is drawn on the coloured tile.
         var plain = icon
         for suffix in [".circle.fill", ".square.fill", ".fill"] where plain.hasSuffix(suffix) { plain = String(plain.dropLast(suffix.count)); break }
-        if let img = (UIImage(systemName: plain, withConfiguration: cfg) ?? UIImage(systemName: icon, withConfiguration: cfg))?.withTintColor(.white, renderingMode: .alwaysOriginal) {
+        // 19 Dec 2026: some plain names don't exist (e.g. "indianrupeesign"), and the filled fallback drew a white blob
+        // again (the empty box at the top right of vouchers) — the outlined ".circle" form comes before the filled one.
+        if let img = (UIImage(systemName: plain, withConfiguration: cfg) ?? UIImage(systemName: plain + ".circle", withConfiguration: cfg)
+                      ?? UIImage(systemName: "doc.text", withConfiguration: cfg))?.withTintColor(.white, renderingMode: .alwaysOriginal) {
             let s = img.size
             img.draw(in: CGRect(x: r.midX - s.width / 2, y: r.midY - s.height / 2, width: s.width, height: s.height))
         }

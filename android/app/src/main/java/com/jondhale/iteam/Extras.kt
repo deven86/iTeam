@@ -236,10 +236,14 @@ object Reports {
             val brand = companyLogo
             if (brand != null) {
                 // The company's own logo (set by its owner or an admin) and name, for everyone in the company.
-                val k = minOf(110f / brand.first.width, 30f / brand.first.height)
+                // 19 Dec 2026: bigger (up to 140 × 44, was 110 × 30) — the logo was too small to read.
+                val k = minOf(140f / brand.first.width, 44f / brand.first.height)
                 val bw = brand.first.width * k; val bh = brand.first.height * k
-                c.drawBitmap(brand.first, null, RectF(left, 24f + (30 - bh) / 2, left + bw, 24f + (30 - bh) / 2 + bh), Paint().apply { isFilterBitmap = true })
-                c.drawText(brand.second, left + bw + 8, 44f, Paint(bold).apply { textSize = 13f })
+                c.drawBitmap(brand.first, null, RectF(left, 16f + (44 - bh) / 2, left + bw, 16f + (44 - bh) / 2 + bh), Paint().apply { isFilterBitmap = true })
+                val np = Paint(bold).apply { textSize = 13.5f }
+                var nm = brand.second; val room = w / 2f - 26 - (left + bw + 10)
+                while (nm.length > 3 && np.measureText(nm) > room) nm = nm.dropLast(2) + "…"
+                c.drawText(nm, left + bw + 10, 43f, np)
             } else {
                 // iT glass logo
                 val logo = Paint().apply { isAntiAlias = true; shader = LinearGradient(left, 24f, left + 30, 54f, 0xFF5B5BF7.toInt(), 0xFF00B4D8.toInt(), Shader.TileMode.CLAMP) }

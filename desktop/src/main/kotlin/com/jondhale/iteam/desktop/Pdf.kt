@@ -61,9 +61,10 @@ object PdfMaker {
             page = PDPage(if (landscape) PDRectangle(842f, 595f) else PDRectangle.A4); doc.addPage(page); cs = PDPageContentStream(doc, page)
             val logo = brand?.first
             if (brand != null && logo != null) {
-                val k = minOf(110f / logo.width, 30f / logo.height); val bw = logo.width * k; val bh = logo.height * k
-                cs!!.drawImage(LosslessFactory.createFromImage(doc, logo), L, H - 24f - (30 - bh) / 2 - bh, bw, bh)
-                text(brand.second, L + bw + 8, 44f, 13f, b)
+                // 19 Dec 2026: bigger (up to 140 × 44, was 110 × 30), as on the phones.
+                val k = minOf(140f / logo.width, 44f / logo.height); val bw = logo.width * k; val bh = logo.height * k
+                cs!!.drawImage(LosslessFactory.createFromImage(doc, logo), L, H - 16f - (44 - bh) / 2 - bh, bw, bh)
+                text(brand.second.let { if (it.length > 34) it.take(33) + "…" else it }, L + bw + 10, 43f, 13.5f, b)
             } else {
                 val mark = runCatching { ImageIO.read(PdfMaker::class.java.getResourceAsStream("/logo.png")) }.getOrNull()
                 if (mark != null) cs!!.drawImage(LosslessFactory.createFromImage(doc, mark), L, H - 54f, 30f, 30f)

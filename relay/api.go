@@ -117,6 +117,8 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /v1/vault/{id}", s.vaultInfo)
 	m.HandleFunc("GET /v1/vault/{id}/list", s.vaultList)
 	m.HandleFunc("PUT /v1/vault/{id}/f/{name}", s.vaultPut)
+	m.HandleFunc("GET /v1/vault/{id}/r/{name}", s.vaultResumeInfo)
+	m.HandleFunc("PUT /v1/vault/{id}/r/{name}", s.vaultResumePut)
 	m.HandleFunc("GET /v1/vault/{id}/f/{name}", s.vaultGet)
 	m.HandleFunc("DELETE /v1/vault/{id}/f/{name}", s.vaultDelete)
 	m.HandleFunc("GET /v1/inbox", s.auth(s.inboxH))

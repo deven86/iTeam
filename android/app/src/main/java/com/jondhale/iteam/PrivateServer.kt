@@ -71,7 +71,11 @@ object PrivateServer {
     fun send(store: Store, tmp: File, progress: (Float) -> Unit = {}) {
         val l = line(store) ?: throw Exception("No server set")
         val prefix = "android-" + store.me.take(8).replace(Regex("[^A-Za-z0-9_-]"), "") + "-"
-        val name = prefix + java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(java.util.Date()) + ".itbackup"
+        // The same finished file keeps the same name across tries, so a dropped upload carries on where it stopped.
+        val fileKey = "${tmp.length()}-${tmp.lastModified()}"
+        val name = store.pref("vault.upName", "").takeIf { it.isNotEmpty() && store.pref("vault.upKey", "") == fileKey }
+            ?: (prefix + java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(java.util.Date()) + ".itbackup").also {
+                store.setPref("vault.upName", it); store.setPref("vault.upKey", fileKey) }
         // 13 Dec 2026 (same as iPhone): make room first — remove this phone's older copies, oldest first, keeping the newest.
         val (used, quota, files) = info(l)
         if (quota > 0) {
@@ -82,6 +86,7 @@ object PrivateServer {
             if (free < tmp.length()) throw Exception("this backup is ${tmp.length() / 1_048_576} MB, but the server space has ${maxOf(0, free) / 1_048_576} MB free of ${quota / 1_048_576} MB. Ask for a bigger space, or choose \"Chats & data only\"")
         }
         val total = tmp.length().coerceAtLeast(1)
+        if (!sendInPieces(l, name, tmp, progress)) {
         val c = open(l, "PUT", "/f/$name").apply { doOutput = true; setFixedLengthStreamingMode(tmp.length()); readTimeout = 1_800_000; setRequestProperty("Content-Type", "application/octet-stream") }
         try {
             c.outputStream.use { out ->
@@ -92,10 +97,44 @@ object PrivateServer {
             }
             read(c)
         } finally { c.disconnect() }
+        }
         // Proof, not hope: the server must now list the file at its full size.
         val after = info(l).third
         if (after.none { it.name == name && it.size == tmp.length() }) throw Exception("the server did not keep the whole file")
+        store.setPref("vault.upName", ""); store.setPref("vault.upKey", "")
         after.filter { it.name.startsWith(prefix) }.drop(7).forEach { runCatching { read(open(l, "DELETE", "/f/${it.name}")) } }
+    }
+
+    /** 19 Dec 2026: sends the file in 8 MB pieces; after a drop the next try asks the server how much it already has and
+     *  goes on from there (a big backup on a shaky connection no longer starts again from zero). False = the server
+     *  is older and has no resumable upload, so the caller sends the file in one go. */
+    private fun sendInPieces(l: VaultLine, name: String, tmp: File, progress: (Float) -> Unit): Boolean {
+        val total = tmp.length()
+        val ask = open(l, "GET", "/r/$name")
+        if (ask.responseCode == 404 || ask.responseCode == 405) { ask.disconnect(); return false }
+        var have = read(ask).optLong("have")
+        java.io.RandomAccessFile(tmp, "r").use { raf ->
+            val buf = ByteArray(256 * 1024)
+            while (have < total) {
+                val len = minOf(8L * 1_048_576, total - have)
+                val c = open(l, "PUT", "/r/$name?offset=$have&total=$total").apply {
+                    doOutput = true; setFixedLengthStreamingMode(len); readTimeout = 300_000; setRequestProperty("Content-Type", "application/octet-stream") }
+                try {
+                    raf.seek(have)
+                    c.outputStream.use { out ->
+                        var left = len
+                        while (left > 0) { val n = raf.read(buf, 0, minOf(buf.size.toLong(), left).toInt()); if (n < 0) break; out.write(buf, 0, n); left -= n
+                            progress((have + (len - left)).toFloat() / total) }
+                    }
+                    val code = c.responseCode
+                    val body = runCatching { (if (code in 200..299) c.inputStream else c.errorStream).bufferedReader().readText() }.getOrDefault("")
+                    val o = runCatching { JSONObject(body) }.getOrDefault(JSONObject())
+                    if (code !in listOf(200, 202, 409)) throw Exception(o.optString("error").ifEmpty { "The server said no ($code)." })
+                    have = o.optLong("have", have)
+                } finally { c.disconnect() }
+            }
+        }
+        return true
     }
 
     /** Network: downloads one backup; the restore then runs like a picked file. */

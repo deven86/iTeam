@@ -28,6 +28,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -39,7 +40,7 @@ const (
 	// the space (quota) and the free disk now decide, so a big phone backup fits when there is room.
 	vaultMaxFile      = 64 << 30
 	vaultDiskReserve  = 3 << 30 // always leave this much free on the server's disk
-	vaultDefaultQuota = 10        // GB, unless the maker asks for another size
+	vaultDefaultQuota = 10      // GB, unless the maker asks for another size
 	vaultMaxQuota     = 500
 )
 
@@ -71,7 +72,10 @@ func vaultRandID(n int) string {
 	return string(b)
 }
 
-func hashAccess(a string) string { h := sha256.Sum256([]byte("iteam-vault|" + a)); return hex.EncodeToString(h[:]) }
+func hashAccess(a string) string {
+	h := sha256.Sum256([]byte("iteam-vault|" + a))
+	return hex.EncodeToString(h[:])
+}
 
 func (s *Server) vaultLoad(id string) (*vaultMeta, error) {
 	if !vaultIDRe.MatchString(id) {
@@ -233,6 +237,103 @@ func (s *Server) vaultPut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "size": n})
+}
+
+// Resumable upload (19 Dec 2026): a phone on a shaky connection sends a big backup in pieces and, after a drop,
+// carries on from what the server already has instead of starting again.
+//
+//	GET /v1/vault/{id}/r/{name}                      -> {have}
+//	PUT /v1/vault/{id}/r/{name}?offset=N&total=T     body = the next piece; when have == total the file is complete.
+//
+// The piece-in-progress is "<name>.part.resume" (the sweep removes one left for over 24 hours).
+func (s *Server) vaultResumeInfo(w http.ResponseWriter, r *http.Request) {
+	m := s.vaultCheck(w, r)
+	if m == nil {
+		return
+	}
+	name := r.PathValue("name")
+	if !vaultNameRe.MatchString(name) || strings.Contains(name, "..") || strings.Contains(name, ".part") {
+		fail(w, 400, "bad file name")
+		return
+	}
+	var have int64
+	if fi, err := os.Stat(filepath.Join(s.vaultDir(m.ID), "f", name+".part.resume")); err == nil {
+		have = fi.Size()
+	}
+	writeJSON(w, 200, map[string]any{"have": have})
+}
+
+func (s *Server) vaultResumePut(w http.ResponseWriter, r *http.Request) {
+	m := s.vaultCheck(w, r)
+	if m == nil {
+		return
+	}
+	name := r.PathValue("name")
+	if !vaultNameRe.MatchString(name) || strings.Contains(name, "..") || strings.Contains(name, ".part") {
+		fail(w, 400, "bad file name")
+		return
+	}
+	offset, err1 := strconv.ParseInt(r.URL.Query().Get("offset"), 10, 64)
+	total, err2 := strconv.ParseInt(r.URL.Query().Get("total"), 10, 64)
+	if err1 != nil || err2 != nil || offset < 0 || total <= 0 || total > vaultMaxFile || offset >= total {
+		fail(w, 400, "bad offset or total")
+		return
+	}
+	dir := filepath.Join(s.vaultDir(m.ID), "f")
+	part := filepath.Join(dir, name+".part.resume")
+	vaultMu.Lock()
+	var have int64
+	if fi, err := os.Stat(part); err == nil {
+		have = fi.Size()
+	}
+	if have != offset {
+		vaultMu.Unlock()
+		writeJSON(w, 409, map[string]any{"error": "offset does not match", "have": have})
+		return
+	}
+	if offset == 0 {
+		used, _, _ := s.vaultUsed(m.ID)
+		var old int64
+		if fi, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			old = fi.Size()
+		}
+		if used-old+total > int64(m.QuotaGB)<<30 {
+			vaultMu.Unlock()
+			writeJSON(w, 507, map[string]any{"error": "the vault is full", "used": used, "quota": int64(m.QuotaGB) << 30, "need": total})
+			return
+		}
+		if free := diskFree(s.vaultDir(m.ID)); free > 0 && free-vaultDiskReserve < total {
+			vaultMu.Unlock()
+			fail(w, 507, "the server's disk is full")
+			return
+		}
+	}
+	f, err := os.OpenFile(part, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	vaultMu.Unlock()
+	if err != nil {
+		fail(w, 500, "disk")
+		return
+	}
+	// Whatever arrives before a drop is kept: the next try asks how much the server has and goes on from there.
+	n, cerr := io.Copy(f, io.LimitReader(r.Body, total-offset))
+	f.Sync()
+	f.Close()
+	have = offset + n
+	if cerr != nil && have < total {
+		writeJSON(w, 202, map[string]any{"have": have})
+		return
+	}
+	if have < total {
+		writeJSON(w, 200, map[string]any{"have": have})
+		return
+	}
+	vaultMu.Lock()
+	defer vaultMu.Unlock()
+	if err := os.Rename(part, filepath.Join(dir, name)); err != nil {
+		fail(w, 500, "disk")
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "have": have, "size": have})
 }
 
 // GET /v1/vault/{id}/f/{name}

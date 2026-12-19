@@ -558,6 +558,23 @@ func TestRoomHistoryAndVault(t *testing.T) {
 	if c, got := do("GET", "/v1/vault/"+v.Vault+"/f/data-1.bin", "", acc, nil); c != 200 || string(got) != "sealed bytes" {
 		t.Fatalf("get %d %q", c, got)
 	}
+	// Resumable upload: two pieces, a wrong offset is refused, then the whole file is there.
+	if c, _ := do("PUT", "/v1/vault/"+v.Vault+"/r/big.bin?offset=0&total=10", "", acc, []byte("hello")); c != 200 {
+		t.Fatalf("resume piece 1: %d", c)
+	}
+	if c, got := do("GET", "/v1/vault/"+v.Vault+"/r/big.bin", "", acc, nil); c != 200 || !strings.Contains(string(got), `"have":5`) {
+		t.Fatalf("resume info %d %s", c, got)
+	}
+	if c, _ := do("PUT", "/v1/vault/"+v.Vault+"/r/big.bin?offset=3&total=10", "", acc, []byte("xx")); c != 409 {
+		t.Fatalf("wrong offset must be refused: %d", c)
+	}
+	if c, _ := do("PUT", "/v1/vault/"+v.Vault+"/r/big.bin?offset=5&total=10", "", acc, []byte("world")); c != 200 {
+		t.Fatalf("resume piece 2: %d", c)
+	}
+	if c, got := do("GET", "/v1/vault/"+v.Vault+"/f/big.bin", "", acc, nil); c != 200 || string(got) != "helloworld" {
+		t.Fatalf("resumed file %d %q", c, got)
+	}
+	do("DELETE", "/v1/vault/"+v.Vault+"/f/big.bin", "", acc, nil)
 	if c, got := do("GET", "/v1/vault/"+v.Vault+"/list", "", acc, nil); c != 200 || !strings.Contains(string(got), "data-1.bin") {
 		t.Fatalf("list %d %s", c, got)
 	}

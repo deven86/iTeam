@@ -112,14 +112,15 @@ class BackupService : Service() {
                 val size = file.length()
                 // 2. Deliver the finished file; a failed delivery is tried again, the file is not built again.
                 var err: Throwable? = null
-                for (attempt in 1..4) {
+                // 19 Dec 2026: more patience — the server keeps what arrived, so each try only sends what is left.
+                for (attempt in 1..8) {
                     try {
                         if (uri != null) deliverFile(nm, uri, file) else deliverServer(nm, store, file)
                         err = null; break
                     } catch (e: Throwable) {
                         err = e
                         if (e is SecurityException || e is java.io.FileNotFoundException || e.message?.contains("server space") == true) break
-                        if (attempt < 4) { say(nm, "Sending stopped (${plain(e)}). Trying again in a moment… ($attempt of 3)"); Thread.sleep(8000L * attempt) }
+                        if (attempt < 8) { say(nm, "Connection dropped (${plain(e)}). Carrying on from where it stopped in ${minOf(90, 15 * attempt)} s… (try $attempt of 7)"); Thread.sleep(1000L * minOf(90, 15 * attempt)) }
                     }
                 }
                 if (err != null) throw err

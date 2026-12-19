@@ -51,13 +51,6 @@ fun time(ms: Long): String {
 fun dateText(ms: Long): String = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(ms))
 fun fmtQty(v: Double) = if (v % 1.0 == 0.0) "%.0f".format(v) else "%.2f".format(v)
 
-object Pay {
-    fun monthName(key: String): String = runCatching {
-        val d = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse("$key-01")!!
-        java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault()).format(d)
-    }.getOrDefault(key)
-}
-
 object Trail {
     data class Kind(val id: String, val title: String, val sign: Int, val category: String)
     fun kind(id: String): Kind? = null

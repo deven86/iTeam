@@ -99,13 +99,16 @@ private fun LeaveSheet(company: Rec, staff: Boolean, mine: Rec?, onClose: () -> 
     var err by remember { mutableStateOf("") }
     val forOther = who != mine?.id
     Sheet(if (staff && forOther) "Record leave" else "Apply for leave", onClose, 560) {
-        if (staff) { Pick("For", people.map { it.id to name(it) }, who, Modifier.width(380.dp)) { who = it }; Spacer(Modifier.height(14.dp)) }
-        Text("Type", color = Look.soft, fontSize = 12.sp); Choice(types.map { it to it }, type) { type = it }
-        Spacer(Modifier.height(10.dp))
-        Row { Field(from, { from = it }, "From dd-mm-yyyy", Modifier.weight(1f)); Spacer(Modifier.width(8.dp)); Field(to, { to = it }, "To dd-mm-yyyy (empty = one day)", Modifier.weight(1f)) }
-        Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(half, { half = it }); Text("Half day", color = Look.ink)
-            if (staff && forOther) { Spacer(Modifier.width(16.dp)); Checkbox(paid, { paid = it }); Text("Paid leave", color = Look.ink) } }
-        Field(reason, { reason = it }, "Reason", Modifier.fillMaxWidth())
+        FormSection("1  Who and what kind") {
+            if (staff) { Pick("For", people.map { it.id to name(it) }, who, Modifier.width(420.dp)) { who = it }; Spacer(Modifier.height(14.dp)) }
+            Text("Type of leave", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.height(4.dp)); Choice(types.map { it to it }, type) { type = it }
+        }
+        FormSection("2  Dates", "Leave the end date empty for a single day.") {
+            Row { Field(from, { from = it }, "25-12-2026", Modifier.weight(1f), label = "From"); Spacer(Modifier.width(16.dp)); Field(to, { to = it }, "25-12-2026", Modifier.weight(1f), label = "To (optional)") }
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { Checkbox(half, { half = it }); Text("Half day", color = Look.ink)
+                if (staff && forOther) { Spacer(Modifier.width(16.dp)); Checkbox(paid, { paid = it }); Text("Paid leave", color = Look.ink) } }
+        }
+        FormSection("3  Reason") { Field(reason, { reason = it }, "", Modifier.fillMaxWidth(), singleLine = false, minHeight = 70, label = "Reason") }
         Text(if (staff && forOther) "Recorded by you, so it's approved at once." else "Goes to the owner and admins for approval.", color = Look.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp)
         ButtonBar { SoftBtn("Cancel") { onClose() }
@@ -347,29 +350,32 @@ private fun MemberEditSheet(company: Rec, m: Rec?, owner: Boolean, onClose: () -
     var confirmRemove by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
     Sheet(if (m == null) "Add member" else "Edit ${name(m)}", onClose, 620) {
-        if (m == null) {
-            CardTitle("Pick an iTeam contact (or leave empty to add without iTeam)")
-            Field(contactQuery, { contactQuery = it }, "Search contacts", Modifier.fillMaxWidth().padding(vertical = 6.dp))
-            Column(Modifier.heightIn(max = 150.dp).verticalScrollable()) {
+        if (m == null) FormSection("1  iTeam contact (optional)", "Pick them if they use iTeam, so they punch from their own phone. Or leave it empty.") {
+            Field(contactQuery, { contactQuery = it }, "Type a name", Modifier.fillMaxWidth(), label = "Search contacts")
+            Spacer(Modifier.height(8.dp))
+            Column(Modifier.heightIn(max = 180.dp).verticalScrollable()) {
                 contacts.filter { contactQuery.isBlank() || it.second.contains(contactQuery, true) }.take(40).forEach { (id, nm) ->
                     Text(nm, Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (id == user) Look.accTint else Color.Transparent)
-                        .androidxClick { user = if (user == id) "" else id; if (user.isNotEmpty() && first.isBlank()) { first = nm.substringBefore(' '); last = nm.substringAfter(' ', "") } }.padding(8.dp), color = Look.ink) }
+                        .androidxClick { user = if (user == id) "" else id; if (user.isNotEmpty() && first.isBlank()) { first = nm.substringBefore(' '); last = nm.substringAfter(' ', "") } }.padding(10.dp), color = Look.ink) }
             }
-            Spacer(Modifier.height(8.dp))
         }
-        Row { Field(first, { first = it }, "First name", Modifier.weight(1f)); Spacer(Modifier.width(8.dp)); Field(last, { last = it }, "Last name", Modifier.weight(1f)) }
-        Spacer(Modifier.height(8.dp))
-        Row { Field(mobile, { mobile = it }, "Mobile", Modifier.weight(1f)); Spacer(Modifier.width(8.dp)); Field(desig, { desig = it }, "Designation", Modifier.weight(1f)); Spacer(Modifier.width(8.dp)); Field(dept, { dept = it }, "Department", Modifier.weight(1f)) }
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(ownDuty, { ownDuty = it }); Text("Own duty time (else the company's)", color = Look.ink) }
-        if (ownDuty) Row { Field(start, { start = it }, "Starts (24h, e.g. 09:30)", Modifier.weight(1f)); Spacer(Modifier.width(8.dp)); Field(end, { end = it }, "Ends (e.g. 18:30)", Modifier.weight(1f)) }
-        Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(visiting, { visiting = it }); Text("Visiting staff (works outside: punches anywhere)", color = Look.ink) }
-        Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(active, { active = it }); Text("Active", color = Look.ink) }
-        Spacer(Modifier.height(6.dp)); Text("Punch rules for this person", color = Look.soft, fontSize = 12.sp)
-        val opts = listOf(0 to "Company rule", 1 to "Needed", 2 to "Not needed")
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("Office QR", Modifier.width(90.dp), color = Look.ink, fontSize = 13.sp); Choice(opts, qr) { qr = it } }
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("Selfie", Modifier.width(90.dp), color = Look.ink, fontSize = 13.sp); Choice(opts, photo) { photo = it } }
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("Location", Modifier.width(90.dp), color = Look.ink, fontSize = 13.sp); Choice(opts, geo) { geo = it } }
+        FormSection((if (m == null) "2" else "1") + "  Details") {
+            Row { Field(first, { first = it }, "", Modifier.weight(1f), label = "First name"); Spacer(Modifier.width(16.dp)); Field(last, { last = it }, "", Modifier.weight(1f), label = "Last name") }
+            Spacer(Modifier.height(14.dp))
+            Row { Field(mobile, { mobile = it }, "", Modifier.weight(1f), label = "Mobile"); Spacer(Modifier.width(16.dp)); Field(desig, { desig = it }, "", Modifier.weight(1f), label = "Designation"); Spacer(Modifier.width(16.dp)); Field(dept, { dept = it }, "", Modifier.weight(1f), label = "Department") }
+        }
+        FormSection((if (m == null) "3" else "2") + "  Duty time") {
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(ownDuty, { ownDuty = it }); Text("Own duty time (else the company's)", color = Look.ink) }
+            if (ownDuty) Row(Modifier.padding(vertical = 8.dp)) { Field(start, { start = it }, "09:30", Modifier.weight(1f), label = "Starts (24 h)"); Spacer(Modifier.width(16.dp)); Field(end, { end = it }, "18:30", Modifier.weight(1f), label = "Ends (24 h)") }
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(visiting, { visiting = it }); Text("Visiting staff (works outside: punches anywhere)", color = Look.ink) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(active, { active = it }); Text("Active", color = Look.ink) }
+        }
+        FormSection((if (m == null) "4" else "3") + "  Punch rules for this person") {
+            val opts = listOf(0 to "Company rule", 1 to "Needed", 2 to "Not needed")
+            listOf(Triple("Office QR", qr) { v: Int -> qr = v }, Triple("Selfie", photo) { v: Int -> photo = v }, Triple("Location", geo) { v: Int -> geo = v }).forEach { (lbl, cur, set) ->
+                Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(lbl, Modifier.width(110.dp), color = Look.ink, fontSize = 13.5.sp); Choice(opts, cur) { set(it) } }
+            }
+        }
         if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp)
         ButtonBar {
             if (m != null && owner) { if (!confirmRemove) SoftBtn("Remove from company", color = Look.redText) { confirmRemove = true }

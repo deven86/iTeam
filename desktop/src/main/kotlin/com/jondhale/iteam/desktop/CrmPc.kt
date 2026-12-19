@@ -141,17 +141,25 @@ private fun LeadSheet(l: Rec?, company: String, onClose: () -> Unit) {
     var client by remember { mutableStateOf(p0.optString("clientID")) }
     var pick by remember { mutableStateOf(false) }
     Sheet(if (l == null) "New lead / enquiry" else "Edit lead", onClose, 560) {
-        Field(name, { name = it }, "Name (person or student)", Modifier.fillMaxWidth()); Spacer(Modifier.height(6.dp))
-        Row { Field(co, { co = it }, "Company / parent / school", Modifier.weight(1f)); Spacer(Modifier.width(8.dp)); Field(phone, { phone = it }, "Phone", Modifier.weight(1f)) }
-        Spacer(Modifier.height(6.dp)); Field(email, { email = it }, "Email", Modifier.fillMaxWidth())
-        Spacer(Modifier.height(6.dp)); Text("Came from", color = Look.soft, fontSize = 12.sp)
-        Choice(listOf("Walk-in", "Phone call", "Website", "Instagram", "Facebook", "WhatsApp", "Referral", "Newspaper", "Event", "Other").map { it to it }, source) { source = it }
-        Row(verticalAlignment = Alignment.CenterVertically) { Field(value, { value = it.filter { c -> c.isDigit() || c == '.' } }, "Deal value (₹)", Modifier.weight(1f)); Spacer(Modifier.width(10.dp))
-            Text("Likely", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.width(6.dp)); Choice(listOf(10, 20, 50, 80).map { it to "$it%" }, prob) { prob = it } }
-        Spacer(Modifier.height(6.dp)); Field(notes, { notes = it }, "Notes (interested in, course, budget…)", Modifier.fillMaxWidth(), singleLine = false, minHeight = 60)
-        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        FormSection("1  The person") {
+            Field(name, { name = it }, "", Modifier.fillMaxWidth(), label = "Name (person or student)")
+            Spacer(Modifier.height(14.dp))
+            Row { Field(co, { co = it }, "", Modifier.weight(1f), label = "Company / parent / school"); Spacer(Modifier.width(16.dp)); Field(phone, { phone = it }, "", Modifier.weight(1f), label = "Phone") }
+            Spacer(Modifier.height(14.dp)); Field(email, { email = it }, "", Modifier.fillMaxWidth(), label = "Email")
+        }
+        FormSection("2  Where it came from, and its value") {
+            Text("Came from", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.height(4.dp))
+            Choice(listOf("Walk-in", "Phone call", "Website", "Instagram", "Facebook", "WhatsApp", "Referral", "Newspaper", "Event", "Other").map { it to it }, source) { source = it }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.Bottom) { Field(value, { value = it.filter { c -> c.isDigit() || c == '.' } }, "0", Modifier.weight(1f), label = "Deal value (₹)"); Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) { Text("How likely", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.height(4.dp)); Choice(listOf(10, 20, 50, 80).map { it to "$it%" }, prob) { prob = it } } }
+        }
+        FormSection("3  Notes and client") {
+        Field(notes, { notes = it }, "Interested in, course, budget…", Modifier.fillMaxWidth(), singleLine = false, minHeight = 80, label = "Notes")
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Client on iTeam: " + if (client.isEmpty()) "not linked" else Engine.store.name(client), Modifier.weight(1f), color = Look.ink, fontSize = 13.sp)
             SoftBtn(if (client.isEmpty()) "Link" else "Change") { pick = true } }
+        }
         ButtonBar {
             if (l != null && l.s("ownerID") == Engine.store.me) SoftBtn("Delete", color = Look.redText) { bg { Engine.sync.crmSaveLead(Engine.sync.crmLeadPayload(l).put("deleted", true)) }; onClose() }
             SoftBtn("Cancel") { onClose() }

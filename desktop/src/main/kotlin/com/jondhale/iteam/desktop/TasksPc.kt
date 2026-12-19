@@ -474,14 +474,20 @@ private fun NewTaskDialog(onClose: () -> Unit) {
                 stepsText = tp.optJSONArray("steps")?.let { a -> (0 until a.length()).joinToString("\n") { a.optString(it) } } ?: "" } }
             Spacer(Modifier.height(10.dp))
         }
-        Field(title, { title = it }, "Title", Modifier.fillMaxWidth()); Spacer(Modifier.height(8.dp))
-        Field(notes, { notes = it }, "Details (optional)", Modifier.fillMaxWidth(), singleLine = false, minHeight = 70); Spacer(Modifier.height(8.dp))
-        Row { Field(due, { due = it }, "Due date dd-mm-yyyy (optional)", Modifier.weight(1f)); Spacer(Modifier.width(10.dp))
-            Column { Text("Priority", color = Look.soft, fontSize = 12.sp); Choice(priorities.indices.map { it to priorities[it] }, pr) { pr = it } } }
-        Spacer(Modifier.height(12.dp))
-        CardTitle("In which chat")
-        Field(chatQuery, { chatQuery = it }, "Search chats", Modifier.fillMaxWidth().padding(vertical = 6.dp))
-        Column(Modifier.heightIn(max = 170.dp).verticalScroll(rememberScrollState())) {
+        FormSection("1  The task", "What needs doing, and by when.") {
+            Field(title, { title = it }, "", Modifier.fillMaxWidth(), label = "Title")
+            Spacer(Modifier.height(14.dp))
+            Field(notes, { notes = it }, "", Modifier.fillMaxWidth(), singleLine = false, minHeight = 90, label = "Details (optional)")
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Field(due, { due = it }, "25-12-2026", Modifier.weight(1f), label = "Due date (optional)"); Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) { Text("Priority", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.height(4.dp)); Choice(priorities.indices.map { it to priorities[it] }, pr) { pr = it } }
+            }
+        }
+        FormSection("2  Where and for whom", "The task lives in one chat; everyone in it sees the updates.") {
+        Field(chatQuery, { chatQuery = it }, "Type to find a chat", Modifier.fillMaxWidth(), label = "In which chat")
+        Spacer(Modifier.height(8.dp))
+        Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
             chats.filter { chatQuery.isBlank() || chatTitle(it).contains(chatQuery, true) }.take(40).forEach { c ->
                 Text(chatTitle(c), Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (c.id == convID) Look.accTint else Color.Transparent)
                     .androidxClick { convID = c.id }.padding(8.dp), color = Look.ink)
@@ -501,8 +507,10 @@ private fun NewTaskDialog(onClose: () -> Unit) {
                 if (policy == "all") Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(eachSteps, { eachSteps = it }); Text("Each person gets their own copy of the steps", color = Look.ink, fontSize = 13.sp) }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Field(stepsText, { stepsText = it }, "Steps — one per line (optional)", Modifier.fillMaxWidth(), singleLine = false, minHeight = 60)
+        }
+        FormSection("3  Steps (optional)", "One step per line — each becomes a tick box.") {
+            Field(stepsText, { stepsText = it }, "", Modifier.fillMaxWidth(), singleLine = false, minHeight = 90, label = "Steps")
+        }
         if (error.isNotEmpty()) Text(error, color = Look.redText, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         ButtonBar { SoftBtn("Cancel") { onClose() }
             Btn("Create task", enabled = title.isNotBlank() && convID.isNotEmpty()) {

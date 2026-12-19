@@ -238,26 +238,32 @@ private fun EntryDialog(existing: Rec?, book: String, isIn0: Boolean, onClose: (
     if (category.isEmpty() || category !in cats && existing == null) category = cats.first()
     val owner = isOwnerOf(book)
     Sheet(if (existing == null) (if (isIn) "New income" else "New expense") else "Entry", onClose, 620) {
-        Choice(listOf(true to "Income", false to "Expense"), isIn) { isIn = it; category = "" }
-        Spacer(Modifier.height(10.dp))
-        Row { Field(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, "Amount (₹)", Modifier.weight(1f)); Spacer(Modifier.width(10.dp))
-            Field(date, { date = it }, "Date dd-mm-yyyy", Modifier.weight(1f)) }
-        Spacer(Modifier.height(8.dp))
-        Field(title, { title = it }, "What for", Modifier.fillMaxWidth()); Spacer(Modifier.height(8.dp))
-        Field(party, { party = it }, if (isIn) "Received from" else "Paid to", Modifier.fillMaxWidth())
-        Spacer(Modifier.height(10.dp))
-        Text("Category", color = Look.soft, fontSize = 12.sp)
-        FlowRowChips(cats, category) { category = it }
-        Spacer(Modifier.height(8.dp))
-        Text("Mode", color = Look.soft, fontSize = 12.sp)
-        FlowRowChips(Fin.modes, mode) { mode = it }
-        if (mode == "Cheque") Row(Modifier.padding(top = 8.dp)) { Field(chequeNo, { chequeNo = it }, "Cheque no.", Modifier.weight(1f)); Spacer(Modifier.width(10.dp)); Field(chequeBank, { chequeBank = it }, "Bank", Modifier.weight(1f)) }
-        else if (mode != "Cash") Field(reference, { reference = it }, "UPI / transaction no.", Modifier.fillMaxWidth().padding(top = 8.dp))
-        Spacer(Modifier.height(8.dp))
-        Text("Repeat", color = Look.soft, fontSize = 12.sp)
-        Choice(Fin.repeats.map { it to it.replaceFirstChar { c -> c.uppercase() } }, repeat) { repeat = it }
-        Spacer(Modifier.height(8.dp))
-        Field(note, { note = it }, "Note (optional)", Modifier.fillMaxWidth(), singleLine = false, minHeight = 56)
+        val issuedNo = existing?.let { VoucherNo.of(it) }.orEmpty()
+        if (issuedNo.isNotEmpty()) Text("Receipt / voucher $issuedNo has been issued for this entry: its amount and type can't change.",
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Look.accTint).padding(12.dp), color = Look.ink, fontSize = 13.sp)
+        FormSection("1  Money", "How much, when, and with whom.") {
+            if (issuedNo.isEmpty()) { Choice(listOf(true to "Income", false to "Expense"), isIn) { isIn = it; category = "" }; Spacer(Modifier.height(14.dp)) }
+            Row { Field(amount, { if (issuedNo.isEmpty()) amount = it.filter { c -> c.isDigit() || c == '.' } }, "0", Modifier.weight(1f), label = "Amount (₹)"); Spacer(Modifier.width(16.dp))
+                Field(date, { date = it }, "25-12-2026", Modifier.weight(1f), label = "Date") }
+            Spacer(Modifier.height(14.dp))
+            Row { Field(title, { title = it }, "", Modifier.weight(1f), label = "What for"); Spacer(Modifier.width(16.dp))
+                Field(party, { party = it }, "", Modifier.weight(1f), label = if (isIn) "Received from" else "Paid to") }
+        }
+        FormSection("2  Category and payment") {
+            Text("Category", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.height(4.dp))
+            FlowRowChips(cats, category) { category = it }
+            Spacer(Modifier.height(14.dp))
+            Text("Paid by", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.height(4.dp))
+            FlowRowChips(Fin.modes, mode) { mode = it }
+            if (mode == "Cheque") Row(Modifier.padding(top = 14.dp)) { Field(chequeNo, { chequeNo = it }, "", Modifier.weight(1f), label = "Cheque no."); Spacer(Modifier.width(16.dp)); Field(chequeBank, { chequeBank = it }, "", Modifier.weight(1f), label = "Bank") }
+            else if (mode != "Cash") Field(reference, { reference = it }, "", Modifier.fillMaxWidth().padding(top = 14.dp), label = "UPI / transaction no.")
+            Spacer(Modifier.height(14.dp))
+            Text("Repeat", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.height(4.dp))
+            Choice(Fin.repeats.map { it to it.replaceFirstChar { c -> c.uppercase() } }, repeat) { repeat = it }
+        }
+        FormSection("3  Note (optional)") {
+            Field(note, { note = it }, "", Modifier.fillMaxWidth(), singleLine = false, minHeight = 70, label = "Note")
+        }
         if (!owner) Text("Company money you add goes to the owner for approval.", Modifier.padding(top = 8.dp), color = Look.orangeText, fontSize = 13.sp)
         if (existing != null) Text("Added by ${Engine.store.name(existing.by)} · ${existing.status}", Modifier.padding(top = 8.dp), color = Look.soft, fontSize = 12.sp)
         if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
@@ -274,6 +280,7 @@ private fun EntryDialog(existing: Rec?, book: String, isIn0: Boolean, onClose: (
             Btn("Save") {
                 val amt = amount.toDoubleOrNull(); val ms = parseDay(date)?.let { startOfDay(it) + 12 * 3_600_000L }
                 if (amt == null || amt <= 0) { err = "Write the amount."; return@Btn }
+                if (existing != null && VoucherNo.of(existing).isNotEmpty() && (amt != existing.amount || isIn != existing.isIn)) { err = "A receipt / voucher was issued for this entry — its amount and type can't change."; return@Btn }
                 if (ms == null) { err = "Write the date like 25-12-2026."; return@Btn }
                 val data = (d0?.let { JSONObject(it.toString()) } ?: Fin.data()).put("title", title.trim()).put("party", party.trim()).put("mode", mode).put("repeatRule", repeat)
                     .put("note", note.trim()).put("reference", reference.trim())

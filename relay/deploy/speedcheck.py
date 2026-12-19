@@ -98,10 +98,39 @@ for pf in ("ios", "android", "windows"):
         b = [r[0] for r in rows]; a = [r[1] for r in rows if r[0] > 0]
         print("%s (active today: %d): with a backlog %d; backlog p50 %d, p90 %d, max %d; oldest waiting p50 %.0f min, max %.0f min" % (
             pf, len(rows), sum(1 for x in b if x > 0), pct(b, .5), pct(b, .9), max(b), pct(a, .5) if a else 0, max(a) if a else 0))
+print("\nActive iPhones and PCs, one line each (no ids):")
+n = 0
+for d in sorted(devices.values(), key=lambda d: d.get("platform", "")):
+    if d.get("platform") not in ("ios", "windows"): continue
+    act = ts(d.get("active", "") or "")
+    if not act or act < now - datetime.timedelta(days=2): continue
+    n += 1
+    mine = [e for e in by_user.get(d.get("user"), []) if e.get("seq", 0) > (d.get("cursor") or 0)]
+    oldest = min((ts(e.get("created", "")) for e in mine if ts(e.get("created", ""))), default=None)
+    print("  %s #%d  app %s  last seen %d min ago  backlog %d (%s)  oldest %s" % (d.get("platform"), n, d.get("ver", "?"), (now - act).total_seconds() / 60,
+          len(mine), mb(sum(e.get("size", 0) for e in mine)), ("%.0f min" % ((now - oldest).total_seconds() / 60)) if oldest else "-"))
+print("\nWhat is waiting, by size of one envelope:")
+allsz = [e.get("size", 0) for e in envs.values()]
+for lo, hi in ((0, 2048), (2048, 32768), (32768, 262144), (262144, 1048577)):
+    part = [x for x in allsz if lo <= x < hi]
+    print("  %7d B to %7d B: %6d envelopes, %s" % (lo, hi, len(part), mb(sum(part))))
+wk = {}
+for e in envs.values():
+    c = e.get("conv", "") or ""
+    k = "direct" if c.startswith("d_") else "group" if c.startswith("g_") else "personal" if c.startswith("s_") else "other"
+    if e.get("kind") == 1: k = "key share"
+    a = wk.setdefault(k, [0, 0]); a[0] += 1; a[1] += e.get("size", 0)
+print("waiting by chat type:", {k: "%d (%s)" % (v[0], mb(v[1])) for k, v in wk.items()})
+print("waiting, quiet copies to the sender's own devices: %d" % sum(1 for e in envs.values() if e.get("rcpt") == e.get("sndr")))
+ages = sorted(((now - (ts(e.get("created", "")) or now)).total_seconds() / 3600) for e in envs.values())
+print("age of what is waiting: p50 %.0f h, p90 %.0f h, max %.0f h" % (pct(ages, .5), pct(ages, .9), max(ages or [0])))
 stale = sum(1 for d in devices.values() if (ts(d.get("active", "") or "") or now) < now - datetime.timedelta(days=7))
 print("devices not seen for 7+ days (their share keeps envelopes on the server up to the time limit): %d" % stale)
 
-print("\n== Traffic, last 24 hours")
+# The journal is emptied whenever the server restarts, so recent traffic is read from every envelope still known.
+recent_env = [e for e in envs.values() if (ts(e.get("created", "")) or now) >= day_ago]
+recent_blob = [(b or {}).get("size", 0) for b in blobs.values() if (ts((b or {}).get("created", "")) or now) >= day_ago]
+print("\n== Traffic, last 24 hours (still-waiting envelopes only: those every device collected are gone)")
 print("envelopes sent: %d (%s of bodies)" % (len(recent_env), mb(sum(e.get("size", 0) for e in recent_env))))
 sz = [e.get("size", 0) for e in recent_env]
 print("body size: p50 %d B, p90 %d B, p99 %d B, max %d B" % (pct(sz, .5), pct(sz, .9), pct(sz, .99), max(sz or [0])))

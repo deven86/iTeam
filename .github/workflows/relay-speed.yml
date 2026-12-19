@@ -1,0 +1,20 @@
+name: Relay speed check (read-only)
+# How fast things move through the server: queues, each device's backlog and its age, 24-hour traffic, file sizes,
+# disk speed and log patterns. Prints counts, sizes and times only — never an id, token, name or message (this repo
+# is public). Changes nothing on the server (one small test file in /var/tmp is written and removed).
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Speed report from the server's own files
+        env:
+          HOST: ${{ secrets.RELAY_HOST }}
+          KEY: ${{ secrets.RELAY_SSH_KEY }}
+        run: |
+          install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
+          scp -i key -o StrictHostKeyChecking=accept-new relay/deploy/speedcheck.py ubuntu@$HOST:/tmp/speedcheck.py
+          ssh -i key ubuntu@$HOST 'sudo python3 /tmp/speedcheck.py; rm -f /tmp/speedcheck.py'
+          rm -f key

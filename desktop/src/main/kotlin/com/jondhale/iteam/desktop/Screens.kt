@@ -303,7 +303,7 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
             SoftBtn("📎") { attach() }
             Spacer(Modifier.width(8.dp))
             Field(text, { text = it }, "Type a message and press Enter", Modifier.weight(1f).onPreviewKeyEvent {
-                if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && !it.isShiftPressed) { send(); true } else false
+                if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && !it.isShiftPressed && (it.isCtrlPressed || PcPrefs.on("chat.enterSends"))) { send(); true } else false
             }, singleLine = false)
             Spacer(Modifier.width(10.dp))
             Btn("Send", enabled = text.isNotBlank()) { send() }
@@ -313,7 +313,7 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
 
 /** Opens an Android backup file and puts its chats and records on this PC. */
 @Composable
-private fun RestoreButton() {
+internal fun RestoreButton() {
     val scope = rememberCoroutineScope()
     var file by remember { mutableStateOf<java.io.File?>(null) }
     var pass by remember { mutableStateOf("") }
@@ -372,7 +372,7 @@ fun SettingsPane() {
 
 /** Theme, colour scheme, app background, chat bubbles and chat background: each changes the whole app at once. */
 @Composable
-private fun Appearance() {
+internal fun Appearance() {
     val ring: @Composable (Boolean) -> Modifier = { on -> if (on) Modifier.border(3.dp, Look.acc, RoundedCornerShape(12.dp)) else Modifier.border(1.dp, Look.line, RoundedCornerShape(12.dp)) }
     Row {
         GlassCard(Modifier.weight(1f).enter()) {
@@ -569,7 +569,7 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
                         "law" -> LawTab()
                         "roster" -> RosterTab()
                         "modules" -> ModulesTab()
-                        "settings" -> SettingsPane()
+                        "settings" -> SettingsHome()
                         else -> key(Nav.chatKey) { ChatsHome(Nav.chat ?: startChat) { Nav.goTab("tasks") } }
                     }
                 }

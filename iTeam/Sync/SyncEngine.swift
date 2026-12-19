@@ -120,7 +120,7 @@ final class SyncEngine: ObservableObject {
                     // The same message announced again and again means the sync could not fetch it: slow down.
                     let at = RelayClient.shared.cursor
                     if at == lastSeq { stuck += 1; if stuck >= 3 { try? await Task.sleep(for: .seconds(10)); stuck = 0 } } else { stuck = 0; lastSeq = at }
-                    await self.sync()
+                    await self.quickReceive()
                     // A sync that was already running takes this one on at its end: wait for it, then listen again.
                     while self.running && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
                     try? await Task.sleep(for: .milliseconds(300))
@@ -577,8 +577,23 @@ final class SyncEngine: ObservableObject {
         CrashReporter.shared.crumb("removed \(removed) repeated chat lines")
     }
 
-    private func receive() async throws {
-        let incoming = try await cloud.inbox(for: me, since: lastFetch.addingTimeInterval(-10))
+    /// 19 Dec 2026: the live line used to wake a full sync (iCloud checks first), so a message from a PC or Android
+    /// took about 5 seconds to show. Now it reads only the server's new messages and shows them at once; the full
+    /// sync still runs every 20 seconds.
+    func quickReceive() async {
+        guard isSetUp, context != nil, !ScreenshotMode.on, !Self.storeUnavailable else { return }
+        if running { again = true; return }
+        running = true
+        again = false
+        do { try await receive(relayOnly: true) } catch { CrashReporter.shared.crumb("quick receive: \(error.localizedDescription)") }
+        running = false
+        // A full sync asked for while this ran is done now, not 20 seconds later.
+        if again { again = false; await sync() }
+    }
+
+    private func receive(relayOnly: Bool = false) async throws {
+        let incoming = relayOnly ? try await RelayClient.shared.inbox(me: me)
+            : try await cloud.inbox(for: me, since: lastFetch.addingTimeInterval(-10))
         // The server is told "collected" only for what has been handled and saved below (see RelayClient.inbox).
         let relayMark = RelayClient.shared.inboxMark
         var seen = Set(processed)
@@ -607,7 +622,7 @@ final class SyncEngine: ObservableObject {
         // "Fetch iCloud from here next time" follows iCloud's own envelopes only. A message from the server carries the
         // server's time, which runs right up to this second: moving the mark to it skipped iCloud envelopes that
         // iCloud lists a little late (16 Dec 2026).
-        if let newest = CloudService.newestFromCloud, newest > lastFetch { lastFetch = newest }
+        if !relayOnly, let newest = CloudService.newestFromCloud, newest > lastFetch { lastFetch = newest }
         await retryPending()
         save()
         RelayClient.shared.commitInbox(upTo: relayMark)

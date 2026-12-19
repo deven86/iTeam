@@ -45,11 +45,16 @@ object Engine {
             while (running) {
                 try {
                     val before = unreadNow()
-                    sync.poll()
+                    val notices = sync.poll()
                     status.value = ""
                     tick.intValue++
                     val after = unreadNow()
-                    if (after > before && !focused) notify("iTeam", "${after - before} new message${if (after - before == 1) "" else "s"}")
+                    // Who wrote and what (19 Dec 2026), as the phones show it; Settings → Notifications can turn it off.
+                    if (after > before && !focused && PcPrefs.on("notify.messages")) {
+                        val n = notices.lastOrNull()
+                        if (n != null && notices.size == 1) notify(n.title, if (PcPrefs.on("notify.preview")) n.text.take(160) else "New message")
+                        else notify("iTeam", "${after - before} new message${if (after - before == 1) "" else "s"}" + (n?.let { " · latest from ${it.title}" } ?: ""))
+                    }
                     Reminders.check()
                     (sync.cloudKit as? RelayCloud)?.waitForNew(50)
                 } catch (e: AuthNeeded) {

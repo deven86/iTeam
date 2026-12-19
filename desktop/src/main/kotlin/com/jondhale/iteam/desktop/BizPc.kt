@@ -53,6 +53,7 @@ fun ModulesTab() {
     if (open == "life") { LifeTab { open = null }; return }
     if (open == "survey") { SurveySafetyTab { open = null }; return }
     if (open == "rooms") { RoomsGamesTab { open = null }; return }
+    if (open == "personal") { PersonalTab { open = null }; return }
     if (open == "work") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; WorkTab() }; return }
     val sp = open?.let { BizSpecs.spec(it) }
     if (sp != null) { BizModuleTab(sp) { open = null }; return }
@@ -67,13 +68,15 @@ fun ModulesTab() {
         Tile("gym", "Gym & Training", "Members, plans, sessions", "🏋️", listOf(Color(0xFFF7971E), Color(0xFFFF5F6D))),
         Tile("life", "Events, Views & iLife Care", "Invites, posts, medicines", "🎉", listOf(Color(0xFFEE0979), Color(0xFFFF6A00))),
         Tile("survey", "Survey & Family Safety", "Surveys · Check In", "📋", listOf(Color(0xFF1D976C), Color(0xFF2F80ED))),
-        Tile("rooms", "Rooms & Games", "Public rooms · X and O", "💬", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0))))
+        Tile("rooms", "Rooms & Games", "Public rooms · X and O", "💬", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0))),
+        Tile("personal", "My Day, Wallet & Mindfulness", "Today · documents · breathing", "☀️", listOf(Color(0xFFFFB75E), Color(0xFFED8F03))))
     val icons = mapOf("admissions" to "🎓", "bills" to "🧾", "clinic" to "🩺", "farm" to "🌾", "grievance" to "📣", "kids" to "🧒", "library" to "📚", "lostfound" to "🔎",
         "marketing" to "📢", "home" to "🏠", "petcare" to "🐾", "procurement" to "🛒", "rent" to "🔑", "research" to "🔬", "khata" to "🏪", "travel" to "✈️", "vendors" to "🤝",
         "tuition" to "✏️", "ledger" to "📒", "stock" to "📦", "hr" to "🧑‍💼")
     val tiles = specials + BizSpecs.all.filter { it.module != "legal" }.sortedBy { if (it.module == "admissions") "" else it.title }.map { s ->
         Tile(s.module, s.title, (s.parent?.plural ?: s.flat?.plural ?: "Entries") + " · ${counts[s.module] ?: 0}", icons[s.module] ?: "🧩", BizPc.color(s)) }
-    val shown = tiles.filter { q.isBlank() || it.title.contains(q, true) || it.sub.contains(q, true) }
+    val hiddenMods = PcPrefs.hiddenModules
+    val shown = tiles.filter { it.id !in hiddenMods }.filter { q.isBlank() || it.title.contains(q, true) || it.sub.contains(q, true) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 28.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).enter(0)) {

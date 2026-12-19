@@ -20,7 +20,7 @@ object Reminders {
             val key = "pc.remindDone.${t.id}"
             if (now >= at && now < due + 6 * 3_600_000L && Engine.store.pref(key) != due.toString()) {
                 Engine.store.setPref(key, due.toString())
-                Engine.notify("Task reminder", t.title + " — due " + hm(due))
+                if (PcPrefs.on("notify.tasks")) Engine.notify("Task reminder", t.title + " — due " + hm(due))
             }
         }
     }

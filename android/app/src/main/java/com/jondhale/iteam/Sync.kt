@@ -213,8 +213,13 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     fun relaxing(convID: String): Pair<Long, String>? = store.prefs.optJSONObject("relax.$convID")?.let { o ->
         o.optLong("u").takeIf { it > System.currentTimeMillis() }?.let { it to o.optString("by") } }
 
+    /** Events this device sent: their echo (the copy for my other devices) is not applied here a second time. */
+    private val sentHere = java.util.Collections.synchronizedSet(object : LinkedHashSet<String>() {
+        override fun add(element: String): Boolean { if (size > 3000) iterator().let { it.next(); it.remove() }; return super.add(element) } })
+
     fun send(convID: String, body: JSONObject, loud: Boolean = false, hintText: String? = null, files: Map<String, ByteArray> = emptyMap(), only: Set<String>? = null, also: Set<String> = emptySet()) {
         val event = JSONObject().put("id", newID()).put("conv", convID).put("from", me).put("at", SwiftDate.now()).put("body", body)
+        sentHere.add(event.getString("id"))
         val (sealed, hint, to) = synchronized(store) {
             val conv = store.convs[convID] ?: throw CloudError(tr("Unknown chat"))
             val version = if (conv.isGroup) conv.keyVersion else 0
@@ -235,15 +240,19 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             if (offline) { obDir.mkdirs(); java.io.File(obDir, name).writeBytes(bytes); return@forEach }
             try { cloud.uploadBlob(name, bytes) } catch (e: java.io.IOException) { offline = true; obDir.mkdirs(); java.io.File(obDir, name).writeBytes(bytes) }
         }
+        // 19 Dec 2026: a copy for my other devices too (the PC and the phone of one person), like the iPhone has always
+        // done — a message sent from the PC never reached the sender's own phone. Quiet: you don't get a notification
+        // for your own message.
+        val echo = cloud.envelope(me, me, convID, 0, false, sealed, null)
         if (offline && to.isNotEmpty()) {
-            synchronized(store) { to.forEach { store.outbox += cloud.envelope(it, me, convID, 0, loud, sealed, hint) }; apply(event, me, convID, mutableListOf()); store.save() }
+            synchronized(store) { to.forEach { store.outbox += cloud.envelope(it, me, convID, 0, loud, sealed, hint) }; store.outbox += echo; apply(event, me, convID, mutableListOf()); store.save() }
             return
         }
         // A group where one member can't be reached used to throw before saving my own copy, so the sender
         // never saw their message (and kept resending it). Now: delivered to anyone → shown in my chat.
         var partial: PartialDelivery? = null
         val ops = to.map { cloud.envelope(it, me, convID, 0, loud, sealed, hint) }
-        if (ops.isNotEmpty()) try { cloud.modify(ops) } catch (e: PartialDelivery) { partial = e } catch (e: java.io.IOException) {
+        if (ops.isNotEmpty()) try { cloud.modify(ops + echo) } catch (e: PartialDelivery) { partial = e } catch (e: java.io.IOException) {
             synchronized(store) { store.outbox += ops; apply(event, me, convID, mutableListOf()); store.save() }
             return
         }
@@ -612,6 +621,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             plain = key(inc.conv, version)?.let { k2 -> runCatching { E2E.open(sealed, k2) }.getOrNull() }
         if (plain == null) return false
         val e = runCatching { JSONObject(String(plain)) }.getOrNull() ?: return true
+        if (inc.from == me && e.optString("id") in sentHere) return true   // my own echo, already applied when I sent it
         apply(e, inc.from, inc.conv, notices)
         return true
     }

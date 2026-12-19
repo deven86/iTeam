@@ -156,6 +156,15 @@ for e in recent_env:
     per_min[(e.get("sndr"), (e.get("created") or "")[:16])] = per_min.get((e.get("sndr"), (e.get("created") or "")[:16]), 0) + 1
 bursts = sorted(per_min.values(), reverse=True)[:8]
 print("biggest one-minute bursts from one person:", bursts)
+src = {}
+for e in recent_env:
+    k = ("android/pc" if (e.get("sndr") or "").startswith("u_") else "iphone") + (" big(>32KB)" if e.get("size", 0) > 32768 else " small")
+    a = src.setdefault(k, [0, 0]); a[0] += 1; a[1] += e.get("size", 0)
+print("by sender's device and size:", {k: "%d (%s)" % (v[0], mb(v[1])) for k, v in sorted(src.items())})
+big_rcpt = {}
+for e in recent_env:
+    if e.get("size", 0) > 32768: big_rcpt[e.get("rcpt")] = big_rcpt.get(e.get("rcpt"), 0) + 1
+print("big envelopes (>32 KB) went to %d people; the top 5 got: %s" % (len(big_rcpt), sorted(big_rcpt.values(), reverse=True)[:5]))
 hours = {}
 for e in recent_env:
     h = (e.get("created") or "")[11:13]; hours[h] = hours.get(h, 0) + 1

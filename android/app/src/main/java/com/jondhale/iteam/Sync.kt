@@ -159,6 +159,16 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         }
     }
 
+    /** 19 Dec 2026: the profile of someone new is fetched here, before the store is locked. It used to be fetched inside
+     *  the lock while their message was handled, and every screen waited on the network meanwhile. */
+    private fun prefetchContacts(part: List<CloudKit.Incoming>) {
+        val unknown = part.map { it.from }.distinct().filter { it != me && it.isNotEmpty() && synchronized(store) { store.contacts[it] == null } }
+        for (id in unknown.take(10)) {
+            val p = runCatching { cloud.profile(id) }.getOrNull() ?: continue
+            synchronized(store) { if (store.contacts[id] == null) store.contacts[id] = Contact(id, p.name, p.pubkey) }
+        }
+    }
+
     private fun contact(id: String): Contact {
         store.contacts[id]?.let { return it }
         val p = cloud.profile(id) ?: throw CloudError(tr("unknown user"))
@@ -611,6 +621,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         }
         if (incoming.isEmpty()) { changed = false; return notices }
         for (part in incoming.chunked(20)) {
+            prefetchContacts(part)
             synchronized(store) {
                 for (inc in part) {
                     if (inc.created > store.since) store.since = inc.created

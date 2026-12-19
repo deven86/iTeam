@@ -22,7 +22,7 @@ jobs:
             f=$(sudo grep -E "^APNS_KEY_FILE=" $E | cut -d= -f2-); [ -n "$f" ] && { sudo test -s "$f" && echo "APNs key file: present" || echo "APNs key file: NOT FOUND"; }
             g=$(sudo grep -E "^FCM_SERVICE_ACCOUNT=" $E | cut -d= -f2-); [ -n "$g" ] && { sudo test -s "$g" && echo "FCM file: present" || echo "FCM file: NOT FOUND"; }
             # Devices: how many iPhones / Android phones can get a notification (counts only, nothing else printed).
-            sed "s/^            //" <<"PY" | sudo python3 -
+            sed "s/^  //" <<"PY" | sudo python3 -
             import json, os, datetime
             d = "/var/lib/iteam-relay"; devs = {}
             try:

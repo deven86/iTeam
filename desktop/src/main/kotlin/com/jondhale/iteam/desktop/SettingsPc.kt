@@ -13,6 +13,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -183,7 +184,7 @@ private fun CompaniesSec() {
         cos.forEachIndexed { i, c -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).enter(i * 30).clip(RoundedCornerShape(14.dp)).background(Look.accTint.copy(alpha = 0.4f)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (SchoolSetup.of(c.d) != null) "🏫" else "🏢", fontSize = 20.sp); Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) { Text(c.d.optString("name"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Look.ink)
-                Text(if (c.d.optString("ownerID") == Engine.store.me) "Owner" else if (Engine.sync.isStaff(c, Engine.store.me)) "Admin" else "Member", fontSize = 12.sp, color = Look.soft) }
+                Text(if (c.d.optString("ownerID") == Engine.store.me) "Owner" else if (isStaff(c.d, Engine.store.me)) "Admin" else "Member", fontSize = 12.sp, color = Look.soft) }
             if (Engine.sync.schoolIsAdmin(c.id)) SoftBtn(if (SchoolSetup.of(c.d) != null) "School set-up" else "Make it a school") { setup = c } } }
         ButtonBar { Btn("🏫 Schools & institutes") { schools = true } }
     }

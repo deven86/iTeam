@@ -22,6 +22,19 @@ extension SyncEngine {
             if !p.subtitle.isEmpty { fd.mode = p.subtitle }
             finSave(existing, id: id, book: book, date: p.date ?? .now, amount: p.amount, direction: "in", status: "paid", category: "Fees received", data: fd,
                     deleted: p.deleted || p.amount == 0)
+        // 19 Dec 2026: a fee still to be paid shows in the school's Finance as money due in; once Paid (the payment
+        // itself goes in as received) or deleted, the due line goes.
+        case "fee":
+            var book = student.extra["company"] ?? ""
+            if book.isEmpty || attRecord(book)?.company.isStaff(me) != true { book = "personal" }
+            let id = "fin_sfd_" + p.id
+            let existing = try? context.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.id == id })).first
+            let open = p.status == "Due" && !p.deleted && p.amount > 0
+            if !open && existing == nil { return }
+            var fd = existing?.d ?? FinData()
+            fd.title = "Fees due — " + student.title + (p.subtitle.isEmpty ? "" : " (\(p.subtitle))"); fd.party = student.title; fd.reference = p.title
+            finSave(existing, id: id, book: book, date: p.due ?? p.date ?? .now, amount: p.amount, direction: "in", status: "due", category: "Fees", data: fd,
+                    deleted: !open)
         case "result":
             let st = p.status
             guard !p.deleted, oldStatus != st, School.movesUp.contains(st) || st == "Passed out" else { return }

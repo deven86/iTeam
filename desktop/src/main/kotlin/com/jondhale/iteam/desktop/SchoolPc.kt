@@ -115,6 +115,13 @@ fun SchoolSetupSheet(company: Rec?, name0: String, onClose: () -> Unit) {
 private fun ClassEditor(c: JSONObject, onTeacher: () -> Unit, onRemove: () -> Unit, changed: () -> Unit) {
     var open by remember(c.optString("id")) { mutableStateOf(SchoolSetup.fees(c).isEmpty()) }
     var head by remember { mutableStateOf(School.feeHeads[1]) }; var amt by remember { mutableStateOf("") }; var due by remember { mutableStateOf("") }
+    // 19 Dec 2026 fix: the boxes showed the class's saved text, which Compose doesn't watch, so typing never appeared.
+    // Each box now keeps its own text and writes it into the class as you type.
+    var div by remember(c) { mutableStateOf(c.optString("div")) }
+    var room by remember(c) { mutableStateOf(c.optString("room")) }
+    var seats by remember(c) { mutableStateOf(c.optString("capacity")) }
+    var subjects by remember(c) { mutableStateOf(c.optString("subjects")) }
+    var roster by remember(c) { mutableStateOf(c.optString("roster")) }
     Column(Modifier.padding(vertical = 6.dp).fillMaxWidth().enter(0).clip(RoundedCornerShape(18.dp)).background(Look.t.card).border(1.dp, Look.t.cardLine, RoundedCornerShape(18.dp)).padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Look.accTint), contentAlignment = Alignment.Center) { Text(c.optString("name").take(4), color = Look.accText, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
@@ -127,11 +134,11 @@ private fun ClassEditor(c: JSONObject, onTeacher: () -> Unit, onRemove: () -> Un
             SoftBtn("Remove", color = Look.redText) { onRemove() } }
         androidx.compose.animation.AnimatedVisibility(open) { Column(Modifier.padding(top = 18.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Field(c.optString("div"), { c.put("div", it); changed() }, "A", Modifier.weight(1f), label = "Division")
-                Field(c.optString("room"), { c.put("room", it); changed() }, "e.g. 204", Modifier.weight(1f), label = "Room")
-                Field(c.optString("capacity"), { c.put("capacity", it.filter { ch -> ch.isDigit() }); changed() }, "e.g. 40", Modifier.weight(1f), label = "Seats") }
-            Field(c.optString("subjects"), { c.put("subjects", it); changed() }, "Maths, Science, English…", Modifier.fillMaxWidth().padding(bottom = 14.dp), label = "Subjects")
-            Field(c.optString("roster"), { c.put("roster", it); changed() }, "Mon 9:00 Maths (Mrs. Patil)\nMon 9:40 Science…", Modifier.fillMaxWidth().padding(bottom = 18.dp), singleLine = false, minHeight = 100, label = "Class roster / timetable")
+                Field(div, { div = it; c.put("div", it); changed() }, "A", Modifier.weight(1f), label = "Division")
+                Field(room, { room = it; c.put("room", it); changed() }, "e.g. 204", Modifier.weight(1f), label = "Room")
+                Field(seats, { seats = it.filter { ch -> ch.isDigit() }; c.put("capacity", seats); changed() }, "e.g. 40", Modifier.weight(1f), label = "Seats") }
+            Field(subjects, { subjects = it; c.put("subjects", it); changed() }, "Maths, Science, English…", Modifier.fillMaxWidth().padding(bottom = 14.dp), label = "Subjects")
+            Field(roster, { roster = it; c.put("roster", it); changed() }, "Mon 9:00 Maths (Mrs. Patil)\nMon 9:40 Science…", Modifier.fillMaxWidth().padding(bottom = 18.dp), singleLine = false, minHeight = 100, label = "Class roster / timetable")
             Text("Fees for this class", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink, modifier = Modifier.padding(bottom = 8.dp))
             if (SchoolSetup.fees(c).isEmpty()) Text("No fees yet — add each fee below.", color = Look.soft, fontSize = 13.sp)
             SchoolSetup.fees(c).forEachIndexed { i, f -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Look.accTint.copy(alpha = 0.5f)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

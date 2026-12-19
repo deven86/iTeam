@@ -489,6 +489,22 @@ fun Sync.schoolBridge(p: JSONObject, existing: Rec?) {
             val date = p.optDoubleOrNull("date")?.let { SwiftDate.toMillis(it) } ?: System.currentTimeMillis()
             finSave(old, book, date, amount, "in", "paid", "Fees received", d, deleted = p.optBoolean("deleted") || amount == 0.0, id = id)
         }
+        // 19 Dec 2026: a fee still to be paid (class fees put on at admission, or added by hand) shows in the school's
+        // Finance as money due in; once it is Paid (the payment itself goes in as received) or deleted, the due line goes.
+        "fee" -> {
+            var book = student.extra("company")
+            if (book.isEmpty() || attCompany(book)?.let { isStaff(it, me) } != true) book = "personal"
+            val id = "fin_sfd_" + p.optString("id")
+            val old = store.finList().firstOrNull { it.id == id }
+            val amount = p.optDouble("amount", 0.0).let { if (it.isNaN()) 0.0 else it }
+            val open = p.optString("status") == "Due" && !p.optBoolean("deleted") && amount > 0
+            if (!open && old == null) return
+            val d = old?.d?.let { JSONObject(it.toString()) } ?: JSONObject()
+            d.put("title", "Fees due — " + student.title + p.optString("subtitle").let { if (it.isEmpty()) "" else " ($it)" }).put("party", student.title)
+                .put("reference", p.optString("title"))
+            val date = (p.optDoubleOrNull("due") ?: p.optDoubleOrNull("date"))?.let { SwiftDate.toMillis(it) } ?: System.currentTimeMillis()
+            finSave(old, book, date, amount, "in", "due", "Fees", d, deleted = !open, id = id)
+        }
         "result" -> {
             val st = p.optString("status")
             if (p.optBoolean("deleted") || existing?.status == st) return

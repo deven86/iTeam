@@ -85,3 +85,7 @@ fun FullPage(onDismissRequest: () -> Unit, look: String? = "", content: @android
     androidx.compose.ui.window.DialogWindow(onCloseRequest = onDismissRequest, title = "iTeam",
         state = androidx.compose.ui.window.rememberDialogState(size = androidx.compose.ui.unit.DpSize(androidx.compose.ui.unit.Dp(1100f), androidx.compose.ui.unit.Dp(720f)))) { content() }
 }
+
+/** Phone-only pieces that Rooms.kt touches when it reads the app's settings (not used on the PC). */
+object AppVersion { var configMin = 0 }
+object Offers { fun parse(a: org.json.JSONArray?) {} }

@@ -498,7 +498,13 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
         if (presetNotes.isNotEmpty()) put(BK.notes, presetNotes + (get(BK.notes).orEmpty().let { if (it.isEmpty()) "" else "\n" + it }))
         if (existing == null && kind.id == "hearing" && get(BK.date).isNullOrEmpty()) put(BK.date, dmyL(System.currentTimeMillis() + 14 * 86_400_000L))
     } }
-    val extras = remember { mutableStateMapOf<String, String>().apply { kind.extras.forEach { x -> put(x, p0.optJSONObject("extra")?.optString(x) ?: "") } } }
+    // 19 Dec 2026: the school's own extra student / fee details (its set-up → custom fields) show on these forms.
+    fun customFor(cid: String): List<String> = if (sp.module != "admissions") emptyList() else SchoolSetup.of(Engine.sync.attCompany(cid)).let { sc ->
+        when (kind.id) { "applicant" -> SchoolDocs.studentFields(sc); "fee", "payment" -> SchoolDocs.feeFields(sc); else -> emptyList() } }.filter { it !in kind.extras }
+    val extras = remember { mutableStateMapOf<String, String>().apply {
+        val cid = p0.optJSONObject("extra")?.optString("company").orEmpty().ifEmpty { parent?.extra("company").orEmpty() }
+        (kind.extras + customFor(cid)).forEach { x -> put(x, p0.optJSONObject("extra")?.optString(x) ?: "") } } }
+    fun formX(): List<String> = kind.extras + customFor(if (kind.id == "applicant") extras["company"].orEmpty() else parent?.extra("company").orEmpty())
     var subject by remember { mutableStateOf(p0.optString("subjectID")) }
     var pickPerson by remember { mutableStateOf(false) }
     var pickCourt by remember { mutableStateOf(false) }
@@ -542,7 +548,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
             LabeledField("Or exact next date (dd-mm-yyyy)", nextExact) { nextExact = it }
             Spacer(Modifier.height(6.dp))
         }
-        if (kind.extras.isNotEmpty() && !isStudent) {
+        if (formX().isNotEmpty() && !isStudent) {
             Text(if (kind.id == "case") "Matter sheet (Law Pro)" else if (kind.id == "applicant") "Student file — class, IDs, parents, emergency contact" else "More details", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             if (sp.module == "admissions" && kind.id == "applicant" && canAll) StudentPlacement(extras, values, existing == null)
             if (sp.module == "admissions" && kind.id == "applicant" && canAll) {
@@ -555,7 +561,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
                 Spacer(Modifier.height(6.dp))
             }
             if (!canAll) Text("You are the class teacher: you can fill the details the school chose for teachers.", color = Look.soft, fontSize = 12.sp)
-            kind.extras.filter { canAll || it in teacherFields }.chunked(2).forEach { row -> Row { row.forEachIndexed { i, x -> if (i > 0) Spacer(Modifier.width(10.dp))
+            formX().filter { canAll || it in teacherFields }.chunked(2).forEach { row -> Row { row.forEachIndexed { i, x -> if (i > 0) Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) { LabeledField(x, extras[x] ?: "") { extras[x] = it } } }; if (row.size == 1) { Spacer(Modifier.width(10.dp)); Spacer(Modifier.weight(1f)) } } }
         }
         if (orderPaper || hearingPapers) {
@@ -587,8 +593,8 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
                         p.put(k.name, SwiftDate.from(d + 10 * 3_600_000L)) } }
                     else -> p.put(k.name, (values[k] ?: "").trim())
                 }
-                if (kind.extras.isNotEmpty()) { val x = p.optJSONObject("extra") ?: JSONObject()
-                    val keys = if (sp.module == "admissions" && kind.id == "applicant") kind.extras + listOf("company", SchoolSetup.CLASS_ID, SchoolSetup.CLASS_TEACHER) else kind.extras
+                if (formX().isNotEmpty()) { val x = p.optJSONObject("extra") ?: JSONObject()
+                    val keys = if (sp.module == "admissions" && kind.id == "applicant") formX() + listOf("company", SchoolSetup.CLASS_ID, SchoolSetup.CLASS_TEACHER) else formX()
                     keys.filter { canAll || it in teacherFields }.forEach { k -> val v = (extras[k] ?: "").trim(); if (v.isEmpty()) x.remove(k) else x.put(k, v) }; p.put("extra", x) }
                 val ownCompany = if (sp.module == "legal") LawPro.on && Engine.store.pref("biz.allCompanies.legal", "1") != "1"
                     else sp.module in BizPc.byCompany && Engine.store.pref("biz.allCompanies." + sp.module, "1") != "1"
@@ -813,6 +819,8 @@ private fun StudentForm(values: MutableMap<BK, String>, extras: MutableMap<Strin
     FormSection("Course details", if (fromClass) "Filled from the school and class — change only if this student is different." else "") {
         grid(listOf("Standard / year", "Division", "Branch / stream", "Custom branch / course", "Board / university", "Affiliated to", "Examining body", "Academic year"))
     }
+    val custom = SchoolDocs.studentFields(SchoolSetup.of(Engine.sync.attCompany(extras["company"].orEmpty())))
+    if (custom.isNotEmpty()) FormSection("School's own fields", "Added by the school in its set-up.") { grid(custom) }
     if (canAll) FormSection("Notes") {
         Field(values[BK.notes] ?: "", { values[BK.notes] = it }, "Anything else about this admission", Modifier.fillMaxWidth(), singleLine = false, minHeight = 90)
     }

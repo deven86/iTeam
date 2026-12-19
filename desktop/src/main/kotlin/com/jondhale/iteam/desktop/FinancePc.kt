@@ -304,7 +304,7 @@ private fun FlowRowChips(options: List<String>, selected: String, onPick: (Strin
 
 /** A receipt (money received) or payment voucher (money paid) as a PDF with the book's company logo and a QR for this entry.
  *  19 Dec 2026: issued once — the number is saved in the Finance entry and locked; printing again makes a "Duplicate copy". */
-private fun voucherPdf(r: Rec, book: String) = bg {
+internal fun voucherPdf(r: Rec, book: String) = bg {
     val d0 = r.d
     val ref0 = d0.optString("chequeNo").takeIf { it.isNotEmpty() }?.let { it + (d0.optString("chequeBank").takeIf { b -> b.isNotEmpty() }?.let { b -> ", $b" } ?: "") } ?: d0.optString("reference")
     val (saved, dup) = runCatching { Engine.sync.issueVoucher(r, book, r.isIn, r.finDate, d0.optString("party"), r.amount, d0.optString("mode").ifEmpty { "Cash" }, ref0,

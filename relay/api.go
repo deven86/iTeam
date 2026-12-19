@@ -60,6 +60,9 @@ type Server struct {
 
 	pairOnce sync.Once
 	pairs    *pairings
+
+	speedOnce sync.Once
+	speedS    *speedStats
 }
 
 // quietEvery: at most one push for silent changes per device in this time; the app collects the rest when opened.
@@ -148,7 +151,13 @@ func (s *Server) limit(h http.Handler) http.Handler {
 		if r.URL.Path == "/v1/login" || r.URL.Path == "/v1/claim/start" {
 			cost = 10
 		}
-		if !s.limiter.allow(clientIP(r), cost) {
+		// Per signed-in device (19 Dec 2026), not per internet address: a whole office on one Wi-Fi shared one limit.
+		key := clientIP(r)
+		if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") && len(h) > 27 {
+			key = "t:" + hashToken(strings.TrimPrefix(h, "Bearer "))[:16]
+		}
+		if !s.limiter.allow(key, cost) {
+			s.speed().count(&s.speed().refused)
 			fail(w, 429, "slow down")
 			return
 		}
@@ -547,6 +556,8 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	failed := map[string]string{}
 	var jobs []pushJob
 	s.st.mu.Lock()
+	// One disk flush for the whole send (group commit), still before anyone is answered.
+	s.st.beginBatch()
 	for _, e := range in.Envelopes {
 		switch {
 		case !idRe.MatchString(e.ID):
@@ -581,6 +592,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		// Pushes only for what a person should notice: an alert for loud items, at most one quiet wake-up per device
 		// every 10 minutes for silent changes, and none for bulk data (it is collected when the app is open).
 		if env.isBulk() {
+			s.speed().count(&s.speed().bulkHeld)
 			continue
 		}
 		for _, d := range s.st.devices {
@@ -590,6 +602,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 						s.quietAt = map[string]time.Time{}
 					}
 					if t, ok := s.quietAt[d.ID]; ok && time.Since(t) < quietEvery {
+						s.speed().count(&s.speed().quietHeld)
 						continue
 					}
 					s.quietAt[d.ID] = time.Now()
@@ -599,6 +612,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 			}
 		}
 	}
+	s.st.endBatch()
 	s.st.mu.Unlock()
 	for _, j := range jobs {
 		select {
@@ -696,7 +710,11 @@ func (s *Server) inboxH(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 					break
 				}
 				total += e.bodySize()
-				out = append(out, envOut{e.Seq, e.ID, e.Sndr, e.Conv, e.Kind, e.Loud, e.Body, e.Created, ""})
+				lane := ""
+				if e.isBulk() {
+					lane = "bulk"
+				}
+				out = append(out, envOut{e.Seq, e.ID, e.Sndr, e.Conv, e.Kind, e.Loud, e.Body, e.Created, lane})
 			}
 		} else {
 			if lane != "bulk" {
@@ -730,6 +748,13 @@ func (s *Server) inboxH(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		}
 		if len(out) > 0 || wait <= 0 || time.Now().After(deadline) {
 			s.st.mu.Unlock()
+			if len(out) > 0 {
+				created := make([]time.Time, len(out))
+				for i := range out {
+					created[i] = out[i].Created
+				}
+				s.speed().handedOut(a.device, out, created)
+			}
 			// The bodies are read from their files here, outside the lock, so nobody else waits on the disk.
 			for i := range out {
 				b, err := s.st.body(out[i].Seq, out[i].Body)

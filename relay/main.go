@@ -96,6 +96,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go s.housekeeping(ctx, []byte(os.Getenv("BACKUP_KEY")))
+	go s.speedLoop(ctx, dataDir)
 
 	handler := s.Routes()
 	domain := os.Getenv("RELAY_DOMAIN")

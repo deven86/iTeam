@@ -201,3 +201,20 @@ try:
         print("%6d  %s" % (v, k))
 except Exception as e:
     print("log unreadable:", type(e).__name__)
+
+# Speed figures the server keeps itself (19 Dec 2026): waits per lane, pushes, rate-limit refusals. Counts only.
+print("\n== speed.json (waits in seconds; counts since the server started)")
+try:
+    with open(os.path.join(D, "speed.json")) as f:
+        sp = json.load(f)
+    for lane in ("live", "bulk"):
+        w = sp.get("waitSeconds", {}).get(lane, {})
+        if w.get("n"):
+            print("%-5s n=%d  p50=%.1f  p90=%.1f  p95=%.1f  max=%.1f" % (lane, w["n"], w["p50"], w["p90"], w["p95"], w["max"]))
+        else:
+            print("%-5s no items collected yet" % lane)
+    print("pushes:", sp.get("pushes"), " refused (429):", sp.get("refused429"), " since:", sp.get("since"))
+except FileNotFoundError:
+    print("not written yet (the server writes it every 5 minutes)")
+except Exception as e:
+    print("unreadable:", type(e).__name__)

@@ -122,6 +122,8 @@ type Store struct {
 	jsize    int64
 	waiters  map[string][]chan struct{} // userID -> long-poll waiters
 	unsynced bool                       // body files written since the last snapshot
+	batch    int                        // beginBatch depth
+	dirty    bool                       // journal lines not flushed yet (inside a batch)
 }
 
 var errNotFound = errors.New("not found")
@@ -299,6 +301,21 @@ func (s *Store) replay() error {
 	}
 }
 
+// beginBatch / endBatch (group commit, 19 Dec 2026): journal lines written in between reach the disk with one flush at
+// endBatch — a 300-message send was 300 flushes. Caller holds s.mu for the whole batch and answers only afterwards.
+func (s *Store) beginBatch() { s.batch++ }
+
+func (s *Store) endBatch() error {
+	if s.batch > 0 {
+		s.batch--
+	}
+	if s.batch == 0 && s.dirty {
+		s.dirty = false
+		return s.journal.Sync()
+	}
+	return nil
+}
+
 // write journals an operation and applies it. Caller holds s.mu.
 func (s *Store) write(name string, v any) error {
 	d, err := json.Marshal(v)
@@ -310,7 +327,9 @@ func (s *Store) write(name string, v any) error {
 	if _, err := s.journal.Write(line); err != nil {
 		return err
 	}
-	if err := s.journal.Sync(); err != nil {
+	if s.batch > 0 {
+		s.dirty = true
+	} else if err := s.journal.Sync(); err != nil {
 		return err
 	}
 	s.jsize += int64(len(line))

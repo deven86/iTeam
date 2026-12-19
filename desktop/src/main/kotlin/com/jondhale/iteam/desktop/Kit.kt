@@ -141,6 +141,14 @@ fun Avatar(name: String, size: Int = 42, selected: Boolean = false) {
 /** A text box in the current theme: roomy, with the accent line when you type in it. With [label] the label sits above it. */
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 48, label: String? = null) {
+    // 19 Dec 2026: inside a form window every box gets its name above it (the hint used to vanish once you typed,
+    // so you couldn't tell which box was which) and a little room below. Search boxes keep a plain hint.
+    val auto = label == null && LocalInSheet.current && placeholder.isNotBlank() && !placeholder.startsWith("Search") && !placeholder.startsWith("Type")
+    FieldBox(value, onChange, if (auto) "" else placeholder, if (auto) modifier.padding(bottom = 10.dp) else modifier, singleLine, minHeight, if (auto) placeholder else label)
+}
+
+@Composable
+private fun FieldBox(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier, singleLine: Boolean, minHeight: Int, label: String?) {
     val t = Look.t
     val shape = RoundedCornerShape(if (Look.themeId == "fluent") 6.dp else 14.dp)
     val src = remember { MutableInteractionSource() }
@@ -160,6 +168,9 @@ fun Field(value: String, onChange: (String) -> Unit, placeholder: String, modifi
         box(Modifier.fillMaxWidth())
     }
 }
+
+/** True inside a form window (Sheet): boxes there always show their names above them. */
+val LocalInSheet = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** A labelled dropdown: one tidy box instead of a long row of chips. */
 @Composable
@@ -248,6 +259,7 @@ fun Sheet(title: String, onClose: () -> Unit, width: Int = 560, content: @Compos
     val w = minOf(maxOf(width + 260, 860), (screen.width * 0.9).toInt()).dp
     val h = minOf(980, (screen.height * 0.9).toInt()).dp
     val body: @Composable () -> Unit = {
+        androidx.compose.runtime.CompositionLocalProvider(LocalInSheet provides true) {
         androidx.compose.material3.MaterialTheme(colorScheme = Look.colors) {
             val p = remember { Animatable(if (Look.calm) 1f else 0f) }
             LaunchedEffect(Unit) { p.animateTo(1f, tween(420, easing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1.08f))) }
@@ -263,6 +275,7 @@ fun Sheet(title: String, onClose: () -> Unit, width: Int = 560, content: @Compos
                     Spacer(Modifier.height(24.dp))
                 }
             }
+        }
         }
     }
     // Pictures for checking (shots): a window can't be drawn off screen, so the form is drawn over the page instead.

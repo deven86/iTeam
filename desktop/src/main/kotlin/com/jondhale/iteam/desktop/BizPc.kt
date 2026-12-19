@@ -157,8 +157,8 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
                 if (school) StatTile("Enquiries", "${parents.count { it.status in listOf("Enquiry", "Registered", "Applied") }}", Look.red, Modifier.weight(1f), 150) { stage = "Enquiry" }
             }
             if (school) { Spacer(Modifier.height(14.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Btn("🏫 Schools & institutes", Modifier.weight(1f)) { institutes = true }
-                Pick("", listOf("" to "👥 Whole class at once…", "attendance" to "✓ Class attendance", "notice" to "📣 Notice", "homework" to "📚 Homework", "fee" to "₹ Fees", "promote" to "🎓 Results & promotion"), "",
+                Btn("🏫 Schools", Modifier.weight(1f)) { institutes = true }
+                Pick("", listOf("" to "👥 Whole class…", "attendance" to "✓ Class attendance", "notice" to "📣 Notice", "homework" to "📚 Homework", "fee" to "₹ Fees", "promote" to "🎓 Results & promotion"), "",
                     Modifier.weight(1f)) { if (it.isNotEmpty()) classAct = it } } }
             Spacer(Modifier.height(14.dp))
             Field(query, { query = it }, if (school) "🔍  Search name, GR no., roll no., parent" else "🔍  Search", Modifier.fillMaxWidth())

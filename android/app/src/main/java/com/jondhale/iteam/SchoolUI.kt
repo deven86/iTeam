@@ -10,6 +10,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,14 +111,25 @@ fun SchoolSetupDialog(app: AppState, company: Rec?, onDone: () -> Unit) {
     teacherFor?.let { c -> PersonPicker(app, onPick = { u -> if (u != null) { c.put("teacherID", u).put("teacherName", app.store.name(u)); tick++ }; teacherFor = null }) }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FeeAdder(add: (String, Double, String) -> Unit) {
     var head by remember { mutableStateOf("Tuition") }; var amt by remember { mutableStateOf("") }; var due by remember { mutableStateOf("") }
+    // 19 Dec 2026: the due date is picked on a calendar (typing still works).
+    var pickDue by remember { mutableStateOf(false) }
+    val dmy = remember { java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC"); isLenient = false } }
+    if (pickDue) {
+        val st = rememberDatePickerState(initialSelectedDateMillis = runCatching { dmy.parse(due.trim())?.time }.getOrNull())
+        DatePickerDialog(onDismissRequest = { pickDue = false },
+            confirmButton = { TextButton({ st.selectedDateMillis?.let { due = dmy.format(java.util.Date(it)) }; pickDue = false }) { Text(tr("OK")) } },
+            dismissButton = { TextButton({ due = ""; pickDue = false }) { Text(tr("No date")) } }) { DatePicker(st) }
+    }
     Row(Modifier.horizontalScroll(rememberScrollState())) { School.feeHeads.forEach { h -> FilterChip(head == h, { head = h }, { Text(h) }, Modifier.padding(end = 4.dp)) } }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(amt, { amt = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("₹") }, modifier = Modifier.weight(1f), singleLine = true)
         Spacer(Modifier.width(6.dp))
-        OutlinedTextField(due, { due = it }, label = { Text(tr("Due dd-mm-yyyy")) }, modifier = Modifier.weight(1.3f), singleLine = true)
+        OutlinedTextField(due, { due = it }, label = { Text(tr("Due dd-mm-yyyy")) }, modifier = Modifier.weight(1.3f), singleLine = true,
+            trailingIcon = { IconButton({ pickDue = true }) { Icon(Icons.Default.DateRange, tr("Pick a date")) } })
         TextButton({ add(head, num(amt), due.trim()); amt = ""; due = "" }, enabled = num(amt) > 0) { Text(tr("Add")) }
     }
 }

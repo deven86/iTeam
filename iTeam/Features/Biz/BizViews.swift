@@ -1183,6 +1183,10 @@ struct BizEditor: View {
                     TextField(label, text: Binding(get: { extra[label] ?? "" }, set: { extra[label] = $0 }))
                         .keyboardType(label.contains("%") ? .decimalPad : .default)
                 }
+                // 19 Dec 2026: the school's own extra student / fee details (its set-up → Your own fields).
+                ForEach(schoolCustom.filter { canAll || teacherFields.contains($0) }, id: \.self) { label in
+                    TextField(label, text: Binding(get: { extra[label] ?? "" }, set: { extra[label] = $0 }))
+                }
                 if existing?.status == "Approving" {
                     Label("Paid — waiting for a group admin to approve", systemImage: "hourglass").font(.caption).foregroundStyle(.orange)
                 }
@@ -1349,6 +1353,14 @@ struct BizEditor: View {
     /// School: a class teacher (not the owner or an admin) fills only the details the school chose.
     private var canAll: Bool { !isStudent || engine.schoolCanEditAll(existing) }
     private var teacherFields: [String] { existing.flatMap { engine.schoolOf($0).0?.allowed } ?? SchoolKeys.defaultTeacherFields }
+
+    private var schoolCustom: [String] {
+        guard spec.module == "admissions" else { return [] }
+        let cid = kind.id == "applicant" ? (extra["company"] ?? "") : (parent?.extra["company"] ?? "")
+        guard let sc = engine.attRecord(cid)?.company.school else { return [] }
+        let l = kind.id == "applicant" ? (sc.studentFields ?? []) : ["fee", "payment"].contains(kind.id) ? (sc.feeFields ?? []) : []
+        return l.filter { !$0.isEmpty && !kind.extras.contains($0) }
+    }
 
     private func save() {
         let keys = Set(kind.fields.map(\.key))

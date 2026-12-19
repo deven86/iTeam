@@ -49,6 +49,9 @@ struct SchoolSetupData: Codable, Hashable {
     var board = "", university = "", examBody = "", affiliation = "", address = "", principal = "", phone = "", year = ""
     var teacherFields: [String]? = SchoolKeys.defaultTeacherFields
     var classes: [SchoolClass] = []
+    /// 19 Dec 2026: the school's own extra student details and fee details (custom fields).
+    var studentFields: [String]? = nil
+    var feeFields: [String]? = nil
     var allowed: [String] { teacherFields ?? SchoolKeys.defaultTeacherFields }
     init() {}
     init(from d: Decoder) throws {
@@ -58,6 +61,8 @@ struct SchoolSetupData: Codable, Hashable {
         address = s(.address); principal = s(.principal); phone = s(.phone); year = s(.year)
         teacherFields = try? c.decodeIfPresent([String].self, forKey: .teacherFields)
         classes = (try? c.decodeIfPresent([SchoolClass].self, forKey: .classes)) ?? []
+        studentFields = try? c.decodeIfPresent([String].self, forKey: .studentFields)
+        feeFields = try? c.decodeIfPresent([String].self, forKey: .feeFields)
     }
 }
 
@@ -271,7 +276,13 @@ struct SchoolSetupView: View {
                 .onDelete { s.classes.remove(atOffsets: $0) }
             } header: { Text("Classes / years") } footer: { Text("Set each class's fees once — every student admitted to it gets them. The class teacher gets a group with you where the class's students are.") }
             Section {
-                ForEach(School.extras, id: \.self) { x in
+                TextField("Extra student details — one per line", text: Binding(get: { (s.studentFields ?? []).joined(separator: "\n") },
+                                                                                set: { s.studentFields = SchoolDocs.lines($0, keepLast: true) }), axis: .vertical).lineLimit(2...6)
+                TextField("Extra fee details — one per line", text: Binding(get: { (s.feeFields ?? []).joined(separator: "\n") },
+                                                                            set: { s.feeFields = SchoolDocs.lines($0, keepLast: true) }), axis: .vertical).lineLimit(2...6)
+            } header: { Text("Your own fields") } footer: { Text("When rules change or you need something new (Aadhaar no., house, concession…), add it here — it appears on every student or fee form.") }
+            Section {
+                ForEach(School.extras + (s.studentFields ?? []).filter { !$0.isEmpty }, id: \.self) { x in
                     Toggle(x, isOn: Binding(get: { s.allowed.contains(x) }, set: { on in var a = s.allowed; if on { if !a.contains(x) { a.append(x) } } else { a.removeAll { $0 == x } }; s.teacherFields = a }))
                 }
             } header: { Text("What a class teacher can fill") } footer: { Text("The owner and admins fill everything; a class teacher fills only these (and adds attendance, homework, marks, notes and notices).") }
@@ -354,6 +365,9 @@ struct StudentPortalHeader: View {
     let kids: [BizRecord]
     @EnvironmentObject var engine: SyncEngine
     @State private var addFamily = false
+    @State private var receipts = false
+    @State private var lc = false
+    @State private var share: ShareItems?
     @Query(filter: #Predicate<Contact> { $0.saved && !$0.blocked }, sort: \Contact.name) private var contacts: [Contact]
     var body: some View {
         let x = student.extra
@@ -396,6 +410,12 @@ struct StudentPortalHeader: View {
                         .buttonStyle(.borderedProminent).tint(.white).foregroundStyle(.black)
                 }
                 if let r = cl?.roster, !r.isEmpty { Text("🗓 " + r).font(.caption).foregroundStyle(.white.opacity(0.9)) }
+                HStack(spacing: 8) {
+                    let pays = kids.filter { $0.kind == "payment" && !$0.deleted && $0.amount > 0 }
+                    if !pays.isEmpty { Button("🧾 Fee receipts (\(pays.count))") { receipts = true }.buttonStyle(.bordered).tint(.white) }
+                    if all { Button("📜 " + ((student.extra[SchoolDocs.lcNo] ?? "").isEmpty ? "Leaving cert." : (student.extra[SchoolDocs.lcNo] ?? ""))) { lc = true }.buttonStyle(.bordered).tint(.white) }
+                    Button("🪪 ID card") { if let u = engine.idCardPDF(student) { share = ShareItems(items: [u]) } }.buttonStyle(.bordered).tint(.white)
+                }.font(.caption)
                 let fam = SchoolKeys.family(student).map { engine.name(of: $0) }.joined(separator: ", ")
                 if !fam.isEmpty { Text("On iTeam: " + fam).font(.caption).foregroundStyle(.white.opacity(0.85)) }
             }
@@ -409,6 +429,9 @@ struct StudentPortalHeader: View {
                 } label: { Label("Add parent / guardian / student on iTeam", systemImage: "person.2.badge.plus") }
             }
         }
+        .sheet(isPresented: $receipts) { NavigationStack { FeeReceiptsView(payments: kids.filter { $0.kind == "payment" && !$0.deleted && $0.amount > 0 }.sorted { ($0.date ?? $0.createdAt) > ($1.date ?? $1.createdAt) }) } }
+        .sheet(isPresented: $lc) { NavigationStack { LeavingCertificateView(s: student) } }
+        .sheet(item: $share) { ShareSheet(items: $0.items) }
     }
     private func link(_ u: String) {
         var p = BizPayload(student); var e = student.extra
@@ -434,5 +457,210 @@ extension School {
         if years(type) > 0 { return (1...years(type)).map { yearName($0) } }
         if type.hasPrefix("International") { return school + ["11th (IB DP 1)", "12th (IB DP 2)"] }
         return school
+    }
+}
+
+
+// MARK: - 19 Dec 2026: leaving certificate, ID card, fee receipts (same rules as Android and the PC)
+
+enum SchoolDocs {
+    static let lcNo = "LC no.", lcDate = "LC date"
+    static let lcFields = ["Date of leaving", "Reason for leaving", "Progress", "Conduct", "Last class attended", "Whether qualified for promotion", "Remarks"]
+    static let idFields = ["Standard / year", "Division", "Roll no.", "GR no.", "Date of birth", "Blood group", "Father's phone", "Mother's phone", "Address", "Transport (bus route)"]
+    /// One per line (or comma); `keepLast` keeps an empty last line while typing.
+    static func lines(_ t: String, keepLast: Bool = false) -> [String] {
+        var out = t.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        if !keepLast { out = out.filter { !$0.isEmpty } }
+        return out
+    }
+    static func rows(_ s: BizRecord, school: String) -> [(String, String)] {
+        let x = s.extra
+        let r: [(String, String)] = [("Name of the student", s.title), ("Mother's name", x["Mother's name"] ?? ""), ("Father's name", x["Father's name"] ?? ""),
+            ("GR no.", x["GR no."] ?? ""), ("Govt ID (APAAR / PEN / Saral)", x["Govt ID (APAAR / PEN / Saral)"] ?? ""), ("Date of birth", x["Date of birth"] ?? ""),
+            ("Gender", x["Gender"] ?? ""), ("Category", x["Category"] ?? ""), ("Previous school / college", x["Previous school / college"] ?? ""),
+            ("Board / university", x["Board / university"] ?? ""), ("Last class attended", (x["Last class attended"] ?? "").isEmpty ? (x["Standard / year"] ?? "") : (x["Last class attended"] ?? "")),
+            ("Date of leaving", x["Date of leaving"] ?? ""), ("Reason for leaving", x["Reason for leaving"] ?? ""), ("Progress", x["Progress"] ?? ""),
+            ("Conduct", x["Conduct"] ?? ""), ("Whether qualified for promotion", x["Whether qualified for promotion"] ?? ""), ("Remarks", x["Remarks"] ?? "")]
+        return r.filter { !$0.1.isEmpty }
+    }
+}
+
+@MainActor
+extension SyncEngine {
+    func schoolOwner(_ s: BizRecord) -> String { let o = attRecord(s.extra["company"] ?? "")?.company.ownerID ?? ""; return o.isEmpty ? s.ownerID : o }
+
+    /// Issues the leaving certificate once (server number, owner only) or returns it as a duplicate.
+    func issueLC(_ s: BizRecord, details: [String: String]) async throws -> (BizRecord, Bool) {
+        if !(s.extra[SchoolDocs.lcNo] ?? "").isEmpty { return (s, true) }
+        guard schoolOwner(s) == me else { throw VoucherError.notOwner(name(of: schoolOwner(s))) }
+        let company = s.extra["company"] ?? ""
+        let year = Calendar.current.component(.year, from: .now)
+        let all = (try? context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.module == "admissions" }))) ?? []
+        let floor = all.filter { ($0.extra["company"] ?? "") == company }.compactMap { Int(($0.extra[SchoolDocs.lcNo] ?? "").split(separator: "-").last ?? "") }.max() ?? 0
+        let n = try await docNumber(book: company.isEmpty ? "personal" : company, series: "LC|\(year)", floor: floor)
+        var p = BizPayload(s); var x = s.extra
+        for (k, v) in details where !v.trimmingCharacters(in: .whitespaces).isEmpty { x[k] = v.trimmingCharacters(in: .whitespaces) }
+        x[SchoolDocs.lcNo] = "LC-\(year)-" + String(format: "%04d", n)
+        x[SchoolDocs.lcDate] = Date.now.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year()).replacingOccurrences(of: "/", with: "-")
+        p.extra = x; p.status = "Left / TC issued"; p.at = .now
+        saveBiz(p, convID: s.convID)
+        return (s, false)
+    }
+
+    func lcPDF(_ s: BizRecord, duplicate: Bool) -> URL? {
+        let co = attRecord(s.extra["company"] ?? "")?.company
+        let school = co?.name ?? myName
+        let sc = co?.school
+        var h = duplicate ? "<div style='border:2px solid #c00;color:#c00;text-align:center;font-weight:bold;letter-spacing:4px;padding:4px;margin-bottom:10px'>DUPLICATE COPY</div>" : ""
+        h += "<div style='border:2px solid #222;border-radius:10px;padding:18px'>"
+        h += "<div style='text-align:center'><div style='font-size:20px;font-weight:bold'>\(PDFMaker.esc(school))</div>"
+        h += "<div style='font-size:11px;color:#555'>\(PDFMaker.esc([sc?.address ?? "", sc?.board ?? "", sc?.affiliation ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")))</div>"
+        h += "<div style='font-size:17px;font-weight:bold;letter-spacing:3px;margin-top:12px'>LEAVING CERTIFICATE</div></div>"
+        h += "<table style='width:100%;margin:8px 0'><tr><td><b>No.</b> \(PDFMaker.esc(s.extra[SchoolDocs.lcNo] ?? ""))</td><td style='text-align:right'><b>Date</b> \(PDFMaker.esc(s.extra[SchoolDocs.lcDate] ?? ""))</td></tr></table>"
+        h += "<table style='width:100%;border-collapse:collapse'>"
+        for (k, v) in SchoolDocs.rows(s, school: school) { h += "<tr><td style='padding:5px;border-bottom:1px solid #ddd;width:42%;color:#444'>\(PDFMaker.esc(k))</td><td style='padding:5px;border-bottom:1px solid #ddd'><b>\(PDFMaker.esc(v))</b></td></tr>" }
+        h += "</table><p style='font-size:11px;margin-top:12px'>Certified that the above information is in accordance with the school register of \(PDFMaker.esc(school)).</p>"
+        h += "<table style='width:100%;margin-top:40px;font-size:11px'><tr><td>Class teacher</td><td style='text-align:center'>Clerk</td><td style='text-align:right'>Principal / Head</td></tr></table></div>"
+        return PDFMaker.make(title: "Leaving certificate \(s.extra[SchoolDocs.lcNo] ?? "")\(duplicate ? " (duplicate)" : "")", bodyHTML: h,
+                             fileName: "Leaving certificate \(s.title)", module: "Admissions", icon: "graduationcap", colors: [0x0F2027, 0x00B4DB], qr: "iteam://item/biz/\(s.id)")
+    }
+
+    /// The ID card (front and back, CR80 size) on an A4 page to print and cut.
+    func idCardPDF(_ s: BizRecord) -> URL? {
+        let co = attRecord(s.extra["company"] ?? "")?.company
+        let front = ImageRenderer(content: IDCardFront(s: s, school: co?.name ?? myName, year: co?.school?.year ?? "", logo: CompanyBrand.current?.0))
+        front.scale = 4
+        let back = ImageRenderer(content: IDCardBack(s: s, school: co?.name ?? myName, sc: co?.school))
+        back.scale = 4
+        guard let f = front.uiImage, let b = back.uiImage else { return nil }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ID card \(s.title.filter { $0.isLetter || $0.isNumber || $0 == " " }).pdf")
+        let page = CGRect(x: 0, y: 0, width: 595, height: 842)
+        let data = UIGraphicsPDFRenderer(bounds: page).pdfData { ctx in
+            ctx.beginPage()
+            f.draw(in: CGRect(x: 40, y: 60, width: 243, height: 153)); b.draw(in: CGRect(x: 307, y: 60, width: 243, height: 153))
+            PDFMaker.drawText("Print at 100% and cut along the edges. Front (left) and back (right).", at: CGPoint(x: 40, y: 228), font: .systemFont(ofSize: 8), color: .gray)
+        }
+        try? data.write(to: url)
+        return url
+    }
+}
+
+struct IDCardFront: View {
+    let s: BizRecord; let school: String; let year: String; let logo: UIImage?
+    var body: some View {
+        let x = s.extra
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                if let logo { Image(uiImage: logo).resizable().scaledToFit().frame(width: 26, height: 26) }
+                VStack(alignment: .leading, spacing: 1) { Text(school).font(.system(size: 9.5, weight: .bold)).lineLimit(1); Text("STUDENT IDENTITY CARD").font(.system(size: 6.5)) }
+                Spacer()
+            }.foregroundStyle(.white).padding(.horizontal, 8).frame(height: 34)
+            .background(LinearGradient(colors: [Color(red: 0.06, green: 0.13, blue: 0.15), Color(red: 0, green: 0.71, blue: 0.86)], startPoint: .leading, endPoint: .trailing))
+            HStack(alignment: .top, spacing: 8) {
+                Text(s.title.split(separator: " ").prefix(2).map { String($0.prefix(1)).uppercased() }.joined()).font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(Color(red: 0.17, green: 0.33, blue: 0.39)).frame(width: 54, height: 66).background(Color(red: 0.91, green: 0.96, blue: 0.97), in: RoundedRectangle(cornerRadius: 6))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(s.title).font(.system(size: 10.5, weight: .bold)).lineLimit(1)
+                    ForEach(SchoolDocs.idFields.filter { !(x[$0] ?? "").isEmpty }.prefix(6), id: \.self) { k in
+                        Text("\(k == "Standard / year" ? "Class" : k.hasSuffix("'s phone") ? "Parent ph." : k == "Transport (bus route)" ? "Bus" : k): \(x[k] ?? "")").font(.system(size: 7.2)).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }.padding(8)
+            Spacer(minLength: 0)
+            HStack { Text(year.isEmpty ? "" : "Year \(year)").font(.system(size: 7)); Spacer()
+                if let q = QRCode.image("iteam://item/biz/\(s.id)") { Image(uiImage: q).interpolation(.none).resizable().frame(width: 40, height: 40) } }.padding(.horizontal, 8).padding(.bottom, 6)
+        }
+        .foregroundStyle(.black).frame(width: 243, height: 153).background(.white).clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.gray.opacity(0.5), lineWidth: 0.8))
+    }
+}
+
+struct IDCardBack: View {
+    let s: BizRecord; let school: String; let sc: SchoolSetupData?
+    var body: some View {
+        let x = s.extra
+        VStack(alignment: .leading, spacing: 3) {
+            Text(school).font(.system(size: 9.5, weight: .bold)).lineLimit(1)
+            ForEach([sc?.address ?? "", (sc?.phone ?? "").isEmpty ? "" : "Office: \(sc?.phone ?? "")", (sc?.principal ?? "").isEmpty ? "" : "Principal: \(sc?.principal ?? "")"].filter { !$0.isEmpty }, id: \.self) {
+                Text($0).font(.system(size: 7.2)).lineLimit(3) }
+            let em = [x["Emergency contact name"] ?? "", x["Emergency contact phone"] ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+            if !em.isEmpty { Text("Emergency: " + em).font(.system(size: 7.2)).padding(.top, 4) }
+            if let a = x["Address"], !a.isEmpty { Text("Address: " + a).font(.system(size: 7.2)).lineLimit(2) }
+            Spacer(minLength: 0)
+            Text("If found, please return to the school.").font(.system(size: 7))
+            HStack { Spacer(); VStack(spacing: 1) { Rectangle().frame(width: 80, height: 0.6); Text("Principal").font(.system(size: 7)) } }
+        }
+        .foregroundStyle(.black).padding(10).frame(width: 243, height: 153, alignment: .topLeading).background(.white).clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.gray.opacity(0.5), lineWidth: 0.8))
+    }
+}
+
+/// The leaving certificate: the owner fills the details and issues it once; afterwards it prints as a duplicate.
+struct LeavingCertificateView: View {
+    let s: BizRecord
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var vals: [String: String] = [:]
+    @State private var busy = false
+    @State private var problem: String?
+    @State private var share: ShareItems?
+    var body: some View {
+        let issued = s.extra[SchoolDocs.lcNo] ?? ""
+        let owner = engine.schoolOwner(s) == engine.me
+        Form {
+            Section { Text(!issued.isEmpty ? "Issued on \(s.extra[SchoolDocs.lcDate] ?? ""). Its number and details can't be changed; this prints a DUPLICATE COPY."
+                           : !owner ? "Only the school's owner issues the original leaving certificate."
+                           : "The number comes from the iTeam server when you issue it, is never repeated in this school, and can't be changed afterwards.").font(.footnote) }
+            if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+            Section("Details") {
+                ForEach(SchoolDocs.lcFields, id: \.self) { k in
+                    TextField(k, text: Binding(get: { vals[k] ?? "" }, set: { vals[k] = $0 })).disabled(!issued.isEmpty)
+                }
+            }
+            Section {
+                Button(busy ? "Getting the number…" : issued.isEmpty ? "Issue leaving certificate" : "Print duplicate copy") {
+                    busy = true
+                    Task { defer { busy = false }
+                        do { let (st, dup) = try await engine.issueLC(s, details: vals)
+                            if let u = engine.lcPDF(st, duplicate: dup) { share = ShareItems(items: [u]); Haptics.success() }
+                        } catch { problem = error.localizedDescription; Haptics.warning() } }
+                }.disabled(busy || (issued.isEmpty && !owner))
+            }
+        }
+        .navigationTitle("Leaving certificate" + (issued.isEmpty ? "" : " · " + issued))
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        .sheet(item: $share) { ShareSheet(items: $0.items) }
+        .onAppear {
+            for k in SchoolDocs.lcFields { vals[k] = s.extra[k] ?? "" }
+            if (vals["Last class attended"] ?? "").isEmpty { vals["Last class attended"] = s.extra["Standard / year"] ?? "" }
+            if (vals["Date of leaving"] ?? "").isEmpty { vals["Date of leaving"] = Date.now.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year()).replacingOccurrences(of: "/", with: "-") }
+        }
+    }
+}
+
+/// Each fee payment's receipt, issued on its Finance entry (server number, owner original, duplicates, QR).
+struct FeeReceiptsView: View {
+    let payments: [BizRecord]
+    @EnvironmentObject var engine: SyncEngine
+    @Environment(\.dismiss) private var dismiss
+    @Query private var fin: [FinRecord]
+    var body: some View {
+        List {
+            Section { Text("The owner issues the original (its number comes from the iTeam server and is never repeated); everyone else prints a duplicate copy.").font(.footnote) }
+            ForEach(payments) { pmt in
+                let r = fin.first { $0.id == "fin_sf_" + pmt.id && !$0.deleted }
+                if let r {
+                    NavigationLink { VoucherEditor(v: VoucherEditor.from(r, engine: engine), locked: Voucher.issued(r) != nil) } label: {
+                        VStack(alignment: .leading) { Text(BizSpecs.money(pmt.amount) + " · " + (pmt.date ?? pmt.createdAt).formatted(date: .abbreviated, time: .omitted))
+                            Text(r.d.voucherNo.map { "Receipt \($0)" } ?? "No receipt yet — tap to issue").font(.caption).foregroundStyle(.secondary) }
+                    }
+                } else {
+                    VStack(alignment: .leading) { Text(BizSpecs.money(pmt.amount)); Text("Not in the school's Finance (recorded by someone outside the school staff)").font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+        }
+        .navigationTitle("Fee receipts")
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
     }
 }

@@ -762,7 +762,17 @@ struct EventApplier {
             r.title = p.title; r.subtitle = p.subtitle; r.phone = p.phone; r.amount = p.amount
             r.date = p.date; r.due = p.due; r.status = p.status; r.notes = p.notes; r.updatedAt = p.at
             if let f = p.files { r.files = f }
-            if let x = p.extra { r.extra = x }
+            if var x = p.extra {
+                // 19 Dec 2026 (same as Android/PC): a numbered leaving certificate keeps its number and details; a new
+                // number from anyone but the school's owner is dropped.
+                let old = r.extra
+                if !(old[SchoolDocs.lcNo] ?? "").isEmpty {
+                    for k in [SchoolDocs.lcNo, SchoolDocs.lcDate] + SchoolDocs.lcFields { x[k] = old[k] }
+                } else if !(x[SchoolDocs.lcNo] ?? "").isEmpty, let owner = engine.attRecord(x["company"] ?? "")?.company.ownerID, !owner.isEmpty, e.from != owner {
+                    x[SchoolDocs.lcNo] = nil; x[SchoolDocs.lcDate] = nil
+                }
+                r.extra = x
+            }
             if p.deleted && !wasDeleted { r.deleted = true; r.deletedBy = e.from }
             // The owner restored it (a deleted matter opened from a link has a Restore button).
             if !p.deleted && wasDeleted && r.ownerID == e.from { r.deleted = false; r.deletedBy = "" }

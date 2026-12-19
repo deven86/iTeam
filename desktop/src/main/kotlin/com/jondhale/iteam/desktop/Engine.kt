@@ -70,7 +70,8 @@ object Engine {
 
     fun stop() { running = false }
 
-    private fun unreadNow() = runCatching { synchronized(store) { store.convs.values.sumOf { it.unread } } }.getOrDefault(0)
+    // Muted chats (same list as the phones) never ring.
+    private fun unreadNow() = runCatching { val muted = store.prefList("chats.muted", emptyList()).toSet(); synchronized(store) { store.convs.values.filter { it.id !in muted }.sumOf { it.unread } } }.getOrDefault(0)
 
     fun refreshNow() { Thread { runCatching { sync.poll(); tick.intValue++ } }.start() }
 

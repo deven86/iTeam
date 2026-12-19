@@ -19,7 +19,7 @@ import com.jondhale.iteam.*
 val Reactions = listOf("👍", "❤️", "😂", "😮", "🙏", "👏")
 
 /** The right-click menu of one message. */
-fun messageMenu(m: Msg, mine: Boolean, onReply: () -> Unit, onForward: () -> Unit, onEdit: () -> Unit): List<androidx.compose.foundation.ContextMenuItem> {
+fun messageMenu(m: Msg, mine: Boolean, onReply: () -> Unit, onForward: () -> Unit, onEdit: () -> Unit, onTask: () -> Unit = {}): List<androidx.compose.foundation.ContextMenuItem> {
     val items = mutableListOf<androidx.compose.foundation.ContextMenuItem>()
     if (m.deleted) return items
     items += androidx.compose.foundation.ContextMenuItem("Reply", onReply)
@@ -28,6 +28,7 @@ fun messageMenu(m: Msg, mine: Boolean, onReply: () -> Unit, onForward: () -> Uni
     if (m.text.isNotBlank()) items += androidx.compose.foundation.ContextMenuItem("Copy") {
         java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(m.text), null); Toast.show("Copied") }
     items += androidx.compose.foundation.ContextMenuItem("Forward…", onForward)
+    if (m.text.isNotBlank()) items += androidx.compose.foundation.ContextMenuItem("Make a task from this…", onTask)
     if (mine && m.text.isNotBlank() && m.atts.isEmpty()) items += androidx.compose.foundation.ContextMenuItem("Edit", onEdit)
     if (mine) items += androidx.compose.foundation.ContextMenuItem("Delete for everyone") { bg { Engine.sync.unsend(m.conv, m.id) } }
     items += androidx.compose.foundation.ContextMenuItem("Delete for me") { bg { Engine.sync.deleteForMe(m) } }
@@ -155,4 +156,80 @@ fun GroupInfoSheet(convID: String, onClose: () -> Unit) {
         if (!c.left) ButtonBar { SoftBtn("Close") { onClose() }; Btn(if (leaving) "Tap again to leave" else "Leave group", color = Look.red) {
             if (!leaving) leaving = true else { bg { Engine.sync.leave(convID); Engine.tick.intValue++ }; onClose() } } }
     }
+}
+
+
+fun isMuted(id: String) = id in Engine.store.prefList("chats.muted", emptyList())
+fun setMuted(id: String, on: Boolean) { val l = Engine.store.prefList("chats.muted", emptyList()).toSet(); Engine.store.setPref("chats.muted", (if (on) l + id else l - id).toList()); Engine.tick.intValue++ }
+
+private fun parseWhen(d: String, t: String): Long? = runCatching {
+    java.text.SimpleDateFormat("dd-MM-yyyy HH:mm", java.util.Locale.US).apply { isLenient = false }.parse(d.trim() + " " + t.trim().ifEmpty { "09:00" })?.time }.getOrNull()
+
+/** ✨ Magic moment: the message is sent now but shows (and rings) at the chosen time — the same as the phones. */
+@Composable
+fun MagicMomentSheet(convID: String, start: String, onClose: () -> Unit) {
+    var text by remember { mutableStateOf(start) }
+    val tomorrow = System.currentTimeMillis() + 86_400_000L
+    var d by remember { mutableStateOf(java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.US).format(java.util.Date(tomorrow))) }
+    var t by remember { mutableStateOf("09:00") }
+    val at = parseWhen(d, t)
+    Sheet("✨ Magic moment (send later)", onClose, 620) {
+        Field(text, { text = it }, "", Modifier.fillMaxWidth(), singleLine = false, minHeight = 100, label = "Message")
+        Row { Field(d, { d = it }, "25-12-2026", Modifier.weight(1f), label = "Date"); Spacer(Modifier.width(16.dp)); Field(t, { t = it }, "09:00", Modifier.weight(1f), label = "Time (24 h)") }
+        Text(if (at == null) "Write the date as dd-mm-yyyy and the time as hh:mm." else if (at <= System.currentTimeMillis()) "Pick a time in the future." else "Shows in the chat on " + day(at) + " at " + t.trim() + ".",
+            color = if (at != null && at > System.currentTimeMillis()) Look.soft else Look.redText, fontSize = 12.sp)
+        ButtonBar { SoftBtn("Cancel") { onClose() }
+            Btn("Schedule", enabled = text.isNotBlank() && at != null && at > System.currentTimeMillis()) { val tx = text.trim(); val a = at!!
+                bg { Engine.sync.sendText(convID, tx, showAt = a); Toast.show("Scheduled ✨"); Engine.tick.intValue++ }; onClose() } }
+    }
+}
+
+/** A task made from a message, in the same chat (the creator then assigns it from Tasks). */
+@Composable
+fun TaskFromMessageSheet(m: Msg, onClose: () -> Unit) {
+    var title by remember { mutableStateOf(m.text.lines().first().take(90)) }
+    var notes by remember { mutableStateOf(if (m.text.length > 90 || m.text.lines().size > 1) m.text else "") }
+    var due by remember { mutableStateOf("") }
+    var everyone by remember { mutableStateOf(false) }
+    Sheet("Task from a message", onClose, 640) {
+        Field(title, { title = it }, "", Modifier.fillMaxWidth(), label = "Title")
+        Field(notes, { notes = it }, "", Modifier.fillMaxWidth(), singleLine = false, minHeight = 80, label = "Details (optional)")
+        Field(due, { due = it }, "25-12-2026", Modifier.fillMaxWidth(), label = "Due date (optional)")
+        Row(verticalAlignment = Alignment.CenterVertically) { androidx.compose.material3.Checkbox(everyone, { everyone = it }); Text("For everyone in this chat (else it's mine to assign later)", color = Look.ink) }
+        ButtonBar { SoftBtn("Cancel") { onClose() }
+            Btn("Create task", enabled = title.isNotBlank()) {
+                val dueMs = if (due.isBlank()) null else parseWhen(due, "18:00")
+                val ti = title.trim(); val no = notes.trim() + (if (notes.isBlank()) "" else "\n") + "From a message by " + Engine.store.name(m.from); val ev = everyone
+                bg { Engine.sync.createTask(m.conv, ti, no, emptyList(), dueMs, 1, ev); Toast.show("Task created"); Engine.tick.intValue++ }; onClose() } }
+    }
+}
+
+/** Photos, videos and documents of one chat, newest first. */
+@Composable
+fun ChatMediaSheet(convID: String, onClose: () -> Unit) {
+    val msgs = remember { Engine.store.messages(convID).filter { !it.deleted && it.atts.isNotEmpty() }.sortedByDescending { it.at } }
+    val links = remember { Engine.store.messages(convID).filter { !it.deleted }.flatMap { m -> Regex("https?://\\S+").findAll(m.text).map { it.value to m.at }.toList() } }
+    var tab by remember { mutableStateOf(0) }
+    Sheet("Media, links and docs", onClose, 860) {
+        Choice(listOf(0 to "Media & docs (${msgs.sumOf { it.atts.size }})", 1 to "Links (${links.size})"), tab) { tab = it }
+        Spacer(Modifier.height(12.dp))
+        if (tab == 0) { if (msgs.isEmpty()) Text("Nothing shared yet.", color = Look.soft)
+            msgs.forEach { m -> Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(Look.t.card).padding(12.dp)) {
+                Text(Engine.store.name(m.from) + " · " + day(m.at), color = Look.soft, fontSize = 12.sp)
+                m.atts.forEach { a -> AttachmentView(a, Look.ink) } } } }
+        else { if (links.isEmpty()) Text("No links yet.", color = Look.soft)
+            links.sortedByDescending { it.second }.forEach { (u, at) -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(10.dp)).background(Look.t.card)
+                .androidxClick { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(u)) } }.padding(12.dp)) {
+                Text(u, Modifier.weight(1f), color = Look.accText, maxLines = 1); Text(day(at), color = Look.soft, fontSize = 12.sp) } } }
+    }
+}
+
+/** The whole chat as a PDF (who, when, what; files listed by name). */
+fun exportChatPdf(convID: String) = bg {
+    val c = Engine.store.conv(convID)
+    val lines = Engine.store.messages(convID).filter { !it.deleted }.sortedBy { it.at }.map { m ->
+        if (m.system) "— " + m.text else java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(m.at)) + " · " + Engine.store.name(m.from) + ": " +
+            m.text + (if (m.atts.isEmpty()) "" else " [" + m.atts.joinToString { it.name.ifEmpty { "file" } } + "]") }
+    val f = PdfMaker.make("Chat", (c?.let { chatTitle(it) } ?: "Chat") + " — chat export", lines)
+    Toast.show("PDF saved: ${f.name}")
 }

@@ -224,6 +224,12 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
     var editing by remember(id) { mutableStateOf<Msg?>(null) }
     var forwarding by remember(id) { mutableStateOf<Msg?>(null) }
     var info by remember(id) { mutableStateOf(false) }
+    var magic by remember(id) { mutableStateOf(false) }
+    var media by remember(id) { mutableStateOf(false) }
+    var taskFrom by remember(id) { mutableStateOf<Msg?>(null) }
+    if (magic) MagicMomentSheet(id, text) { magic = false; text = "" }
+    if (media) ChatMediaSheet(id) { media = false }
+    taskFrom?.let { TaskFromMessageSheet(it) { taskFrom = null } }
     editing?.let { EditMessageSheet(it) { editing = null } }
     forwarding?.let { ForwardSheet(it) { forwarding = null } }
     if (info) GroupInfoSheet(id) { info = false }
@@ -259,7 +265,11 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                 Text((if (group) "${conv?.members?.size} members" else "Direct chat") + " · right-click a message for reply, react, forward, edit, delete", fontSize = 12.sp, color = Look.soft)
             }
             Spacer(Modifier.weight(1f))
-            if (conv != null && conv.id.startsWith("g_")) SoftBtn("Group info") { info = true }
+            val muted = remember(tick, id) { isMuted(id) }
+            SoftBtn(if (muted) "🔕 Muted" else "🔔 Mute") { setMuted(id, !muted) }
+            Spacer(Modifier.width(6.dp)); SoftBtn("Media") { media = true }
+            Spacer(Modifier.width(6.dp)); SoftBtn("Export PDF") { exportChatPdf(id) }
+            if (conv != null && conv.id.startsWith("g_")) { Spacer(Modifier.width(6.dp)); SoftBtn("Group info") { info = true } }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Look.line))
         if (tasks.isNotEmpty()) {
@@ -285,7 +295,7 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                         val bubbleBg = if (mine) (if (soft) Look.acc.copy(alpha = if (Look.dark) 0.32f else 0.16f) else Look.acc) else Look.t.theirs
                         val ink = if (mine) (if (soft) (if (Look.dark) Color.White else Look.acc) else Color.White) else Look.t.theirsInk
                         Column(Modifier.fillMaxWidth().then(if (fresh) Modifier.enter() else Modifier), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                            androidx.compose.foundation.ContextMenuArea(items = { messageMenu(m, mine, { replyTo = m }, { forwarding = m }, { editing = m }) }) {
+                            androidx.compose.foundation.ContextMenuArea(items = { messageMenu(m, mine, { replyTo = m }, { forwarding = m }, { editing = m }, { taskFrom = m }) }) {
                             Column(Modifier.widthIn(max = 520.dp).clip(bubbleShape(mine)).background(bubbleBg)
                                 .pointerInput(m.id) { detectTapGestures(onDoubleTap = { replyTo = m }) }.padding(14.dp, 9.dp)) {
                                 if (!mine && group) Text(Engine.store.name(m.from), color = Look.accText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -316,7 +326,7 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp, 16.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            SoftBtn("📎") { attach() }
+            SoftBtn("📎") { attach() }; Spacer(Modifier.width(6.dp)); SoftBtn("✨") { magic = true }
             Spacer(Modifier.width(8.dp))
             Field(text, { text = it }, "Type a message and press Enter", Modifier.weight(1f).onPreviewKeyEvent {
                 if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && !it.isShiftPressed && (it.isCtrlPressed || PcPrefs.on("chat.enterSends"))) { send(); true } else false
@@ -610,7 +620,7 @@ object PathIcon {
 
 /** A file or photo in a message: a picture preview when there is one, else its name and size. Click opens it. */
 @Composable
-private fun AttachmentView(att: com.jondhale.iteam.Att, ink: Color) {
+fun AttachmentView(att: com.jondhale.iteam.Att, ink: Color) {
     val thumb = remember(att.id) { att.thumb?.let { runCatching { org.jetbrains.skia.Image.makeFromEncoded(com.jondhale.iteam.E2E.unb64(it)).toComposeImageBitmap() }.getOrNull() } }
     if (thumb != null) {
         androidx.compose.foundation.Image(thumb, att.name, Modifier.padding(bottom = 4.dp).widthIn(max = 300.dp).heightIn(max = 220.dp).clip(RoundedCornerShape(10.dp))

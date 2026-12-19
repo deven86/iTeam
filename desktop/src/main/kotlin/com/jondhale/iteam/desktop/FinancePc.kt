@@ -82,7 +82,7 @@ fun FinanceTab() {
     var adding by remember { mutableStateOf<Boolean?>(if (ShotStart.form == "fin") true else null) }
     var exporting by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
-    var pro by remember { mutableStateOf(false) }
+    var pro by remember { mutableStateOf(ShotStart.form == "finpro") }
     val all = remember(tick, book) { bookRows(book) }
     val month = all.filter { it.finDate in monthStart(y, mo) until monthEnd(y, mo) }
     val paid = month.filter { it.status == "paid" }

@@ -133,7 +133,7 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
     var editing by remember(module) { mutableStateOf<Rec?>(null) }
     var classAct by remember(module) { mutableStateOf<String?>(null) }
     var institutes by remember(module) { mutableStateOf(false) }
-    var quickBill by remember(module) { mutableStateOf(false) }
+    var quickBill by remember(module) { mutableStateOf(ShotStart.form == "qbill") }
     if (quickBill) QuickBillSheet(parents.filter { !it.deleted }) { quickBill = false }
     var grade by remember(module) { mutableStateOf("") }
     val now = System.currentTimeMillis()

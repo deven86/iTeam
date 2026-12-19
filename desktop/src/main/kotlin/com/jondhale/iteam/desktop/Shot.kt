@@ -51,7 +51,11 @@ fun main(args: Array<String>) {
     shot(out, "35-form-task", "tasks", Triple("glass", "blue", "aurora")) { ShotStart.sub = null; ShotStart.form = "task" }
     shot(out, "36-form-finance", "finance", Triple("glass", "teal", "ocean")) { ShotStart.form = "fin" }
     shot(out, "37-form-gym", "modules", Triple("glass", "orange", "aurora")) { ShotStart.module = "gym"; ShotStart.form = "gym" }
+    shot(out, "38-finance-pro", "finance", Triple("glass", "teal", "ocean")) { ShotStart.module = null; ShotStart.form = "finpro" }
+    shot(out, "39-quick-bill", "modules", Triple("glass", "orange", "aurora")) { ShotStart.module = "khata"; ShotStart.form = "qbill" }
     ShotStart.form = null; ShotStart.module = null
+    shot(out, "40-salaries", "attendance", Triple("glass", "blue", "aurora")) { ShotStart.attView = "salaries" }
+    ShotStart.attView = "today"
     shot(out, "16-law-home", "law", Triple("glass", "blue", "aurora")) {}
     shot(out, "17-law-matter", "law", Triple("glass", "blue", "aurora")) { ShotStart.matter = "lm1" }
     ShotStart.matter = null

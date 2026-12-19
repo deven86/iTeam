@@ -36,7 +36,7 @@ object Files {
             thumb = java.io.ByteArrayOutputStream().also { ImageIO.write(small, "jpg", it) }.toByteArray()
         }
         val key = E2E.newKey(); val blob = "B" + newID()
-        val att = Att(newID(), blob, E2E.b64(key), f.name, m, plain.size, if (image) "image" else "file", w, h, thumb?.let { E2E.b64(it) }, null)
+        val att = Att(newID(), blob, E2E.b64(key), f.name, m, plain.size, if (image) "image" else if (m.startsWith("video/")) "video" else "file", w, h, thumb?.let { E2E.b64(it) }, null)
         return Prepared(att, blob to E2E.seal(plain, key))
     }
 

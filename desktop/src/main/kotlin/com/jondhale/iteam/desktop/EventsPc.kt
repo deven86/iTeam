@@ -14,6 +14,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.Color
 import com.jondhale.iteam.*
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -129,7 +131,7 @@ private fun ViewsPane() {
     var compose by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { Title("Views & posts", Modifier.weight(1f)); Btn("New post") { compose = true } }
-        Text("Posts and 24-hour statuses from your chats. Photos and videos open on the phone; text, reactions and comments work here.", color = Look.soft, fontSize = 12.sp)
+        Text("Posts and 24-hour statuses from your chats — with photos and videos. Click a photo or video to open it.", color = Look.soft, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("Posts", "${posts.count { !it.p.optBoolean("status") }}", Look.accText, Modifier.weight(1f), 0) {}
@@ -156,7 +158,14 @@ private fun PostCard(p: Rec, me: String) {
             Text((if (p.p.optBoolean("status")) "Status · " else "") + dateText(at) + " " + hm(at), color = Look.soft, fontSize = 11.sp)
             if (p.owner == me) { Spacer(Modifier.width(8.dp)); SoftBtn("Delete", color = Look.redText) { bg { Engine.sync.deletePost(p) }; Toast.show("Post deleted") } } }
         if (p.s("text").isNotEmpty()) Text(p.s("text"), color = Look.ink, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
-        if (media > 0) Text("📷 $media photo/video — open on the phone", color = Look.soft, fontSize = 12.sp)
+        val atts = Att.list(p.p.optJSONArray("media"))
+        if (atts.isNotEmpty()) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { atts.take(6).forEach { a ->
+            val img = remember(a.id) { a.thumb?.let { runCatching { org.jetbrains.skia.Image.makeFromEncoded(E2E.unb64(it)).toComposeImageBitmap() }.getOrNull() } }
+            Box(Modifier.size(140.dp).clip(RoundedCornerShape(14.dp)).background(Look.accTint).androidxClick { Files.open(a) }, contentAlignment = Alignment.Center) {
+                if (img != null) androidx.compose.foundation.Image(img, a.name, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                else Text(if (a.kind == "video") "🎬" else "📄", fontSize = 34.sp)
+                if (a.kind == "video") Text("▶", color = Color.White, fontSize = 30.sp)
+            } } }
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             val mine = reacts.optString(me)
             listOf("❤️", "👍", "😂", "🎉", "🙏").forEach { em -> val n = reacts.keys().asSequence().count { reacts.optString(it) == em }
@@ -172,19 +181,24 @@ private fun PostCard(p: Rec, me: String) {
 @Composable
 private fun PostSheet(onClose: () -> Unit) {
     var text by remember { mutableStateOf("") }; var status by remember { mutableStateOf(false) }
+    var picked0 by remember { mutableStateOf<List<java.io.File>>(emptyList()) }; var busy by remember { mutableStateOf(false) }
     val convs = remember { Engine.store.convList().filter { !it.left }.take(80) }
     var picked by remember { mutableStateOf(setOf<String>()) }
     Sheet("New post", onClose, 560) {
         Field(text, { text = it }, "What's new?", Modifier.fillMaxWidth(), singleLine = false, minHeight = 90)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SoftBtn("📷 Add photos or videos") { picked0 = (picked0 + Files.pick("Photos or videos").filter { f -> f.extension.lowercase() in listOf("jpg", "jpeg", "png", "gif", "webp", "mp4", "mov") }).take(10) }
+            Spacer(Modifier.width(10.dp)); if (picked0.isNotEmpty()) Text("${picked0.size} chosen: " + picked0.joinToString { it.name }.take(80), color = Look.soft, fontSize = 13.sp) }
         Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(status, { status = it }); Text("Status — disappears after 24 hours", color = Look.ink) }
         Text("Who sees it (pick chats)", color = Look.soft, fontSize = 12.sp)
         Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
             convs.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(c.id in picked, { picked = if (it) picked + c.id else picked - c.id }); Text(chatTitle(c), color = Look.ink, fontSize = 13.sp) } } }
         ButtonBar { SoftBtn("Cancel") { onClose() }
-            Btn("Post", enabled = text.isNotBlank() && picked.isNotEmpty()) {
-                val t = text.trim(); val s = status; val cs = picked.toList()
-                bg { Engine.sync.publishPost(t, emptyList(), emptyMap(), s, cs) }; Toast.show("Posted to ${cs.size} chat(s)"); onClose() } }
+            Btn(if (busy) "Posting…" else "Post", enabled = (text.isNotBlank() || picked0.isNotEmpty()) && picked.isNotEmpty() && !busy) {
+                val t = text.trim(); val s = status; val cs = picked.toList(); val fs = picked0; busy = true
+                bg { val prep = fs.map { Files.prepare(it) }; Engine.sync.publishPost(t, prep.map { it.att }, prep.associate { it.blob }, s, cs) }
+                Toast.show("Posting to ${cs.size} chat(s)…"); onClose() } }
     }
 }
 

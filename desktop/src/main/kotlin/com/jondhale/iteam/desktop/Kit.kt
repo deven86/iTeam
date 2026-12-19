@@ -18,6 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,9 +96,9 @@ fun StatTile(label: String, value: String, color: Color, modifier: Modifier = Mo
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val bgc by animateColorAsState(if (selected) Look.acc else Look.accTint, tween(250))
-    Box(Modifier.padding(end = 6.dp).springy(src).clip(RoundedCornerShape(50)).background(bgc).clickable(src, null) { onClick() }
-        .padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = if (selected) Color.White else Look.accText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+    Box(Modifier.padding(end = 8.dp).springy(src).clip(RoundedCornerShape(50)).background(bgc).clickable(src, null) { onClick() }
+        .padding(horizontal = 16.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = if (selected) Color.White else Look.accText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -112,8 +115,8 @@ fun Btn(text: String, modifier: Modifier = Modifier, color: Color = Look.acc, en
     val src = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(if (Look.themeId == "fluent") 6.dp else 50.dp)
     Box(modifier.springy(src).clip(shape).background(if (enabled) color else Look.soft.copy(alpha = 0.35f))
-        .clickable(src, null, enabled = enabled) { onClick() }.padding(horizontal = 18.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+        .clickable(src, null, enabled = enabled) { onClick() }.padding(horizontal = 22.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, maxLines = 1)
     }
 }
 
@@ -123,8 +126,8 @@ fun SoftBtn(text: String, modifier: Modifier = Modifier, color: Color = Look.acc
     val src = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(if (Look.themeId == "fluent") 6.dp else 50.dp)
     Box(modifier.springy(src).clip(shape).background(color.copy(alpha = if (Look.dark) 0.20f else 0.11f))
-        .clickable(src, null, enabled = enabled) { onClick() }.padding(horizontal = 16.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = if (enabled) color else Look.soft, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
+        .clickable(src, null, enabled = enabled) { onClick() }.padding(horizontal = 18.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = if (enabled) color else Look.soft, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
     }
 }
 
@@ -135,15 +138,72 @@ fun Avatar(name: String, size: Int = 42, selected: Boolean = false) {
     }
 }
 
-/** A text box in the current theme. */
+/** A text box in the current theme: roomy, with the accent line when you type in it. With [label] the label sits above it. */
 @Composable
-fun Field(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 40) {
+fun Field(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minHeight: Int = 48, label: String? = null) {
     val t = Look.t
-    val shape = RoundedCornerShape(if (Look.themeId == "fluent") 4.dp else 12.dp)
-    Box(modifier.heightIn(min = minHeight.dp).clip(shape).background(t.field).border(1.dp, t.fieldLine, shape).padding(horizontal = 14.dp, vertical = 10.dp),
-        contentAlignment = Alignment.CenterStart) {
-        if (value.isEmpty()) Text(placeholder, color = Look.soft, fontSize = 14.sp)
-        BasicTextField(value, onChange, singleLine = singleLine, textStyle = TextStyle(color = Look.ink, fontSize = 14.sp), cursorBrush = SolidColor(Look.acc), modifier = Modifier.fillMaxWidth())
+    val shape = RoundedCornerShape(if (Look.themeId == "fluent") 6.dp else 14.dp)
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val line by animateColorAsState(if (focused) Look.acc else t.fieldLine, tween(200))
+    val box = @Composable { m: Modifier ->
+        Box(m.heightIn(min = minHeight.dp).clip(shape).background(t.field).border(if (focused) 2.dp else 1.dp, line, shape).padding(horizontal = 16.dp, vertical = 13.dp),
+            contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
+            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, color = Look.soft.copy(alpha = 0.75f), fontSize = 15.sp, maxLines = if (singleLine) 1 else 3, overflow = TextOverflow.Ellipsis)
+            BasicTextField(value, onChange, singleLine = singleLine, textStyle = TextStyle(color = Look.ink, fontSize = 15.sp), cursorBrush = SolidColor(Look.acc),
+                interactionSource = src, modifier = Modifier.fillMaxWidth())
+        }
+    }
+    if (label == null) box(modifier)
+    else Column(modifier) {
+        Text(label, color = if (focused) Look.accText else Look.soft, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
+        box(Modifier.fillMaxWidth())
+    }
+}
+
+/** A labelled dropdown: one tidy box instead of a long row of chips. */
+@Composable
+fun <T> Pick(label: String, options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(if (Look.themeId == "fluent") 6.dp else 14.dp)
+    val src = remember { MutableInteractionSource() }
+    val turn by animateFloatAsState(if (open) 180f else 0f, tween(220))
+    Column(modifier) {
+        if (label.isNotEmpty()) Text(label, color = Look.soft, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
+        Box {
+            Row(Modifier.fillMaxWidth().height(48.dp).springy(src).clip(shape).background(Look.t.field).border(1.dp, if (open) Look.acc else Look.t.fieldLine, shape)
+                .clickable(src, null) { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(options.firstOrNull { it.first == selected }?.second ?: "Choose…", Modifier.weight(1f), color = Look.ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("▾", color = Look.accText, fontSize = 14.sp, modifier = Modifier.graphicsLayer { rotationZ = turn })
+            }
+            androidx.compose.material3.DropdownMenu(open, { open = false }, Modifier.heightIn(max = 420.dp).widthIn(min = 240.dp)) {
+                options.forEach { (v, l) -> androidx.compose.material3.DropdownMenuItem(text = {
+                    Text(l, fontSize = 15.sp, fontWeight = if (v == selected) FontWeight.Bold else FontWeight.Normal, color = if (v == selected) Look.accText else Look.ink) },
+                    onClick = { open = false; onPick(v) }, modifier = Modifier.height(44.dp)) }
+            }
+        }
+    }
+}
+
+/** A titled group inside a form, so a long form reads in parts. */
+@Composable
+fun FormSection(title: String, hint: String = "", content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).enter(60).clip(RoundedCornerShape(18.dp)).background(Look.accTint.copy(alpha = 0.35f)).padding(20.dp)) {
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink)
+        if (hint.isNotEmpty()) Text(hint, fontSize = 12.5.sp, color = Look.soft, modifier = Modifier.padding(top = 2.dp))
+        Spacer(Modifier.height(14.dp))
+        content()
+    }
+}
+
+/** Two (or more) fields side by side with even gaps, wrapping rows with room between them. */
+@Composable
+fun FieldGrid(labels: List<String>, cols: Int = 2, value: (String) -> String, onChange: (String, String) -> Unit) {
+    labels.chunked(cols).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            row.forEach { l -> Field(value(l), { onChange(l, it) }, "", Modifier.weight(1f), label = l) }
+            repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+        }
     }
 }
 
@@ -167,14 +227,14 @@ fun InfoLine(label: String, value: String) {
 @Composable
 fun <T> Choice(options: List<Pair<T, String>>, selected: T, onPick: (T) -> Unit) {
     // Wraps onto more lines instead of running off the side (a mouse wheel can't scroll sideways).
-    FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp)) { options.forEach { (v, l) -> Chip(l, v == selected) { onPick(v) } } }
+    FlowRow(verticalArrangement = Arrangement.spacedBy(8.dp)) { options.forEach { (v, l) -> Chip(l, v == selected) { onPick(v) } } }
 }
 
 /** Buttons at the foot of a sheet: they wrap instead of squeezing ("Sav"). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ButtonBar(content: @Composable () -> Unit) {
-    FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    FlowRow(Modifier.fillMaxWidth().padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
 /**
@@ -183,15 +243,27 @@ fun ButtonBar(content: @Composable () -> Unit) {
  */
 @Composable
 fun Sheet(title: String, onClose: () -> Unit, width: Int = 560, content: @Composable ColumnScope.() -> Unit) {
-    val state = androidx.compose.ui.window.rememberDialogState(size = androidx.compose.ui.unit.DpSize((width + 16).dp, androidx.compose.ui.unit.Dp.Unspecified))
+    // 19 Dec 2026: dialogs were too small to work in. Now big (most of the screen), with room around every field.
+    val screen = remember { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }
+    val w = minOf(maxOf(width + 260, 860), (screen.width * 0.9).toInt()).dp
+    val h = minOf(980, (screen.height * 0.9).toInt()).dp
+    val state = androidx.compose.ui.window.rememberDialogState(size = androidx.compose.ui.unit.DpSize(w, h))
     androidx.compose.ui.window.DialogWindow(onCloseRequest = onClose, state = state, title = title, resizable = true,
         icon = androidx.compose.ui.res.painterResource("logo.png")) {
         androidx.compose.material3.MaterialTheme(colorScheme = Look.colors) {
-            Column(Modifier.fillMaxWidth().heightIn(max = 760.dp).background(if (Look.dark) Color(0xFF1C1C24) else Color.White)
-                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(22.dp)) {
-                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Look.ink)
-                Spacer(Modifier.height(12.dp))
-                content()
+            val p = remember { Animatable(if (Look.calm) 1f else 0f) }
+            LaunchedEffect(Unit) { p.animateTo(1f, tween(420, easing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1.08f))) }
+            Column(Modifier.fillMaxSize().background(if (Look.dark) Color(0xFF1C1C24) else Color(0xFFFBFBFE))) {
+                Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Look.acc.copy(alpha = 0.14f), Look.acc.copy(alpha = 0.03f)))).padding(horizontal = 32.dp, vertical = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f).graphicsLayer { alpha = p.value; translationX = (1f - p.value) * -30f }, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Look.ink)
+                    SoftBtn("Close") { onClose() }
+                }
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    .graphicsLayer { alpha = p.value; translationY = (1f - p.value) * 40f }.padding(horizontal = 32.dp, vertical = 24.dp)) {
+                    content()
+                    Spacer(Modifier.height(24.dp))
+                }
             }
         }
     }

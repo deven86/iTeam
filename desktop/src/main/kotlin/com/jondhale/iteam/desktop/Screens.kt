@@ -2,6 +2,7 @@ package com.jondhale.iteam.desktop
 
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -533,15 +534,15 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape((t.r + 6).dp)).background(winBg).border(1.dp, t.winLine, RoundedCornerShape((t.r + 6).dp))) {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.width(92.dp).fillMaxHeight().background(t.rail)) {
-                    Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.TopCenter) { Logo(44) }
+                    Box(Modifier.fillMaxWidth().padding(top = 12.dp).enter(0), contentAlignment = Alignment.TopCenter) { Logo(44) }
                     Box(Modifier.offset(10.dp, pillY).size(72.dp, 64.dp).clip(RoundedCornerShape(t.r.dp)).background(t.railSel))
                     Column(Modifier.fillMaxSize().padding(top = 72.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        tabs.forEach { (info, badge) ->
+                        tabs.forEachIndexed { ti, (info, badge) ->
                             val (id, label, d) = info
                             val on = id == tab
                             val src = remember { MutableInteractionSource() }
                             val col by animateColorAsState(if (on) Look.accText else Look.soft, tween(250))
-                            Box(Modifier.size(72.dp, 64.dp).springy(src).clickable(src, null) { tab = id }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(72.dp, 64.dp).enterFromLeft(150 + ti * 85).springy(src).clickable(src, null) { tab = id }, contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(PathIcon.of(d), label, Modifier.size(22.dp), tint = col)
                                     Spacer(Modifier.height(4.dp))
@@ -555,7 +556,12 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
                     }
                 }
                 Box(Modifier.width(1.dp).fillMaxHeight().background(Look.line))
-                Box(Modifier.weight(1f).fillMaxHeight()) {
+                androidx.compose.animation.AnimatedContent(tab, Modifier.weight(1f).fillMaxHeight(), transitionSpec = {
+                    if (Look.calm) androidx.compose.animation.fadeIn(tween(1)) togetherWith androidx.compose.animation.fadeOut(tween(1))
+                    else (androidx.compose.animation.fadeIn(tween(320, 80)) + androidx.compose.animation.slideInVertically(tween(420, easing = Look.springOut)) { it / 14 } +
+                        androidx.compose.animation.scaleIn(tween(420, easing = Look.springOut), 0.97f)) togetherWith androidx.compose.animation.fadeOut(tween(160))
+                }, label = "page") { tab ->
+                Box(Modifier.fillMaxSize()) {
                     when (tab) {
                         "tasks" -> TasksTab()
                         "attendance" -> AttendanceTab()
@@ -564,8 +570,9 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
                         "roster" -> RosterTab()
                         "modules" -> ModulesTab()
                         "settings" -> SettingsPane()
-                        else -> key(Nav.chatKey) { ChatsHome(Nav.chat ?: startChat) { tab = "tasks" } }
+                        else -> key(Nav.chatKey) { ChatsHome(Nav.chat ?: startChat) { Nav.goTab("tasks") } }
                     }
+                }
                 }
             }
         }

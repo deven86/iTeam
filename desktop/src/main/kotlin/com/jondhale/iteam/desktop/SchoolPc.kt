@@ -78,27 +78,26 @@ fun SchoolSetupSheet(company: Rec?, name0: String, onClose: () -> Unit) {
     var err by remember { mutableStateOf("") }
     val type = vals["type"] ?: ""
     Sheet(if (company == null) "New school / institute" else "Set up — " + name0, onClose, 820) {
-        if (company == null) { Field(name, { name = it }, "Name of the school / college / institute", Modifier.fillMaxWidth()); Spacer(Modifier.height(6.dp)) }
-        Text("Type", color = Look.soft, fontSize = 12.sp)
-        Choice(School.types.map { it to it.substringBefore(" (") }, type) { vals["type"] = it }
-        Spacer(Modifier.height(6.dp))
-        listOf(listOf("board" to "Board (SSC, CBSE, ICSE, IB…)", "university" to "University (if college)"), listOf("examBody" to "Examining body", "affiliation" to "Affiliation / UDISE no."),
-            listOf("principal" to "Principal / head", "phone" to "Office phone"), listOf("year" to "Academic year (2026-27)", "address" to "Address")).forEach { row ->
-            Row { row.forEachIndexed { i, (k, l) -> if (i > 0) Spacer(Modifier.width(8.dp)); Field(vals[k] ?: "", { vals[k] = it }, l, Modifier.weight(1f)) } }
-            Spacer(Modifier.height(6.dp)) }
-
-        Spacer(Modifier.height(8.dp)); CardTitle("Classes / years")
-        Text("Add each standard or year with its division. Set its fees once — every student admitted to it gets them.", color = Look.soft, fontSize = 12.sp)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Division", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.width(6.dp)); Field(newDiv, { newDiv = it }, "A", Modifier.width(70.dp)); Spacer(Modifier.width(8.dp))
-            Text("Add:", color = Look.soft, fontSize = 12.sp) }
-        Choice(School.grades(type).map { it to "+ $it" }, "") { g -> classes.add(SchoolSetup.newClass(g, newDiv.trim())); tick++ }
-        if (tick >= 0) classes.toList().forEachIndexed { i, c -> ClassEditor(c, onTeacher = { pickTeacherFor = c }, onRemove = { classes.removeAt(i); tick++ }) { tick++ } }
-
-        Spacer(Modifier.height(10.dp)); CardTitle("What a class teacher can fill")
-        Text("The owner and admins fill everything. A class teacher can fill only these details of their students (and add attendance, homework, marks, notes and notices).", color = Look.soft, fontSize = 12.sp)
+        FormSection("1 · The institute") {
+            if (company == null) Field(name, { name = it }, "e.g. Vaishalitai Jondhale English School", Modifier.fillMaxWidth().padding(bottom = 14.dp), label = "Name *")
+            Pick("Type", School.types.map { it to it }, type, Modifier.width(480.dp).padding(bottom = 14.dp)) { vals["type"] = it }
+            val labels = listOf("board" to "Board (SSC, CBSE, ICSE, IB…)", "university" to "University (if college)", "examBody" to "Examining body", "affiliation" to "Affiliation / UDISE no.",
+                "principal" to "Principal / head", "phone" to "Office phone", "year" to "Academic year (2026-27)", "address" to "Address")
+            FieldGrid(labels.map { it.second }, 2, { l -> vals[labels.first { it.second == l }.first] ?: "" }) { l, v -> vals[labels.first { it.second == l }.first] = v }
+        }
+        FormSection("2 · Classes / years", "Add each standard or year with its division. Set its fees once — every student admitted to it gets them.") {
+            Row(verticalAlignment = Alignment.Bottom) { Field(newDiv, { newDiv = it }, "A", Modifier.width(140.dp), label = "Division") }
+            Spacer(Modifier.height(12.dp))
+            Text("Tap a class to add it", color = Look.soft, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 6.dp))
+            Choice(School.grades(type).map { it to "+ $it" }, "") { g -> classes.add(SchoolSetup.newClass(g, newDiv.trim())); tick++ }
+            Spacer(Modifier.height(10.dp))
+            if (classes.isEmpty()) Text("No classes yet.", color = Look.soft, fontSize = 14.sp)
+            if (tick >= 0) classes.toList().forEachIndexed { i, c -> ClassEditor(c, onTeacher = { pickTeacherFor = c }, onRemove = { classes.removeAt(i); tick++ }) { tick++ } }
+        }
+        FormSection("3 · What a class teacher can fill", "The owner and admins fill everything. A class teacher fills only these (and adds attendance, homework, marks, notes and notices).") {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { School.extras.forEach { x ->
-            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(x in tFields, { tFields = if (it) tFields + x else tFields - x }); Text(x, color = Look.ink, fontSize = 12.sp) } } }
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(x in tFields, { tFields = if (it) tFields + x else tFields - x }); Text(x, color = Look.ink, fontSize = 14.sp) } } }
+        }
         if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp)
         ButtonBar { SoftBtn("Cancel") { onClose() }
             Btn(if (company == null) "Create" else "Save set-up", enabled = company != null || name.isNotBlank()) {
@@ -116,33 +115,38 @@ fun SchoolSetupSheet(company: Rec?, name0: String, onClose: () -> Unit) {
 private fun ClassEditor(c: JSONObject, onTeacher: () -> Unit, onRemove: () -> Unit, changed: () -> Unit) {
     var open by remember(c.optString("id")) { mutableStateOf(SchoolSetup.fees(c).isEmpty()) }
     var head by remember { mutableStateOf(School.feeHeads[1]) }; var amt by remember { mutableStateOf("") }; var due by remember { mutableStateOf("") }
-    Column(Modifier.padding(vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Look.t.card).padding(12.dp)) {
+    Column(Modifier.padding(vertical = 6.dp).fillMaxWidth().enter(0).clip(RoundedCornerShape(18.dp)).background(Look.t.card).border(1.dp, Look.t.cardLine, RoundedCornerShape(18.dp)).padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(SchoolSetup.label(c), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.width(150.dp))
-            Text("Teacher: " + c.optString("teacherName").ifEmpty { "not set" } + " · fees " + inr(SchoolSetup.total(c)), color = Look.soft, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            SoftBtn(if (c.optString("teacherID").isEmpty()) "Pick class teacher" else "Change teacher") { onTeacher() }; Spacer(Modifier.width(6.dp))
-            SoftBtn(if (open) "Hide" else "Fees & roster") { open = !open }; Spacer(Modifier.width(6.dp))
-            SoftBtn("✕", color = Look.redText) { onRemove() } }
-        if (open) {
-            Row(Modifier.padding(top = 6.dp)) {
-                Field(c.optString("div"), { c.put("div", it); changed() }, "Division", Modifier.weight(1f)); Spacer(Modifier.width(6.dp))
-                Field(c.optString("room"), { c.put("room", it); changed() }, "Room", Modifier.weight(1f)); Spacer(Modifier.width(6.dp))
-                Field(c.optString("capacity"), { c.put("capacity", it.filter { ch -> ch.isDigit() }); changed() }, "Seats", Modifier.weight(1f)) }
-            Spacer(Modifier.height(4.dp)); Field(c.optString("subjects"), { c.put("subjects", it); changed() }, "Subjects (Maths, Science, English…)", Modifier.fillMaxWidth())
-            Spacer(Modifier.height(4.dp)); Field(c.optString("roster"), { c.put("roster", it); changed() }, "Class roster / timetable — e.g. Mon 9:00 Maths (Mrs. Patil)", Modifier.fillMaxWidth(), singleLine = false, minHeight = 70)
-            Text("Fees for this class", color = Look.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-            SchoolSetup.fees(c).forEachIndexed { i, f -> Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(f.optString("head"), color = Look.ink, fontSize = 13.sp, modifier = Modifier.width(180.dp)); Text(inr(f.optDouble("amount", 0.0)), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(120.dp))
-                Text(f.optString("due").ifEmpty { "on admission" }, color = Look.soft, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Look.accTint), contentAlignment = Alignment.Center) { Text(c.optString("name").take(4), color = Look.accText, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(SchoolSetup.label(c), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Class teacher: " + c.optString("teacherName").ifEmpty { "not set" } + "   ·   Fees " + inr(SchoolSetup.total(c)), color = Look.soft, fontSize = 13.sp) }
+            SoftBtn(if (c.optString("teacherID").isEmpty()) "Pick class teacher" else "Change teacher") { onTeacher() }; Spacer(Modifier.width(8.dp))
+            Btn(if (open) "Done" else "Fees & details") { open = !open }; Spacer(Modifier.width(8.dp))
+            SoftBtn("Remove", color = Look.redText) { onRemove() } }
+        androidx.compose.animation.AnimatedVisibility(open) { Column(Modifier.padding(top = 18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Field(c.optString("div"), { c.put("div", it); changed() }, "A", Modifier.weight(1f), label = "Division")
+                Field(c.optString("room"), { c.put("room", it); changed() }, "e.g. 204", Modifier.weight(1f), label = "Room")
+                Field(c.optString("capacity"), { c.put("capacity", it.filter { ch -> ch.isDigit() }); changed() }, "e.g. 40", Modifier.weight(1f), label = "Seats") }
+            Field(c.optString("subjects"), { c.put("subjects", it); changed() }, "Maths, Science, English…", Modifier.fillMaxWidth().padding(bottom = 14.dp), label = "Subjects")
+            Field(c.optString("roster"), { c.put("roster", it); changed() }, "Mon 9:00 Maths (Mrs. Patil)\nMon 9:40 Science…", Modifier.fillMaxWidth().padding(bottom = 18.dp), singleLine = false, minHeight = 100, label = "Class roster / timetable")
+            Text("Fees for this class", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink, modifier = Modifier.padding(bottom = 8.dp))
+            if (SchoolSetup.fees(c).isEmpty()) Text("No fees yet — add each fee below.", color = Look.soft, fontSize = 13.sp)
+            SchoolSetup.fees(c).forEachIndexed { i, f -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Look.accTint.copy(alpha = 0.5f)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(f.optString("head"), color = Look.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(200.dp)); Text(inr(f.optDouble("amount", 0.0)), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.width(140.dp))
+                Text(f.optString("due").ifEmpty { "Due on admission" }, color = Look.soft, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 SoftBtn("Remove", color = Look.redText) { val a = c.optJSONArray("fees") ?: JSONArray(); a.remove(i); changed() } } }
-            Choice(School.feeHeads.map { it to it }, head) { head = it }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Field(amt, { amt = it.filter { ch -> ch.isDigit() || ch == '.' } }, "Amount ₹", Modifier.width(140.dp)); Spacer(Modifier.width(6.dp))
-                Field(due, { due = it }, "Due dd-mm-yyyy (blank = on admission)", Modifier.weight(1f)); Spacer(Modifier.width(6.dp))
-                Btn("Add fee", enabled = num(amt) > 0 && (due.isBlank() || parseDay(due) != null)) {
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
+                Pick("Fee", School.feeHeads.map { it to it }, head, Modifier.weight(1f)) { head = it }
+                Field(amt, { amt = it.filter { ch -> ch.isDigit() || ch == '.' } }, "e.g. 36000", Modifier.weight(1f), label = "Amount ₹")
+                Field(due, { due = it }, "dd-mm-yyyy (blank = on admission)", Modifier.weight(1.3f), label = "Due date")
+                Btn("+ Add fee", Modifier.padding(bottom = 2.dp), enabled = num(amt) > 0 && (due.isBlank() || parseDay(due) != null)) {
                     (c.optJSONArray("fees") ?: JSONArray().also { c.put("fees", it) }).put(JSONObject().put("head", head).put("amount", num(amt)).put("due", due.trim())); amt = ""; due = ""; changed() } }
-            Text("Total for the year: " + inr(SchoolSetup.total(c)), color = Look.accText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        }
+            Text("Total for the year: " + inr(SchoolSetup.total(c)), color = Look.accText, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp))
+        } }
     }
 }
 
@@ -154,25 +158,27 @@ fun StudentPlacement(extras: MutableMap<String, String>, values: MutableMap<BK, 
     val list = remember { Engine.sync.schoolInstitutes() }
     if (list.isEmpty()) { Text("Tip: set up your school in “Schools & institutes” to pick the class here and apply its fees automatically.", color = Look.soft, fontSize = 12.sp); return }
     val comp = extras["company"] ?: ""
-    CardTitle("School / institute")
-    Choice(list.map { it.first.id to it.first.d.optString("name") }, comp) { id -> extras["company"] = id; extras[SchoolSetup.CLASS_ID] = ""
-        list.firstOrNull { it.first.id == id }?.second?.let { s -> values[BK.subtitle] = s.optString("type") } }
     val s = list.firstOrNull { it.first.id == comp }?.second
-    if (s != null) {
-        Column(Modifier.padding(vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Look.accTint).padding(10.dp)) {
-            Text(listOf(s.optString("type"), s.optString("board"), s.optString("university"), s.optString("examBody")).filter { it.isNotEmpty() }.joinToString(" · "), color = Look.ink, fontSize = 12.sp)
-            Text(listOf(s.optString("principal").let { if (it.isEmpty()) "" else "Principal $it" }, s.optString("phone"), s.optString("address"), s.optString("year")).filter { it.isNotEmpty() }.joinToString(" · "), color = Look.soft, fontSize = 12.sp) }
-        val cls = SchoolSetup.classes(s)
-        if (cls.isEmpty()) Text("This institute has no classes yet — add them in Schools & institutes.", color = Look.orangeText, fontSize = 12.sp)
-        else { Text("Class", color = Look.soft, fontSize = 12.sp)
-            Choice(cls.map { it.optString("id") to SchoolSetup.label(it) }, extras[SchoolSetup.CLASS_ID] ?: "") { id -> extras[SchoolSetup.CLASS_ID] = id
-                cls.firstOrNull { it.optString("id") == id }?.let { c -> extras["Standard / year"] = c.optString("name"); extras["Division"] = c.optString("div"); extras[SchoolSetup.CLASS_TEACHER] = c.optString("teacherName") } }
-            SchoolSetup.cls(s, extras[SchoolSetup.CLASS_ID] ?: "")?.let { c -> Text("Class teacher: " + c.optString("teacherName").ifEmpty { "not set" } + " · fees " + inr(SchoolSetup.total(c)) +
-                " (" + SchoolSetup.fees(c).joinToString { it.optString("head") } + ")", color = Look.soft, fontSize = 12.sp) } }
+    val cls = SchoolSetup.classes(s)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Pick("School / institute", list.map { it.first.id to it.first.d.optString("name") }, comp, Modifier.weight(1f)) { id -> extras["company"] = id; extras[SchoolSetup.CLASS_ID] = ""
+            list.firstOrNull { it.first.id == id }?.second?.let { sc -> values[BK.subtitle] = sc.optString("type") } }
+        Pick("Class", cls.map { it.optString("id") to SchoolSetup.label(it) }, extras[SchoolSetup.CLASS_ID] ?: "", Modifier.weight(1f)) { id -> extras[SchoolSetup.CLASS_ID] = id
+            cls.firstOrNull { it.optString("id") == id }?.let { c -> extras["Standard / year"] = c.optString("name"); extras["Division"] = c.optString("div"); extras[SchoolSetup.CLASS_TEACHER] = c.optString("teacherName") } }
     }
-    if (isNew) { Spacer(Modifier.height(6.dp)); Text("Student is", color = Look.soft, fontSize = 12.sp)
-        Choice(listOf("Enquiry" to "Interested (enquiry — also in Sales)", "Admitted" to "Admitted (fees & class teacher applied)"), values[BK.status] ?: "") { values[BK.status] = it } }
-    Spacer(Modifier.height(8.dp))
+    if (s != null) {
+        val c = SchoolSetup.cls(s, extras[SchoolSetup.CLASS_ID] ?: "")
+        Column(Modifier.padding(vertical = 12.dp).fillMaxWidth().enter(0).clip(RoundedCornerShape(14.dp)).background(Look.t.card).padding(16.dp)) {
+            Text(listOf(s.optString("type"), s.optString("board"), s.optString("university")).filter { it.isNotEmpty() }.joinToString("  ·  "), color = Look.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(listOf(s.optString("principal").let { if (it.isEmpty()) "" else "Principal $it" }, s.optString("phone"), s.optString("year")).filter { it.isNotEmpty() }.joinToString("  ·  "), color = Look.soft, fontSize = 13.sp)
+            if (cls.isEmpty()) Text("This institute has no classes yet — add them in Schools & institutes.", color = Look.orangeText, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            if (c != null) Text("Class teacher: ${c.optString("teacherName").ifEmpty { "not set" }}   ·   Fees ${inr(SchoolSetup.total(c))}" +
+                (if (SchoolSetup.fees(c).isEmpty()) "  (no fees set for this class yet)" else "  (" + SchoolSetup.fees(c).joinToString { it.optString("head") } + ")"), color = Look.accText, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+    if (isNew) { Text("Student is", color = Look.soft, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+        Choice(listOf("Enquiry" to "🙋 Interested (enquiry — also in Sales)", "Admitted" to "🎓 Admitted (fees & class teacher applied)"), values[BK.status] ?: "") { values[BK.status] = it } }
+    Spacer(Modifier.height(4.dp))
 }
 
 // ───────────────────────── Student portal ─────────────────────────

@@ -31,6 +31,8 @@ import com.jondhale.iteam.paintScene
  * behind every module, and the chat bubble and chat background styles. Each person's choice is kept on this PC.
  */
 object Look {
+    /** A quick start with a soft overshoot: things settle into place instead of just appearing. */
+    val springOut = CubicBezierEasing(0.22f, 1.25f, 0.36f, 1f)
     data class Theme(val id: String, val name: String, val dark: Boolean, val r: Int, val win: Color, val winLine: Color, val rail: Color, val list: Color,
                      val pane: Color, val card: Color, val cardLine: Color, val line: Color, val ink: Color, val soft: Color, val field: Color,
                      val fieldLine: Color, val railSel: Color, val theirs: Color, val theirsInk: Color)
@@ -160,12 +162,29 @@ fun GlassCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 /** A see-through panel of the window (rail, list, pane). */
 fun Modifier.panel(color: Color): Modifier = this.background(color)
 
-/** Rises and fades in once when it first appears (staggered with [delayMs]); off when the person chose calm motion. */
+/** Rises, grows and fades in once when it first appears (staggered with [delayMs]); off when the person chose calm motion. */
 fun Modifier.enter(delayMs: Int = 0): Modifier = composed {
     if (Look.calm) return@composed this
     val p = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { delay(delayMs.toLong()); p.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }
-    this.graphicsLayer { alpha = p.value; translationY = (1f - p.value) * 14f }
+    LaunchedEffect(Unit) { delay(delayMs.toLong()); p.animateTo(1f, tween(560, easing = Look.springOut)) }
+    this.graphicsLayer { alpha = p.value.coerceIn(0f, 1f); translationY = (1f - p.value) * 46f; val s = 0.92f + 0.08f * p.value; scaleX = s; scaleY = s }
+}
+
+/** Slides in from the left once, one after another (the side rail). */
+fun Modifier.enterFromLeft(delayMs: Int = 0): Modifier = composed {
+    if (Look.calm) return@composed this
+    val p = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { delay(delayMs.toLong()); p.animateTo(1f, tween(520, easing = Look.springOut)) }
+    this.graphicsLayer { alpha = p.value.coerceIn(0f, 1f); translationX = (1f - p.value) * -70f }
+}
+
+/** Lifts with a shadow on hover (tiles and cards). */
+fun Modifier.lift(source: MutableInteractionSource): Modifier = composed {
+    val hover by source.collectIsHoveredAsState()
+    val press by source.collectIsPressedAsState()
+    val s by animateFloatAsState(if (press) 0.96f else if (hover && !Look.calm) 1.035f else 1f, spring(dampingRatio = 0.5f, stiffness = 500f))
+    val y by animateFloatAsState(if (hover && !Look.calm) -6f else 0f, spring(dampingRatio = 0.6f, stiffness = 400f))
+    this.hoverable(source).graphicsLayer { scaleX = s; scaleY = s; translationY = y; shadowElevation = if (hover) 18f else 4f; shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp); clip = true }
 }
 
 /** Slides in from the right once (a newly opened screen). */

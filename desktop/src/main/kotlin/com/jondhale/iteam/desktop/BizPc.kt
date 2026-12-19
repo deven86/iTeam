@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -53,36 +56,52 @@ fun ModulesTab() {
     val sp = open?.let { BizSpecs.spec(it) }
     if (sp != null) { BizModuleTab(sp) { open = null }; return }
     val counts = remember(tick) { Engine.store.bizList().filter { !it.deleted && it.parentID.isEmpty() }.groupBy { it.module }.mapValues { it.value.size } }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-        Title("Modules")
-        Text("Everything from your phone's Module Store, free on the PC. Records are shared with your phones and with the people they're linked to.", color = Look.soft, fontSize = 13.sp)
-        Spacer(Modifier.height(16.dp))
-        val specials = listOf(Triple("sales", "Sales & enquiries (CRM)", listOf(Color(0xFF11998E), Color(0xFF38EF7D))), Triple("work", "Meetings, polls & approvals", listOf(Color(0xFF4568DC), Color(0xFFB06AB3))),
-                Triple("build", "Construction (projects, units, sales)", listOf(Color(0xFF283C86), Color(0xFF45A247))),
-                Triple("society", "Society & apartments", listOf(Color(0xFFDA4453), Color(0xFF89216B))),
-                Triple("gym", "Gym & Training", listOf(Color(0xFFF7971E), Color(0xFFFF5F6D))),
-                Triple("life", "Events, Views & iLife Care", listOf(Color(0xFFEE0979), Color(0xFFFF6A00))),
-                Triple("survey", "Survey & Family Safety", listOf(Color(0xFF1D976C), Color(0xFF2F80ED))))
-        specials.chunked(3).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { row.forEach { (id, t, c) ->
-                Column(Modifier.weight(1f).height(100.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(c)).androidxClick { open = id }.padding(16.dp)) {
-                    Text(t, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp); Spacer(Modifier.weight(1f))
-                    Text(when (id) { "sales" -> "Leads, pipeline, quotes · enquiry → admission"; "build" -> "Buildings, units, bookings, stock, machines"; "society" -> "Flats, maintenance, complaints, visitors"; "gym" -> "Members, plans, sessions, payments"; "life" -> "Invites & RSVPs, posts, medicines & doses"; "survey" -> "Field & feedback surveys · Check In"; else -> "Across all your chats" }, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp) }
+    var q by remember { mutableStateOf("") }
+    data class Tile(val id: String, val title: String, val sub: String, val icon: String, val colors: List<Color>)
+    val specials = listOf(
+        Tile("sales", "Sales & enquiries", "Leads, pipeline, quotes", "📈", listOf(Color(0xFF11998E), Color(0xFF38EF7D))),
+        Tile("work", "Meetings, polls & approvals", "Across all your chats", "🗳️", listOf(Color(0xFF4568DC), Color(0xFFB06AB3))),
+        Tile("build", "Construction", "Projects, units, bookings, stock", "🏗️", listOf(Color(0xFF283C86), Color(0xFF45A247))),
+        Tile("society", "Society & apartments", "Flats, maintenance, visitors", "🏢", listOf(Color(0xFFDA4453), Color(0xFF89216B))),
+        Tile("gym", "Gym & Training", "Members, plans, sessions", "🏋️", listOf(Color(0xFFF7971E), Color(0xFFFF5F6D))),
+        Tile("life", "Events, Views & iLife Care", "Invites, posts, medicines", "🎉", listOf(Color(0xFFEE0979), Color(0xFFFF6A00))),
+        Tile("survey", "Survey & Family Safety", "Surveys · Check In", "📋", listOf(Color(0xFF1D976C), Color(0xFF2F80ED))))
+    val icons = mapOf("admissions" to "🎓", "bills" to "🧾", "clinic" to "🩺", "farm" to "🌾", "grievance" to "📣", "kids" to "🧒", "library" to "📚", "lostfound" to "🔎",
+        "marketing" to "📢", "home" to "🏠", "petcare" to "🐾", "procurement" to "🛒", "rent" to "🔑", "research" to "🔬", "khata" to "🏪", "travel" to "✈️", "vendors" to "🤝",
+        "tuition" to "✏️", "ledger" to "📒", "stock" to "📦", "hr" to "🧑‍💼")
+    val tiles = specials + BizSpecs.all.filter { it.module != "legal" }.sortedBy { if (it.module == "admissions") "" else it.title }.map { s ->
+        Tile(s.module, s.title, (s.parent?.plural ?: s.flat?.plural ?: "Entries") + " · ${counts[s.module] ?: 0}", icons[s.module] ?: "🧩", BizPc.color(s)) }
+    val shown = tiles.filter { q.isBlank() || it.title.contains(q, true) || it.sub.contains(q, true) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 28.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).enter(0)) {
+                Title("Modules")
+                Text("Everything from your phone's Module Store — free on the PC, and shared with your phones.", color = Look.soft, fontSize = 14.sp)
             }
-            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-        }; Spacer(Modifier.height(14.dp)) }
-        val all = BizSpecs.all.filter { it.module != "legal" }.sortedBy { if (it.module == "admissions") "" else it.title }
-        all.chunked(4).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                row.forEach { s ->
-                    Column(Modifier.weight(1f).height(130.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(BizPc.color(s))).androidxClick { open = s.module }.padding(16.dp)) {
-                        Text(s.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Spacer(Modifier.weight(1f))
-                        Text((s.parent?.plural ?: s.flat?.plural ?: "Entries") + " · ${counts[s.module] ?: 0}", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
+            Field(q, { q = it }, "🔍  Find a module", Modifier.width(340.dp).enter(80))
+        }
+        Spacer(Modifier.height(24.dp))
+        BoxWithConstraints {
+            val cols = when { maxWidth > 1500.dp -> 5; maxWidth > 1100.dp -> 4; maxWidth > 760.dp -> 3; else -> 2 }
+            Column {
+                shown.chunked(cols).forEachIndexed { ri, row ->
+                    Row(Modifier.padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        row.forEachIndexed { ci, t -> val src = remember(t.id) { MutableInteractionSource() }
+                            Box(Modifier.weight(1f).height(150.dp).enter((ri * cols + ci) * 45).lift(src).background(Brush.linearGradient(t.colors))
+                                .clickable(src, null) { open = t.id }.padding(20.dp)) {
+                                Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.24f)), contentAlignment = Alignment.Center) { Text(t.icon, fontSize = 26.sp) }
+                                Column(Modifier.align(Alignment.BottomStart)) {
+                                    Text(t.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    Text(t.sub, color = Color.White.copy(alpha = 0.88f), fontSize = 12.5.sp, maxLines = 1)
+                                }
+                                Text("›", Modifier.align(Alignment.TopEnd), color = Color.White.copy(alpha = 0.8f), fontSize = 26.sp)
+                            }
+                        }
+                        repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                if (shown.isEmpty()) Text("No module matches “$q”.", color = Look.soft)
             }
-            Spacer(Modifier.height(14.dp))
         }
     }
 }
@@ -122,7 +141,7 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
         .sortedWith(compareBy<Rec>({ isDoneIn(sp, it) }, { it.title.lowercase() }))
 
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(520.dp).fillMaxHeight().background(Look.t.list).padding(18.dp)) {
+        Column(Modifier.width(500.dp).fillMaxHeight().background(Look.t.list).padding(22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) { SoftBtn("‹ Modules") { onBack() }; Spacer(Modifier.width(10.dp)); Title(sp.title, Modifier.weight(1f)) }
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SoftBtn("Report PDF") { bizReport(sp, if (sp.parent != null) parents else mine, kids) }
@@ -137,25 +156,25 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
                 if (sp.balanceLabel.isNotEmpty()) StatTile(sp.balanceLabel, inr(balance), Look.green, Modifier.weight(1f), 100)
                 if (school) StatTile("Enquiries", "${parents.count { it.status in listOf("Enquiry", "Registered", "Applied") }}", Look.red, Modifier.weight(1f), 150) { stage = "Enquiry" }
             }
-            if (byCompany) { Spacer(Modifier.height(10.dp))
-                Choice(listOf("*" to "All companies", "" to "Personal") + companies, if (allCos) "*" else companyID) { id ->
-                    if (id == "*") { allCos = true; Engine.store.setPref("biz.allCompanies.$module", "1") }
-                    else { allCos = false; companyID = id; Engine.store.setPref("activeCompanyID", id); Engine.store.setPref("biz.allCompanies.$module", "0") } } }
-            if (school) { Spacer(Modifier.height(8.dp)); Row(verticalAlignment = Alignment.CenterVertically) {
-                Btn("🏫 Schools & institutes") { institutes = true }; Spacer(Modifier.width(8.dp))
-                Text("Classes, fees per class, class teacher, roster", color = Look.soft, fontSize = 12.sp) } }
-            if (school) { Spacer(Modifier.height(8.dp)); Text("Whole class at once", color = Look.soft, fontSize = 12.sp)
-                Choice(listOf("attendance" to "✓ Class attendance", "notice" to "📣 Notice", "homework" to "📚 Homework", "fee" to "₹ Fees", "promote" to "🎓 Results & promotion"), "") { classAct = it } }
-            Spacer(Modifier.height(10.dp))
-            Field(query, { query = it }, if (school) "Search name, GR no., roll no., parent" else "Search", Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
+            if (school) { Spacer(Modifier.height(14.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Btn("🏫 Schools & institutes", Modifier.weight(1f)) { institutes = true }
+                Pick("", listOf("" to "👥 Whole class at once…", "attendance" to "✓ Class attendance", "notice" to "📣 Notice", "homework" to "📚 Homework", "fee" to "₹ Fees", "promote" to "🎓 Results & promotion"), "",
+                    Modifier.weight(1f)) { if (it.isNotEmpty()) classAct = it } } }
+            Spacer(Modifier.height(14.dp))
+            Field(query, { query = it }, if (school) "🔍  Search name, GR no., roll no., parent" else "🔍  Search", Modifier.fillMaxWidth())
+            Spacer(Modifier.height(12.dp))
             val sts = (sp.parent ?: sp.flat)?.statuses.orEmpty()
-            Choice((listOf("Active", "All") + sts).map { it to it }, stage) { stage = it }
-            if (grades.isNotEmpty()) Choice((listOf("" to "All classes") + grades.map { it to it }), grade) { grade = it }
-            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (byCompany) Pick("Company", listOf("*" to "All companies", "" to "Personal") + companies, if (allCos) "*" else companyID, Modifier.weight(1f)) { id ->
+                    if (id == "*") { allCos = true; Engine.store.setPref("biz.allCompanies.$module", "1") }
+                    else { allCos = false; companyID = id; Engine.store.setPref("activeCompanyID", id); Engine.store.setPref("biz.allCompanies.$module", "0") } }
+                Pick("Status", (listOf("Active", "All") + sts).map { it to it }, stage, Modifier.weight(1f)) { stage = it }
+                if (grades.isNotEmpty()) Pick("Class", (listOf("" to "All classes") + grades.map { it to it }), grade, Modifier.weight(1f)) { grade = it }
+            }
+            Spacer(Modifier.height(12.dp))
             if (list.isEmpty()) Text(if (all.isEmpty()) "Nothing here yet. Click New to add the first one." else "Nothing matches.", Modifier.padding(8.dp), color = Look.soft, fontSize = 13.sp)
-            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(list, key = { it.id }) { r -> BizRow(sp, r, kids.filter { it.parentID == r.id }, r.id == open) { if (sp.parent != null) open = r.id else editing = r } }
+            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(list, key = { _, it -> it.id }) { i, r -> Box(Modifier.enter(minOf(i, 12) * 40)) { BizRow(sp, r, kids.filter { it.parentID == r.id }, r.id == open) { if (sp.parent != null) open = r.id else editing = r } } }
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(Look.line))

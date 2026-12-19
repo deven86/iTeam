@@ -497,13 +497,15 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
     val hearingPapers = kind.id == "hearing" && presetNotes.isNotEmpty() && parent != null
     val courtInExtra = "Court / bench" in kind.extras
     // School: a class teacher (not the owner or an admin) fills only the details the school chose.
-    val canAll = !(sp.module == "admissions" && kind.id == "applicant") || Engine.sync.schoolCanEditAll(existing)
+    val isStudent = sp.module == "admissions" && kind.id == "applicant"
+    val canAll = !isStudent || Engine.sync.schoolCanEditAll(existing)
     val teacherFields = remember { SchoolSetup.teacherFields(SchoolSetup.of(Engine.sync.attCompany(existing?.extra("company") ?: ""))) }
     LaunchedEffect(Unit) { if (sp.module == "admissions" && kind.id == "applicant") (p0.optJSONObject("extra") ?: JSONObject()).let { x ->
         listOf("company", SchoolSetup.CLASS_ID, SchoolSetup.CLASS_TEACHER, SchoolSetup.FAMILY, SchoolSetup.LEAD).forEach { k -> if (extras[k] == null) extras[k] = x.optString(k) } } }
     Sheet((if (existing == null) "New " else "Edit ") + kind.label.lowercase() + (parent?.let { " — " + it.title } ?: ""), { onDone(null) }, 640) {
         if (kind.id == "case") { SoftBtn("🏛 Pick the court") { pickCourt = true }; Spacer(Modifier.height(6.dp)) }
-        kind.fields.filter { canAll }.forEach { f ->
+        if (isStudent) StudentForm(values, extras, canAll, teacherFields, existing == null)
+        kind.fields.filter { canAll && !isStudent }.forEach { f ->
             when (f.key) {
                 BK.status -> if (kind.statuses.isNotEmpty()) { Text(f.label, color = Look.soft, fontSize = 12.sp); Choice(kind.statuses.map { it to it }, values[BK.status] ?: "") { values[BK.status] = it } }
                     else LabeledField(f.label, values[f.key] ?: "") { values[f.key] = it }
@@ -525,7 +527,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
             LabeledField("Or exact next date (dd-mm-yyyy)", nextExact) { nextExact = it }
             Spacer(Modifier.height(6.dp))
         }
-        if (kind.extras.isNotEmpty()) {
+        if (kind.extras.isNotEmpty() && !isStudent) {
             Text(if (kind.id == "case") "Matter sheet (Law Pro)" else if (kind.id == "applicant") "Student file — class, IDs, parents, emergency contact" else "More details", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             if (sp.module == "admissions" && kind.id == "applicant" && canAll) StudentPlacement(extras, values, existing == null)
             if (sp.module == "admissions" && kind.id == "applicant" && canAll) {
@@ -548,7 +550,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
                 Spacer(Modifier.width(8.dp)); Text("Filed under Documents → Orders & judgments; everyone on the case is told.", color = Look.soft, fontSize = 12.sp)
             }
         }
-        if (kind.linkable && parent == null && canAll) {
+        if (kind.linkable && parent == null && canAll) { if (isStudent) Text("Parent or student on iTeam", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sp.clientWord.replaceFirstChar { it.uppercase() }.ifEmpty { "Person" } + " on iTeam: " + (if (subject.isEmpty()) "not linked" else Engine.store.name(subject)), Modifier.weight(1f), color = Look.ink, fontSize = 13.sp)
@@ -606,8 +608,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
 
 @Composable
 private fun LabeledField(label: String, value: String, multi: Boolean = false, onChange: (String) -> Unit) {
-    Text(label, color = Look.soft, fontSize = 12.sp)
-    Field(value, onChange, label, Modifier.fillMaxWidth(), singleLine = !multi, minHeight = if (multi) 70 else 40)
+    Field(value, onChange, "", Modifier.fillMaxWidth().padding(bottom = 14.dp), singleLine = !multi, minHeight = if (multi) 90 else 48, label = label)
 }
 
 @Composable
@@ -757,3 +758,47 @@ fun DocumentsCard(m: Rec, tick: Int, module: String = "legal") {
 fun shortMoney(v: Double): String = when {
     v >= 1e7 -> "₹%.1fCr".format(v / 1e7); v >= 1e5 -> "₹%.1fL".format(v / 1e5); v >= 1e3 -> "₹%.1fK".format(v / 1e3); else -> inr(v)
 }.replace(".0", "")
+
+
+/** The student form in parts — school & class, student, parents, emergency & health, course — with room around every box. */
+@Composable
+private fun StudentForm(values: MutableMap<BK, String>, extras: MutableMap<String, String>, canAll: Boolean, teacherFields: List<String>, isNew: Boolean) {
+    fun ok(k: String) = canAll || k in teacherFields
+    @Composable fun grid(keys: List<String>) = FieldGrid(keys.filter { ok(it) }, 2, { extras[it] ?: "" }) { k, v -> extras[k] = v }
+    if (!canAll) Text("You are the class teacher: you can fill the details the school chose for teachers.", Modifier.padding(bottom = 8.dp).clip(RoundedCornerShape(12.dp))
+        .background(Look.accTint).padding(14.dp), color = Look.accText, fontSize = 14.sp)
+    if (canAll) FormSection("School & class", "Pick the school and class — its details, fees and class teacher come with it.") {
+        StudentPlacement(extras, values, isNew)
+        if ((extras["company"] ?: "").isEmpty() || SchoolSetup.of(Engine.sync.attCompany(extras["company"] ?: "")) == null) {
+            Pick("Institution type", School.types.map { it to it }, values[BK.subtitle] ?: "", Modifier.width(420.dp).padding(bottom = 12.dp)) { values[BK.subtitle] = it } }
+        if ((extras[SchoolSetup.CLASS_ID] ?: "").isEmpty()) {
+            Text("Or choose the standard / year", color = Look.soft, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 6.dp))
+            Choice(School.grades(values[BK.subtitle] ?: "").map { it to it }, extras["Standard / year"] ?: "") { extras["Standard / year"] = it }
+        }
+        val br = (values[BK.subtitle] ?: "").let { if (it.startsWith("Engineering") || it.startsWith("Polytechnic")) School.branches else if (it.startsWith("Junior")) School.streams else emptyList() }
+        if (br.isNotEmpty()) { Spacer(Modifier.height(10.dp)); Text("Branch / stream", color = Look.soft, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 6.dp))
+            Choice(br.map { it to it }, extras["Branch / stream"] ?: "") { extras["Branch / stream"] = it } }
+        if (!isNew) { Spacer(Modifier.height(12.dp)); Pick("Stage", BizSpecs.spec("admissions")!!.parent!!.statuses.map { it to it }, values[BK.status] ?: "", Modifier.width(320.dp)) { values[BK.status] = it } }
+    }
+    FormSection("Student") {
+        if (canAll) Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Field(values[BK.title] ?: "", { values[BK.title] = it }, "Full name", Modifier.weight(1f), label = "Student's name *")
+            Field(values[BK.phone] ?: "", { values[BK.phone] = it }, "Mobile number", Modifier.weight(1f), label = "Phone")
+        }
+        grid(listOf("Roll no.", "GR no.", "Date of birth", "Gender", "Blood group", "Category", "Govt ID (APAAR / PEN / Saral)", "Previous school / college", "Marks / %", "Source (walk-in, website, referral)"))
+        if (ok("Address")) Field(extras["Address"] ?: "", { extras["Address"] = it }, "", Modifier.fillMaxWidth().padding(bottom = 6.dp), singleLine = false, minHeight = 80, label = "Address")
+    }
+    FormSection("Parents") { grid(listOf("Father's name", "Father's phone", "Mother's name", "Mother's phone", "Parent / guardian", "Parent email", "Parent occupation")) }
+    FormSection("Emergency & health") {
+        grid(listOf("Emergency contact name", "Emergency contact phone", "Emergency relation", "Transport (bus route)"))
+        if (ok("Special notes (medical, allergy)")) Field(extras["Special notes (medical, allergy)"] ?: "", { extras["Special notes (medical, allergy)"] = it }, "Allergies, medicines, anything staff must know",
+            Modifier.fillMaxWidth(), singleLine = false, minHeight = 80, label = "Special notes (medical, allergy)")
+    }
+    val fromClass = (extras[SchoolSetup.CLASS_ID] ?: "").isNotEmpty()
+    FormSection("Course details", if (fromClass) "Filled from the school and class — change only if this student is different." else "") {
+        grid(listOf("Standard / year", "Division", "Branch / stream", "Custom branch / course", "Board / university", "Affiliated to", "Examining body", "Academic year"))
+    }
+    if (canAll) FormSection("Notes") {
+        Field(values[BK.notes] ?: "", { values[BK.notes] = it }, "Anything else about this admission", Modifier.fillMaxWidth(), singleLine = false, minHeight = 90)
+    }
+}

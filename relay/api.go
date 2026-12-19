@@ -232,6 +232,13 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		key = in.Provider + ":" + id.Sub
 		em := strings.ToLower(id.Email)
 		ownerLogin = (in.Provider == "apple" && ownerEmails[em]) || (in.Provider == "google" && ownerGoogle[em])
+	case "key":
+		// 19 Dec 2026: every iPhone joins the server by itself, with no Apple sign-in sheet. Its own identity key
+		// (the one that already protects its messages) proves the iTeam ID through the claim below.
+		if in.Claim == nil {
+			fail(w, 400, "key sign-in needs a claim")
+			return
+		}
 	case "dev":
 		if !s.dev || in.IDToken == "" {
 			fail(w, 400, "unknown provider")
@@ -261,6 +268,9 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		legacyID, legacyProfile = id, p
+		if in.Provider == "key" {
+			key = "key:" + legacyID
+		}
 	}
 
 	// Link code (from "Move my account") attaches this new login to an existing account.

@@ -132,6 +132,7 @@ final class SyncEngine: ObservableObject {
         }
     }
     private var liveLine: Task<Void, Never>?
+    private var autoJoinTried = false
 
     func saveIdentity(id: String, name: String, avatar: Data?) {
         me = id
@@ -186,6 +187,16 @@ final class SyncEngine: ObservableObject {
                         pushProblem = nil
                     } catch {
                         pushProblem = error.cloudMessage
+                    }
+                }
+                // 19 Dec 2026: every iPhone on our server, by itself (no "Turn on" tap): messages from PCs, Android and
+                // other iPhones then arrive at once. Tried once per launch; it never holds up syncing.
+                if !RelayClient.shared.isOn && !autoJoinTried {
+                    autoJoinTried = true
+                    let who = me
+                    Task { @MainActor in
+                        do { try await RelayClient.shared.join(me: who, silent: true); CrashReporter.shared.crumb("server: joined by itself") }
+                        catch { CrashReporter.shared.crumb("server: auto-join failed: \(error.localizedDescription)") }
                     }
                 }
                 tidyOutbox()

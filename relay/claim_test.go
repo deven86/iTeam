@@ -68,6 +68,31 @@ func TestClaimLegacyID(t *testing.T) {
 	if code, _ := login("owner", id, proof(phoneKey, id, sk)); code != 401 {
 		t.Fatal("challenge reused")
 	}
+	// Key sign-in (no Apple account): the claim alone proves the ID; a wrong key is refused; no claim is refused.
+	keyLogin := func(cid, pr string, withClaim bool) (int, string) {
+		var o struct{ UserID string }
+		body := map[string]any{"provider": "key", "device": map[string]any{"id": "devkey1", "platform": "ios"}}
+		if withClaim {
+			body["claim"] = map[string]string{"challengeID": cid, "proof": pr}
+		}
+		code := c.do("POST", "/v1/login", body, &o)
+		return code, o.UserID
+	}
+	if code, _ := keyLogin("", "", false); code != 400 {
+		t.Fatalf("key without claim got %d", code)
+	}
+	id, sk = start()
+	if code, _ := keyLogin(id, proof(thief, id, sk), true); code != 401 {
+		t.Fatalf("key thief got %d", code)
+	}
+	id, sk = start()
+	if code, uid := keyLogin(id, proof(phoneKey, id, sk), true); code != 200 || uid != "_abc123legacy" {
+		t.Fatalf("key login %d %s", code, uid)
+	}
+	id, sk = start()
+	if code, uid := keyLogin(id, proof(phoneKey, id, sk), true); code != 200 || uid != "_abc123legacy" {
+		t.Fatalf("key login again %d %s", code, uid)
+	}
 	// Later logins with the same Apple account land on the same ID without a claim.
 	if again := login2(t, hs.URL, "owner"); again != "_abc123legacy" {
 		t.Fatalf("relogin %s", again)

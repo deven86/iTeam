@@ -190,9 +190,11 @@ final class RelayClient {
     // MARK: Join
 
     /// Signs in with Apple and links this iPhone's existing iTeam ID to the relay.
-    func join(me: String) async throws {
+    /// silent (19 Dec 2026): every iPhone joins by itself — no Apple sign-in sheet. The phone's own identity key proves
+    /// its iTeam ID to the server (provider "key"); Apple sign-in, when used, only adds a second way in.
+    func join(me: String, silent: Bool = false) async throws {
         guard let identity = E2E.identity else { throw RelayError.server("Set up iTeam first") }
-        let idToken = try await AppleSignIn.identityToken()
+        let idToken = silent ? "" : try await AppleSignIn.identityToken()
         let start = try await call("POST", "v1/claim/start", json: ["legacyID": me], auth: false)
         guard let challengeID = start["challengeID"] as? String, let serverKeyB64 = start["serverKey"] as? String,
               let serverKeyData = Data(base64Encoded: serverKeyB64) else { throw RelayError.server("Unexpected reply") }
@@ -200,7 +202,7 @@ final class RelayClient {
         let shared = try identity.sharedSecretFromKeyAgreement(with: serverKey).withUnsafeBytes { Data($0) }
         let mac = HMAC<SHA256>.authenticationCode(for: Data("iteam-claim|\(challengeID)|\(me)".utf8), using: SymmetricKey(data: shared))
         let o = try await call("POST", "v1/login", json: [
-            "provider": "apple", "idToken": idToken,
+            "provider": silent ? "key" : "apple", "idToken": idToken,
             "device": ["id": deviceID, "platform": "ios", "pushToken": defaults.string(forKey: "relay.push") ?? ""],
             "claim": ["challengeID": challengeID, "proof": Data(mac).base64EncodedString()],
         ], auth: false)

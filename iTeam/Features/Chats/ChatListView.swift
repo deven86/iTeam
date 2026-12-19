@@ -541,7 +541,8 @@ struct AndroidBridgePrompt: View {
     @State private var on = RelayClient.shared.isOn
     var body: some View {
         let _ = RenderCount.tick("AndroidPrompt")
-        if !on && !dismissed && !engine.me.isEmpty {
+        // Shown only if joining by itself did not work (19 Dec 2026: every iPhone joins the server on its own).
+        if !on && !RelayClient.shared.isOn && !dismissed && !engine.me.isEmpty && engine.lastSync != nil {
             VStack(alignment: .leading, spacing: 8) {
                 Label("Faster messages, and chat with other phones", systemImage: "bolt.fill").font(.subheadline.bold())
                 Text("Turn on once with your Apple ID. Messages arrive at once while iTeam is open, and you can chat with people on Android. Everything stays end-to-end encrypted.").font(.caption).foregroundStyle(.secondary)

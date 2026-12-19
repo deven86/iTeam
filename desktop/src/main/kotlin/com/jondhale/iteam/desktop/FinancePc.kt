@@ -296,8 +296,8 @@ private fun FlowRowChips(options: List<String>, selected: String, onPick: (Strin
 private fun voucherPdf(r: Rec, book: String) = bg {
     val d0 = r.d
     val ref0 = d0.optString("chequeNo").takeIf { it.isNotEmpty() }?.let { it + (d0.optString("chequeBank").takeIf { b -> b.isNotEmpty() }?.let { b -> ", $b" } ?: "") } ?: d0.optString("reference")
-    val (saved, dup) = Engine.sync.issueVoucher(r, book, r.isIn, r.finDate, d0.optString("party"), r.amount, d0.optString("mode").ifEmpty { "Cash" }, ref0,
-        d0.optString("title").ifEmpty { r.s("category") }, Engine.store.myName)
+    val (saved, dup) = runCatching { Engine.sync.issueVoucher(r, book, r.isIn, r.finDate, d0.optString("party"), r.amount, d0.optString("mode").ifEmpty { "Cash" }, ref0,
+        d0.optString("title").ifEmpty { r.s("category") }, Engine.store.myName) }.getOrElse { Toast.show(it.message ?: "Could not issue — try again"); return@bg }
     val d = saved.d; val no = d.optString("voucherNo"); val receipt = d.optString("voucherKind") != "payment"
     val party = d.optString("voucherParty").ifEmpty { d.optString("party") }; val ref = d.optString("voucherRef")
     val lines = listOf("## " + (if (receipt) "Receipt" else "Payment voucher") + (if (dup) "  —  DUPLICATE COPY" else ""),

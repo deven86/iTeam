@@ -39,6 +39,13 @@ extension EventApplier {
             // A receipt / voucher once issued is locked (19 Dec 2026): its number and details, and the entry's amount and
             // direction, stay as they were — whoever sends a change. Payment papers are never renumbered or altered.
             var data = it.data, amount = it.amount, direction = it.direction
+            // Only the company's owner issues originals: a new number from anyone else is not accepted.
+            if ex?.d.voucherNo?.isEmpty ?? true, it.book != "personal", var nd = try? JSONDecoder().decode(FinData.self, from: it.data),
+               !(nd.voucherNo ?? "").isEmpty, e.from != voucherOwner(it.book) {
+                nd.voucherNo = nil; nd.voucherKind = nil; nd.voucherAt = nil; nd.voucherBy = nil; nd.voucherParty = nil
+                nd.voucherMode = nil; nd.voucherRef = nil; nd.voucherPurpose = nil; nd.voucherPreparedBy = nil
+                data = (try? JSONEncoder().encode(nd)) ?? it.data
+            }
             if let ex, let no = ex.d.voucherNo, !no.isEmpty {
                 let old = ex.d
                 var nd = (try? JSONDecoder().decode(FinData.self, from: it.data)) ?? old
@@ -102,26 +109,61 @@ extension SyncEngine {
         finSend([item], book: book, loud: ask, preview: ask ? "💸 Approval needed: \(Fin.money(amount)) — \(data.title.isEmpty ? category : data.title)" : nil, uploads: uploads)
     }
 
-    /// The next free receipt / voucher number in this book this year: past every number issued in the book (by any
-    /// member, on any device) and every number this phone gave.
-    func voucherNext(_ kind: Voucher.Kind, book: String) -> String {
-        let year = Calendar.current.component(.year, from: .now)
+    /// A document number (receipt, voucher, shop bill) from our server, handed out once. A company's counter is shared by
+    /// everyone issuing in it, so two papers in a company never carry the same number; floor = the highest number known here.
+    func docNumber(book: String, series: String, floor: Int) async throws -> Int {
+        let safe = String(book.map { ($0.isASCII && ($0.isLetter || $0.isNumber)) || "._:-".contains($0) ? $0 : "_" })
+        let name = String(((book == "personal" ? "personal" : "co|" + safe) + "|" + series).prefix(120))
+        do { return try await RelayClient.shared.nextNumber(name: name, floor: floor) } catch { throw VoucherError.offline }
+    }
+
+    /// Who issues originals in this book: the company's owner (or me, in my personal book).
+    func voucherOwner(_ book: String) -> String {
+        if book == "personal" { return me }
+        let cid = book
+        return (try? context.fetch(FetchDescriptor<AttRecord>(predicate: #Predicate { $0.id == cid })).first)?.company.ownerID ?? ""
+    }
+    func canIssueVoucher(_ book: String) -> Bool { voucherOwner(book) == me }
+
+    private func voucherFloor(_ kind: Voucher.Kind, book: String, year: Int) -> Int {
         let pre = "\(kind.prefix)-\(year)-"
         let bk = book
         let all = (try? context.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.book == bk }))) ?? []
         let used = all.compactMap { r -> Int? in guard let n = r.d.voucherNo, n.hasPrefix(pre) else { return nil }; return Int(n.dropFirst(pre.count)) }.max() ?? 0
-        let local = UserDefaults.standard.integer(forKey: "voucher.\(kind.rawValue).\(book).\(year)")
-        return pre + String(format: "%04d", max(used, local) + 1)
+        return max(used, UserDefaults.standard.integer(forKey: "voucher.\(kind.rawValue).\(book).\(year)"))
+    }
+
+    /// The number shown before issuing (a preview: the real one comes from the server when issued).
+    func voucherNext(_ kind: Voucher.Kind, book: String) -> String {
+        let year = Calendar.current.component(.year, from: .now)
+        return "\(kind.prefix)-\(year)-" + String(format: "%04d", voucherFloor(kind, book: book, year: year) + 1)
+    }
+
+    enum VoucherError: LocalizedError {
+        case notOwner(String), offline
+        var errorDescription: String? {
+            switch self {
+            case .notOwner(let n): "Only the owner (\(n)) can issue the original. Once it is issued, you can make a copy."
+            case .offline: "Couldn’t reach the iTeam server to get the number. Check the internet and try again — nothing was issued."
+            }
+        }
     }
 
     /// Issues the receipt / voucher (saved in its Finance entry, number locked) — or returns the one issued before.
-    func issueVoucher(_ v: Voucher) -> (voucher: Voucher, duplicate: Bool) {
+    /// 19 Dec 2026: only the owner issues originals, and the number comes from our server, which hands each number out
+    /// once — so no two papers in a company carry the same number, even from the owner's phone and PC at the same moment.
+    func issueVoucher(_ v: Voucher) async throws -> (voucher: Voucher, duplicate: Bool) {
         let eid = v.entryID
         let entry = eid.isEmpty ? nil : (try? context.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.id == eid })))?.first
         if let entry, let no = entry.d.voucherNo, !no.isEmpty { return (Voucher.issued(entry) ?? v, true) }
+        guard canIssueVoucher(v.book) else { let o = voucherOwner(v.book); throw VoucherError.notOwner(o.isEmpty ? "the company owner" : name(of: o)) }
         let year = Calendar.current.component(.year, from: .now)
-        let no = voucherNext(v.kind, book: v.book)
-        UserDefaults.standard.set(Int(no.split(separator: "-").last ?? "") ?? 0, forKey: "voucher.\(v.kind.rawValue).\(v.book).\(year)")
+        let floor = voucherFloor(v.kind, book: v.book, year: year)
+        let n = try await docNumber(book: v.book, series: v.kind.prefix + "|" + String(year), floor: floor)
+        // Another issue may have run while waiting: if this entry got its number meanwhile, it is a copy.
+        if let entry, let no = entry.d.voucherNo, !no.isEmpty { return (Voucher.issued(entry) ?? v, true) }
+        let no = "\(v.kind.prefix)-\(year)-" + String(format: "%04d", n)
+        UserDefaults.standard.set(n, forKey: "voucher.\(v.kind.rawValue).\(v.book).\(year)")
         var d = entry?.d ?? FinData()
         if entry == nil { d.title = v.purpose; d.party = v.party; d.mode = v.mode; d.reference = v.reference }
         d.voucherNo = no; d.voucherKind = v.kind.rawValue; d.voucherAt = Date.now.timeIntervalSince1970 * 1000; d.voucherBy = me

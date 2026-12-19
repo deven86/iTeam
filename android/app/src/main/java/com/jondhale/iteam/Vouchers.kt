@@ -77,7 +77,8 @@ fun VoucherDialog(app: AppState, book: String, from: Rec?, onDone: () -> Unit) {
                 FilterChip(!receipt, { receipt = false }, { Text(tr("Payment voucher (money paid)")) })
             }
             Text(if (issued.isNotEmpty()) "No. $issued — already issued. Its number and details can't be changed; this makes a duplicate copy."
-                else "No. $number — given when you make it, saved with the Finance entry, and can't be changed afterwards.",
+                else if (!app.sync.canIssueVoucher(book)) "Only the owner (${app.store.name(app.sync.voucherOwner(book))}) can issue the original receipt or voucher. Once issued, you can make a copy."
+                else "About no. $number — the final number comes from the iTeam server when you issue it (never repeated in this company), is saved with the Finance entry and can't be changed afterwards.",
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 6.dp))
             OutlinedTextField(enabled = issued.isEmpty(), value = party, onValueChange = { party = it }, label = { Text(tr(if (receipt) "Received from" else "Paid to")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(enabled = issued.isEmpty(), value = amount, onValueChange = { amount = it }, label = { Text(Currency.label("Amount")) }, singleLine = true,
@@ -115,6 +116,6 @@ fun VoucherDialog(app: AppState, book: String, from: Rec?, onDone: () -> Unit) {
             app.store.setPref("activeCompanyID", keep)
             busy = false
             onDone()
-        } }         }, enabled = num(amount) > 0 && party.isNotBlank() && !busy) { Text(tr(if (issued.isNotEmpty()) "Make duplicate copy" else "Issue and share PDF")) }
+        } }         }, enabled = num(amount) > 0 && party.isNotBlank() && !busy && (issued.isNotEmpty() || app.sync.canIssueVoucher(book))) { Text(tr(if (issued.isNotEmpty()) "Make duplicate copy" else "Issue and share PDF")) }
     }, dismissButton = { TextButton(onDone) { Text(tr("Close")) } })
 }

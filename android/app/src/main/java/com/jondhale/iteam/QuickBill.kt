@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 /** Shop & Khata → counter sale (POS), same rules as iPhone: item lines, discount, tax, payment mode.
  *  Saves the sale in Finance; with a customer picked it also goes into their khata.
@@ -81,8 +82,11 @@ fun QuickBillScreen(app: AppState, customers: List<Rec>, onDone: () -> Unit) {
         if (found != null) add(found) else scanNote = tr("No item with this code in the chosen store. Open the item in Stock and fill in its barcode, or print its QR sticker.")
     }
 
-    fun save() {
-        val billNo = (app.store.pref("pos.billNo", "0").toIntOrNull() ?: 0) + 1
+    // Bill numbers (19 Dec 2026) come from the iTeam server, one counter per company shared by everyone billing in it,
+    // so two bills of a shop never carry the same number — even from two counters at once.
+    var numbering by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun finish(billNo: Long) {
         app.store.setPref("pos.billNo", billNo.toString()); app.store.setPref("pos.tax", taxText)
         val items = good.map { "${names[it].trim()} — ${qtys[it]} × ${money(n(rates[it]))} = ${money(n(qtys[it]) * n(rates[it]))}" }
         val against = againstBill.trim(); val ret = isReturn
@@ -119,6 +123,17 @@ fun QuickBillScreen(app: AppState, customers: List<Rec>, onDone: () -> Unit) {
             }
         }
         saved = text
+    }
+    fun save() {
+        if (numbering) return
+        numbering = true
+        val bookID = if (comp != null) book else "personal"
+        val floor = app.store.pref("pos.billNo", "0").toLongOrNull() ?: 0L
+        scope.launch {
+            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { app.sync.docNumber(bookID, "BILL", floor) } }
+            numbering = false
+            r.onSuccess { finish(it) }.onFailure { app.toast = it.message ?: "Couldn't get a bill number — check the internet and try again" }
+        }
     }
 
     FullPage(onDone) {
@@ -196,7 +211,7 @@ fun QuickBillScreen(app: AppState, customers: List<Rec>, onDone: () -> Unit) {
                         Text(tr(if (isReturn) (if (credit) "A credit note needs a customer: it reduces what they owe you." else "The refund is written in Finance as a refund paid.")
                                 else if (credit) "A credit sale needs a customer: it is added to what they owe you." else "With a customer picked, the sale and the payment both go into their khata."),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button({ save() }, Modifier.fillMaxWidth(), enabled = good.isNotEmpty() && !(credit && customer == null) && !shortStock, shape = RoundedCornerShape(50)) { Text(tr(if (isReturn) "Save return" else "Save bill")) }
+                        Button({ save() }, Modifier.fillMaxWidth(), enabled = good.isNotEmpty() && !(credit && customer == null) && !shortStock && !numbering, shape = RoundedCornerShape(50)) { Text(tr(if (isReturn) "Save return" else "Save bill")) }
                     }
                     OutlinedButton({ dayEnd = true }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(50)) { Text("🌙 " + tr("Day-end report")) }
                     Text(tr("Today's bills, money by payment mode, returns and the cash that should be in the drawer."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

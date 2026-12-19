@@ -72,6 +72,14 @@ final class RelayClient {
     func adminStats() async throws -> [String: Any] { try await call("GET", "v1/admin/stats") }
 
     /// Crush (A29): my count, sent hearts and matches; confirm 18+; send or withdraw a heart. Joins the relay first if needed.
+    /// The next document number for one of my counters (receipts, vouchers): the server hands each number out once.
+    func nextNumber(name: String, floor: Int) async throws -> Int {
+        if !isOn { try await join(me: SyncEngine.shared.me, silent: true) }
+        let o = try await call("POST", "v1/me/number", json: ["name": name, "floor": floor])
+        guard let n = (o["number"] as? NSNumber)?.intValue, n > 0 else { throw URLError(.badServerResponse) }
+        return n
+    }
+
     func crush(_ body: [String: Any]? = nil) async throws -> [String: Any] {
         if !isOn { try await join(me: SyncEngine.shared.me) }
         return body == nil ? try await call("GET", "v1/crush") : try await call("POST", "v1/crush", json: body)

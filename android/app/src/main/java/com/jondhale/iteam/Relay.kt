@@ -46,6 +46,8 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
     fun adminStats(): JSONObject = call("GET", "/v1/admin/stats")
 
     /** Crush (A29): my count, sent hearts and matches; or confirm 18+ / send / withdraw a heart. */
+    /** The next document number for one of my counters (receipts, vouchers): handed out once by the server. */
+    fun nextNumber(name: String, floor: Long): Long = call("POST", "/v1/me/number", JSONObject().put("name", name).put("floor", floor)).getLong("number")
     fun crush(body: JSONObject? = null): JSONObject = if (body == null) call("GET", "/v1/crush") else call("POST", "/v1/crush", body)
 
     private fun call(method: String, path: String, body: Any? = null, auth: Boolean = true): JSONObject {

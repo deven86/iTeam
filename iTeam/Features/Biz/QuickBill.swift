@@ -17,6 +17,8 @@ struct QuickBillView: View {
 
     struct Line: Identifiable { let id = UUID(); var name = ""; var qty = "1"; var rate = ""; var itemID = "" }
     @State private var lines = [Line()]
+    @State private var numbering = false
+    @State private var numberProblem: String?
     @State private var discountText = ""
     @State private var mode = "Cash"
     @State private var customerID = ""
@@ -127,9 +129,10 @@ struct QuickBillView: View {
                      : (credit ? "A credit sale needs a customer: it is added to what they owe you." : "With a customer picked, the sale and the payment both go into their khata."))
             }
             Section {
+                if let numberProblem { Text(numberProblem).font(.footnote).foregroundStyle(.red) }
                 Button { save() } label: { Label(isReturn ? "Save return" : "Save bill", systemImage: "checkmark.circle.fill").frame(maxWidth: .infinity) }
                     .buttonStyle(.glassProminent)
-                    .disabled(good.isEmpty || (credit && customer == nil) || shortStock)
+                    .disabled(good.isEmpty || (credit && customer == nil) || shortStock || numbering)
             }
             if let saved {
                 Section("Saved") {
@@ -151,8 +154,20 @@ struct QuickBillView: View {
         }
     }
 
+    /// Bill numbers (19 Dec 2026) come from the iTeam server — one counter per company, shared by everyone billing in it —
+    /// so two bills of a shop never carry the same number, even from two counters at once.
     private func save() {
-        billNo += 1
+        guard !numbering else { return }
+        numbering = true; numberProblem = nil
+        let bookID = engine.attRecord(book) != nil ? book : "personal"
+        Task {
+            defer { numbering = false }
+            do { billNo = try await engine.docNumber(book: bookID, series: "BILL", floor: billNo); finish() }
+            catch { numberProblem = error.localizedDescription; Haptics.warning() }
+        }
+    }
+
+    private func finish() {
         let items = good.map { "\($0.name.trimmingCharacters(in: .whitespaces)) — \($0.qty) × \(Money.format(n($0.rate))) = \(Money.format(n($0.qty) * n($0.rate)))" }
         let against = againstBill.trimmingCharacters(in: .whitespaces)
         var text = "\(shop)\n\(isReturn ? "RETURN no." : "Bill no.") \(billNo) · \(Date.now.formatted(date: .abbreviated, time: .shortened))\n"

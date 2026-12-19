@@ -99,6 +99,7 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("PUT /v1/me/seen", s.auth(s.putSeen))
 	m.HandleFunc("PUT /v1/me/device", s.auth(s.putDevice))
 	m.HandleFunc("POST /v1/me/testpush", s.auth(s.testPush))
+	m.HandleFunc("POST /v1/me/number", s.auth(s.nextNumber))
 	m.HandleFunc("DELETE /v1/me", s.auth(s.deleteMe))
 	m.HandleFunc("GET /v1/me/keybox", s.auth(s.keyboxInfo))
 	m.HandleFunc("PUT /v1/me/keybox", s.auth(s.keyboxPut))

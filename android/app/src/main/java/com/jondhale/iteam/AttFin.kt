@@ -952,6 +952,9 @@ internal fun Sync.applyFinance(payload: JSONObject, from: String, convID: String
         val exD = ex?.d
         val locked = exD != null && exD.optString("voucherNo").isNotEmpty()
         if (locked) VoucherNo.keys.forEach { k -> if (exD!!.has(k)) data.put(k, exD.get(k)) }
+        // Only the company's owner issues originals: a number arriving from anyone else is not accepted.
+        if (!locked && data.optString("voucherNo").isNotEmpty() && book != "personal" && from != store.att[book]?.d?.optString("ownerID"))
+            VoucherNo.keys.forEach { k -> data.remove(k) }
         val p = JSONObject(it.toString()).apply { remove("data"); put("d", data); if (ex?.deleted == true) put("deleted", true)
             if (locked) { put("amount", ex!!.p.optDouble("amount")); put("direction", ex.s("direction")) } }
         val r = ex ?: Rec(id, "", from, from, System.currentTimeMillis(), p)
@@ -1447,21 +1450,48 @@ object VoucherNo {
 
 /** The next free number for this book and kind this year: past every number already issued in the book (from any
  *  device of any member) and every number this device gave. */
-fun Sync.voucherNext(receipt: Boolean, book: String, year: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)): String {
+/** Who may issue the original receipt / voucher in this book: the company's owner (or me, in my personal book). */
+fun Sync.voucherOwner(book: String): String = if (book == "personal") me else store.att[book]?.d?.optString("ownerID").orEmpty()
+fun Sync.canIssueVoucher(book: String): Boolean = voucherOwner(book) == me
+
+/** The next number shown before issuing (a preview; the real one comes from the server when issued). */
+fun Sync.voucherNext(receipt: Boolean, book: String, year: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)): String =
+    "${VoucherNo.prefix(receipt)}-$year-" + (voucherFloor(receipt, book, year) + 1).toString().padStart(4, '0')
+
+private fun Sync.voucherFloor(receipt: Boolean, book: String, year: Int): Int {
     val pre = "${VoucherNo.prefix(receipt)}-$year-"
     val used = synchronized(store) { store.fin.values.filter { it.s("book") == book }.mapNotNull { r ->
         r.d.optString("voucherNo").takeIf { it.startsWith(pre) }?.removePrefix(pre)?.toIntOrNull() } }.maxOrNull() ?: 0
     val local = store.pref("voucher.${if (receipt) "receipt" else "payment"}.$book.$year").toIntOrNull() ?: 0
-    return pre + (maxOf(used, local) + 1).toString().padStart(4, '0')
+    return maxOf(used, local)
 }
 
-/** Issues the receipt / voucher: returns the saved entry and true when it had been issued before (a duplicate copy). */
+class VoucherRefused(msg: String) : Exception(msg)
+
+/** A document number (receipt, voucher, shop bill) from our server, handed out once: a company's counter is shared by
+ *  everyone issuing in it, so two papers in a company never carry the same number. floor = the highest number already
+ *  known here, so numbers from before are never reused. Without the server (classic builds) it counts on this device. */
+fun Sync.docNumber(book: String, series: String, floor: Long): Long {
+    val relay = cloudKit as? RelayCloud
+    if (relay == null || !relay.configured) return floor + 1
+    val safe = book.replace(Regex("[^A-Za-z0-9._:-]"), "_")
+    val name = ((if (book == "personal") "personal" else "co|$safe") + "|" + series).take(120)
+    return runCatching { relay.nextNumber(name, floor) }.getOrElse { throw VoucherRefused("Couldn't reach the iTeam server to get the number. Check the internet and try again — nothing was issued.") }
+}
+
+/** Issues the receipt / voucher: returns the saved entry and true when it had been issued before (a duplicate copy).
+ *  19 Dec 2026: only the owner issues originals, and the number comes from our server, which hands each number out
+ *  once — so no two papers in a company can ever carry the same number, even from the owner's phone and PC at once.
+ *  Throws VoucherRefused (not the owner / no internet). */
 fun Sync.issueVoucher(entry: Rec?, book: String, receipt: Boolean, date: Long, party: String, amount: Double, mode: String,
                       ref: String, purpose: String, preparedBy: String): Pair<Rec, Boolean> {
     if (entry != null && VoucherNo.of(entry).isNotEmpty()) return entry to true
+    if (!canIssueVoucher(book)) throw VoucherRefused("Only the owner (${store.name(voucherOwner(book)).ifEmpty { "the company owner" }}) can issue the original. You can make a copy once it is issued.")
     val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
-    val no = voucherNext(receipt, book, year)
-    store.setPref("voucher.${if (receipt) "receipt" else "payment"}.$book.$year", no.substringAfterLast('-').toInt().toString())
+    val floor = voucherFloor(receipt, book, year)
+    val n = docNumber(book, VoucherNo.prefix(receipt) + "|" + year, floor.toLong())
+    val no = "${VoucherNo.prefix(receipt)}-$year-" + n.toString().padStart(4, '0')
+    store.setPref("voucher.${if (receipt) "receipt" else "payment"}.$book.$year", n.toString())
     val d = JSONObject((entry?.d ?: Fin.data(title = purpose, party = party, mode = mode)).toString())
     if (entry == null && ref.isNotBlank()) d.put("reference", ref)
     d.put("voucherNo", no).put("voucherKind", if (receipt) "receipt" else "payment").put("voucherAt", System.currentTimeMillis()).put("voucherBy", me)

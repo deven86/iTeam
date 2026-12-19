@@ -111,9 +111,12 @@ struct VoucherEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var amountText = ""
     @State private var share: ShareItems?
+    @State private var busy = false
+    @State private var problem: String?
 
     var body: some View {
         Form {
+            if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
             if !locked {
                 Picker("Type", selection: $v.kind) {
                     Text("Receipt (money received)").tag(Voucher.Kind.receipt)
@@ -123,7 +126,8 @@ struct VoucherEditor: View {
             }
             Section {
                 Text(locked ? "No. \(v.number) — already issued. Its number and details can't be changed; this makes a duplicate copy."
-                     : "No. \(v.number) — given when you issue it, saved in Finance, and can't be changed afterwards.")
+                     : !engine.canIssueVoucher(v.book) ? "Only the owner can issue the original receipt or voucher. Once it is issued, you can make a copy."
+                     : "About no. \(v.number) — the final number comes from the iTeam server when you issue it (never repeated in this company), is saved in Finance and can't be changed afterwards.")
                     .font(.footnote).foregroundStyle(locked ? .orange : .secondary)
                 DatePicker("Date", selection: $v.date, displayedComponents: .date).disabled(locked)
                 TextField(v.kind == .receipt ? "Received from" : "Paid to", text: $v.party)
@@ -138,11 +142,17 @@ struct VoucherEditor: View {
             .disabled(locked)
             Section {
                 Button {
-                    let (issued, dup) = engine.issueVoucher(v)
-                    v = issued; locked = true
-                    if let u = VoucherPDF.make(issued, engine: engine, duplicate: dup) { share = ShareItems(items: [u]); Haptics.success() }
+                    busy = true
+                    Task {
+                        defer { busy = false }
+                        do {
+                            let (issued, dup) = try await engine.issueVoucher(v)
+                            v = issued; locked = true
+                            if let u = VoucherPDF.make(issued, engine: engine, duplicate: dup) { share = ShareItems(items: [u]); Haptics.success() }
+                        } catch { problem = error.localizedDescription; Haptics.warning() }
+                    }
                 } label: { Label(locked ? "Make duplicate copy" : "Issue and share PDF", systemImage: "doc.richtext") }
-                .disabled(v.amount <= 0 || v.party.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(busy || v.amount <= 0 || v.party.trimmingCharacters(in: .whitespaces).isEmpty || (!locked && !engine.canIssueVoucher(v.book)))
             } footer: {
                 Text("The PDF has your company’s logo, the amount in words and signature lines. Send it in an iTeam chat, share it (WhatsApp, Mail…) or print it.")
             }

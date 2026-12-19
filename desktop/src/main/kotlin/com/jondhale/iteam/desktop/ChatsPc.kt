@@ -81,7 +81,7 @@ fun NewChatSheet(onClose: () -> Unit, onOpen: (String) -> Unit) {
     var people by remember { mutableStateOf(listOf<String>()) }
     if (picking) ContactPicker(if (group) "Add people" else "Chat with", group, { picking = false }) { ids ->
         picking = false
-        if (!group) { ids.firstOrNull()?.let { onOpen(Engine.sync.directID(Engine.store.me, it)) }; onClose() } else people = (people + ids).distinct()
+        if (!group) { ids.firstOrNull()?.let { u -> bg { val cid = Engine.sync.ensureDirect(u); Engine.tick.intValue++; Nav.openChat(cid) } }; onClose() } else people = (people + ids).distinct()
     }
     Sheet("New chat", onClose, 560) {
         Choice(listOf(false to "Chat with a person", true to "New group"), group) { group = it }

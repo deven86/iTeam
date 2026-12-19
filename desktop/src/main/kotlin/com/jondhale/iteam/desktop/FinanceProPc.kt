@@ -62,7 +62,7 @@ private fun Cheques(all: List<Rec>, book: String, owner: Boolean) {
         Row2 {
             Column(Modifier.weight(1f)) {
                 Text(inr(r.amount) + " · " + r.d.optString("title").ifEmpty { r.s("category") }, color = Look.ink, fontWeight = FontWeight.SemiBold)
-                Text("No. ${r.d.optString("chequeNo").ifEmpty { "—" }} · ${r.d.optString("chequeBank")} · ${day(r.finDate)} · ${if (r.isIn) "received" else "issued"}", color = Look.soft, fontSize = 12.sp)
+                Text(listOf("No. " + r.d.optString("chequeNo").ifEmpty { "not written" }, r.d.optString("chequeBank"), day(r.finDate), if (r.isIn) "received" else "issued").filter { it.isNotBlank() }.joinToString(" · "), color = Look.soft, fontSize = 12.sp)
                 if (st == "bounced") Text("Bounced — moved back to due. Follow up with ${r.d.optString("party").ifEmpty { "the party" }}.", color = Look.redText, fontSize = 12.sp)
             }
             Choice(listOf("issued", "deposited", "cleared", "bounced").map { it to it.replaceFirstChar { c -> c.uppercase() } }, st) { s ->

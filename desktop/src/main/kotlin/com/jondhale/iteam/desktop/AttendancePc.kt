@@ -206,7 +206,9 @@ fun AttendanceTab() {
             Title("Attendance")
             Spacer(Modifier.width(14.dp))
             list.forEach { co -> Chip(co.d.optString("name"), co.id == company.id) { cid = co.id; Engine.store.setPref("pc.attCompany", co.id) } }
-            Spacer(Modifier.weight(1f))
+        }
+        // 19 Dec 2026: the actions get their own row — with two companies the kiosk button was cut off.
+        if (staff) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (staff) { SoftBtn("Month report PDF") { monthReport(company, people, y, mo) }; Spacer(Modifier.width(8.dp)); SoftBtn("Computer punching") { rulesOpen = true }; Spacer(Modifier.width(8.dp)) }
             if (staff && c.optBoolean("kiosk", true)) Btn("Start kiosk on this PC") { kioskAsk = true }
         }

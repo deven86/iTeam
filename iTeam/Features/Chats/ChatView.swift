@@ -4,13 +4,29 @@ import PhotosUI
 import UniformTypeIdentifiers
 import Combine
 
+/// 19 Dec 2026: a chat opens with its newest 400 messages — it used to load every message of the chat, and every save
+/// on the phone read them all again. "Show earlier messages" loads 400 more; sharing and PDF still take the whole chat.
 struct ChatView: View {
     let convID: String
+    @State private var limit = 400
+    var body: some View { ChatViewBody(convID: convID, limit: $limit) }
+}
+
+struct ChatViewBody: View {
+    let convID: String
+    @Binding var limit: Int
     @EnvironmentObject var engine: SyncEngine
     @ObservedObject private var looks = LookManager.shared
     @Environment(\.look) private var look
     @Query private var convs: [Conversation]
-    @Query private var messages: [Message]
+    @Query private var recent: [Message]
+    /// The newest `limit` messages, oldest first.
+    private var messages: [Message] { recent.reversed() }
+    /// The whole chat, for sharing, copying and the PDF.
+    private func allMessages() -> [Message] {
+        let id = convID
+        return (try? engine.context.fetch(FetchDescriptor<Message>(predicate: #Predicate { $0.convID == id }, sortBy: [SortDescriptor(\.createdAt)]))) ?? messages
+    }
 
     @State private var text = ""
     @State private var replyTo: Message?
@@ -43,10 +59,13 @@ struct ChatView: View {
     enum AISheet: String, Identifiable { case summary, report; var id: String { rawValue } }
     @FocusState private var focused: Bool
 
-    init(convID: String) {
+    init(convID: String, limit: Binding<Int>) {
         self.convID = convID
+        _limit = limit
         _convs = Query(filter: #Predicate<Conversation> { $0.id == convID })
-        _messages = Query(filter: #Predicate<Message> { $0.convID == convID }, sort: \Message.createdAt)
+        var d = FetchDescriptor<Message>(predicate: #Predicate { $0.convID == convID }, sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        d.fetchLimit = limit.wrappedValue
+        _recent = Query(d)
     }
 
     private var conv: Conversation? { convs.first }
@@ -112,6 +131,10 @@ struct ChatView: View {
     private func messageList(_ conv: Conversation) -> some View {
         ScrollView {
             LazyVStack(spacing: 4) {
+                if recent.count >= limit {
+                    Button("Show earlier messages") { limit += 400 }
+                        .font(.footnote).buttonStyle(.glass).padding(.vertical, 6)
+                }
                 encryptionNote
                 // One snapshot with each message's previous one: reading `shown[i - 1]` again while
                 // messages were deleted or synced crashed with "Index out of range".
@@ -183,7 +206,7 @@ struct ChatView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("Export chat as PDF", systemImage: "doc.richtext") {
-                        let html = ShareText.chatHTML(conv, messages, engine: engine)
+                        let html = ShareText.chatHTML(conv, allMessages(), engine: engine)
                         if let url = PDFMaker.make(title: conv.title, bodyHTML: html, fileName: "Chat – \(conv.title)", module: conv.isGroup ? "Group chat" : "Chat", icon: "bubble.left.and.bubble.right.fill", colors: [0x28BEE6, 0x3A5BD9], charts: PDFCharts.chat(messages, engine: engine)) {
                             shareItems = ShareItems(items: [url])
                         }
@@ -191,7 +214,7 @@ struct ChatView: View {
                     Button("Play X and O", systemImage: "gamecontroller.fill") { showGames = true }
                     if conv.members.count > 1 { Button("Fluffy Fight", systemImage: "figure.boxing") { showFight = true } }
                     Button("Share chat as text", systemImage: "text.alignleft") {
-                        shareItems = ShareItems(items: [ShareText.chatText(conv, messages, engine: engine)])
+                        shareItems = ShareItems(items: [ShareText.chatText(conv, allMessages(), engine: engine)])
                     }
                     if AISettings.shared.allows(.chatSummary) {
                         Button("What did I miss? (AI)", systemImage: "sparkles") { aiSheet = .summary }
@@ -200,7 +223,7 @@ struct ChatView: View {
                         Button("Group report (AI)", systemImage: "chart.bar.doc.horizontal") { aiSheet = .report }
                     }
                     Button("Copy whole chat", systemImage: "doc.on.doc") {
-                        UIPasteboard.general.string = ShareText.chatText(conv, messages, engine: engine)
+                        UIPasteboard.general.string = ShareText.chatText(conv, allMessages(), engine: engine)
                         Haptics.success()
                     }
                 } label: { Image(systemName: "square.and.arrow.up") }

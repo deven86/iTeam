@@ -47,7 +47,8 @@ object Engine {
                     val before = unreadNow()
                     val notices = sync.poll()
                     status.value = ""
-                    tick.intValue++
+                    // Screens recompute only when something actually changed (19 Dec 2026: every check redrew them all).
+                    if (sync.changed) tick.intValue++
                     val after = unreadNow()
                     // Who wrote and what (19 Dec 2026), as the phones show it; Settings → Notifications can turn it off.
                     if (after > before && !focused && PcPrefs.on("notify.messages")) {

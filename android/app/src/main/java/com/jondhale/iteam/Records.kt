@@ -112,6 +112,17 @@ internal fun Sync.applyBiz(incoming: JSONObject, from: String, convID: String, s
     val conv = if (personal) null else store.convs[convID]
     val at = p.optDouble("at", SwiftDate.now())
     val existing = store.biz[id]
+    // 19 Dec 2026: a leaving certificate, once numbered, keeps its number and details — nobody's later edit changes them.
+    existing?.p?.optJSONObject("extra")?.takeIf { it.optString(SchoolDocs.LC_NO).isNotEmpty() }?.let { old ->
+        val nx = JSONObject((p.optJSONObject("extra") ?: JSONObject()).toString())
+        (listOf(SchoolDocs.LC_NO, SchoolDocs.LC_DATE) + SchoolDocs.lcFields).forEach { k -> if (old.has(k)) nx.put(k, old.opt(k)) else nx.remove(k) }
+        p = JSONObject(p.toString()).put("extra", nx)
+    }
+    // Only the school's owner gives a new certificate number; one from anyone else is dropped.
+    if (existing?.p?.optJSONObject("extra")?.optString(SchoolDocs.LC_NO).isNullOrEmpty()) p.optJSONObject("extra")?.takeIf { it.optString(SchoolDocs.LC_NO).isNotEmpty() }?.let { nx0 ->
+        val owner = attCompany(nx0.optString("company"))?.optString("ownerID").orEmpty()
+        if (owner.isNotEmpty() && from != owner) { val nx = JSONObject(nx0.toString()); nx.remove(SchoolDocs.LC_NO); nx.remove(SchoolDocs.LC_DATE); p = JSONObject(p.toString()).put("extra", nx) }
+    }
     val r: Rec
     if (existing != null) {
         if (at <= existing.updated) return

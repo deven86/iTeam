@@ -710,7 +710,13 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
     var nextExact by remember { mutableStateOf<Long?>(null) }
     var pickNext by remember { mutableStateOf(false) }
     val dates = remember { mutableStateMapOf<BK, Long?>().apply { put(BK.date, p0.optDoubleOrNull("date")?.let { SwiftDate.toMillis(it) }); put(BK.due, p0.optDoubleOrNull("due")?.let { SwiftDate.toMillis(it) }) } }
-    val extras = remember { mutableStateMapOf<String, String>().apply { kind.extras.forEach { x -> put(x, p0.optJSONObject("extra")?.optString(x)?.takeIf { it.isNotEmpty() } ?: presetExtra[x] ?: "") } } }
+    // 19 Dec 2026: the school's own extra student details and fee details (Set up → custom fields) show on these forms.
+    fun customFor(companyID: String): List<String> = if (spec.module != "admissions") emptyList() else SchoolSetup.of(app.sync.attCompany(companyID)).let { sc ->
+        when (kind.id) { "applicant" -> SchoolDocs.studentFields(sc); "fee", "payment" -> SchoolDocs.feeFields(sc); else -> emptyList() } }.filter { it !in kind.extras }
+    val extras = remember { mutableStateMapOf<String, String>().apply {
+        val cid = p0.optJSONObject("extra")?.optString("company").orEmpty().ifEmpty { parent?.extra("company").orEmpty() }
+        (kind.extras + customFor(cid)).forEach { x -> put(x, p0.optJSONObject("extra")?.optString(x)?.takeIf { it.isNotEmpty() } ?: presetExtra[x] ?: "") } } }
+    fun formX(): List<String> = kind.extras + customFor(if (kind.id == "applicant") extras["company"].orEmpty() else parent?.extra("company").orEmpty())
     var subject by remember { mutableStateOf(p0.optString("subjectID")) }
     // School: a class teacher (not the owner or an admin) fills only the details the school chose.
     val isStudent = spec.module == "admissions" && kind.id == "applicant"
@@ -777,7 +783,7 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                         if (others.isNotEmpty()) NoteCard("⚠️ " + tr("You also have other hearings on this day:") + "\n" + others.joinToString("\n"), warn = true, inset = false)
                     }
                 }
-                kind.extras.filter { canAll || it in teacherFields }.forEach { x -> OutlinedTextField(extras[x] ?: "", { extras[x] = it }, label = { Text(x) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), singleLine = true) }
+                formX().filter { canAll || it in teacherFields }.forEach { x -> OutlinedTextField(extras[x] ?: "", { extras[x] = it }, label = { Text(x) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), singleLine = true) }
                 if (hearingPapers) {
                     OutlinedButton({ runCatching { pickOrder.launch(arrayOf("*/*")) } }, Modifier.padding(top = 6.dp)) { Text("📎 " + tr("Attach the order") + (if (orderPapers.isEmpty()) "" else " (${orderPapers.size})")) }
                     OutlinedButton({ runCatching { pickPapers.launch(arrayOf("*/*")) } }) { Text("📎 " + tr("Other documents") + (if (papers.isEmpty()) "" else " (${papers.size})")) }
@@ -801,11 +807,11 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
                         else -> p.put(k.name, (values[k] ?: "").trim())
                     }
                 }
-                if (kind.extras.isNotEmpty()) {
+                if (formX().isNotEmpty()) {
                     // Only this form's own boxes are rewritten: whatever else is kept there (the company, the person it is
                     // filed under) stays. Replacing the whole thing took an edited vendor or matter out of its company.
                     val x = p.optJSONObject("extra") ?: JSONObject()
-                    (if (isStudent) kind.extras + listOf("company", SchoolSetup.CLASS_ID, SchoolSetup.CLASS_TEACHER) else kind.extras).filter { canAll || it in teacherFields }
+                    (if (isStudent) formX() + listOf("company", SchoolSetup.CLASS_ID, SchoolSetup.CLASS_TEACHER) else formX()).filter { canAll || it in teacherFields }
                         .forEach { k -> val v = (extras[k] ?: "").trim(); if (v.isEmpty()) x.remove(k) else x.put(k, v) }
                     p.put("extra", x)
                 }

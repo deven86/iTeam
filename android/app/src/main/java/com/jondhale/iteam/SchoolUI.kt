@@ -55,6 +55,8 @@ fun SchoolSetupDialog(app: AppState, company: Rec?, onDone: () -> Unit) {
     val vals = remember { mutableStateMapOf<String, String>().apply { listOf("type", "board", "university", "examBody", "affiliation", "address", "principal", "phone", "year").forEach { put(it, s0.optString(it)) } } }
     val classes = remember { mutableStateListOf<JSONObject>().apply { addAll(SchoolSetup.classes(s0).map { JSONObject(it.toString()) }) } }
     var tFields by remember { mutableStateOf(SchoolSetup.teacherFields(s0).toSet()) }
+    var stuFields by remember { mutableStateOf(SchoolDocs.studentFields(s0).joinToString("\n")) }
+    var feeFields by remember { mutableStateOf(SchoolDocs.feeFields(s0).joinToString("\n")) }
     var tick by remember { mutableIntStateOf(0) }
     var openID by remember { mutableStateOf("") }
     var teacherFor by remember { mutableStateOf<JSONObject?>(null) }
@@ -90,12 +92,17 @@ fun SchoolSetupDialog(app: AppState, company: Rec?, onDone: () -> Unit) {
                         FeeAdder { head, amt, due -> (c.optJSONArray("fees") ?: JSONArray().also { c.put("fees", it) }).put(JSONObject().put("head", head).put("amount", amt).put("due", due)); tick++ }
                     }
                 } } }
+            FormLabel("Your own fields")
+            OutlinedTextField(stuFields, { stuFields = it }, label = { Text(tr("Extra student details — one per line (e.g. Aadhaar no., House)")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+            OutlinedTextField(feeFields, { feeFields = it }, label = { Text(tr("Extra fee details — one per line (e.g. Receipt book no., Concession)")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+            Text(tr("When rules change, add the new field here; it appears on every student or fee form."), style = MaterialTheme.typography.bodySmall)
             FormLabel("What a class teacher can fill")
-            FlowRow { School.extras.forEach { x -> FilterChip(x in tFields, { tFields = if (x in tFields) tFields - x else tFields + x }, { Text(x, fontSize = 11.sp) }, Modifier.padding(end = 4.dp)) } }
+            FlowRow { (School.extras + SchoolDocs.lines(stuFields)).forEach { x -> FilterChip(x in tFields, { tFields = if (x in tFields) tFields - x else tFields + x }, { Text(x, fontSize = 11.sp) }, Modifier.padding(end = 4.dp)) } }
         }
     }, confirmButton = { TextButton({
         val s = JSONObject(s0.toString()); vals.forEach { (k, v) -> s.put(k, v.trim()) }
-        s.put("teacherFields", JSONArray(School.extras.filter { it in tFields })); s.put("classes", JSONArray(classes.map { JSONObject(it.toString()) }))
+        s.put("teacherFields", JSONArray((School.extras + SchoolDocs.lines(stuFields)).filter { it in tFields }))
+        s.put("studentFields", JSONArray(SchoolDocs.lines(stuFields))); s.put("feeFields", JSONArray(SchoolDocs.lines(feeFields))); s.put("classes", JSONArray(classes.map { JSONObject(it.toString()) }))
         val n = name.trim()
         app.bg { if (company == null) app.sync.schoolCreate(n, s) else app.sync.schoolSaveSetup(company, s) }; app.toast = tr("Saved"); onDone()
     }, enabled = company != null || name.isNotBlank()) { Text(tr("Save")) } }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
@@ -148,6 +155,22 @@ fun StudentPortalCard(app: AppState, s: Rec, kids: List<Rec>) {
     val hw = kids.count { it.kind == "homework" && it.status in listOf("Assigned", "Submitted") && !it.deleted }
     val result = kids.filter { it.kind == "result" && !it.deleted }.maxByOrNull { it.date ?: it.created }
     var family by remember { mutableStateOf(false) }
+    var receipts by remember { mutableStateOf(false) }
+    var lc by remember { mutableStateOf(false) }
+    var receiptFor by remember { mutableStateOf<Rec?>(null) }
+    val ctxS = androidx.compose.ui.platform.LocalContext.current
+    if (receipts) AlertDialog(onDismissRequest = { receipts = false }, title = { Text(tr("Fee receipts") + " — " + s.title) }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            kids.filter { it.kind == "payment" && !it.deleted && it.amount > 0 }.sortedByDescending { it.date ?: it.created }.forEach { pmt ->
+                val fin = app.store.finList().firstOrNull { it.id == "fin_sf_" + pmt.id && !it.deleted }
+                val no = fin?.let { VoucherNo.of(it) }.orEmpty()
+                ListItem(headlineContent = { Text(money(pmt.amount) + " · " + (pmt.date?.let { dateText(it) } ?: dateText(pmt.created))) },
+                    supportingContent = { Text(if (fin == null) tr("Not in the school's Finance (recorded by someone outside the school staff)") else if (no.isNotEmpty()) tr("Receipt") + " $no" else tr("No receipt yet")) },
+                    trailingContent = { if (fin != null) TextButton({ receiptFor = fin }) { Text(if (no.isNotEmpty()) tr("Copy") else tr("Issue")) } })
+            }
+        } }, confirmButton = { TextButton({ receipts = false }) { Text(tr("Close")) } })
+    receiptFor?.let { f -> VoucherDialog(app, f.s("book"), f) { receiptFor = null } }
+    if (lc) LeavingCertificateDialog(app, s) { lc = false }
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp))
         .background(Brush.linearGradient(listOf(Color(0xFF0F2027), Color(0xFF2C5364), Color(0xFF00B4DB)))).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -184,6 +207,13 @@ fun StudentPortalCard(app: AppState, s: Rec, kids: List<Rec>) {
             Text(tr("Fee statement"), color = Color.White, fontSize = 12.sp); Spacer(Modifier.width(10.dp))
             if (all) TextButton({ family = true }) { Text("👪 " + tr("Parents & guardians"), color = Color.White) }
         }
+        // 19 Dec 2026: fee receipts (numbered by the server, owner original / duplicates), leaving certificate, ID card.
+        val payments = kids.filter { it.kind == "payment" && !it.deleted && it.amount > 0 }.sortedByDescending { it.date ?: it.created }
+        Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            if (payments.isNotEmpty()) TextButton({ receipts = true }) { Text("🧾 " + tr("Fee receipts") + " (${payments.size})", color = Color.White) }
+            if (all) TextButton({ lc = true }) { Text("📜 " + (if (s.extra(SchoolDocs.LC_NO).isNotEmpty()) tr("Leaving certificate") + " " + s.extra(SchoolDocs.LC_NO) else tr("Leaving certificate")), color = Color.White) }
+            TextButton({ app.bg { SchoolCards.idCard(ctxS, app, s) } }) { Text("🪪 " + tr("ID card"), color = Color.White) }
+        }
         val fam = SchoolSetup.familyNames(app.store, s)
         if (fam.isNotEmpty()) Text(tr("On iTeam") + ": " + fam, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
     }
@@ -192,4 +222,114 @@ fun StudentPortalCard(app: AppState, s: Rec, kids: List<Rec>) {
         e.put(SchoolSetup.FAMILY, (s.extra(SchoolSetup.FAMILY).split(",").map { it.trim() }.filter { it.isNotEmpty() } + u).distinct().joinToString(",")); x.put("extra", e)
         if (x.optString("subjectID").isEmpty()) x.put("subjectID", u)
         app.bg { app.sync.saveBiz(x, app.sync.schoolConv(x, s.conv)) }; app.toast = tr("Connected") } })
+}
+
+
+/** Leaving certificate: the owner fills the details and issues the original once (number from the server, locked);
+ *  afterwards anyone with the student prints a DUPLICATE COPY. */
+@Composable
+fun LeavingCertificateDialog(app: AppState, s: Rec, onDone: () -> Unit) {
+    val issued = s.extra(SchoolDocs.LC_NO)
+    val owner = app.sync.schoolOwner(s) == app.store.me
+    val vals = remember { mutableStateMapOf<String, String>().apply { SchoolDocs.lcFields.forEach { put(it, s.extra(it)) }
+        if (get("Last class attended").isNullOrEmpty()) put("Last class attended", s.extra("Standard / year"))
+        if (get("Date of leaving").isNullOrEmpty()) put("Date of leaving", java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.US).format(java.util.Date())) } }
+    var busy by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    AlertDialog(onDismissRequest = onDone, title = { Text(tr("Leaving certificate") + if (issued.isNotEmpty()) " · $issued" else "") }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text(if (issued.isNotEmpty()) tr("Already issued on") + " ${s.extra(SchoolDocs.LC_DATE)}. " + tr("Its number and details can't be changed; this prints a DUPLICATE COPY.")
+                else if (!owner) tr("Only the school's owner issues the original leaving certificate.") else tr("The number comes from the iTeam server when you issue it, is never repeated in this school, and can't be changed afterwards."),
+                style = MaterialTheme.typography.bodySmall)
+            SchoolDocs.lcFields.forEach { k -> OutlinedTextField(vals[k] ?: "", { if (issued.isEmpty()) vals[k] = it }, label = { Text(tr(k)) }, enabled = issued.isEmpty(),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), singleLine = k != "Remarks") }
+        }
+    }, confirmButton = { TextButton({
+        busy = true
+        app.bg {
+            val r = runCatching { app.sync.issueLC(s, vals.toMap()) }
+            busy = false
+            r.onSuccess { (st, dup) -> SchoolCards.lcPdf(ctx, app, st, dup); onDone() }.onFailure { app.toast = it.message ?: tr("Couldn't issue — try again") }
+        }
+    }, enabled = !busy && (issued.isNotEmpty() || owner)) { Text(if (issued.isNotEmpty()) tr("Print duplicate copy") else tr("Issue leaving certificate")) } },
+        dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
+}
+
+/** The leaving certificate PDF and the student ID card. */
+object SchoolCards {
+    private fun schoolName(app: AppState, s: Rec) = app.sync.attCompany(s.extra("company"))?.optString("name").orEmpty().ifEmpty { app.store.myName }
+
+    fun lcPdf(ctx: android.content.Context, app: AppState, s: Rec, duplicate: Boolean) {
+        val school = schoolName(app, s)
+        val sc = SchoolSetup.of(app.sync.attCompany(s.extra("company")))
+        val lines = mutableListOf<String>()
+        if (duplicate) lines += "*** DUPLICATE COPY ***"
+        lines += "## LEAVING CERTIFICATE"
+        lines += "No. ${s.extra(SchoolDocs.LC_NO)} · Date ${s.extra(SchoolDocs.LC_DATE)}"
+        lines += listOf(school, sc?.optString("address").orEmpty(), listOf(sc?.optString("board").orEmpty(), sc?.optString("affiliation").orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")).filter { it.isNotEmpty() }
+        lines += ""
+        SchoolDocs.lcRows(s, school).forEach { (k, v) -> lines += if (v.isEmpty()) k else "$k: $v" }
+        lines += ""; lines += "Class teacher                    Clerk                    Principal / Head"
+        val keep = app.store.pref("activeCompanyID"); app.store.setPref("activeCompanyID", s.extra("company"))
+        runCatching { Reports.share(ctx, "Admissions", "Leaving certificate ${s.extra(SchoolDocs.LC_NO)}" + if (duplicate) " (duplicate)" else "", lines, qr = "iteam://item/biz/${s.id}") }
+        app.store.setPref("activeCompanyID", keep)
+    }
+
+    /** A CR80 ID card (85.6 × 54 mm), front and back, on an A4 page to print and cut. */
+    fun idCard(ctx: android.content.Context, app: AppState, s: Rec) {
+        val doc = android.graphics.pdf.PdfDocument()
+        val page = doc.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create())
+        val c = page.canvas
+        val cw = 243f; val ch = 153f; val x0 = 40f; val y0 = 60f
+        val company = app.sync.attCompany(s.extra("company"))
+        val school = schoolName(app, s)
+        val bold = android.graphics.Paint().apply { isAntiAlias = true; typeface = android.graphics.Typeface.DEFAULT_BOLD; color = 0xFF111111.toInt() }
+        val body = android.graphics.Paint().apply { isAntiAlias = true; color = 0xFF333333.toInt() }
+        val white = android.graphics.Paint(bold).apply { color = android.graphics.Color.WHITE }
+        fun card(x: Float) { val r = android.graphics.RectF(x, y0, x + cw, y0 + ch)
+            c.drawRoundRect(r, 10f, 10f, android.graphics.Paint().apply { color = android.graphics.Color.WHITE })
+            c.drawRoundRect(r, 10f, 10f, android.graphics.Paint().apply { style = android.graphics.Paint.Style.STROKE; strokeWidth = 0.8f; color = 0xFFBBBBBB.toInt() }) }
+        // Front
+        card(x0)
+        c.save(); c.clipRect(x0, y0, x0 + cw, y0 + 34f)
+        c.drawRoundRect(android.graphics.RectF(x0, y0, x0 + cw, y0 + 44f), 10f, 10f, android.graphics.Paint().apply { shader = android.graphics.LinearGradient(x0, y0, x0 + cw, y0, 0xFF0F2027.toInt(), 0xFF00B4DB.toInt(), android.graphics.Shader.TileMode.CLAMP) })
+        c.restore()
+        val logo = runCatching { company?.optString("logo")?.takeIf { it.isNotEmpty() }?.let { android.util.Base64.decode(it, android.util.Base64.DEFAULT) }?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull()
+        var tx = x0 + 8f
+        logo?.let { val k = minOf(26f / it.width, 26f / it.height); c.drawBitmap(it, null, android.graphics.RectF(x0 + 6, y0 + 4, x0 + 6 + it.width * k, y0 + 4 + it.height * k), android.graphics.Paint().apply { isFilterBitmap = true }); tx = x0 + 10 + it.width * k }
+        c.drawText(school.take(34), tx, y0 + 15f, android.graphics.Paint(white).apply { textSize = 9.5f })
+        c.drawText("STUDENT IDENTITY CARD", tx, y0 + 27f, android.graphics.Paint(white).apply { textSize = 6.5f; typeface = android.graphics.Typeface.DEFAULT })
+        // Photo box with initials
+        val pr = android.graphics.RectF(x0 + 8, y0 + 42, x0 + 62, y0 + 108)
+        c.drawRoundRect(pr, 6f, 6f, android.graphics.Paint().apply { color = 0xFFE8F4F8.toInt() })
+        c.drawText(s.title.split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }, pr.left + 12, pr.centerY() + 7, android.graphics.Paint(bold).apply { textSize = 20f; color = 0xFF2C5364.toInt() })
+        var y = y0 + 50f
+        c.drawText(s.title.take(30), x0 + 70, y, android.graphics.Paint(bold).apply { textSize = 10.5f }); y += 13
+        SchoolDocs.idFields.filter { s.extra(it).isNotEmpty() }.take(6).forEach { k ->
+            val label = when (k) { "Standard / year" -> "Class"; "Father's phone", "Mother's phone" -> "Parent ph."; "Transport (bus route)" -> "Bus"; else -> k }
+            c.drawText("$label: " + s.extra(k).take(26), x0 + 70, y, android.graphics.Paint(body).apply { textSize = 7.2f }); y += 10 }
+        runCatching { com.journeyapps.barcodescanner.BarcodeEncoder().encodeBitmap("iteam://item/biz/${s.id}", com.google.zxing.BarcodeFormat.QR_CODE, 160, 160) }.getOrNull()?.let {
+            c.drawBitmap(it, null, android.graphics.RectF(x0 + cw - 50, y0 + ch - 50, x0 + cw - 6, y0 + ch - 6), null) }
+        c.drawText(app.sync.attCompany(s.extra("company"))?.optJSONObject("school")?.optString("year").orEmpty().let { if (it.isEmpty()) "" else "Year $it" }, x0 + 8, y0 + ch - 10, android.graphics.Paint(body).apply { textSize = 7f })
+        // Back
+        val bx = x0 + cw + 24
+        card(bx)
+        val sc = SchoolSetup.of(company)
+        var by = y0 + 22f
+        c.drawText(school.take(36), bx + 10, by, android.graphics.Paint(bold).apply { textSize = 9.5f }); by += 13
+        listOf(sc?.optString("address").orEmpty(), sc?.optString("phone").orEmpty().let { if (it.isEmpty()) "" else "Office: $it" }, sc?.optString("principal").orEmpty().let { if (it.isEmpty()) "" else "Principal: $it" })
+            .filter { it.isNotEmpty() }.forEach { line -> line.chunked(46).take(3).forEach { c.drawText(it, bx + 10, by, android.graphics.Paint(body).apply { textSize = 7.2f }); by += 10 } }
+        by += 6
+        listOf("Emergency: " + s.extra("Emergency contact name") + " " + s.extra("Emergency contact phone"), "Address: " + s.extra("Address"))
+            .filter { !it.trim().endsWith(":") }.forEach { line -> line.chunked(48).take(2).forEach { c.drawText(it, bx + 10, by, android.graphics.Paint(body).apply { textSize = 7.2f }); by += 10 } }
+        c.drawText("If found, please return to the school.", bx + 10, y0 + ch - 24, android.graphics.Paint(body).apply { textSize = 7f })
+        c.drawLine(bx + cw - 90, y0 + ch - 16, bx + cw - 10, y0 + ch - 16, android.graphics.Paint().apply { color = 0xFF999999.toInt() })
+        c.drawText("Principal", bx + cw - 70, y0 + ch - 7, android.graphics.Paint(body).apply { textSize = 7f })
+        c.drawText("Print at 100% and cut along the edges. Front (left) and back (right).", x0, y0 + ch + 24, android.graphics.Paint(body).apply { textSize = 8f; color = 0xFF888888.toInt() })
+        doc.finishPage(page)
+        val dir = java.io.File(ctx.cacheDir, "open").apply { mkdirs() }
+        val f = java.io.File(dir, "ID card ${s.title.replace(Regex("[^A-Za-z0-9 ._-]"), "")}.pdf")
+        f.outputStream().use { doc.writeTo(it) }; doc.close()
+        InAppShare.offer(f, "application/pdf", "ID card — ${s.title}")
+    }
 }

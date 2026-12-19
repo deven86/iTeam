@@ -149,3 +149,56 @@ internal fun Sync.schoolStudentChanged(p: JSONObject, existing: Rec?) {
         saveBiz(fee, conv)
     }
 }
+
+/*
+ * 19 Dec 2026 — leaving certificate, ID card and custom fields (same rules on iPhone, Android and PC).
+ *  - Custom fields: the school adds its own student details ("studentFields") and fee details ("feeFields") in its
+ *    set-up; they show on every student / fee form and are kept in the record's extras under that name.
+ *  - Leaving certificate: numbered by the iTeam server (series "LC", one counter per school, never repeated), issued
+ *    once by the owner; the number, date and details are kept on the student and locked. Anyone else (and the owner
+ *    again) prints a DUPLICATE COPY. The student's status becomes "Left / TC issued".
+ */
+object SchoolDocs {
+    const val LC_NO = "LC no."
+    const val LC_DATE = "LC date"
+    val lcFields = listOf("Date of leaving", "Reason for leaving", "Progress", "Conduct", "Last class attended", "Whether qualified for promotion", "Remarks")
+    val idFields = listOf("Standard / year", "Division", "Roll no.", "GR no.", "Date of birth", "Blood group", "Father's phone", "Mother's phone", "Address", "Transport (bus route)")
+    fun studentFields(s: JSONObject?): List<String> = s?.optJSONArray("studentFields")?.strings()?.filter { it.isNotBlank() } ?: emptyList()
+    fun feeFields(s: JSONObject?): List<String> = s?.optJSONArray("feeFields")?.strings()?.filter { it.isNotBlank() } ?: emptyList()
+    fun lines(text: String): List<String> = text.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    /** The leaving certificate as label → value rows (for the PDF on every platform). */
+    fun lcRows(student: Rec, schoolName: String): List<Pair<String, String>> {
+        val x = { k: String -> student.extra(k) }
+        return listOf("Name of the student" to student.title, "Mother's name" to x("Mother's name"), "Father's name" to x("Father's name"),
+            "GR no." to x("GR no."), "Govt ID (APAAR / PEN / Saral)" to x("Govt ID (APAAR / PEN / Saral)"), "Date of birth" to x("Date of birth"),
+            "Gender" to x("Gender"), "Category" to x("Category"), "Previous school / college" to x("Previous school / college"),
+            "Board / university" to x("Board / university"), "Last class attended" to x("Last class attended").ifEmpty { x("Standard / year") },
+            "Date of leaving" to x("Date of leaving"), "Reason for leaving" to x("Reason for leaving"), "Progress" to x("Progress"),
+            "Conduct" to x("Conduct"), "Whether qualified for promotion" to x("Whether qualified for promotion"), "Remarks" to x("Remarks"))
+            .filter { it.second.isNotBlank() } + listOf("Certified that the above information is in accordance with the school register of $schoolName." to "")
+    }
+}
+
+/** Who issues originals for this student: the school's owner. */
+fun Sync.schoolOwner(student: Rec): String = attCompany(student.extra("company"))?.optString("ownerID").orEmpty().ifEmpty { student.owner }
+
+/** Issues the leaving certificate (or returns the one issued before, as a duplicate): Pair(saved student, duplicate).
+ *  Throws VoucherRefused when I am not the owner or the server can't be reached. */
+fun Sync.issueLC(student: Rec, details: Map<String, String>): Pair<Rec, Boolean> {
+    if (student.extra(SchoolDocs.LC_NO).isNotEmpty()) return student to true
+    if (schoolOwner(student) != me) throw VoucherRefused("Only the school's owner (${store.name(schoolOwner(student))}) can issue the original leaving certificate. Once it is issued, you can print a copy.")
+    val company = student.extra("company").ifEmpty { "personal" }
+    val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+    val floor = store.bizList("admissions").filter { it.extra("company") == student.extra("company") }
+        .mapNotNull { it.extra(SchoolDocs.LC_NO).substringAfterLast('-').toIntOrNull() }.maxOrNull() ?: 0
+    val n = docNumber(company, "LC|$year", floor.toLong())
+    val no = "LC-$year-" + n.toString().padStart(4, '0')
+    val q = JSONObject(student.p.toString())
+    val x = q.optJSONObject("extra") ?: JSONObject()
+    details.forEach { (k, v) -> if (v.isNotBlank()) x.put(k, v.trim()) }
+    x.put(SchoolDocs.LC_NO, no).put(SchoolDocs.LC_DATE, java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.US).format(java.util.Date()))
+    q.put("extra", x).put("status", "Left / TC issued")
+    saveBiz(q, student.conv)
+    return (store.bizRec(student.id) ?: student) to false
+}

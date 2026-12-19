@@ -273,11 +273,14 @@ func (f *FCM) Send(d *Device, m PushMsg) (bool, error) {
 	if m.Text != "" {
 		data["text"] = m.Text
 	}
-	// Always HIGH: NORMAL pushes are held back for hours on sleeping phones (Doze, Samsung/Xiaomi/Oppo battery savers),
-	// and the Android app shows a notification for almost every push it gets.
-	prio := "HIGH"
-	body, _ := json.Marshal(map[string]any{"message": map[string]any{"token": d.PushToken, "data": data,
-		"android": map[string]any{"priority": prio, "ttl": "604800s"}}})
+	// HIGH only for loud items (a notification the person sees). 19 Dec 2026: every silent change went out HIGH too,
+	// thousands a day; Google lowers the priority of apps whose high-priority pushes show nothing, which then delayed
+	// the real alerts as well. Silent changes go NORMAL and collapse into one ("sync"): the app collects them when opened.
+	android := map[string]any{"priority": "HIGH", "ttl": "604800s"}
+	if !m.Loud {
+		android = map[string]any{"priority": "NORMAL", "ttl": "86400s", "collapse_key": "sync"}
+	}
+	body, _ := json.Marshal(map[string]any{"message": map[string]any{"token": d.PushToken, "data": data, "android": android}})
 	tok, err := f.accessToken()
 	if err != nil {
 		return false, err

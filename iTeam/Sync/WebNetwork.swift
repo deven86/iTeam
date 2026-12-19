@@ -122,11 +122,11 @@ extension SyncEngine {
     // MARK: 2. Answering a teammate
 
     /// A teammate's phone asks for its data (or their key changed): send back everything we share.
-    /// At most once in 12 hours per person.
+    /// At most once a day per person (19 Dec 2026: was 12 hours; these answers were most of the server's traffic).
     func webAnswer(to user: String, force: Bool = false) {
         guard user != me, let ct = contact(user), !ct.blocked else { return }
         let k = "web.answered." + user
-        if !force, let t = UserDefaults.standard.object(forKey: k) as? Date, Date.now.timeIntervalSince(t) < 12 * 3600 { return }
+        if !force, let t = UserDefaults.standard.object(forKey: k) as? Date, Date.now.timeIntervalSince(t) < 24 * 3600 { return }
         UserDefaults.standard.set(Date.now, forKey: k)
         let n = attRestore(for: user, quiet: true) + webSendCompanyData(to: user)
         webSend(WebPayload(kind: "sent", n: n), to: user)
@@ -389,11 +389,12 @@ extension SyncEngine {
         Task { await sync() }
     }
 
-    /// Answer my other device: every group key I hold, then company data, my finance and my own records. At most once in 30 minutes.
+    /// Answer my other device: every group key I hold, then company data, my finance and my own records. At most once in
+    /// 6 hours (19 Dec 2026: was 30 minutes — everything, again and again, to my own devices).
     func mineAnswer() {
         guard isSetUp, let context else { return }
         let k = "mine.answered"
-        guard Date.now.timeIntervalSince1970 - UserDefaults.standard.double(forKey: k) > 1800 else { return }
+        guard Date.now.timeIntervalSince1970 - UserDefaults.standard.double(forKey: k) > 6 * 3600 else { return }
         UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: k)
         // 1. Group keys, every version I still have (old messages use old versions).
         var keys = 0

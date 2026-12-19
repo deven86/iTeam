@@ -4,6 +4,7 @@ package main
 // travel as standard base64. Every call except /v1/login needs "Authorization: Bearer <token>".
 
 import (
+	"compress/gzip"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -52,7 +53,14 @@ type Server struct {
 
 	ck     *CloudKitReader
 	claims claims
+
+	// quietAt: when each device last got a push for a silent change (guarded by st.mu). Apple and Google throttle apps
+	// that send many pushes nobody sees, which then delays the real alerts too (19 Dec 2026).
+	quietAt map[string]time.Time
 }
+
+// quietEvery: at most one push for silent changes per device in this time; the app collects the rest when opened.
+const quietEvery = 10 * time.Minute
 
 type linkCode struct {
 	user    string
@@ -512,6 +520,8 @@ type envIn struct {
 	// they have not connected to this server yet the message may wait for them. iPhones do not ask for it: their
 	// messages also travel through iCloud.
 	Hold bool `json:"hold"`
+	// Lane: "bulk" (repairs, replays, history) or "live". Empty: decided by size (see Envelope.isBulk).
+	Lane string `json:"lane"`
 }
 
 func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
@@ -547,8 +557,12 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 			continue
 		}
 		s.st.seq++
+		lane := ""
+		if e.Lane == "bulk" || e.Lane == "live" {
+			lane = e.Lane
+		}
 		env := Envelope{Seq: s.st.seq, ID: e.ID, Rcpt: e.Rcpt, Sndr: a.user, Conv: trim(e.Conv, 120),
-			Kind: e.Kind, Loud: e.Loud, Body: e.Body, Hint: e.Hint, Created: time.Now().UTC()}
+			Kind: e.Kind, Loud: e.Loud, Lane: lane, Body: e.Body, Hint: e.Hint, Created: time.Now().UTC()}
 		if err := s.st.write("env", env); err != nil {
 			failed[e.ID] = "storage"
 			continue
@@ -558,8 +572,22 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 			held = append(held, e.ID)
 		}
 		s.st.notify(e.Rcpt)
+		// Pushes only for what a person should notice: an alert for loud items, at most one quiet wake-up per device
+		// every 10 minutes for silent changes, and none for bulk data (it is collected when the app is open).
+		if env.isBulk() {
+			continue
+		}
 		for _, d := range s.st.devices {
 			if d.UserID == e.Rcpt && d.PushToken != "" && d.ID != a.device {
+				if !e.Loud {
+					if s.quietAt == nil {
+						s.quietAt = map[string]time.Time{}
+					}
+					if t, ok := s.quietAt[d.ID]; ok && time.Since(t) < quietEvery {
+						continue
+					}
+					s.quietAt[d.ID] = time.Now()
+				}
 				dc := *d
 				jobs = append(jobs, pushJob{dev: &dc, msg: PushMsg{Conv: env.Conv, Sndr: a.user, Hint: e.Hint, Loud: e.Loud}})
 			}
@@ -597,6 +625,7 @@ const (
 	maxHeldPerID  = 1000
 	maxHeldTotal  = 100000
 	maxInboxBytes = 16 << 20 // bodies in one answer to "what is waiting for me"
+	maxBulkBytes  = 4 << 20  // bulk bodies in one answer: the live lane is never held up behind a big catch-up
 )
 
 type envOut struct {
@@ -608,42 +637,90 @@ type envOut struct {
 	Loud    bool      `json:"loud"`
 	Body    []byte    `json:"body"`
 	Created time.Time `json:"created"`
+	Lane    string    `json:"lane,omitempty"`
 }
 
 // inboxH returns envelopes newer than ?after=<seq>. With ?wait=<seconds> (max 55) it
 // holds the request open until something arrives — instant delivery without WebSockets.
+//
+// Lanes (19 Dec 2026), asked for with ?lanes=1: live items (texts, comments, record changes, key shares) and bulk
+// data (repairs, replays, history) are read apart, each with its own place in the queue: ?after= for live and ?bulk=
+// for bulk. ?lane=live answers only live items (the app's live line); ?lane=bulk only bulk, at most 4 MB at a time;
+// no ?lane: live first, then bulk with the room left. A new comment never waits behind a 700 MB catch-up again.
 func (s *Server) inboxH(w http.ResponseWriter, r *http.Request, a ctxAuth) {
-	after, _ := strconv.ParseInt(r.URL.Query().Get("after"), 10, 64)
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	q := r.URL.Query()
+	after, _ := strconv.ParseInt(q.Get("after"), 10, 64)
+	limit, _ := strconv.Atoi(q.Get("limit"))
 	if limit <= 0 || limit > 500 {
 		limit = 200
 	}
-	wait, _ := strconv.Atoi(r.URL.Query().Get("wait"))
+	wait, _ := strconv.Atoi(q.Get("wait"))
 	if wait > 55 {
 		wait = 55
 	}
+	lanes := q.Get("lanes") == "1"
+	lane := q.Get("lane")
+	bulkAfter, bulkErr := strconv.ParseInt(q.Get("bulk"), 10, 64)
 	deadline := time.Now().Add(time.Duration(wait) * time.Second)
 	for {
 		s.st.mu.Lock()
-		if after == 0 {
-			if d := s.st.devices[a.device]; d != nil {
-				after = d.Cursor
+		d := s.st.devices[a.device]
+		if after == 0 && d != nil {
+			after = d.Cursor
+		}
+		if lanes && (bulkErr != nil || bulkAfter == 0) && d != nil {
+			if d.Lanes {
+				bulkAfter = d.Bulk
+			} else {
+				bulkAfter = d.Cursor
 			}
 		}
 		out := []envOut{}
-		more := false
+		more, bulkMore := false, false
 		total := 0
-		for _, e := range s.st.inbox[a.user] {
-			if e.Seq <= after {
-				continue
+		list := s.st.inbox[a.user]
+		if !lanes {
+			for _, e := range list {
+				if e.Seq <= after {
+					continue
+				}
+				// One answer holds at most 16 MB of bodies (and always at least one message); the phone asks for the rest.
+				if len(out) == limit || (len(out) > 0 && total+e.bodySize() > maxInboxBytes) {
+					more = true
+					break
+				}
+				total += e.bodySize()
+				out = append(out, envOut{e.Seq, e.ID, e.Sndr, e.Conv, e.Kind, e.Loud, e.Body, e.Created, ""})
 			}
-			// One answer holds at most 16 MB of bodies (and always at least one message); the phone asks for the rest.
-			if len(out) == limit || (len(out) > 0 && total+e.bodySize() > maxInboxBytes) {
-				more = true
-				break
+		} else {
+			if lane != "bulk" {
+				for _, e := range list {
+					if e.Seq <= after || e.isBulk() {
+						continue
+					}
+					if len(out) == limit || (len(out) > 0 && total+e.bodySize() > maxInboxBytes) {
+						more = true
+						break
+					}
+					total += e.bodySize()
+					out = append(out, envOut{e.Seq, e.ID, e.Sndr, e.Conv, e.Kind, e.Loud, e.Body, e.Created, ""})
+				}
 			}
-			total += e.bodySize()
-			out = append(out, envOut{e.Seq, e.ID, e.Sndr, e.Conv, e.Kind, e.Loud, e.Body, e.Created})
+			if lane != "live" && !more {
+				bt, nb := 0, 0
+				for _, e := range list {
+					if e.Seq <= bulkAfter || !e.isBulk() {
+						continue
+					}
+					if len(out) == limit || (nb > 0 && bt+e.bodySize() > maxBulkBytes) {
+						bulkMore = true
+						break
+					}
+					bt += e.bodySize()
+					nb++
+					out = append(out, envOut{e.Seq, e.ID, e.Sndr, e.Conv, e.Kind, e.Loud, e.Body, e.Created, "bulk"})
+				}
+			}
 		}
 		if len(out) > 0 || wait <= 0 || time.Now().After(deadline) {
 			s.st.mu.Unlock()
@@ -658,7 +735,11 @@ func (s *Server) inboxH(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 				}
 				out[i].Body = b
 			}
-			writeJSON(w, 200, map[string]any{"envelopes": out, "more": more})
+			res := map[string]any{"envelopes": out, "more": more}
+			if lanes {
+				res["lanes"], res["bulkMore"] = true, bulkMore
+			}
+			writeJSONz(w, r, 200, res)
 			return
 		}
 		c := s.st.wait(a.user)
@@ -678,18 +759,36 @@ func (s *Server) inboxH(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	}
 }
 
+// writeJSONz: like writeJSON, gzipped when the app accepts it (the bodies travel as base64 text, a third bigger
+// than the data; gzip takes most of that back).
+func writeJSONz(w http.ResponseWriter, r *http.Request, code int, v any) {
+	if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		writeJSON(w, code, v)
+		return
+	}
+	w.Header().Set("content-type", "application/json")
+	w.Header().Set("content-encoding", "gzip")
+	w.Header().Add("vary", "accept-encoding")
+	w.WriteHeader(code)
+	gz, _ := gzip.NewWriterLevel(w, gzip.BestSpeed)
+	json.NewEncoder(gz).Encode(v)
+	gz.Close()
+}
+
 // ack: "this device has safely stored everything up to seq". Once every device of the
 // user has acked an envelope, it is deleted from the server.
 func (s *Server) ack(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	var in struct {
-		UpTo int64 `json:"upTo"`
+		UpTo  int64 `json:"upTo"`
+		Bulk  int64 `json:"bulk"`
+		Lanes bool  `json:"lanes"`
 	}
 	if err := readJSON(r, 1024, &in); err != nil {
 		fail(w, 400, "bad request")
 		return
 	}
 	s.st.mu.Lock()
-	s.st.write("ack", ackOp{Device: a.device, Cursor: in.UpTo, At: time.Now().UTC()})
+	s.st.write("ack", ackOp{Device: a.device, Cursor: in.UpTo, Bulk: in.Bulk, Lanes: in.Lanes, At: time.Now().UTC()})
 	s.cleanUserLocked(a.user, time.Now())
 	s.st.mu.Unlock()
 	writeJSON(w, 200, map[string]bool{"ok": true})
@@ -697,32 +796,39 @@ func (s *Server) ack(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 
 // cleanUserLocked deletes envelopes every active device has acked, and anything past the TTL.
 func (s *Server) cleanUserLocked(user string, now time.Time) {
-	min := int64(-1)
+	minLive, minBulk := int64(-1), int64(-1)
+	lanes := false
 	for _, d := range s.st.devices {
 		if d.UserID != user || now.Sub(d.LastActive) > deviceIdleTTL {
 			continue
 		}
-		if min < 0 || d.Cursor < min {
-			min = d.Cursor
+		b := d.Cursor
+		if d.Lanes {
+			b, lanes = d.Bulk, true
+		}
+		if minLive < 0 || d.Cursor < minLive {
+			minLive = d.Cursor
+		}
+		if minBulk < 0 || b < minBulk {
+			minBulk = b
 		}
 	}
 	list := s.st.inbox[user]
 	if len(list) == 0 {
 		return
 	}
-	x := delEnvs{Rcpt: user, Before: now.Add(-envelopeTTL)}
-	if min > 0 {
-		x.UpTo = min
+	x := delEnvs{Rcpt: user, Before: now.Add(-envelopeTTL), Lanes: lanes}
+	if minLive > 0 {
+		x.UpTo = minLive
 	}
-	need := false
+	if minBulk > 0 {
+		x.Bulk = minBulk
+	}
 	for _, e := range list {
-		if (x.UpTo > 0 && e.Seq <= x.UpTo) || e.Created.Before(x.Before) {
-			need = true
-			break
+		if x.drops(e) {
+			s.st.write("delenvs", x)
+			return
 		}
-	}
-	if need {
-		s.st.write("delenvs", x)
 	}
 }
 

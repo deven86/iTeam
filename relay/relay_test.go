@@ -992,3 +992,83 @@ func TestHeldForLater(t *testing.T) {
 		t.Fatalf("%d held messages left after 31 days", left)
 	}
 }
+
+// Lanes (19 Dec 2026): live items come first and apart from bulk data; bulk is never pushed; silent changes push
+// at most once per device every 10 minutes; each lane keeps its own place in the queue.
+func TestLanes(t *testing.T) {
+	_, hs, fp := newTestServer(t, t.TempDir())
+	ira := login(t, hs.URL, "ira", "ira-iphone", "ios", "")
+	kabir := login(t, hs.URL, "kabir", "kabir-pixel", "android", "")
+	big := make([]byte, 40<<10)
+	var sr struct{ Accepted []string }
+	ira.do("POST", "/v1/send", map[string]any{"envelopes": []map[string]any{
+		{"id": "LN01", "rcpt": kabir.user, "conv": "c1", "body": big},                                    // bulk by size
+		{"id": "LN02", "rcpt": kabir.user, "conv": "c1", "body": []byte("small")},                        // live, quiet
+		{"id": "LN03", "rcpt": kabir.user, "conv": "c1", "loud": true, "body": big, "hint": []byte("h")}, // loud: live
+		{"id": "LN04", "rcpt": kabir.user, "conv": "c1", "lane": "live", "body": big},                    // said live
+		{"id": "LN05", "rcpt": kabir.user, "conv": "c1", "lane": "bulk", "body": []byte("replay")},       // said bulk
+		{"id": "LN06", "rcpt": kabir.user, "conv": "c1", "kind": 1, "body": big},                         // key share: live
+	}}, &sr)
+	if len(sr.Accepted) != 6 {
+		t.Fatalf("send %+v", sr)
+	}
+	type laneResp struct {
+		Envelopes []envOut `json:"envelopes"`
+		More      bool     `json:"more"`
+		BulkMore  bool     `json:"bulkMore"`
+		Lanes     bool     `json:"lanes"`
+	}
+	ids := func(r laneResp) (out []string, maxSeq int64) {
+		for _, e := range r.Envelopes {
+			out = append(out, e.ID)
+			if e.Seq > maxSeq {
+				maxSeq = e.Seq
+			}
+		}
+		return
+	}
+	var live laneResp
+	kabir.do("GET", "/v1/inbox?lanes=1&lane=live", nil, &live)
+	got, liveMax := ids(live)
+	if !live.Lanes || fmt.Sprint(got) != "[LN02 LN03 LN04 LN06]" {
+		t.Fatalf("live lane %v %+v", got, live.Lanes)
+	}
+	var bulk laneResp
+	kabir.do("GET", "/v1/inbox?lanes=1&lane=bulk", nil, &bulk)
+	got, bulkMax := ids(bulk)
+	if fmt.Sprint(got) != "[LN01 LN05]" || bulk.Envelopes[0].Lane != "bulk" {
+		t.Fatalf("bulk lane %v", got)
+	}
+	// Pushes: one quiet wake-up (LN02), one alert (LN03); none for bulk, none for the second silent change.
+	time.Sleep(150 * time.Millisecond)
+	fp.mu.Lock()
+	n, loud := len(fp.sent), 0
+	for _, m := range fp.sent {
+		if m.Loud {
+			loud++
+		}
+	}
+	fp.mu.Unlock()
+	if n != 2 || loud != 1 {
+		t.Fatalf("pushes %d (loud %d), want 2 (1)", n, loud)
+	}
+	// Collecting the live lane leaves the bulk lane waiting.
+	kabir.do("POST", "/v1/ack", map[string]any{"upTo": liveMax, "lanes": true}, nil)
+	var all laneResp
+	kabir.do("GET", "/v1/inbox?lanes=1", nil, &all)
+	if got, _ := ids(all); fmt.Sprint(got) != "[LN01 LN05]" {
+		t.Fatalf("after live ack %v", got)
+	}
+	// Another device with an app without lanes still gets what is left, in order (the collected live items are gone).
+	kabirPC := login(t, hs.URL, "kabir", "kabir-pc", "windows", "")
+	var old inboxResp
+	kabirPC.do("GET", "/v1/inbox", nil, &old)
+	if len(old.Envelopes) != 2 || old.Envelopes[0].ID != "LN01" || old.Envelopes[1].ID != "LN05" {
+		t.Fatalf("old app %+v", old.Envelopes)
+	}
+	kabir.do("POST", "/v1/ack", map[string]any{"upTo": liveMax, "bulk": bulkMax, "lanes": true}, nil)
+	kabir.do("GET", "/v1/inbox?lanes=1", nil, &all)
+	if len(all.Envelopes) != 0 {
+		t.Fatalf("after both acks %+v", all.Envelopes)
+	}
+}

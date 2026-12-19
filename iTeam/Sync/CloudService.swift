@@ -138,45 +138,53 @@ final class CloudService {
     /// returns the names of records CloudKit rejected individually.
     func save(_ all: [CKRecord]) async throws -> [String: Error] {
         var failed: [String: Error] = [:]
-        // Envelopes for Android people go through the relay (with any files in the same batch).
-        let relayEnvs = all.filter { $0.recordType == "Envelope" && RelayClient.isRelayID($0["rcpt"] as? String ?? "") }
-        if !relayEnvs.isEmpty {
-            if RelayClient.shared.isOn {
-                var blobFailed = false
-                for b in all where b.recordType == "Blob" {
+        let relay = RelayClient.shared
+        // 19 Dec 2026: everyone on our server gets messages and files there first — iPhone people too, with the alert
+        // pushed by the server. iCloud is kept only for people the server does not know yet (an iPhone that never
+        // connected) and for when the server can't be reached. Android people are reached only through the server.
+        let envs = all.filter { $0.recordType == "Envelope" }
+        let blobs = all.filter { $0.recordType == "Blob" }
+        func rcpt(_ r: CKRecord) -> String { r["rcpt"] as? String ?? "" }
+        let viaRelay = envs.filter { RelayClient.isRelayID(rcpt($0)) || (relay.isOn && relay.mayBeHere(rcpt($0))) }
+        let relayNames = Set(viaRelay.map(\.recordID.recordName))
+        var toCloud = envs.filter { !relayNames.contains($0.recordID.recordName) }
+        // Someone the server could not take: an iPhone person goes to iCloud instead, an Android person waits for the
+        // next try.
+        func fallBack(_ e: CKRecord, _ why: Error) {
+            if RelayClient.isRelayID(rcpt(e)) { failed[e.recordID.recordName] = why } else { toCloud.append(e) }
+        }
+        if !viaRelay.isEmpty {
+            if relay.isOn {
+                var blobError: Error?
+                for b in blobs {
                     guard let url = (b["data"] as? CKAsset)?.fileURL else { continue }
-                    do { try await RelayClient.shared.putBlob(b.recordID.recordName, fileURL: url) } catch { blobFailed = true; failed[b.recordID.recordName] = error }
+                    do { try await relay.putBlob(b.recordID.recordName, fileURL: url) } catch { blobError = error }
                 }
-                if blobFailed {
-                    for e in relayEnvs { failed[e.recordID.recordName] = RelayClient.RelayError.server("File upload failed") }
+                if let blobError {
+                    for e in viaRelay { fallBack(e, RelayClient.RelayError.server("File upload failed: \(blobError.localizedDescription)")) }
                 } else {
-                    let out = relayEnvs.map { r in
-                        RelayClient.OutEnvelope(id: r.recordID.recordName, rcpt: r["rcpt"] as? String ?? "", conv: r["conv"] as? String ?? "",
+                    let out = viaRelay.map { r in
+                        RelayClient.OutEnvelope(id: r.recordID.recordName, rcpt: rcpt(r), conv: r["conv"] as? String ?? "",
                                                 kind: r["kind"] as? Int ?? 0, loud: (r["loud"] as? Int ?? 0) == 1,
                                                 body: r["body"] as? Data ?? Data(), hint: r["hint"] as? String)
                     }
-                    do { failed.merge(try await RelayClient.shared.send(out)) { a, _ in a } }
-                    catch { for e in relayEnvs { failed[e.recordID.recordName] = error } }
+                    do {
+                        let refused = try await relay.send(out)
+                        for e in viaRelay {
+                            guard let why = refused[e.recordID.recordName] else { continue }
+                            if why.localizedDescription.contains("unknown recipient") { relay.markNotHere(rcpt(e)) }
+                            fallBack(e, why)
+                        }
+                    } catch {
+                        for e in viaRelay { fallBack(e, error) }
+                    }
                 }
             } else {
-                for e in relayEnvs { failed[e.recordID.recordName] = RelayClient.RelayError.server("Turn on Settings → Talk to users on other phones") }
+                for e in viaRelay { failed[e.recordID.recordName] = RelayClient.RelayError.server("Turn on Settings → Talk to users on other phones") }
             }
         }
-        let relayNames = Set(relayEnvs.map(\.recordID.recordName))
-        let records = all.filter { !relayNames.contains($0.recordID.recordName) }
-        // iPhone people connected to the server also get a quiet copy there, so it shows at once on their phone
-        // (15 Dec 2026). It leaves together with the iCloud save, not after it. iCloud stays the real delivery; a copy
-        // that fails changes nothing, and a message saved twice is dropped by its id.
-        if RelayClient.shared.isOn {
-            let copies: [RelayClient.OutEnvelope] = records.compactMap { r in
-                guard r.recordType == "Envelope", let body = r["body"] as? Data, body.count < 900_000 else { return nil }
-                let rcpt = r["rcpt"] as? String ?? ""
-                guard !rcpt.isEmpty, RelayClient.shared.mayBeHere(rcpt) else { return nil }
-                return RelayClient.OutEnvelope(id: r.recordID.recordName, rcpt: rcpt, conv: r["conv"] as? String ?? "",
-                                               kind: r["kind"] as? Int ?? 0, loud: false, body: body, hint: nil)
-            }
-            if !copies.isEmpty { Task { await RelayClient.shared.sendCopies(copies) } }
-        }
+        // iCloud: envelopes for people not on the server, with the files they need.
+        let records = toCloud.isEmpty ? [] : blobs + toCloud
         var i = 0
         while i < records.count {
             let batch = Array(records[i..<min(i + 300, records.count)])
@@ -193,9 +201,10 @@ final class CloudService {
     /// Why messages from other phones could not be fetched last time (nil when it worked).
     nonisolated(unsafe) static var relayInboxProblem: String?
 
-    func inbox(for me: String, since: Date) async throws -> [Incoming] {
+    /// `relay`: also read the server's live lane (false when the live line is already reading it).
+    func inbox(for me: String, since: Date, relay: Bool = true) async throws -> [Incoming] {
         var fromRelay: [Incoming] = []
-        if RelayClient.shared.isOn {
+        if relay && RelayClient.shared.isOn {
             // A failure here used to be silent: messages from other phones simply never arrived.
             do { fromRelay = try await RelayClient.shared.inbox(me: me); Self.relayInboxProblem = nil }
             catch { Self.relayInboxProblem = error.localizedDescription; CrashReporter.shared.crumb("relay inbox failed: \(error.localizedDescription)") }
@@ -259,6 +268,8 @@ final class CloudService {
 
     /// Downloads an encrypted file and returns its bytes.
     func fetchBlob(_ id: String) async throws -> Data {
+        // Our server first (19 Dec 2026: files go there for everyone); iCloud for files sent before.
+        if RelayClient.shared.isOn, let d = try? await RelayClient.shared.getBlob(id) { return d }
         let r: CKRecord
         do { r = try await db.record(for: CKRecord.ID(recordName: id)) }
         catch let e as CKError where e.code == .unknownItem && RelayClient.shared.isOn {

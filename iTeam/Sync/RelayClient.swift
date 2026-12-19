@@ -4,9 +4,8 @@ import CryptoKit
 import AuthenticationServices
 import UIKit
 
-/// Bridge to iTeam's own relay server (relay.iteamchat.in), used to talk to Android users.
-/// iPhone ↔ iPhone stays on iCloud exactly as before; envelopes for Android people (IDs starting
-/// "u_") go through the relay, and the relay mailbox is checked alongside iCloud.
+/// iTeam's own server (relay.iteamchat.in). Since 19 Dec 2026 it carries messages and files for everyone on it,
+/// iPhone people included; iCloud is only the fallback for people who have never connected to it.
 /// The iPhone keeps its existing iTeam ID on the relay, proven with its identity key.
 /// Everything sent is already end-to-end encrypted on this phone.
 @MainActor
@@ -51,6 +50,20 @@ final class RelayClient {
     private var acked: Int64 {
         get { Int64(defaults.integer(forKey: "relay.acked")) }
         set { defaults.set(Int(newValue), forKey: "relay.acked") }
+    }
+    /// Lanes (19 Dec 2026): bulk data (repairs, replays, history) has its own place in the server's queue, so live
+    /// items never wait behind it. `lanesOn`: the server answered with lanes (an older server does not).
+    private var bulkSeq: Int64 {
+        get { Int64(defaults.integer(forKey: "relay.bulkSeq")) }
+        set { defaults.set(Int(newValue), forKey: "relay.bulkSeq") }
+    }
+    private var bulkAcked: Int64 {
+        get { Int64(defaults.integer(forKey: "relay.bulkAcked")) }
+        set { defaults.set(Int(newValue), forKey: "relay.bulkAcked") }
+    }
+    private(set) var lanesOn: Bool {
+        get { defaults.bool(forKey: "relay.lanes") }
+        set { defaults.set(newValue, forKey: "relay.lanes") }
     }
 
     /// True once this iPhone has joined the Android bridge.
@@ -302,6 +315,12 @@ final class RelayClient {
     /// How far `inbox` has read in this run. `seq` — the place kept across launches, which is what the server is told
     /// was collected — follows only on `commitInbox`.
     private var fetched: Int64 = 0
+    private var bulkFetched: Int64 = 0
+    /// The place in the bulk lane that the last `inbox(lane: "bulk")` call reached.
+    var bulkMark: Int64 { bulkFetched }
+    /// True when bulk data is still waiting on the server.
+    private(set) var bulkWaiting = false
+    func commitBulk(upTo mark: Int64) { if mark > bulkSeq { bulkSeq = mark } }
     /// The place in the server's queue that the last `inbox` call reached.
     var inboxMark: Int64 { fetched }
     /// True when the last `inbox` call stopped early because a lot is waiting.
@@ -318,21 +337,41 @@ final class RelayClient {
     /// place moves only when the engine says the batch is saved (`commitInbox`); until then the same messages are
     /// simply fetched again, and the engine skips the ones it has already handled.
     /// One call brings at most about 24 MB (it used to hold up to 2,000 messages in memory at once).
-    func inbox(me: String) async throws -> [CloudService.Incoming] {
+    /// `lane`: "live" (texts, comments, record changes, key shares — what the live line reads) or "bulk" (repairs,
+    /// replays, history: read in the background, at most 8 MB per call, never ahead of live items).
+    func inbox(me: String, lane: String = "live") async throws -> [CloudService.Incoming] {
         guard isOn else { return [] }
-        if seq > acked { _ = try await call("POST", "v1/ack", json: ["upTo": seq]); acked = seq }
+        if seq > acked || (lanesOn && bulkSeq > bulkAcked) {
+            var a: [String: Any] = ["upTo": seq]
+            if lanesOn { a["bulk"] = bulkSeq; a["lanes"] = true }
+            _ = try await call("POST", "v1/ack", json: a); acked = seq; bulkAcked = bulkSeq
+        }
+        let isBulk = lane == "bulk"
+        if isBulk && !lanesOn { return [] }   // an older server: everything comes on the live lane
         var out: [CloudService.Incoming] = []
         let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let iso2 = ISO8601DateFormatter()
         var more = false
-        var at = seq, bytes = 0
+        var at = isBulk ? bulkSeq : seq, bytes = 0
         var comps = URLComponents(url: Self.base.appendingPathComponent("v1/inbox"), resolvingAgainstBaseURL: false)!
         repeat {
-            comps.queryItems = [URLQueryItem(name: "after", value: String(at)), URLQueryItem(name: "limit", value: "200")]
+            comps.queryItems = isBulk
+                ? [URLQueryItem(name: "lanes", value: "1"), URLQueryItem(name: "lane", value: "bulk"), URLQueryItem(name: "after", value: String(seq)),
+                   URLQueryItem(name: "bulk", value: String(at)), URLQueryItem(name: "limit", value: "200")]
+                : [URLQueryItem(name: "lanes", value: "1"), URLQueryItem(name: "lane", value: "live"), URLQueryItem(name: "after", value: String(at)),
+                   URLQueryItem(name: "limit", value: "200")]
             var req = URLRequest(url: comps.url!); req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
             let (data, resp) = try await URLSession.shared.data(for: req)
             if (resp as? HTTPURLResponse)?.statusCode == 401 { token = ""; return out }
             let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+            if !isBulk {
+                let lanes = o["lanes"] as? Bool ?? false
+                if lanes != lanesOn {
+                    // Lanes start at the place already collected: everything before it came in order.
+                    if lanes && bulkSeq < seq { bulkSeq = seq; bulkAcked = 0 }
+                    lanesOn = lanes
+                }
+            }
             let list = o["envelopes"] as? [[String: Any]] ?? []
             for e in list {
                 if let s = (e["seq"] as? NSNumber)?.int64Value { at = max(at, s) }
@@ -343,9 +382,10 @@ final class RelayClient {
                                                  kind: e["kind"] as? Int ?? 0, body: body, created: created))
                 bytes += body.count
             }
-            more = (o["more"] as? Bool ?? false) && !list.isEmpty
-        } while more && out.count < 2000 && bytes < 24 << 20
-        fetched = max(fetched, at); moreWaiting = more
+            more = (o[isBulk ? "bulkMore" : "more"] as? Bool ?? false) && !list.isEmpty
+        } while more && out.count < 2000 && bytes < (isBulk ? 8 << 20 : 24 << 20)
+        if isBulk { bulkFetched = max(bulkFetched, at); bulkWaiting = more }
+        else { fetched = max(fetched, at); moreWaiting = more }
         return out
     }
 
@@ -357,8 +397,10 @@ final class RelayClient {
     func waitForNew(seconds: Int = 50) async throws -> Bool {
         guard isOn else { return false }
         var comps = URLComponents(url: Self.base.appendingPathComponent("v1/inbox"), resolvingAgainstBaseURL: false)!
+        // Only live items wake it (lanes): a big catch-up arriving never holds the live line busy.
         comps.queryItems = [URLQueryItem(name: "after", value: String(max(seq, fetched))), URLQueryItem(name: "limit", value: "1"),
-                            URLQueryItem(name: "wait", value: String(seconds))]
+                            URLQueryItem(name: "wait", value: String(seconds)), URLQueryItem(name: "lanes", value: "1"),
+                            URLQueryItem(name: "lane", value: "live")]
         var req = URLRequest(url: comps.url!)
         req.timeoutInterval = TimeInterval(seconds + 25)
         req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
@@ -377,6 +419,7 @@ final class RelayClient {
 
     /// iPhone people the server does not know (they have not connected): not asked again for 6 hours.
     private var notHere: [String: Date] = [:]
+    func markNotHere(_ user: String) { notHere[user] = .now }
     func mayBeHere(_ user: String) -> Bool {
         if let t = notHere[user], Date.now.timeIntervalSince(t) < 6 * 3600 { return false }
         return true

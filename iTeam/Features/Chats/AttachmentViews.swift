@@ -114,17 +114,26 @@ struct AttachmentView: View {
         await download()
     }
 
-    private func download() async {
+    /// 19 Dec 2026: a photo still uploading on the sender's phone, or a dropped connection, used to show an error until
+    /// tapped. While the chat is open it now tries again by itself (after 3, 8 and 20 seconds).
+    private func download(retries: Bool = true) async {
         guard !loading else { return }
         loading = true
         failed = false
         defer { loading = false }
-        do {
-            let url = try await Attachments.load(ref)
-            if ref.kind == "image" { image = await ImageLoader.fileAsync(url, maxPixels: 720) }
-        } catch {
-            failed = true
+        for wait in (retries ? [0, 3, 8, 20] : [0]) {
+            if wait > 0 { do { try await Task.sleep(for: .seconds(wait)) } catch { return } }
+            do {
+                let url = try await Attachments.load(ref)
+                if ref.kind == "image" { image = await ImageLoader.fileAsync(url, maxPixels: 720) }
+                return
+            } catch Attachments.Failure.archived {
+                break
+            } catch {
+                continue
+            }
         }
+        failed = true
     }
 
     private func open() async {
@@ -132,7 +141,7 @@ struct AttachmentView: View {
             onOpen(Attachments.cacheURL(ref))
             return
         }
-        await download()
+        await download(retries: false)
         if !failed { onOpen(Attachments.cacheURL(ref)) }
     }
 }

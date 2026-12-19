@@ -42,12 +42,16 @@ type User struct {
 }
 
 type Device struct {
-	ID         string    `json:"id"`
-	UserID     string    `json:"user"`
-	Platform   string    `json:"platform"` // ios | android
-	PushToken  string    `json:"push,omitempty"`
-	Sandbox    bool      `json:"sandbox,omitempty"`
-	Cursor     int64     `json:"cursor"`
+	ID        string `json:"id"`
+	UserID    string `json:"user"`
+	Platform  string `json:"platform"` // ios | android
+	PushToken string `json:"push,omitempty"`
+	Sandbox   bool   `json:"sandbox,omitempty"`
+	Cursor    int64  `json:"cursor"`
+	// Lanes (19 Dec 2026): a phone that reads live items and bulk data apart keeps a second place in the queue for
+	// the bulk lane. Older apps have one place (Cursor) for everything.
+	Bulk       int64     `json:"bulk,omitempty"`
+	Lanes      bool      `json:"lanes,omitempty"`
 	LastActive time.Time `json:"active"`
 	Ver        string    `json:"ver,omitempty"`    // app version, for the owner's counts (12 Dec 2026)
 	Region     string    `json:"region,omitempty"` // the phone's region setting (IN, US…), not nationality
@@ -68,6 +72,8 @@ type Envelope struct {
 	Conv string `json:"conv"`
 	Kind int    `json:"kind"`
 	Loud bool   `json:"loud"`
+	// Lane: "bulk" for repairs, replays and history; "live" or empty for everything else (see isBulk).
+	Lane string `json:"lane,omitempty"`
 	// Body is set while the message travels (the request, the journal line). Once the message is kept, its body is
 	// in a file of its own (envs/…) and Body is nil: see stash. (16 Dec 2026: every waiting body was held in memory
 	// and rewritten into the snapshot each time — 876 MB for 66 users on a 1 GB server.)
@@ -196,6 +202,21 @@ func (s *Store) stash(e *Envelope) error {
 }
 
 // bodySize is the length of a message's body, wherever it is kept.
+// bulkMin: a silent change bigger than this, from an app that does not say its lane, is bulk (repairs and replays are
+// 32 KB to 1 MB; a text, a comment or a record change is under 2 KB, a photo message under 32 KB).
+const bulkMin = 32 << 10
+
+// isBulk: delivered after every live item, and never pushed. Key shares (kind 1) and anything loud are always live.
+func (e *Envelope) isBulk() bool {
+	if e.Kind == 1 || e.Loud {
+		return false
+	}
+	if e.Lane != "" {
+		return e.Lane == "bulk"
+	}
+	return e.bodySize() > bulkMin
+}
+
 func (e *Envelope) bodySize() int {
 	if e.Body != nil {
 		return len(e.Body)
@@ -301,11 +322,28 @@ type delEnvs struct {
 	Rcpt   string    `json:"rcpt"`
 	UpTo   int64     `json:"upto"`   // delete seq <= upto
 	Before time.Time `json:"before"` // and/or created before
+	// Lanes: UpTo counts for live items only, and Bulk for bulk ones (older lines: UpTo for all).
+	Bulk  int64 `json:"bulk,omitempty"`
+	Lanes bool  `json:"lanes,omitempty"`
+}
+
+// drops: does this deletion remove e?
+func (x delEnvs) drops(e *Envelope) bool {
+	if !x.Before.IsZero() && e.Created.Before(x.Before) {
+		return true
+	}
+	upTo := x.UpTo
+	if x.Lanes && e.isBulk() {
+		upTo = x.Bulk
+	}
+	return upTo > 0 && e.Seq <= upTo
 }
 
 type ackOp struct {
 	Device string    `json:"device"`
 	Cursor int64     `json:"cursor"`
+	Bulk   int64     `json:"bulk,omitempty"`
+	Lanes  bool      `json:"lanes,omitempty"`
 	At     time.Time `json:"at"`
 	Ver    string    `json:"ver,omitempty"`
 	Region string    `json:"region,omitempty"`
@@ -349,8 +387,15 @@ func (s *Store) apply(o op) {
 		var x ackOp
 		if json.Unmarshal(o.D, &x) == nil {
 			if d := s.devices[x.Device]; d != nil {
+				if x.Lanes && !d.Lanes {
+					// Everything up to its old single place was already collected, bulk included.
+					d.Lanes, d.Bulk = true, d.Cursor
+				}
 				if x.Cursor > d.Cursor {
 					d.Cursor = x.Cursor
+				}
+				if x.Bulk > d.Bulk {
+					d.Bulk = x.Bulk
 				}
 				d.LastActive = x.At
 				if x.Ver != "" {
@@ -420,8 +465,7 @@ func (s *Store) dropEnvs(x delEnvs) {
 	list := s.inbox[x.Rcpt]
 	keep := list[:0]
 	for _, e := range list {
-		gone := (x.UpTo > 0 && e.Seq <= x.UpTo) || (!x.Before.IsZero() && e.Created.Before(x.Before))
-		if gone {
+		if x.drops(e) {
 			delete(s.envIDs, e.ID)
 			os.Remove(s.envPath(e.Seq))
 		} else {

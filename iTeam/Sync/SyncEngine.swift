@@ -104,7 +104,9 @@ final class SyncEngine: ObservableObject {
         timer = nil
         liveLine?.cancel(); liveLine = nil
         guard active else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { _ in
+        // 19 Dec 2026: with the live line reading our server, the full round (iCloud for people not on the server yet,
+        // retries, receipts, bulk catch-up) runs every 60 s instead of 20 — it no longer holds up anything live.
+        timer = Timer.scheduledTimer(withTimeInterval: RelayClient.shared.isOn ? 60 : 20, repeats: true) { _ in
             Task { @MainActor in await SyncEngine.shared.sync() }
         }
         // Live line to the server (15 Dec 2026): a held-open request that answers the moment a message arrives,
@@ -121,8 +123,6 @@ final class SyncEngine: ObservableObject {
                     let at = RelayClient.shared.cursor
                     if at == lastSeq { stuck += 1; if stuck >= 3 { try? await Task.sleep(for: .seconds(10)); stuck = 0 } } else { stuck = 0; lastSeq = at }
                     await self.quickReceive()
-                    // A sync that was already running takes this one on at its end: wait for it, then listen again.
-                    while self.running && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
                     try? await Task.sleep(for: .milliseconds(300))
                 } catch {
                     if Task.isCancelled { break }
@@ -203,6 +203,10 @@ final class SyncEngine: ObservableObject {
                 removeRepeatedLines()
                 // New messages first, so a big upload (a video) never holds back what others sent me.
                 try await receive()
+                // Bulk data (repairs, replays, history) a little at a time, never ahead of live items (19 Dec 2026).
+                if RelayClient.shared.lanesOn {
+                    for _ in 0..<2 { try? await receive(bulk: true); if !RelayClient.shared.bulkWaiting { break } }
+                }
                 bResendRecentOnce()
                 reqRepairStock()
                 try await flush()
@@ -503,19 +507,10 @@ final class SyncEngine: ObservableObject {
                 records.append(cloud.makeEnvelope(to: r, from: me, conv: item.convID, kind: 1, loud: false, body: body, hint: nil))
             }
         }
-        // Speed: deliver the message (with its small preview) first, then the full file.
-        // The other person sees it instantly; the full photo/document downloads when they tap it.
-        // (Android contacts get both together, because their files travel through the relay.)
-        let blobs = records.filter { $0.recordType == "Blob" }
-        let split = !blobs.isEmpty && !item.recipients.contains(where: RelayClient.isRelayID)
-        let first = split ? records.filter { $0.recordType != "Blob" } : records
-        let failed = try await cloud.save(first)
+        // 19 Dec 2026: the file goes up once to our server, then the message with its small preview (see CloudService.save).
+        let failed = try await cloud.save(records)
         if let e = failed.values.first { throw e }
-        for r in first { context.insert(SentRecord(recordName: r.recordID.recordName)) }
-        if split {
-            let bf = try await cloud.save(blobs)
-            if let e = bf.values.first { throw e }
-        }
+        for r in records where r.recordType != "Blob" { context.insert(SentRecord(recordName: r.recordID.recordName)) }
         for (_, file) in item.uploads { try? FileManager.default.removeItem(at: Attachments.outgoingURL(file)) }
     }
 
@@ -591,22 +586,32 @@ final class SyncEngine: ObservableObject {
     /// 19 Dec 2026: the live line used to wake a full sync (iCloud checks first), so a message from a PC or Android
     /// took about 5 seconds to show. Now it reads only the server's new messages and shows them at once; the full
     /// sync still runs every 20 seconds.
+    ///
+    /// 19 Dec 2026: it no longer waits for a running full sync (iCloud queries and uploads could hold a new message back
+    /// for many seconds). It reads only the server's live lane, which the full sync leaves to it while it runs.
     func quickReceive() async {
         guard isSetUp, context != nil, !ScreenshotMode.on, !Self.storeUnavailable else { return }
-        if running { again = true; return }
-        running = true
-        again = false
-        do { try await receive(relayOnly: true) } catch { CrashReporter.shared.crumb("quick receive: \(error.localizedDescription)") }
-        running = false
-        // A full sync asked for while this ran is done now, not 20 seconds later.
-        if again { again = false; await sync() }
+        if relayBusy { relayAgain = true; return }
+        relayBusy = true
+        repeat {
+            relayAgain = false
+            do { try await receive(relayOnly: true) } catch { CrashReporter.shared.crumb("quick receive: \(error.localizedDescription)") }
+        } while relayAgain
+        relayBusy = false
     }
+    private var relayBusy = false, relayAgain = false
 
-    private func receive(relayOnly: Bool = false) async throws {
-        let incoming = relayOnly ? try await RelayClient.shared.inbox(me: me)
-            : try await cloud.inbox(for: me, since: lastFetch.addingTimeInterval(-10))
-        // The server is told "collected" only for what has been handled and saved below (see RelayClient.inbox).
-        let relayMark = RelayClient.shared.inboxMark
+    /// `relayOnly`: the server's live lane. `bulk`: the server's bulk lane (repairs, replays, history), a little at a
+    /// time. Otherwise iCloud, plus the live lane when no live line is reading it.
+    private func receive(relayOnly: Bool = false, bulk: Bool = false) async throws {
+        let relayToo = !relayOnly && !bulk && !(liveLine != nil && RelayClient.shared.isOn)
+        let incoming: [CloudService.Incoming]
+        if bulk { incoming = try await RelayClient.shared.inbox(me: me, lane: "bulk") }
+        else if relayOnly { incoming = try await RelayClient.shared.inbox(me: me) }
+        else { incoming = try await cloud.inbox(for: me, since: lastFetch.addingTimeInterval(-10), relay: relayToo) }
+        // The server is told "collected" only for what has been handled and saved below (see RelayClient.inbox), and
+        // only by the call that read it: the live line commits its own place.
+        let relayMark: Int64? = bulk ? RelayClient.shared.bulkMark : (relayOnly || relayToo) ? RelayClient.shared.inboxMark : nil
         var seen = Set(processed)
         var newlySeen: [String] = []
         // Key shares first, so messages in the same batch can be read.
@@ -633,10 +638,10 @@ final class SyncEngine: ObservableObject {
         // "Fetch iCloud from here next time" follows iCloud's own envelopes only. A message from the server carries the
         // server's time, which runs right up to this second: moving the mark to it skipped iCloud envelopes that
         // iCloud lists a little late (16 Dec 2026).
-        if !relayOnly, let newest = CloudService.newestFromCloud, newest > lastFetch { lastFetch = newest }
+        if !relayOnly && !bulk, let newest = CloudService.newestFromCloud, newest > lastFetch { lastFetch = newest }
         await retryPending()
         save()
-        RelayClient.shared.commitInbox(upTo: relayMark)
+        if let relayMark { if bulk { RelayClient.shared.commitBulk(upTo: relayMark) } else { RelayClient.shared.commitInbox(upTo: relayMark) } }
     }
 
     private func handle(_ inc: CloudService.Incoming) async {

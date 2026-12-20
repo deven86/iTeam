@@ -177,7 +177,7 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
                 SoftBtn("↻") { Engine.refreshNow() }
             }
             Field(query, { query = it }, "Search", Modifier.padding(horizontal = 16.dp).fillMaxWidth())
-            if (inboxN > 0 && !PcLock.open) SoftBtn("✅ $inboxN waiting for you — Approvals", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { Nav.module = "approvals"; Nav.moduleKey++; Nav.goTab("modules") }
+            if (inboxN > 0 && !PcLock.open) SoftBtn("✅ Approvals: $inboxN waiting", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { Nav.module = "approvals"; Nav.moduleKey++; Nav.goTab("modules") }
             if (PcLock.open) SoftBtn("‹ Back to chats (lock again)", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { PcLock.open = false; if (open?.let { o -> o in lockedSet } == true) open = null }
             else if (lockedSet.isNotEmpty()) SoftBtn("🔒 Locked chats (${lockedSet.size})", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { askPin = {} }
             if (status.isNotEmpty()) Text(status, Modifier.padding(16.dp, 8.dp), color = Look.orangeText, fontSize = 12.sp)

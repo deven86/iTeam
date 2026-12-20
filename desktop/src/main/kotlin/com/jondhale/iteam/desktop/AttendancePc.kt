@@ -212,6 +212,7 @@ fun AttendanceTab() {
             if (staff) { SoftBtn("Month report PDF") { monthReport(company, people, y, mo) }; Spacer(Modifier.width(8.dp)); SoftBtn("Computer punching") { rulesOpen = true }; Spacer(Modifier.width(8.dp)) }
             if (staff && c.optBoolean("kiosk", true)) Btn("Start kiosk on this PC") { kioskAsk = true }
         }
+        TermsBanner(company, mine)
         Spacer(Modifier.height(12.dp))
         val views = if (staff) listOf("today" to "Today", "leaves" to "Leaves", "holidays" to "Holidays", "requests" to "Visits & changes", "reports" to "Reports & hours", "salaries" to "Salaries", "members" to "Members", "rules" to "Rules & QR")
             else listOf("today" to "Today", "leaves" to "My leaves", "holidays" to "Holidays", "requests" to "My requests", "reports" to "My reports")
@@ -222,7 +223,7 @@ fun AttendanceTab() {
             "requests" -> AttRequests(company, staff, tick)
             "reports" -> AttReports(company, staff, tick)
             "members" -> AttMembers(company, tick)
-            "rules" -> AttRulesPane(company) { rulesOpen = true }
+            "rules" -> { AttRulesPane(company) { rulesOpen = true }; Spacer(Modifier.height(12.dp)); CompanyTermsCard(company) }
             "salaries" -> AttSalaries(company, tick)
         }
         if (view == "today") {
@@ -374,6 +375,7 @@ private fun MemberSheet(company: Rec, m: Rec, month: List<String>, y: Int, mo: I
         if (leaves.isEmpty()) Text("No leaves.", color = Look.soft, fontSize = 13.sp)
         leaves.take(12).forEach { l -> Text("${l.d.optString("type")} · ${l.d.dateMs("from")?.let { day(it) }} → ${l.d.dateMs("to")?.let { day(it) }} · ${l.status}" +
             (if (l.d.optBoolean("paid", true)) "" else " · unpaid"), color = Look.ink, fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp)) }
+        MemberHrExtras(company, m)
         Spacer(Modifier.height(12.dp))
         Row { Spacer(Modifier.weight(1f)); Btn("Close") { onClose() } }
     }

@@ -339,6 +339,7 @@ private fun MemberEditSheet(company: Rec, m: Rec?, owner: Boolean, onClose: () -
     var mobile by remember { mutableStateOf(d0.optString("mobile")) }
     var dept by remember { mutableStateOf(d0.optString("department")) }
     var desig by remember { mutableStateOf(d0.optString("designation")) }
+    var extra by remember { mutableStateOf(customFields(d0)) }
     val ownDuty0 = d0.has("dutyStart") && !d0.isNull("dutyStart")
     var ownDuty by remember { mutableStateOf(ownDuty0) }
     var start by remember { mutableStateOf(if (ownDuty0) clockIn(d0.optInt("dutyStart")) else clockIn(company.d.optInt("dutyStart", 570))) }
@@ -364,6 +365,9 @@ private fun MemberEditSheet(company: Rec, m: Rec?, owner: Boolean, onClose: () -
             Spacer(Modifier.height(14.dp))
             Row { Field(mobile, { mobile = it }, "", Modifier.weight(1f), label = "Mobile"); Spacer(Modifier.width(16.dp)); Field(desig, { desig = it }, "", Modifier.weight(1f), label = "Designation"); Spacer(Modifier.width(16.dp)); Field(dept, { dept = it }, "", Modifier.weight(1f), label = "Department") }
         }
+        FormSection((if (m == null) "2b" else "1b") + "  Custom fields", "Your own details for this person: PF no., blood group, joining date…") {
+            CustomFieldsEditor(extra) { extra = it }
+        }
         FormSection((if (m == null) "3" else "2") + "  Duty time") {
             Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(ownDuty, { ownDuty = it }); Text("Own duty time (else the company's)", color = Look.ink) }
             if (ownDuty) Row(Modifier.padding(vertical = 8.dp)) { Field(start, { start = it }, "09:30", Modifier.weight(1f), label = "Starts (24 h)"); Spacer(Modifier.width(16.dp)); Field(end, { end = it }, "18:30", Modifier.weight(1f), label = "Ends (24 h)") }
@@ -386,6 +390,7 @@ private fun MemberEditSheet(company: Rec, m: Rec?, owner: Boolean, onClose: () -
                 if (ownDuty && (s == null || e == null)) { err = "Write times like 09:30 and 18:30."; return@Btn }
                 val d = if (m == null) AttData.member(user, first.trim(), last.trim(), mobile.trim()) else JSONObject(m.d.toString())
                 d.put("first", first.trim()).put("last", last.trim()).put("mobile", mobile.trim()).put("department", dept.trim()).put("designation", desig.trim()).put("active", active)
+                d.put("fields", customFieldsJson(extra))
                 if (visiting) d.put("visiting", true) else d.remove("visiting")
                 if (ownDuty) d.put("dutyStart", s).put("dutyEnd", e) else { d.remove("dutyStart"); d.remove("dutyEnd") }
                 listOf("needQR" to qr, "needPhoto" to photo, "needGeo" to geo).forEach { (k, v) -> if (v == 0) d.remove(k) else d.put(k, v == 1) }

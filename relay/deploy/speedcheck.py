@@ -2,7 +2,7 @@
 # Prints counts, sizes and times only — never an id, name, token or message (this repo is public).
 import json, os, datetime, time, statistics, shutil, subprocess, re
 
-D = "/var/lib/iteam-relay"
+D = os.environ.get("RELAY_DATA_DIR", "/var/lib/iteam-relay")   # another folder only when trying the script out
 now = datetime.datetime.now(datetime.timezone.utc)
 
 def ts(s):
@@ -138,6 +138,40 @@ ages = sorted(((now - (ts(e.get("created", "")) or now)).total_seconds() / 3600)
 print("age of what is waiting: p50 %.0f h, p90 %.0f h, max %.0f h" % (pct(ages, .5), pct(ages, .9), max(ages or [0])))
 stale = sum(1 for d in devices.values() if (ts(d.get("active", "") or "") or now) < now - datetime.timedelta(days=7))
 print("devices not seen for 7+ days (their share keeps envelopes on the server up to the time limit): %d" % stale)
+
+# Why each waiting item is still here (20 Dec 2026). The server removes an item when every phone of that person
+# that was seen in the last 60 days has collected it, and in any case after 30 days. Counts, sizes and days only.
+print("\n== What is waiting, by the reason it is still here")
+def is_bulk(e):   # the server's own rule (Envelope.isBulk)
+    if e.get("kind") == 1 or e.get("loud"): return False
+    if e.get("lane"): return e.get("lane") == "bulk"
+    return e.get("size", 0) > 32768
+def seen_at(d): return ts(d.get("active", "") or "") or now
+dev_by_user = {}
+for d in devices.values(): dev_by_user.setdefault(d.get("user"), []).append(d)
+week, idle = now - datetime.timedelta(days=7), now - datetime.timedelta(days=60)
+why, who_people, soon = {}, {}, [0, 0]
+for u, es in by_user.items():
+    every = dev_by_user.get(u, [])
+    ds = [d for d in every if seen_at(d) >= idle]
+    for e in es:
+        b = is_bulk(e)
+        behind = [d for d in ds if ((d.get("bulk") or 0) if (b and d.get("lanes")) else (d.get("cursor") or 0)) < e.get("seq", 0)]
+        if not every: who = "a person who has never connected to this server (kept for their first sign-in)"
+        elif not ds: who = "a person whose phones have all been away for 60 days or more"
+        elif not behind: who = "nobody: every phone has it, it goes at the next clean-up"
+        elif any(seen_at(d) >= week for d in behind): who = "a phone that opened iTeam in the last 7 days"
+        elif any(seen_at(d) >= week for d in ds): who = "an unused phone of a person who is active on another phone"
+        else: who = "a person who has not opened iTeam for 7 days or more"
+        a = why.setdefault((who, "history and repair copies" if b else "messages and small changes"), [0, 0])
+        a[0] += 1; a[1] += e.get("size", 0)
+        who_people.setdefault(who, set()).add(u)
+        if (now - (ts(e.get("created", "")) or now)).days >= 23: soon[0] += 1; soon[1] += e.get("size", 0)
+for (who, what), (n, size) in sorted(why.items(), key=lambda kv: -kv[1][1]):
+    print("  for %s: %s: %d items, %s" % (who, what, n, mb(size)))
+for who, us in sorted(who_people.items(), key=lambda kv: -len(kv[1])):
+    print("  people with items waiting for %s: %d" % (who, len(us)))
+print("  items that pass the 30-day limit within the next 7 days and are then removed: %d, %s" % (soon[0], mb(soon[1])))
 
 # The journal is emptied whenever the server restarts, so recent traffic is read from every envelope still known.
 recent_env = [e for e in envs.values() if (ts(e.get("created", "")) or now) >= day_ago]

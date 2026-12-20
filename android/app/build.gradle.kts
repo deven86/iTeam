@@ -65,6 +65,7 @@ dependencies {
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("org.bouncycastle:bcprov-jdk18on:1.79")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.mlkit:genai-prompt:1.0.0")   // 20 Dec 2026: the phone's own AI (Gemini Nano), where the phone has it
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.google.mlkit:face-detection:16.1.7")   // bundled model: works without Play services
     implementation("androidx.camera:camera-core:1.4.1")        // live blink camera for punch selfies

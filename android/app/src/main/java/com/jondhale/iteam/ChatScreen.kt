@@ -120,6 +120,8 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
     // Presence (iTeam Next): share mine and read theirs every 40 s while the chat is open.
     var peerSeen by remember { mutableStateOf(0L) }
     var recommend by remember { mutableStateOf(false) }
+    var missed by remember { mutableStateOf(false) }
+    if (missed) AiAnswerDialog(tr("What did I miss?"), { Ai.chatSummary(app.store, convID) }) { missed = false }
     if (recommend) {
         val ctxRec = LocalContext.current
         val people = remember(app.tick) { app.store.contacts.values.filter { it.userID != me && it.userID !in conv.members }.sortedBy { it.name.lowercase() } }
@@ -175,6 +177,7 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                 DropdownMenu(more, { more = false }) {
                     DropdownMenuItem({ Text(tr(if (conv.timer > 0) "Disappearing messages: on" else "Disappearing messages")) }, { more = false; extra = "timer" },
                         leadingIcon = { Icon(if (conv.timer > 0) Icons.Default.TimerOff else Icons.Default.Timer, null) })
+                    if (AiSettings.enabled(app.store)) DropdownMenuItem({ Text(tr("✨ What did I miss?")) }, { more = false; missed = true }, leadingIcon = { Icon(Icons.Default.AutoAwesome, null) })
                     DropdownMenuItem({ Text(tr("Recommend a contact")) }, { more = false; recommend = true }, leadingIcon = { Icon(Icons.Default.PersonAddAlt, null) })
                     DropdownMenuItem({ Text(tr("Play X and O")) }, { more = false
                         if (conv.isGroup) pickOpponent = true else app.sync.peerOf(convID)?.let { o -> app.run(scope) { app.sync.gameInvite(convID, o) } }

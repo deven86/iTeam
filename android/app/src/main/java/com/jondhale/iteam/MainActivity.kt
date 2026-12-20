@@ -79,6 +79,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashReport.install(this)
+        runCatching { DeviceAi.install() }   // the phone's own AI, where it has one
         L10n.load(this, getSharedPreferences("iteam.ui", MODE_PRIVATE).getString("lang", "en") ?: "en")
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         // The data file is read off the screen's thread (16 Dec 2026). It used to be read right here: with a lot of
@@ -443,6 +444,7 @@ sealed class Page {
     object Help : Page()
     object BackupPage : Page()
     object PrivateServerPage : Page()
+    object AiPage : Page()
     object UserStatsPage : Page()
     object EmailBox : Page()
     object Desk : Page()
@@ -573,6 +575,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             Page.Help -> HelpScreen(app, onBack = { pop() })
             Page.BackupPage -> BackupScreen(app, onBack = { pop() })
             Page.PrivateServerPage -> PrivateServerScreen(app, onBack = { pop() })
+            Page.AiPage -> AiSettingsScreen(app, onBack = { pop() })
             Page.UserStatsPage -> UserStatsScreen(app, onBack = { pop() })
             Page.EmailBox -> EmailDraftsScreen(app, onBack = { pop() })
             Page.Desk -> CompanyDeskScreen(app, onBack = { pop() }, openDesk = { push(Page.DeskKiosk) })

@@ -178,12 +178,15 @@ object LawUpdate {
 fun LawShareCard(app: AppState, m: Rec, kids: List<Rec>) {
     val ctx = LocalContext.current
     var pick by remember { mutableStateOf(false) }
+    var askAi by remember { mutableStateOf(false) }
+    if (askAi) AskMatterDialog(app, m.id) { askAi = false }
     Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(14.dp)) {
             Text(tr("Share today's update"), fontWeight = FontWeight.Bold)
             Text(tr("What happened on the latest date and the next date."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton({ pick = true }) { Text(tr("iTeam chat")) }
+                if (AiSettings.enabled(app.store)) FilledTonalButton({ askAi = true }) { Text("✨ " + tr("Ask AI")) }
                 FilledTonalButton({
                     ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(android.content.Intent.EXTRA_TEXT, LawUpdate.text(m, kids)), tr("Share")))

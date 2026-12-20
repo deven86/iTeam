@@ -30,7 +30,7 @@ fun AiCard() {
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
             CardTitle("AI — your own account")
-            Text("Use your own ChatGPT, Claude or Gemini account for “What did I miss?” in chats and the My Day brief. The key stays on this PC, locked; iTeam never sees it, and you pay that company for what you use.",
+            Text("Use your own ChatGPT, Claude or Gemini account for “What did I miss?”, the My Day brief, group reports, ✨ Scan & fill and Autopilot. The key stays on this PC, locked; iTeam never sees it, and you pay that company for what you use.",
                 color = Look.soft, fontSize = 12.sp)
             Choice(listOf(false to "Off", true to "On"), on) { on = it; AiSettings.setEnabled(store, it); if (it && AiSettings.provider(store) == AiProvider.DEVICE) AiSettings.setProvider(store, provider) }
             Spacer(Modifier.height(6.dp))

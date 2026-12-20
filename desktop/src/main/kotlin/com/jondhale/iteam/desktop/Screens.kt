@@ -197,9 +197,15 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
                         Avatar(chatTitle(c), 44, white)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Row {
-                                Text(chatTitle(c), Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (white) Color.White else Look.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (!c.isGroup) PlusTick(Engine.sync.peerOf(c.id)); Spacer(Modifier.weight(1f))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                // 20 Dec 2026: the name gets all the room the time does not need. It shared the row
+                                // half-and-half with an empty spacer, so "Accounts team" showed as "Accounts…" with
+                                // blank space beside it.
+                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(chatTitle(c), Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (white) Color.White else Look.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (!c.isGroup) PlusTick(Engine.sync.peerOf(c.id))
+                                }
+                                Spacer(Modifier.width(6.dp))
                                 last?.let { Text(clock(it.at), fontSize = 11.sp, color = if (white) Color.White.copy(alpha = 0.85f) else Look.soft) }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {

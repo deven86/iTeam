@@ -660,7 +660,7 @@ fun BusinessCardDialog(app: AppState, onDone: () -> Unit) {
             p.textSize = size; p.typeface = if (bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
             c.drawText(t, 60f, y, p); y += size * 1.35f
         }
-        line(st.name(st.me), 64f, true); line(title, 38f); line(company, 40f, true); y += 20f
+        line(st.myName.ifBlank { st.name(st.me) }, 64f, true); line(title, 38f); line(company, 40f, true); y += 20f
         line(phone, 34f); line(email, 34f)
         p.textSize = 28f; c.drawText(tr("Chat with me on iTeam"), 60f, h - 50f, p)
         runCatching {

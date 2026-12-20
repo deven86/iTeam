@@ -176,7 +176,8 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Row {
-                                Text(chatTitle(c), Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (white) Color.White else Look.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(chatTitle(c), Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (white) Color.White else Look.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (!c.isGroup) PlusTick(Engine.sync.peerOf(c.id)); Spacer(Modifier.weight(1f))
                                 last?.let { Text(clock(it.at), fontSize = 11.sp, color = if (white) Color.White.copy(alpha = 0.85f) else Look.soft) }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -280,8 +281,18 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
             Avatar(conv?.let { chatTitle(it) } ?: "", 38)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(conv?.let { chatTitle(it) } ?: "", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink)
-                Text((if (group) "${conv?.members?.size} members" else "Direct chat") + " · right-click a message for reply, react, forward, edit, delete", fontSize = 12.sp, color = Look.soft)
+                val peer = remember(id) { if (group) null else Engine.sync.peerOf(id) }
+                var seenAt by remember(id) { mutableStateOf(0L) }
+                if (peer != null) LaunchedEffect(peer) {
+                    while (true) { withContext(Dispatchers.IO) { runCatching { (Engine.sync.cloudKit as? RelayCloud)?.seen(listOf(peer))?.get(peer)?.let { seenAt = it } } }; kotlinx.coroutines.delay(60_000) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(conv?.let { chatTitle(it) } ?: "", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Look.ink)
+                    PlusTick(peer)
+                }
+                val online = seenAt > 0 && System.currentTimeMillis() - seenAt < 180_000
+                Text((if (group) "${conv?.members?.size} members" else if (online) "🟢 online" else if (seenAt > 0) "last seen " + (if (dateText(seenAt) == dateText(System.currentTimeMillis())) "today" else dateText(seenAt)) + " at " + hm(seenAt) else "Direct chat") +
+                    " · right-click a message for reply, react, forward, edit, delete", fontSize = 12.sp, color = Look.soft)
             }
             Spacer(Modifier.weight(1f))
             val muted = remember(tick, id) { isMuted(id) }
@@ -408,34 +419,6 @@ internal fun RestoreButton() {
 }
 
 
-
-@Composable
-fun SettingsPane() {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp, 20.dp)) {
-        Title("Settings")
-        Text("Signed in as ${Engine.store.myName.ifBlank { "you" }} · iTeam for Windows ${Pc.version}", color = Look.soft, fontSize = 13.sp)
-        Row(Modifier.padding(top = 8.dp)) { SoftBtn("📖 How to use iTeam (guide)") { openGuide() } }
-        Spacer(Modifier.height(16.dp))
-        Appearance()
-        Spacer(Modifier.height(16.dp))
-        Row {
-            Box(Modifier.weight(1f)) { StorageCard(canMove = false) }
-            Spacer(Modifier.width(16.dp))
-            GlassCard(Modifier.weight(1f)) {
-                Column(Modifier.padding(18.dp)) {
-                    CardTitle("Bring older chats from a phone backup")
-                    Spacer(Modifier.height(8.dp))
-                    RestoreButton()
-                }
-            }
-        }
-        // 20 Dec 2026: back this PC up to a file, and to the company's own server (iTeam's server: owner only).
-        Spacer(Modifier.height(16.dp))
-        BackupAndServerCard()
-        Spacer(Modifier.height(16.dp))
-        AiCard()
-    }
-}
 
 /** Theme, colour scheme, app background, chat bubbles and chat background: each changes the whole app at once. */
 @Composable
@@ -733,4 +716,15 @@ private fun SceneGallery(title: String, about: String, items: List<Pair<String, 
             }
         }
     }
+}
+
+/** The blue ✓ next to a name: iTeam Plus (a supporter badge bought on the iPhone) or the chairman, as on the phones. */
+@Composable
+fun PlusTick(user: String?) {
+    val t = Chairman.of(user)
+    if (t == null && !PlusUsers.has(user)) return
+    Spacer(Modifier.width(5.dp))
+    Box(Modifier.size(16.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF1D9BF0)), contentAlignment = Alignment.Center) {
+        Text("✓", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+    if (t != null) { Spacer(Modifier.width(4.dp)); Text(t, color = Color(0xFF1D9BF0), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
 }

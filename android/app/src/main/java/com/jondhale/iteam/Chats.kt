@@ -505,9 +505,12 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
 /** Blue tick + title ("Chairman") for the owner. */
 @Composable
 fun NameBadge(user: String?) {
-    val t = Chairman.of(user) ?: return
+    // The blue ✓: iTeam Plus (a supporter badge, bought on the iPhone) or the chairman's title, as on the iPhone.
+    val t = Chairman.of(user)
+    if (t == null && !PlusUsers.has(user)) return
     Spacer(Modifier.width(4.dp))
-    Icon(Icons.Default.Verified, "Verified", tint = Color(0xFF1D9BF0), modifier = Modifier.size(16.dp))
+    Icon(Icons.Default.Verified, if (t != null) "Verified" else "iTeam Plus", tint = Color(0xFF1D9BF0), modifier = Modifier.size(16.dp))
+    if (t == null) return
     Spacer(Modifier.width(4.dp))
     Text(t, color = Color(0xFF1D9BF0), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x1F1D9BF0)).padding(horizontal = 6.dp, vertical = 1.dp))

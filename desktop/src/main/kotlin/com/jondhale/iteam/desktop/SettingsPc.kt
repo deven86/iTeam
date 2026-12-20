@@ -43,6 +43,8 @@ private val sections = listOf(
     SSec("companies", "🏢", "Companies & schools", listOf(Color(0xFF283C86), Color(0xFF45A247))),
     SSec("modules", "🧩", "Modules", listOf(Color(0xFFF7971E), Color(0xFFFFD200))),
     SSec("storage", "💾", "Storage & backup", listOf(Color(0xFF1D976C), Color(0xFF2F80ED))),
+    SSec("ai", "✨", "AI assistant", listOf(Color(0xFF7F00FF), Color(0xFFE100FF))),
+    SSec("tools", "🧰", "Email, card & archive", listOf(Color(0xFFFF8008), Color(0xFFFFC837))),
     SSec("help", "❓", "Help & about", listOf(Color(0xFF606C88), Color(0xFF3F4C6B))))
 
 @Composable
@@ -79,7 +81,9 @@ fun SettingsHome() {
                     "people" -> PeopleSec()
                     "companies" -> CompaniesSec()
                     "modules" -> ModulesSec()
-                    "storage" -> { StorageCard(canMove = false); Spacer(Modifier.height(16.dp)); Group("Bring older chats from a phone backup") { RestoreButton() } }
+                    "storage" -> { StorageCard(canMove = false); Spacer(Modifier.height(16.dp)); BackupAndServerCard(); Spacer(Modifier.height(16.dp)); Group("Bring older chats from a phone backup") { RestoreButton() } }
+                    "ai" -> AiCard()
+                    "tools" -> ToolsSec()
                     else -> HelpSec()
                 }
             }
@@ -181,16 +185,30 @@ private fun CompaniesSec() {
     val tick by Engine.tick
     val cos = remember(tick) { Engine.store.attList().filter { it.ak == "company" && !it.deleted } }
     var setup by remember { mutableStateOf<Rec?>(null) }; var schools by remember { mutableStateOf(false) }
+    var profile by remember { mutableStateOf<String?>(null) }
     Group("Your companies (${cos.size})", "Made in Attendance; used by every module. Turn any of them into a school or institute.") {
         cos.forEachIndexed { i, c -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).enter(i * 30).clip(RoundedCornerShape(14.dp)).background(Look.accTint.copy(alpha = 0.4f)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (SchoolSetup.of(c.d) != null) "🏫" else "🏢", fontSize = 20.sp); Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) { Text(c.d.optString("name"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Look.ink)
                 Text(if (c.d.optString("ownerID") == Engine.store.me) "Owner" else if (isStaff(c.d, Engine.store.me)) "Admin" else "Member", fontSize = 12.sp, color = Look.soft) }
+            SoftBtn("Profile") { profile = c.id }; Spacer(Modifier.width(8.dp))
             if (Engine.sync.schoolIsAdmin(c.id)) SoftBtn(if (SchoolSetup.of(c.d) != null) "School set-up" else "Make it a school") { setup = c } } }
         ButtonBar { Btn("🏫 Schools & institutes") { schools = true } }
     }
     setup?.let { c -> SchoolSetupSheet(c, c.d.optString("name")) { setup = null } }
     if (schools) InstitutesSheet { schools = false }
+    profile?.let { CompanyProfileSheet(it) { profile = null } }
+}
+
+@Composable
+private fun ToolsSec() {
+    var card by remember { mutableStateOf(false) }
+    var archive by remember { mutableStateOf(false) }
+    EmailDraftsGroup()
+    Group("My business card", "Your details and the iTeam QR that adds you, as a picture to share.") { ButtonBar { Btn("🪪 Open my business card") { card = true } } }
+    Group("Archive finished work", "Puts the files of finished matters and records into one ZIP you keep, then frees their space on this PC.") { ButtonBar { Btn("🗄 Archive finished work") { archive = true } } }
+    if (card) BusinessCardSheet { card = false }
+    if (archive) ArchiveSheet { archive = false }
 }
 
 @Composable
@@ -210,6 +228,7 @@ private fun HelpSec() {
             SoftBtn("Website") { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI("https://iteamchat.in")) } }
             SoftBtn("Download the latest") { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI("https://github.com/deven86/iTeam/releases/download/windows-latest/iTeam-Windows.exe")) } }
             SoftBtn("Refresh now") { Engine.refreshNow(); Toast.show("Checking for new messages…") }
+            Btn("📖 How to use iTeam (guide)") { openGuide() }
         }
     }
     Group("Good to know") {

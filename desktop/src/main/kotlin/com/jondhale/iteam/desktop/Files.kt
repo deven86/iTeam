@@ -48,9 +48,13 @@ object Files {
 
     private val dir get() = File(Pc.dataDir, "Files").apply { mkdirs() }
 
+    private fun path(att: Att) = File(dir, att.blob + "-" + att.name.replace(Regex("[\\\\/:*?\"<>|]"), "-"))
+    /** The kept copy only if this PC already has it (no download). */
+    fun kept(att: Att): File? = path(att).takeIf { it.exists() && it.length() > 0 }
+
     /** The kept copy of a file (downloads and decrypts it the first time). */
     fun local(att: Att): File {
-        val f = File(dir, att.blob + "-" + att.name.replace(Regex("[\\\\/:*?\"<>|]"), "-"))
+        val f = path(att)
         if (f.exists() && f.length() > 0) return f
         val sealed = Engine.sync.cloudKit.downloadBlob(att.blob)
         f.writeBytes(E2E.open(sealed, E2E.unb64(att.key)))

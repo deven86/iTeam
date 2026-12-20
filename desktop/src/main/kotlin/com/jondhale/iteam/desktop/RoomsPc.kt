@@ -38,8 +38,8 @@ fun RoomsGamesTab(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             SoftBtn("‹ Modules") { onBack() }; Spacer(Modifier.width(14.dp))
-            Choice(listOf("rooms" to "💬 Rooms", "games" to "🎮 Games"), view) { view = it } }
-        if (view == "rooms") RoomsPane() else GamesPane()
+            Choice(listOf("rooms" to "💬 Rooms", "games" to "🎮 Games", "fight" to "🥊 Fluffy Fight"), view) { view = it } }
+        when (view) { "rooms" -> RoomsPane(); "fight" -> FightPane(); else -> GamesPane() }
     }
 }
 

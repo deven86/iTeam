@@ -514,7 +514,8 @@ func (s *Server) profiles(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		if u == nil || u.PubKey == "" {
 			continue
 		}
-		p := profileOut{UserID: u.ID, Seen: u.Seen}
+		// The iTeam Plus ✓ is public (shown next to the name), so it comes with "seen" too (20 Dec 2026).
+		p := profileOut{UserID: u.ID, Seen: u.Seen, Plus: u.Plus}
 		if !in.SeenOnly {
 			p.Name, p.PubKey, p.Pic, p.Plus, p.QR = u.Name, u.PubKey, u.Pic, u.Plus, u.QR
 		}

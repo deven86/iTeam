@@ -24,6 +24,7 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         private val waitHttp: OkHttpClient by lazy { CloudKit.http.newBuilder().readTimeout(75, java.util.concurrent.TimeUnit.SECONDS).build() }
     }
     private val base = BuildConfig.RELAY_URL.trimEnd('/')
+    init { runCatching { PlusUsers.start(store) } }
     private val json = "application/json".toMediaType()
 
     override val configured get() = base.isNotEmpty()
@@ -123,8 +124,12 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
     fun seen(ids: List<String>): Map<String, Long> {
         if (ids.isEmpty() || store.webToken.isEmpty()) return emptyMap()
         val list = call("POST", "/v1/profiles", JSONObject().put("ids", JSONArray(ids)).put("seenOnly", true)).optJSONArray("profiles") ?: return emptyMap()
-        val out = mutableMapOf<String, Long>()
-        list.forEachObj { p -> p.optString("seen").takeIf { it.isNotEmpty() }?.let { runCatching { out[p.getString("userID")] = java.time.Instant.parse(it).toEpochMilli() } } }
+        val out = mutableMapOf<String, Long>(); val plus = mutableSetOf<String>()
+        list.forEachObj { p ->
+            p.optString("seen").takeIf { it.isNotEmpty() }?.let { runCatching { out[p.getString("userID")] = java.time.Instant.parse(it).toEpochMilli() } }
+            if (p.optBoolean("plus")) plus += p.optString("userID")
+        }
+        PlusUsers.note(store, ids, plus)
         return out
     }
 
@@ -155,6 +160,7 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         val list = call("POST", "/v1/profiles", JSONObject().put("ids", JSONArray().put(userID))).optJSONArray("profiles") ?: return null
         if (list.length() == 0) return null
         val p = list.getJSONObject(0)
+        PlusUsers.note(store, listOf(userID), if (p.optBoolean("plus")) setOf(p.optString("userID")) else emptySet())
         return Profile(p.getString("userID"), p.optString("name"), p.optString("pubkey"), p.optString("qr"), p.optString("pic"))
     }
 
@@ -369,4 +375,18 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
         bulkFetched = at; bulkMore = again
         return out
     }
+}
+
+/** People with the iTeam Plus ✓ (a supporter badge bought on the iPhone), as last heard from the server with "seen". */
+object PlusUsers {
+    @Volatile var ids: Set<String> = emptySet(); private set
+    @Volatile private var loaded = false
+    private fun load(store: Store) { if (!loaded) { loaded = true; ids = store.pref("plus.users").split(",").filter { it.isNotEmpty() }.toSet() } }
+    fun has(user: String?): Boolean = !user.isNullOrEmpty() && user in ids
+    fun note(store: Store, asked: Collection<String>, plus: Set<String>) {
+        load(store)
+        val next = (ids - asked.toSet()) + plus
+        if (next != ids) { ids = next; store.setPref("plus.users", next.joinToString(",")) }
+    }
+    fun start(store: Store) = load(store)
 }

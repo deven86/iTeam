@@ -74,7 +74,7 @@ fun ModulesTab() {
         Tile("gym", "Gym & Training", "Members, plans, sessions", "🏋️", listOf(Color(0xFFF7971E), Color(0xFFFF5F6D))),
         Tile("life", "Events, Views & iLife Care", "Invites, posts, medicines", "🎉", listOf(Color(0xFFEE0979), Color(0xFFFF6A00))),
         Tile("survey", "Survey & Family Safety", "Surveys · Check In", "📋", listOf(Color(0xFF1D976C), Color(0xFF2F80ED))),
-        Tile("rooms", "Rooms & Games", "Public rooms · X and O", "💬", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0))),
+        Tile("rooms", "Rooms & Games", "Public rooms · X and O · Fluffy Fight", "💬", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0))),
         Tile("personal", "My Day, Wallet & Mindfulness", "Today · documents · breathing", "☀️", listOf(Color(0xFFFFB75E), Color(0xFFED8F03))))
     val icons = mapOf("admissions" to "🎓", "bills" to "🧾", "clinic" to "🩺", "farm" to "🌾", "grievance" to "📣", "kids" to "🧒", "library" to "📚", "lostfound" to "🔎",
         "marketing" to "📢", "home" to "🏠", "petcare" to "🐾", "procurement" to "🛒", "rent" to "🔑", "research" to "🔬", "khata" to "🏪", "travel" to "✈️", "vendors" to "🤝",

@@ -31,7 +31,7 @@ dependencies {
 
 // The engine is the Android app's own code (one source for both): these files are copied in at build time.
 val sharedFiles = listOf("Sky.kt", "SchoolSetup.kt", "Rooms.kt", "SalaryCore.kt", "Pairing.kt", "Scenes.kt", "Wonders.kt", "WonderSpecs.kt", "WonderPacks.kt", "LawCourts.kt", "Store.kt", "Crypto.kt", "CloudKit.kt", "Relay.kt", "Sync.kt", "AttFin.kt", "Phase3b.kt", "Phase4.kt",
-    "Records.kt", "Extras2.kt", "BuildSpec.kt", "BizSpec.kt", "Currency.kt", "StockCore.kt", "AiCore.kt")
+    "Records.kt", "Extras2.kt", "BuildSpec.kt", "BizSpec.kt", "Currency.kt", "StockCore.kt", "AiCore.kt", "FightRoster.kt")
 val copyShared by tasks.registering(Sync::class) {
     from("../android/app/src/main/java/com/jondhale/iteam") { include(sharedFiles) }
     into(layout.buildDirectory.dir("shared/com/jondhale/iteam"))
@@ -42,7 +42,10 @@ kotlin {
 }
 tasks.named("compileKotlin") { dependsOn(copyShared) }
 // 20 Dec 2026: the same user guide PDF as the phones, opened from Settings → How to use iTeam.
-tasks.named<ProcessResources>("processResources") { from("../iTeam/Resources/Guide") { include("iTeamGuide.pdf"); into("guide") } }
+tasks.named<ProcessResources>("processResources") {
+    from("../iTeam/Resources/Guide") { include("iTeamGuide.pdf"); into("guide") }
+    from("../android/app/src/main/res/drawable-nodpi") { include("fx_*.webp"); into("fight") }   // Fluffy Fight fighters
+}
 
 // Pictures of the screens with sample data (checked before an installer goes out).
 tasks.register<JavaExec>("shots") {

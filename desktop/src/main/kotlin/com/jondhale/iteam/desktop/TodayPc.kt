@@ -181,7 +181,7 @@ fun TaskPeopleClusterPc(t: TaskRec, info: TaskCardInfo?) {
                         else -> Triple("Declined", Look.redText, "✕")
                     }
                     val s = sizes.getOrElse(i) { 40 }
-                    Column(Modifier.width((s + 20).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.width((s + 36).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box {
                             Box(Modifier.clip(CircleShape).border(2.5.dp, col, CircleShape).padding(3.dp)) { Avatar(Engine.store.name(u), s) }
                             if (mark.isNotEmpty()) Box(Modifier.align(Alignment.BottomEnd).clip(CircleShape).background(col).padding(horizontal = 5.dp, vertical = 1.dp)) {

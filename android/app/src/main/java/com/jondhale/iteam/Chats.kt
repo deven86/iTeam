@@ -149,16 +149,18 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
             // Header card: greeting, unread count, quick actions, recent people.
             item {
                 Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 6.dp)) {
+                    // "Good morning, Devendra" — changes with the time of day. On a line of its own since the Today pill
+                    // took its place in the row (beside the pill and five buttons it shrank to "…").
+                    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                    val hello = tr(when (hour) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; in 17..20 -> "Good evening"; else -> "Good night" })
+                    // My own name, not name(me): that answers "You" for myself, so the header read "Good morning, You".
+                    val first = app.store.pref("first").ifBlank { app.store.myName }.trim().split(" ").firstOrNull().orEmpty()
+                    Text(if (first.isEmpty()) hello else "$hello, $first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // "Good morning, Devendra" — changes with the time of day.
-                        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-                        val hello = tr(when (hour) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; in 17..20 -> "Good evening"; else -> "Good night" })
-                        // My own name, not name(me): that answers "You" for myself, so the header read "Good morning, You".
-                        val first = app.store.pref("first").ifBlank { app.store.myName }.trim().split(" ").firstOrNull().orEmpty()
                         // Today (20 Dec 2026): what to decide, what needs attention, today's schedule. Top left, where the eye starts.
                         TodayPill(app, open)
-                        Text(if (first.isEmpty()) hello else "$hello, $first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                        Spacer(Modifier.weight(1f))
                         ApprovalsBell(app, open, Modifier.frostedCircle())
                         IconButton({ open(Page.RoomsPage) }, Modifier.frostedCircle()) { Icon(Icons.Default.Groups, "Rooms", tint = Brand) }
                         Spacer(Modifier.width(6.dp))

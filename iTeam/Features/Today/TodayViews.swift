@@ -459,7 +459,7 @@ struct TaskPeopleCluster: View {
             Text(name).font(.caption.weight(.semibold)).lineLimit(1)
             Text(LocalizedStringKey(m.label)).font(.caption2).foregroundStyle(m.color).lineLimit(1)
         }
-        .frame(width: s + 22)
+        .frame(width: s + 30)
     }
 
     @ViewBuilder

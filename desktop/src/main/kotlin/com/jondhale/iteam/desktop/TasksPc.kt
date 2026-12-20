@@ -109,8 +109,11 @@ fun TasksTab() {
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(500.dp).fillMaxHeight().background(Look.t.list).padding(18.dp)) {
+            // The title has a line of its own: beside four buttons it was squeezed into one letter per line.
+            Title("Tasks")
+            Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Title("Tasks", Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
                 SoftBtn("🏅 Badges") { badges = true }
                 Spacer(Modifier.width(8.dp))
                 SoftBtn("Reports") { reports = true }

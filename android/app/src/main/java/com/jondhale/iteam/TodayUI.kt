@@ -192,7 +192,7 @@ fun TaskPeopleCluster(app: AppState, t: TaskRec, info: TaskCardInfo?) {
                     val creator = u == t.createdBy
                     val (label, col, mark) = if (creator && u !in t.assignees) Triple(tr("Created it"), Brand, "★") else taskState(t, u)
                     val s = sizes.getOrElse(i) { 38 }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width((s + 14).dp)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width((s + 28).dp)) {
                         Box {
                             Box(Modifier.clip(CircleShape).border(2.5.dp, col, CircleShape).padding(3.dp)) { Avatar(app.store.name(u), s, photo = app.store.photoOf(u)) }
                             if (mark.isNotEmpty()) Text(mark, Modifier.align(Alignment.BottomEnd).clip(CircleShape).background(col).padding(horizontal = 5.dp, vertical = 1.dp),

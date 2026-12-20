@@ -467,6 +467,11 @@ private fun NewTaskDialog(onClose: () -> Unit) {
     val members = conv?.members?.filter { it != me && it.isNotEmpty() } ?: emptyList()
     LaunchedEffect(convID) { people = if (conv != null && !conv.isGroup) members.toSet() else emptySet() }
     Sheet("New task", onClose, 600) {
+        ScanButtonPc(remember { ScanSpec("Scan a letter or notice into a task", "a letter, notice, circular or instruction that asks for something to be done",
+            listOf(ScanField("title", "What has to be done (short)"), ScanField("notes", "Details", ScanType.LONG), ScanField("due", "Last date / deadline", ScanType.DATE))) }) { o ->
+            o.str("title")?.let { title = it }; o.str("notes")?.let { notes = it }
+            o.date("due")?.let { due = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).format(java.util.Date(it)) }
+        }
         if (templates.isNotEmpty()) {
             Text("Start from a template", color = Look.soft, fontSize = 12.sp)
             Choice(templates.map { it.optString("name") to it.optString("name") }, "") { n -> templates.firstOrNull { it.optString("name") == n }?.let { tp ->

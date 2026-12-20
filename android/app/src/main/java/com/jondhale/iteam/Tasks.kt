@@ -420,6 +420,10 @@ fun TaskEditorDialog(app: AppState, conv: Conv, onDone: () -> Unit) {
     AlertDialog(onDismissRequest = onDone, title = { Text(tr("New task")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                ScanButton(app, remember { ScanSpec("Scan a letter or notice into a task", "a letter, notice, circular or instruction that asks for something to be done",
+                    listOf(ScanField("title", "What has to be done (short)"), ScanField("notes", "Details", ScanType.LONG), ScanField("due", "Last date / deadline", ScanType.DATE))) }) { o ->
+                    o.str("title")?.let { title = it }; o.str("notes")?.let { notes = it }; o.date("due")?.let { due = it }
+                }
                 OutlinedTextField(title, { title = it }, label = { Text(tr("Task")) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(notes, { notes = it }, label = { Text(tr("Details (optional)")) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), maxLines = 4)
                 FormLabel("Priority")

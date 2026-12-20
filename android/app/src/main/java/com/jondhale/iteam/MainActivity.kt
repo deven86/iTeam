@@ -305,8 +305,8 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
                 if (relay.cursor == lastSeq) { stuck++; if (stuck >= 3) { delay(10_000); stuck = 0 } } else { stuck = 0; lastSeq = relay.cursor }
                 app.nextPoll.longValue = 0
                 // Give the check a moment to fetch it, so this loop does not ask again for the same message.
-                var n = 0; while (app.nextPoll.longValue == 0L && n < 40) { delay(100); n++ }
-                delay(300)
+                var n = 0; while (app.nextPoll.longValue == 0L && n < 80) { delay(50); n++ }
+                delay(50)   // the check has fetched it, so the next wait starts after it (this pause was 300 ms)
             }
         }
     }
@@ -324,12 +324,15 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
             val now = System.currentTimeMillis()
             if (active && (!wasActive || now >= app.nextPoll.longValue)) {
                 val wait = try {
-                    val n = withContext(Dispatchers.IO) { sync.poll().also { runCatching { ITeamWidget.update(ctx) }; runCatching { Reminders.reschedule(ctx) } } }
+                    val n = withContext(Dispatchers.IO) { sync.poll() }
                     // Business Autopilot (20 Dec 2026): answers and follow-ups while iTeam is open, at most once a minute.
                     if (Autopilot.on(store) && System.currentTimeMillis() - Autopilot.lastRun > 45_000)
                         Thread { runCatching { if (Autopilot.run(sync) > 0) app.nextPoll.longValue = 0 } }.start()
                     Notify.show(ctx, n)
                     if (sync.changed) app.tick++
+                    // 20 Dec 2026: the widget and the reminders are brought up to date after the screen has the new
+                    // message, not before (every arriving message used to wait for both).
+                    withContext(Dispatchers.IO) { runCatching { ITeamWidget.update(ctx) }; runCatching { Reminders.reschedule(ctx) } }
                     if (now - roomsAt > 30_000) { roomsAt = now; if (withContext(Dispatchers.IO) { runCatching { app.rooms.pollDMs() }.getOrDefault(0) } > 0) app.tick++ }
                     error = null; app.reconnect = null
                     // With the live line open the timer is only a safety net; without it, as before.
@@ -346,7 +349,10 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
                 if (error != shownError || nowT - lastTick > 60_000) { shownError = error; lastTick = nowT; app.tick++ }
             }
             wasActive = active
-            delay(250)
+            // Up to a quarter of a second, but at once when the live line says something arrived (it sets nextPoll
+            // to 0): a new message used to wait out the rest of the quarter second first.
+            var waited = 0
+            while (waited < 5 && !(active && app.nextPoll.longValue == 0L)) { delay(50); waited++ }
         }
     }
 

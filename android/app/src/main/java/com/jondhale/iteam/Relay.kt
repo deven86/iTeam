@@ -315,11 +315,21 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
      * says to call again.
      */
     private fun ackIfDue() {
-        if (seq > acked || (lanes && bulkSeq > bulkAcked)) {
-            val o = JSONObject().put("upTo", seq)
-            if (lanes) o.put("bulk", bulkSeq).put("lanes", true)
-            call("POST", "/v1/ack", o); acked = seq; bulkAcked = bulkSeq
+        // The places are noted before the request: they can move while it is on its way, and a newer place must not
+        // be marked as told (it was — the last messages then stayed on the server until the next one arrived).
+        val upTo = seq; val bulkTo = bulkSeq
+        if (upTo > acked || (lanes && bulkTo > bulkAcked)) {
+            val o = JSONObject().put("upTo", upTo)
+            if (lanes) o.put("bulk", bulkTo).put("lanes", true)
+            call("POST", "/v1/ack", o); acked = upTo; bulkAcked = bulkTo
         }
+    }
+
+    private val ackBusy = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** The same, without making anyone wait for it: one at a time, on its own thread. A failure is tried next time. */
+    private fun ackSoon() {
+        if (!(seq > acked || (lanes && bulkSeq > bulkAcked)) || !ackBusy.compareAndSet(false, true)) return
+        Thread({ try { runCatching { ackIfDue() } } finally { ackBusy.set(false) } }, "iteam-ack").apply { isDaemon = true; start() }
     }
 
     /** Reads one answer's envelopes into [out]; returns the highest place seen and the bytes read. */
@@ -339,7 +349,6 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
     }
 
     override fun inbox(me: String, sinceMs: Long): List<Incoming> {
-        ackIfDue()
         val out = mutableListOf<Incoming>()
         var at = maxOf(seq, fetched); var bytes = 0L; var again: Boolean
         do {
@@ -351,6 +360,10 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
             again = o.optBoolean("more") && list.length() > 0
         } while (again && out.size < 2000 && bytes < 24L * 1_048_576)
         fetched = at; more = again
+        // 20 Dec 2026: "I have the earlier ones" is told to the server beside the fetch, not before it. It used to
+        // go first, so every arriving message waited for one more trip to the server before it was even asked for.
+        // The fetch names its own place (after=…), so it never depended on this. A failure here is tried next time.
+        ackSoon()
         return out
     }
 

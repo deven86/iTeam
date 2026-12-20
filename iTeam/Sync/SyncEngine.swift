@@ -123,7 +123,9 @@ final class SyncEngine: ObservableObject {
                     let at = RelayClient.shared.cursor
                     if at == lastSeq { stuck += 1; if stuck >= 3 { try? await Task.sleep(for: .seconds(10)); stuck = 0 } } else { stuck = 0; lastSeq = at }
                     await self.quickReceive()
-                    try? await Task.sleep(for: .milliseconds(300))
+                    // quickReceive has fetched it, so the next wait starts after it. (This pause was 300 ms: in a
+                    // quick exchange every message after the first waited that long before the line listened again.)
+                    try? await Task.sleep(for: .milliseconds(50))
                 } catch {
                     if Task.isCancelled { break }
                     try? await Task.sleep(for: .seconds(6))
@@ -632,7 +634,10 @@ final class SyncEngine: ObservableObject {
             if now.timeIntervalSince(checkpoint) > 1 {
                 processed = processed + newlySeen; newlySeen.removeAll(); save(); checkpoint = .now
             }
-            if now.timeIntervalSince(slice) > 0.08 { try? await Task.sleep(for: .milliseconds(25)); slice = .now }
+            // 20 Dec 2026: 12 ms of work, then 4 ms for the screen (it was 80 ms and 25 ms). The share of time spent
+            // working is the same, so a catch-up takes as long as before — but the screen gets its turn inside every
+            // frame instead of missing five in a row, which showed as stutter while messages were coming in.
+            if now.timeIntervalSince(slice) > 0.012 { try? await Task.sleep(for: .milliseconds(4)); slice = .now }
         }
         if !newlySeen.isEmpty { processed = processed + newlySeen }
         // "Fetch iCloud from here next time" follows iCloud's own envelopes only. A message from the server carries the

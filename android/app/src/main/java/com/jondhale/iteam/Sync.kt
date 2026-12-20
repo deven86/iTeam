@@ -261,14 +261,26 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             runCatching { onLocalChange?.invoke() }
         }
         // Offline: the change is saved on this phone and sent automatically when the network is back.
+        // 20 Dec 2026: the photos and files of one message go up three at a time. They went one after another, so a
+        // message with ten photos took ten times as long as a message with one before anyone received it.
         var offline = false
         val obDir = java.io.File(store.dir, "outbox")
-        files.forEach { (name, bytes) ->
-            if (offline) { obDir.mkdirs(); java.io.File(obDir, name).writeBytes(bytes); return@forEach }
-            try { cloud.uploadBlob(name, bytes) } catch (e: Exception) {
-                if (e is AuthNeeded || (e !is java.io.IOException && !shown)) throw e
-                offline = true; obDir.mkdirs(); java.io.File(obDir, name).writeBytes(bytes)
+        val errors: List<Pair<String, Throwable?>> = when {
+            files.isEmpty() -> emptyList()
+            files.size == 1 -> files.map { (name, bytes) -> name to runCatching { cloud.uploadBlob(name, bytes) }.exceptionOrNull() }
+            else -> {
+                val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(3, files.size))
+                try {
+                    files.map { (name, bytes) -> name to pool.submit(java.util.concurrent.Callable<Throwable?> { runCatching { cloud.uploadBlob(name, bytes) }.exceptionOrNull() }) }
+                        .map { (name, f) -> name to runCatching { f.get() }.getOrElse { it } }
+                } finally { pool.shutdown() }
             }
+        }
+        for ((name, e) in errors) {
+            if (e == null) continue
+            if (e is AuthNeeded || (e !is java.io.IOException && !shown)) throw e
+            // Could not go now: kept on this phone and sent by itself when the network is back.
+            offline = true; obDir.mkdirs(); java.io.File(obDir, name).writeBytes(files.getValue(name))
         }
         // 19 Dec 2026: a copy for my other devices too (the PC and the phone of one person), like the iPhone has always
         // done — a message sent from the PC never reached the sender's own phone. Quiet: you don't get a notification
@@ -416,7 +428,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
     }
 
     fun setTimer(convID: String, seconds: Int) = send(convID, evNamed("chatTimer", JSONObject().put("seconds", seconds)))
-    fun markOpened(msgID: String) = synchronized(store) { store.msgs.firstOrNull { it.id == msgID }?.opened = true; store.save() }
+    fun markOpened(msgID: String) = synchronized(store) { store.msgs.byId(msgID)?.opened = true; store.save() }
 
     fun react(convID: String, msgID: String, emoji: String?) {
         val v = JSONObject().put("id", msgID); if (emoji != null) v.put("emoji", emoji)
@@ -451,7 +463,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
 
     /** Read receipt up to the newest message from others (iPhone shows blue ticks). */
     fun readReceipt(convID: String) {
-        val newest = synchronized(store) { store.msgs.lastOrNull { it.conv == convID && it.from != me && !it.system }?.at } ?: return
+        val newest = synchronized(store) { store.msgs.ofConv(convID).lastOrNull { it.from != me && !it.system }?.at } ?: return
         val t = SwiftDate.from(newest)
         val key = "rr.$convID"
         if ((store.secret(key)?.toDoubleOrNull() ?: 0.0) >= t) return
@@ -758,7 +770,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             }
         }.getOrDefault(false)
         fun line(text: String, system: Boolean, id: String = newID(), atts: List<Att> = emptyList(), replyTo: String? = null, card: String? = null, notify: Boolean = true) {
-            if (store.msgs.any { it.id == id }) return
+            if (store.msgs.has(id)) return
             if (replaying && system) return   // no change lines for history that is being put back
             store.msgs += Msg(id, convID, from, text, at, system, atts = atts, replyTo = replyTo, card = card)
             conv.updated = maxOf(conv.updated, at)
@@ -787,13 +799,13 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                     Thread { runCatching { CompanyDesk.incoming(this, cid, from, txt, t) } }.start()
                 }
             }
-            "edit" -> store.msgs.firstOrNull { it.id == v.optString("id") && it.from == from }?.let { it.text = v.optString("text"); it.edited = true }
+            "edit" -> store.msgs.byId(v.optString("id"))?.takeIf { it.from == from }?.let { it.text = v.optString("text"); it.edited = true }
             "unsend" -> {
                 // The sender, or a group owner/admin removing it for everyone.
                 val byAdmin = conv.isGroup && conv.canManage(from)
-                store.msgs.firstOrNull { it.id == v.optString("id") && (it.from == from || byAdmin) }?.let { it.text = "This message was deleted"; it.deleted = true }
+                store.msgs.byId(v.optString("id"))?.takeIf { it.from == from || byAdmin }?.let { it.text = "This message was deleted"; it.deleted = true }
             }
-            "react" -> store.msgs.firstOrNull { it.id == v.optString("id") }?.let { m ->
+            "react" -> store.msgs.byId(v.optString("id"))?.let { m ->
                 val emoji = v.optStringOrNull("emoji")
                 if (emoji == null) m.reactions.remove(from) else m.reactions[from] = emoji
             }

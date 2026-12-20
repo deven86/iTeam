@@ -344,11 +344,6 @@ final class RelayClient {
     /// replays, history: read in the background, at most 8 MB per call, never ahead of live items).
     func inbox(me: String, lane: String = "live") async throws -> [CloudService.Incoming] {
         guard isOn else { return [] }
-        if seq > acked || (lanesOn && bulkSeq > bulkAcked) {
-            var a: [String: Any] = ["upTo": seq]
-            if lanesOn { a["bulk"] = bulkSeq; a["lanes"] = true }
-            _ = try await call("POST", "v1/ack", json: a); acked = seq; bulkAcked = bulkSeq
-        }
         let isBulk = lane == "bulk"
         if isBulk && !lanesOn { return [] }   // an older server: everything comes on the live lane
         var out: [CloudService.Incoming] = []
@@ -389,7 +384,26 @@ final class RelayClient {
         } while more && out.count < 2000 && bytes < (isBulk ? 8 << 20 : 24 << 20)
         if isBulk { bulkFetched = max(bulkFetched, at); bulkWaiting = more }
         else { fetched = max(fetched, at); moreWaiting = more }
+        // 20 Dec 2026: "I have the earlier ones" is told to the server beside the fetch, not before it. It used to
+        // go first, so every arriving message waited for one more trip to the server before it was even asked for,
+        // and a failed acknowledgement stopped the fetch altogether. The fetch names its own place (after=…), so it
+        // never depended on this.
+        Task { @MainActor in await self.ackIfDue() }
         return out
+    }
+
+    /// Tells the server how far this iPhone has safely stored its mailbox. A failure is simply tried again next time.
+    private var ackBusy = false
+    private func ackIfDue() async {
+        guard isOn, !ackBusy, seq > acked || (lanesOn && bulkSeq > bulkAcked) else { return }
+        ackBusy = true
+        defer { ackBusy = false }
+        // The places are noted before the request: `seq` can move while it is on its way, and the newer place must
+        // not be marked as told (it was — the last messages then stayed on the server until the next one arrived).
+        let upTo = seq, bulkTo = bulkSeq
+        var a: [String: Any] = ["upTo": upTo]
+        if lanesOn { a["bulk"] = bulkTo; a["lanes"] = true }
+        if (try? await call("POST", "v1/ack", json: a)) != nil { acked = upTo; bulkAcked = bulkTo }
     }
 
     // MARK: Live line (15 Dec 2026)

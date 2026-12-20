@@ -54,6 +54,48 @@ data class Conv(
     fun canReply(user: String) = !isGroup || when (replyRule) { "admins" -> canManage(user); "owner" -> user == owner; else -> true }
 }
 
+/**
+ * Every message on this device, in the order it arrived, with two look-ups kept beside the list (20 Dec 2026): a
+ * message by its id, and the messages of one chat. Before, each of these walked the whole list — every message of
+ * every chat — once for each message that arrived, each edit, reaction and read receipt, and each time a chat or the
+ * chat list was drawn. The more history a phone had, the slower all of it became.
+ *
+ * Adding at the end (what arriving messages do) keeps the look-ups up to date at once. Anything else — a removal, a
+ * replacement, a sort — only marks them stale; they are built again, once, the next time one is asked for.
+ * Used under the store's lock, like the list it replaces.
+ */
+class MsgList : AbstractMutableList<Msg>(), RandomAccess {
+    private val list = ArrayList<Msg>()
+    private val ids = HashMap<String, Msg>()
+    private val convs = HashMap<String, ArrayList<Msg>>()
+    private var stale = false
+
+    override val size: Int get() = list.size
+    override fun get(index: Int): Msg = list[index]
+    override fun add(index: Int, element: Msg) {
+        val atEnd = index == list.size
+        list.add(index, element)
+        if (atEnd && !stale) { ids[element.id] = element; convs.getOrPut(element.conv) { ArrayList() }.add(element) } else stale = true
+    }
+    override fun removeAt(index: Int): Msg { stale = true; return list.removeAt(index) }
+    override fun set(index: Int, element: Msg): Msg { stale = true; return list.set(index, element) }
+    override fun clear() { list.clear(); ids.clear(); convs.clear(); stale = false }
+
+    private fun fresh() {
+        if (!stale) return
+        ids.clear(); convs.clear()
+        for (m in list) { ids[m.id] = m; convs.getOrPut(m.conv) { ArrayList() }.add(m) }
+        stale = false
+    }
+    /** The message with this id, or null. */
+    fun byId(id: String): Msg? { fresh(); return ids[id] }
+    fun has(id: String): Boolean = byId(id) != null
+    /** The messages of one chat, in the order they arrived. Do not change the returned list. */
+    fun ofConv(conv: String): List<Msg> { fresh(); return convs[conv] ?: emptyList() }
+    /** The newest message of every chat. */
+    fun lastPerConv(): Map<String, Msg> { fresh(); val out = HashMap<String, Msg>(convs.size * 2); for ((c, l) in convs) if (l.isNotEmpty()) out[c] = l[l.size - 1]; return out }
+}
+
 data class Msg(
     val id: String, val conv: String, val from: String, var text: String, val at: Long, val system: Boolean = false, var deleted: Boolean = false,
     val atts: List<Att> = emptyList(), val replyTo: String? = null, var reactions: MutableMap<String, String> = mutableMapOf(),
@@ -197,7 +239,7 @@ class Store private constructor(private val ctx: Context) {
 
     val contacts = mutableMapOf<String, Contact>()
     val convs = mutableMapOf<String, Conv>()
-    val msgs = mutableListOf<Msg>()
+    val msgs = MsgList()
     val tasks = mutableMapOf<String, TaskRec>()
     val games = mutableMapOf<String, Game>()
     val biz = mutableMapOf<String, Rec>()
@@ -421,7 +463,7 @@ class Store private constructor(private val ctx: Context) {
         val head = synchronized(this) {
             val nowMs = System.currentTimeMillis()
             msgs.removeAll { it.expires != null && it.expires < nowMs }
-            JSONObject().put("since", since).put("outbox", JSONArray(outbox.takeLast(3000))).put("rooms", rooms).put("prefs", prefs).toString()
+            JSONObject().put("since", since).put("outbox", JSONArray(outbox.takeLast(10_000))).put("rooms", rooms).put("prefs", prefs).toString()
         }
         w.write(head, 0, head.length - 1)               // without the closing brace: the lists follow
         arr("contacts", synchronized(this) { contacts.values.toList() }) { JSONObject().put("u", it.userID).put("n", it.name).put("k", it.pubkey).put("p", it.photo).put("ab", it.about).put("nk", it.nick).put("tg", it.tags) }
@@ -493,9 +535,9 @@ class Store private constructor(private val ctx: Context) {
     fun readStatsLine(): String = readStats.entries.sortedByDescending { it.value[1] }.joinToString("  ") { "${it.key} x${it.value[0]} ${it.value[1] / 1_000_000}ms" }
 
     @Synchronized fun convList(): List<Conv> = timed("convList") { convs.values.filter { !it.left || it.isGroup }.map { it.copy() }.sortedByDescending { it.updated } }
-    @Synchronized fun lastMessages(): Map<String, Msg> = timed("lastMessages") { val m = HashMap<String, Msg>(); for (x in msgs) m[x.conv] = x; m }
-    @Synchronized fun messages(conv: String): List<Msg> = timed("messages") { System.currentTimeMillis().let { now -> msgs.filter { it.conv == conv && (it.expires == null || it.expires > now) && (it.showAt == null || it.showAt <= now || it.from == me) } }.sortedBy { it.at }.map { it.copy(reactions = it.reactions.toMutableMap()) } }
-    @Synchronized fun message(id: String): Msg? = msgs.firstOrNull { it.id == id }?.copy()
+    @Synchronized fun lastMessages(): Map<String, Msg> = timed("lastMessages") { msgs.lastPerConv() }
+    @Synchronized fun messages(conv: String): List<Msg> = timed("messages") { System.currentTimeMillis().let { now -> msgs.ofConv(conv).filter { (it.expires == null || it.expires > now) && (it.showAt == null || it.showAt <= now || it.from == me) } }.sortedBy { it.at }.map { it.copy(reactions = it.reactions.toMutableMap()) } }
+    @Synchronized fun message(id: String): Msg? = msgs.byId(id)?.copy()
     @Synchronized fun conv(id: String): Conv? = convs[id]?.copy()
     @Synchronized fun markRead(id: String) { convs[id]?.let { if (it.unread > 0) { it.unread = 0; save() } } }
     @Synchronized fun taskList(): List<TaskRec> = timed("taskList") { tasks.values.filter { !it.deleted }.map { it.copy(p = JsonCopy.obj(it.p)) } }

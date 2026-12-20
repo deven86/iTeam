@@ -1,0 +1,34 @@
+name: Relay ping (read-only, from outside)
+# Asks the live server a few harmless questions over the internet, the way an app does, without signing in.
+# Prints status codes, sizes and times only: nothing from the answers themselves (this repo is public).
+# Nothing is sent, saved or changed on the server.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask
+        run: |
+          H=https://relay.iteamchat.in
+          curl -sS -m 20 -o /dev/null -w 'healthz: %{http_code}  HTTP/%{http_version}  %{time_total}s\n' $H/healthz
+          # A list of public records, asked for without signing in.
+          curl -sS -m 40 --compressed -o body.json -D head.txt \
+            -w 'public list: %{http_code}  HTTP/%{http_version}  %{size_download} bytes  %{time_total}s\n' \
+            -H 'content-type: application/json' -d '{"recordType":"Room","limit":200}' $H/v1/pub/query
+          echo "content-length lines in that answer: $(grep -i -c '^content-length:' head.txt || true)"
+          echo "nosniff header lines in that answer: $(grep -i -c '^x-content-type-options: *nosniff' head.txt || true)"
+          python3 -c "import json; d = json.load(open('body.json')); print('records in that answer:', len(d.get('records', [])))"
+          # A record type that only the server of 20 Dec 2026 and later knows (older: 400 "record type not allowed").
+          curl -sS -m 20 -o /dev/null -w 'module requests, not signed in: %{http_code}\n' \
+            -H 'content-type: application/json' -d '{"recordType":"ModuleRequest","limit":1}' $H/v1/pub/query
+          # Without a session these must be refused (401).
+          curl -sS -m 20 -o /dev/null -w 'inbox, not signed in: %{http_code}\n' $H/v1/inbox
+          curl -sS -m 20 -I -o /dev/null -w 'HEAD for a file, not signed in: %{http_code}\n' $H/v1/blobs/blobnotthere00000
+          # The same connection used for several requests, one after the other.
+          curl -sS -m 30 -o /dev/null -o /dev/null -o /dev/null \
+            -w 'again on one connection: %{http_code} (connections opened so far: %{num_connects})\n' $H/healthz $H/healthz $H/healthz

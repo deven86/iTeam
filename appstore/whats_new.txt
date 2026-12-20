@@ -1,8 +1,8 @@
-• Faster messages: new messages arrive without the extra wait, and a long catch-up no longer slows the screen
+• Today: tap Today at the top of Chats to see what to decide, what needs your attention, today's schedule and who is present
+• Tasks show more at a glance, and a task opens with its people and what it is connected to
+• Law Pro: a month calendar of hearings and deadlines
+• Faster messages, and a long catch-up no longer slows the screen
 • Link a computer to your account: scan its QR code from Settings
 • Finance: import entries from Excel, CSV or a Tally Day Book, with a check for double entries
-• Rooms open with their full history
-• Grievances raised by your team reach the owner's Admin panel from every device
 • Delete my account now erases every kind of record from this phone
-• Money entries ask whose money it is – Personal or a company
 • Fixes for attendance punch-out, restore and syncing

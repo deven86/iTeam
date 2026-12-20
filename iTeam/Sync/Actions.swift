@@ -680,11 +680,20 @@ extension SyncEngine {
         await Nearby.shared.remove(userID: id)
         for (roomID, _) in Rooms.shared.joined { if let r = Rooms.shared.room(roomID) { await Rooms.shared.leave(r) } }
         eraseLocalData()
-        try? context.delete(model: DocItem.self)
+        // 20 Dec 2026: every kind of record goes, as the screen promises ("all iTeam data is erased from this device").
+        // Only chats, tasks, contacts and documents were removed: attendance, money, care, gym, CRM, society and the
+        // rest — 61 of the 72 kinds of record — stayed on the phone, and would have been there for whoever set iTeam
+        // up on it next.
+        // Twice: a kind that could not go while another still pointed at it goes on the second round.
+        for _ in 0..<2 { for model in ITeamSchema.models { eraseAll(model) } }
+        save()
+        Attachments.clearCache()
         try? FileManager.default.removeItem(at: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("CaseFiles"))
         for key in ["me.id", "me.name", "me.avatar"] { UserDefaults.standard.removeObject(forKey: key) }
         me = ""; myName = ""; myAvatar = nil
     }
+
+    private func eraseAll<T: PersistentModel>(_ model: T.Type) { try? context.delete(model: model) }
 
     func eraseLocalData() {
         clearReadCache()

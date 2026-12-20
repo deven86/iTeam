@@ -460,7 +460,7 @@ struct GymMemberView: View {
             if !p.gymName.isEmpty {
                 Button("Directions", systemImage: "map.fill") {
                     let q = (p.gymName + " " + p.branch).addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-                    if let url = URL(string: "http://maps.apple.com/?q=\(q)") { UIApplication.shared.open(url) }
+                    if let url = URL(string: "https://maps.apple.com/?q=\(q)") { UIApplication.shared.open(url) }
                 }
                 .font(.caption).buttonStyle(.bordered)
             }

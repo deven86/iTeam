@@ -17,7 +17,7 @@ jobs:
           test -n "$HOST" && test -n "$KEY" || { echo "::error::RELAY_HOST / RELAY_SSH_KEY secrets are missing"; exit 1; }
           install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
           OUT=$(ssh -i key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 ubuntu@$HOST \
-            'df -h --output=size,used,avail,pcent / | tail -1; free -m | sed -n 2p; sudo du -sh /var/lib/iteam-relay 2>/dev/null | cut -f1; nproc; uptime -p; cut -d" " -f1-3 /proc/loadavg; ps -C iteam-relay -o rss=,pcpu=; free -m | sed -n 3p; vmstat 3 5 | tail -4')
+            'df -h --output=size,used,avail,pcent / | tail -1; free -m | sed -n 2p; sudo du -sh /var/lib/iteam-relay 2>/dev/null | cut -f1; nproc; uptime -p; cut -d" " -f1-3 /proc/loadavg; ps -C iteam-relay -o rss=,pcpu=; free -m | sed -n 3p; vmstat 3 5 | tail -4; echo vault-setup-key-set=$(sudo grep -c "^RELAY_VAULT_KEY=." /etc/iteam-relay/relay.env); echo vaults=$(sudo sh -c "ls /var/lib/iteam-relay/vault 2>/dev/null | wc -l"); echo vaults-made-without-owner-sign-in=$(sudo sh -c "grep -l -E madeBy.{4}, /var/lib/iteam-relay/vault/*/meta.json 2>/dev/null | wc -l")')
           rm -f key
           echo "$OUT"
           echo "::notice title=disk (size used free used%)::$(echo "$OUT" | sed -n 1p)"

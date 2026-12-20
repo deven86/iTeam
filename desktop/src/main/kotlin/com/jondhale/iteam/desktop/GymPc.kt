@@ -50,6 +50,7 @@ fun GymTab(onBack: () -> Unit) {
                 CardTitle("Memberships"); plans.forEach { p -> Text("${p.s("gymName")} · ${p.s("planName")} · ${dateText(SwiftDate.toMillis(p.p.optDouble("start")))} → ${dateText(SwiftDate.toMillis(p.p.optDouble("end")))} · ${inr(p.p.optDouble("fee", 0.0))}", color = Look.ink, fontSize = 13.sp) }
                 Spacer(Modifier.height(10.dp)); CardTitle("Sessions"); sess.take(40).forEach { s -> Text("${dateText(SwiftDate.toMillis(s.p.optDouble("date")))} · ${s.s("workout")}" + (if (s.s("notes").isEmpty()) "" else " — " + s.s("notes")), color = Look.ink, fontSize = 13.sp) }
                 Spacer(Modifier.height(10.dp)); CardTitle("Payments"); pays.forEach { p -> Text("${dateText(SwiftDate.toMillis(p.p.optDouble("date")))} · ${gymPayKinds.firstOrNull { it.first == p.s("kind") }?.second ?: p.s("kind")} · ${inr(p.p.optDouble("amount", 0.0))} · ${p.s("method")}", color = Look.ink, fontSize = 13.sp) }
+                GymTransformation(m)
             }
         }
     }

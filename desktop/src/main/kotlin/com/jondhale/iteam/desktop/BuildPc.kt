@@ -49,6 +49,8 @@ fun BuildTab(onBack: () -> Unit) {
     var kind by remember { mutableStateOf("building") }
     var editing by remember { mutableStateOf<Pair<String, Rec?>?>(null) }
     var newCompany by remember { mutableStateOf(false) }
+    var fsi by remember { mutableStateOf(false) }
+    if (fsi) FsiSheet { fsi = false }
     val project = projects.firstOrNull { it.id == projectID }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(320.dp).fillMaxHeight().background(Look.t.list).verticalScroll(rememberScrollState()).padding(18.dp)) {
@@ -58,6 +60,7 @@ fun BuildTab(onBack: () -> Unit) {
             if (companies.isEmpty()) Text("No construction company yet.", color = Look.soft, fontSize = 13.sp)
             if (companies.isNotEmpty()) Pick("Company", companies.map { it.id to it.btitle }, company?.id ?: "", Modifier.fillMaxWidth().padding(bottom = 10.dp)) { companyID = it; Engine.store.setPref("build.company", it); projectID = null }
             Row { SoftBtn("+ Company") { newCompany = true }; Spacer(Modifier.width(6.dp)); if (company != null) Btn("+ Project") { editing = "project" to null } }
+            Spacer(Modifier.height(6.dp)); SoftBtn("🧮 FSI calculator") { fsi = true }
             Spacer(Modifier.height(12.dp)); CardTitle("Projects (${projects.size})")
             projects.forEach { p ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(if (p.id == projectID) Look.accTint else Look.t.card).androidxClick { projectID = p.id }.padding(10.dp)) {
@@ -96,7 +99,10 @@ fun BuildTab(onBack: () -> Unit) {
                             Text(r.btitle.ifEmpty { bk.label }, color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             Text((listOfNotNull(parent?.let { BuildKinds.of(it.bkind).label + " " + it.btitle }) + shown.map { (f, v) -> f.label.substringBefore(" (") + ": " + fmtField(f, v) }).joinToString(" · "),
                                 color = Look.soft, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            // 20 Dec 2026: stock on hand, like the phones (receipts in, issues and transfers out).
+                            if (r.bkind == "material") Text(buildStockLine(r), color = Look.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
+                        if (r.bkind == "material" && buildNeedsReorder(r)) { Pill("Reorder", Look.orangeText); Spacer(Modifier.width(6.dp)) }
                         if (r.status.isNotEmpty()) Pill(r.status, Look.accText)
                     }
                 }

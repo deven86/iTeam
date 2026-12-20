@@ -128,6 +128,20 @@ internal fun Sync.applyPhase3b(case: String, v: JSONObject, p: JSONObject?, from
             if (accept) m.p.put("trainer", store.name(from))
             sys(if (accept) "✅ ${store.name(from)} accepted to train ${m.s("name")}" else "✋ ${store.name(from)} declined to train ${m.s("name")}${if (v.optString("note").isEmpty()) "" else " — “${v.optString("note")}”"}")
         }
+        // 20 Dec 2026: progress photos (front / side / back) from the iPhone's Transformation page, now kept on Android
+        // and the PC too. Same rule as plans and sessions: the photo's author or the member's creator may delete it.
+        "gymPhoto" -> {
+            p ?: return
+            val id = p.getString("id")
+            val ex = store.misc[k("gymphoto", id)]
+            if (ex != null && p.optDouble("at") <= ex.updated) return
+            val creator = store.misc[k("gymm", p.optString("memberID"))]?.owner
+            if (ex != null && p.optBoolean("deleted") && !ex.deleted && from != ex.owner && from != creator) return
+            put("gymphoto", id, convID, ex?.owner ?: from, at, JSONObject(p.toString()), ex).updated = p.optDouble("at")
+            val who = store.misc[k("gymm", p.optString("memberID"))]?.s("name")
+            if (ex == null && from != me && who != null && !p.optBoolean("deleted"))
+                sys("📸 ${store.name(from)} added a ${p.optString("pose").lowercase().ifEmpty { "progress" }} progress photo for $who")
+        }
         "gymPlan", "gymSession", "gymPayment" -> {
             p ?: return
             val t = mapOf("gymPlan" to "gymplan", "gymSession" to "gymsess", "gymPayment" to "gympay")[case]!!
@@ -384,6 +398,16 @@ fun Sync.gymPayment(m: Rec, kind: String, amount: Double, method: String, sessio
 fun Sync.gymPlan(m: Rec, gym: String, plan: String, start: Long, end: Long, fee: Double) = send(m.s("convID"), ev("gymPlan", JSONObject().put("id", newID()).put("memberID", m.id)
     .put("gymName", gym).put("branch", "").put("planName", plan).put("start", SwiftDate.from(start)).put("end", SwiftDate.from(end)).put("fee", fee).put("notes", "")
     .put("deleted", false).put("at", SwiftDate.now())))
+
+/** A progress photo for a gym member (same event as the iPhone's GymPhotoPayload). [file] is the sealed photo to upload. */
+fun Sync.gymPhotoAdd(m: Rec, pose: String, att: Att, file: Pair<String, ByteArray>, note: String, weight: Double, date: Long = System.currentTimeMillis()) =
+    send(m.s("convID"), ev("gymPhoto", JSONObject().put("id", newID()).put("memberID", m.id).put("pose", pose).put("date", SwiftDate.from(date))
+        .put("photo", att.json()).put("note", note).put("weight", weight).put("deleted", false).put("at", SwiftDate.now())), files = mapOf(file))
+
+fun Sync.gymPhotoDelete(r: Rec) {
+    val m = misc("gymm", r.s("memberID")) ?: return
+    send(m.s("convID"), ev("gymPhoto", JSONObject(r.p.toString()).apply { remove("t") }.put("deleted", true).put("at", SwiftDate.now())))
+}
 
 fun Sync.gymDelete(t: String, r: Rec) {
     val case = mapOf("gymplan" to "gymPlan", "gymsess" to "gymSession", "gympay" to "gymPayment")[t] ?: return

@@ -868,7 +868,7 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             "photo" -> if (from != me) store.contacts[from]?.photo = v.optString("_0")
             "about" -> if (from != me) store.contacts[from]?.about = v.optString("_0")
             "post", "postReact", "postComment", "invite", "rsvp", "checkIn", "care", "medicine", "dose" -> applyMisc(case, v, p, from, convID, atSwift) { t, n -> line(t, true, notify = n && from != me) }
-            "crmGroup", "crmLead", "crmActivity", "crmQuoteAnswer", "society", "gymMember", "gymTrainerAnswer", "gymPlan", "gymSession", "gymPayment" ->
+            "crmGroup", "crmLead", "crmActivity", "crmQuoteAnswer", "society", "gymMember", "gymTrainerAnswer", "gymPlan", "gymSession", "gymPayment", "gymPhoto" ->
                 applyPhase3b(case, v, p, from, convID, atSwift) { t -> line(t, true, notify = from != me) }
             "relax" -> {
                 val until = v.optDouble("until", 0.0); val on = SwiftDate.toMillis(until) > System.currentTimeMillis()

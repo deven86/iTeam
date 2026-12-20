@@ -172,12 +172,12 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
         Column(Modifier.width(330.dp).fillMaxHeight().background(t.list)) {
             Row(Modifier.padding(16.dp, 16.dp, 16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Title(if (PcLock.open) "Locked chats" else "Chats", Modifier.weight(1f))
-                if (inboxN > 0) { SoftBtn("✅ $inboxN") { Nav.module = "approvals"; Nav.moduleKey++; Nav.goTab("modules") }; Spacer(Modifier.width(6.dp)) }
                 Btn("+ New") { newChat = true }
                 Spacer(Modifier.width(8.dp))
-                SoftBtn("Refresh") { Engine.refreshNow() }
+                SoftBtn("↻") { Engine.refreshNow() }
             }
             Field(query, { query = it }, "Search", Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+            if (inboxN > 0 && !PcLock.open) SoftBtn("✅ $inboxN waiting for you — Approvals", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { Nav.module = "approvals"; Nav.moduleKey++; Nav.goTab("modules") }
             if (PcLock.open) SoftBtn("‹ Back to chats (lock again)", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { PcLock.open = false; if (open?.let { o -> o in lockedSet } == true) open = null }
             else if (lockedSet.isNotEmpty()) SoftBtn("🔒 Locked chats (${lockedSet.size})", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { askPin = {} }
             if (status.isNotEmpty()) Text(status, Modifier.padding(16.dp, 8.dp), color = Look.orangeText, fontSize = 12.sp)
@@ -250,6 +250,7 @@ private fun Modifier.chatBackground(): Modifier = this.drawBehind {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -319,24 +320,27 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                 Text((if (group) "${conv?.members?.size} members" else if (online) "🟢 online" else if (seenAt > 0) "last seen " + (if (dateText(seenAt) == dateText(System.currentTimeMillis())) "today" else dateText(seenAt)) + " at " + hm(seenAt) else "Direct chat") +
                     " · right-click a message for reply, react, forward, edit, delete", fontSize = 12.sp, color = Look.soft)
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
             val muted = remember(tick, id) { isMuted(id) }
-            SoftBtn(if (muted) "🔕 Muted" else "🔔 Mute") { setMuted(id, !muted) }
             val chatLocked = remember(tick, id) { PcLock.isLocked(id) }
             var lockAsk by remember(id) { mutableStateOf(false) }
             if (lockAsk) LockPinSheet(if (chatLocked) "Unlock this chat" else "Lock this chat", { lockAsk = false }) {
                 lockAsk = false; PcLock.setLocked(id, !chatLocked)
                 Toast.show(if (chatLocked) "Chat unlocked" else "Chat locked — it's under 🔒 Locked chats, behind your PIN") }
-            Spacer(Modifier.width(6.dp)); SoftBtn(if (chatLocked) "🔓 Unlock" else "🔒 Lock") { lockAsk = true }
             val xoPeer = remember(id) { Engine.sync.peerOf(id) }
-            if (xoPeer != null && !id.startsWith("s_")) { Spacer(Modifier.width(6.dp)); SoftBtn("🎮 X and O") {
-                bg { Engine.sync.gameInvite(id, xoPeer) }; Toast.show("Challenge sent — play it in Modules → Rooms & Games → Games") } }
-            if (com.jondhale.iteam.AiSettings.enabled(Engine.store)) { Spacer(Modifier.width(6.dp)); SoftBtn("✨ What did I miss?") { missed = true } }
-            if (conv != null && conv.isGroup && com.jondhale.iteam.GroupAi.isOn(Engine.store, id) && com.jondhale.iteam.AiSettings.allows(Engine.store, com.jondhale.iteam.AiFeature.GROUP)) {
-                Spacer(Modifier.width(6.dp)); SoftBtn("📊 Group report") { groupReport = true } }
-            Spacer(Modifier.width(6.dp)); SoftBtn("Media") { media = true }
-            Spacer(Modifier.width(6.dp)); SoftBtn("Export PDF") { exportChatPdf(id) }
-            if (conv != null && conv.id.startsWith("g_")) { Spacer(Modifier.width(6.dp)); SoftBtn("Group info") { info = true } }
+            // The buttons wrap onto a second line instead of running off the edge (20 Dec 2026).
+            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SoftBtn(if (muted) "🔕 Muted" else "🔔 Mute") { setMuted(id, !muted) }
+                SoftBtn(if (chatLocked) "🔓 Unlock" else "🔒 Lock") { lockAsk = true }
+                if (xoPeer != null && !id.startsWith("s_")) SoftBtn("🎮 X and O") {
+                    bg { Engine.sync.gameInvite(id, xoPeer) }; Toast.show("Challenge sent — play it in Modules → Rooms & Games → Games") }
+                if (com.jondhale.iteam.AiSettings.enabled(Engine.store)) SoftBtn("✨ What did I miss?") { missed = true }
+                if (conv != null && conv.isGroup && com.jondhale.iteam.GroupAi.isOn(Engine.store, id) && com.jondhale.iteam.AiSettings.allows(Engine.store, com.jondhale.iteam.AiFeature.GROUP))
+                    SoftBtn("📊 Group report") { groupReport = true }
+                SoftBtn("Media") { media = true }
+                SoftBtn("Export PDF") { exportChatPdf(id) }
+                if (conv != null && conv.id.startsWith("g_")) SoftBtn("Group info") { info = true }
+            }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Look.line))
         if (tasks.isNotEmpty()) {

@@ -85,11 +85,15 @@ jobs:
         run: |
           cp out/*.apk iTeam-Android.apk
           gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "iTeam for Android (latest)" --notes "Install guide: https://deven86.github.io/iteam-web/get.html" --latest=false
-          # "min": oldest version still allowed (raise it in repo variable ANDROID_MIN_CODE to force everyone to update).
+          # "min": oldest version still allowed. It is the larger of android/min-code.txt (in the repo) and the repo variable
+          # ANDROID_MIN_CODE; raise either to force everyone to update (20 Dec 2026: the variable cannot be set from a
+          # Claude session, so the file is the one kept up to date). Phones read iteamchat.in/version.json: copy this file there.
           # "code" MUST be the app's own version code (minutes since 1 Jan 2025, set above). It used to be the run
           # number (304…), which is always smaller than the code inside the app (1,007,042…), so no phone was ever told
           # that a newer build exists: staff phones stayed on the build of 1 Dec (found 10 Dec 2026).
-          echo "{\"code\": ${VERSION_CODE}, \"name\": \"1.0.${GITHUB_RUN_NUMBER}\", \"min\": ${ANDROID_MIN_CODE:-0}}" > version.json
+          FILE_MIN=$(cat android/min-code.txt 2>/dev/null || echo 0); VAR_MIN=${ANDROID_MIN_CODE:-0}
+          MIN=$(( VAR_MIN > FILE_MIN ? VAR_MIN : FILE_MIN ))
+          echo "{\"code\": ${VERSION_CODE}, \"name\": \"1.0.${GITHUB_RUN_NUMBER}\", \"min\": ${MIN}}" > version.json
           gh release upload android-latest iTeam-Android.apk version.json --clobber
       - name: Remove key
         if: always()

@@ -6,6 +6,9 @@ on:
       next:
         description: "Build iTeam Next (relay server, Google sign-in, separate app)? yes/no"
         default: "no"
+      publish:
+        description: "Put this build on the install page and tell phones to update? Type PUBLISH (anything else: build only)"
+        default: "no"
   push:
     branches: [main]
     paths: ["android/**", ".github/workflows/android-apk.yml"]
@@ -73,7 +76,9 @@ jobs:
           path: out/*.apk
           retention-days: 30
       - name: Publish as release "android-latest" (iTeam Next only) for the install page
-        if: github.event.inputs.next == 'yes'
+        # 20 Dec 2026: a check build with next=yes used to publish as well, so phones were offered builds before
+        # Devendra said "upload". Publishing now needs publish=PUBLISH.
+        if: github.event.inputs.next == 'yes' && github.event.inputs.publish == 'PUBLISH'
         env:
           GH_TOKEN: ${{ github.token }}
           ANDROID_MIN_CODE: ${{ vars.ANDROID_MIN_CODE }}

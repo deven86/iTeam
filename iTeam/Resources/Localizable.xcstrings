@@ -5457,6 +5457,22 @@
     }
    }
   },
+  "Approve or reject": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंज़ूर या नामंज़ूर करें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मंजूर किंवा नामंजूर करा"
+     }
+    }
+   }
+  },
   "Approved": {
    "localizations": {
     "hi": {
@@ -8881,6 +8897,22 @@
     }
    }
   },
+  "Calendar": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कैलेंडर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दिनदर्शिका"
+     }
+    }
+   }
+  },
   "Calendar heat map": {
    "localizations": {
     "hi": {
@@ -9773,6 +9805,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "कारण / स्थिती (उदा. घशाचा संसर्ग)"
+     }
+    }
+   }
+  },
+  "Cause list": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉज़ लिस्ट"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कॉज लिस्ट"
      }
     }
    }
@@ -13121,6 +13169,22 @@
     }
    }
   },
+  "Connected to this task": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस कार्य से जुड़ा"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या कामाशी जोडलेले"
+     }
+    }
+   }
+  },
   "Connecting to iCloud": {
    "localizations": {
     "hi": {
@@ -14289,6 +14353,22 @@
     }
    }
   },
+  "Created it": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बनाया"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तयार केले"
+     }
+    }
+   }
+  },
   "Creates a committee group chat. You are the chairperson. A staff Attendance company is created for guards and housekeeping.": {
    "localizations": {
     "hi": {
@@ -15389,6 +15469,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "डील मूल्य / भाडे (₹)"
+     }
+    }
+   }
+  },
+  "Decide today": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज निर्णय लें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज निर्णय घ्या"
      }
     }
    }
@@ -17853,6 +17949,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "आज देय"
+     }
+    }
+   }
+  },
+  "Due tomorrow": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कल देय"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उद्या देय"
      }
     }
    }
@@ -27713,6 +27825,22 @@
     }
    }
   },
+  "Last change": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अंतिम बदलाव"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "शेवटचा बदल"
+     }
+    }
+   }
+  },
   "Last check": {
    "localizations": {
     "hi": {
@@ -33441,6 +33569,22 @@
     }
    }
   },
+  "Needs your attention": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका ध्यान चाहिए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमचे लक्ष हवे"
+     }
+    }
+   }
+  },
   "Net pay": {
    "localizations": {
     "hi": {
@@ -37441,6 +37585,38 @@
     }
    }
   },
+  "Nothing is late or stuck.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुछ भी देर से या अटका हुआ नहीं है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "काहीही उशिरा किंवा अडकलेले नाही."
+     }
+    }
+   }
+  },
+  "Nothing is listed for today.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज के लिए कुछ भी दर्ज नहीं है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजसाठी काहीही नोंदलेले नाही."
+     }
+    }
+   }
+  },
   "Nothing is sent anywhere until you turn this on. With Apple Intelligence everything stays on your iPhone. With your own key, only the text needed for that task goes to the company you choose.": {
    "localizations": {
     "hi": {
@@ -37453,6 +37629,54 @@
      "stringUnit": {
       "state": "translated",
       "value": "तुम्ही हे चालू करेपर्यंत काहीही कुठेही पाठवले जात नाही. Apple Intelligence सोबत सर्व तुमच्या iPhone वरच राहते. तुमच्या स्वतःच्या key सोबत, त्या कामासाठी आवश्यक तेवढाच मजकूर तुम्ही निवडलेल्या कंपनीकडे जातो."
+     }
+    }
+   }
+  },
+  "Nothing is waiting on you.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके पास कुछ भी लंबित नहीं है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्याकडे काहीही प्रलंबित नाही."
+     }
+    }
+   }
+  },
+  "Nothing is waiting on you. 🎉": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके पास कुछ भी लंबित नहीं है। 🎉"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तुमच्याकडे काहीही प्रलंबित नाही. 🎉"
+     }
+    }
+   }
+  },
+  "Nothing listed on this day.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस दिन कुछ भी दर्ज नहीं है।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "या दिवशी काहीही नोंदलेले नाही."
      }
     }
    }
@@ -39197,6 +39421,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "एखादी चॅट उघडा आणि संदेश लिहा."
+     }
+    }
+   }
+  },
+  "Open all": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सभी खोलें"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व उघडा"
      }
     }
    }
@@ -43453,6 +43693,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "हजर"
+     }
+    }
+   }
+  },
+  "Present now": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी उपस्थित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आत्ता हजर"
      }
     }
    }
@@ -59089,6 +59345,22 @@
     }
    }
   },
+  "Today's schedule": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आज का कार्यक्रम"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आजचे वेळापत्रक"
+     }
+    }
+   }
+  },
   "Tomorrow": {
    "localizations": {
     "hi": {
@@ -66545,6 +66817,22 @@
     }
    }
   },
+  "absent": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अनुपस्थित"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गैरहजर"
+     }
+    }
+   }
+  },
   "already copied": {
    "localizations": {
     "hi": {
@@ -67841,6 +68129,22 @@
     }
    }
   },
+  "not in yet": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी नहीं आए"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अजून आले नाहीत"
+     }
+    }
+   }
+  },
   "not paid": {
    "localizations": {
     "hi": {
@@ -67933,6 +68237,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "₹2,000 पैकी"
+     }
+    }
+   }
+  },
+  "on leave": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "छुट्टी पर"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रजेवर"
      }
     }
    }

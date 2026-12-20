@@ -357,8 +357,12 @@ struct TaskRow: View {
                     .strikethrough(task.isDone).foregroundStyle(task.isDone ? look.textSecondary : Color.primary)
                     .lineLimit(2)
                 FlowChips(task: task, checklistDone: checklist.filter(\.done).count, checklistTotal: checklist.count, comments: comments.count)
+                // 20 Dec 2026: the card also shows the state, files, expenses and the last change, and its progress.
+                TaskCardFacts(task: task)
                 if task.policy == .all && !task.assignees.isEmpty && !task.isDone {
                     ProgressView(value: task.groupProgress).tint(look.accent)
+                } else if !checklist.isEmpty && !task.isDone {
+                    ProgressView(value: Double(checklist.filter(\.done).count), total: Double(checklist.count)).tint(look.accent)
                 }
             }
             Spacer(minLength: 0)

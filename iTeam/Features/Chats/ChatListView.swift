@@ -273,13 +273,9 @@ struct ChatListView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { editProfile = true } label: {
-                    AvatarView(name: engine.myName, imageData: engine.myAvatar, size: 32)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("My profile")
-            }
+            // 20 Dec 2026: Today takes the place of the profile picture (what to decide, what needs attention, today's
+            // schedule). My profile opens from the picture inside Today, and from Settings as before.
+            ToolbarItem(placement: .topBarLeading) { TodayButton() }
             ToolbarItem(placement: .principal) { Greeting(name: engine.myName) }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 ApprovalsBell()

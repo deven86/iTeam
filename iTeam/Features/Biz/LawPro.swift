@@ -122,12 +122,42 @@ struct LawDiaryView: View {
     @State private var lines: [LawDiaryLine] = []
     @State private var loaded = false
     @State private var range = 3            // show up to this bucket: 1 today · 2 tomorrow · 3 week · 4 all
+    @State private var calendar = true      // the month calendar first (20 Dec 2026); the cause list is one tap away
     @State private var shareItems: ShareItems?
 
     private var shown: [LawDiaryLine] { lines.filter { LawRead.bucket($0.day) <= range } }
 
     var body: some View {
         List {
+            Section {
+                Picker("View", selection: $calendar) { Text("Calendar").tag(true); Text("Cause list").tag(false) }
+                    .pickerStyle(.segmented)
+            }
+            .listRowBackground(Color.clear)
+            if calendar {
+                Section {
+                    LawCalendarView(lines: lines) { id in router.openItem = Router.OpenItem(kind: "biz", module: "legal", id: id) }
+                }
+                .lookRows()
+            } else {
+                causeList
+            }
+        }
+        .lookScreen()
+        .navigationTitle("Cause list & diary")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { export() } label: { Image(systemName: "square.and.arrow.up") }.disabled(shown.isEmpty).accessibilityLabel("Share the cause list (PDF)")
+            }
+        }
+        .task { load() }
+        .refreshable { await engine.sync(); load() }
+        .shareSheet($shareItems)
+    }
+
+    @ViewBuilder
+    private var causeList: some View {
             Section {
                 Picker("Show", selection: $range) {
                     Text("Today").tag(1); Text("+ Tomorrow").tag(2); Text("This week").tag(3); Text("All").tag(4)
@@ -150,18 +180,6 @@ struct LawDiaryView: View {
                     .lookRows()
                 }
             }
-        }
-        .lookScreen()
-        .navigationTitle("Cause list & diary")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { export() } label: { Image(systemName: "square.and.arrow.up") }.disabled(shown.isEmpty).accessibilityLabel("Share the cause list (PDF)")
-            }
-        }
-        .task { load() }
-        .refreshable { await engine.sync(); load() }
-        .shareSheet($shareItems)
     }
 
     private func row(_ l: LawDiaryLine, late: Bool) -> some View {

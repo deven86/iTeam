@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,6 +157,15 @@ fun GroupInfoSheet(convID: String, onClose: () -> Unit) {
             GroupTools.all.chunked(5).forEach { row -> Row(Modifier.padding(vertical = 3.dp)) { row.forEach { (k, l) ->
                 Chip(l, k !in c.toolsOff) { if (creator) bg { Engine.sync.setToolsOff(convID, if (k in c.toolsOff) c.toolsOff - k else c.toolsOff + k); Engine.tick.intValue++ } } } } }
             Text("Off now: " + c.toolsOff.mapNotNull { k -> GroupTools.all.firstOrNull { it.first == k }?.second }.ifEmpty { listOf("nothing") }.joinToString(", "), color = Look.soft, fontSize = 12.sp)
+        }
+        FormSection("Group AI", "Reports run on this PC with your own AI (Settings → AI assistant); no key is shared.") {
+            var gOn by remember { mutableStateOf(GroupAi.isOn(Engine.store, convID)) }
+            val ready = AiSettings.enabled(Engine.store) && AiSettings.ready(Engine.store)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(gOn, { v -> gOn = v; bg { GroupAi.set(Engine.sync, convID, v) } }, enabled = (ready || gOn) && !c.left)
+                Text("Run this group's AI on this PC (adds “📊 Group report” to the chat)", color = Look.ink, fontSize = 13.sp)
+            }
+            if (!ready) Text("Turn on AI in Settings → AI assistant first.", color = Look.soft, fontSize = 12.sp)
         }
         FormSection("5  Disappearing messages") {
             Choice(listOf(0 to "Off", 86_400 to "24 hours", 7 * 86_400 to "7 days", 90 * 86_400 to "90 days"), c.timer) { s -> bg { Engine.sync.setTimer(convID, s); Engine.tick.intValue++ } }

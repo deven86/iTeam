@@ -122,6 +122,9 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
     var recommend by remember { mutableStateOf(false) }
     var missed by remember { mutableStateOf(false) }
     if (missed) AiAnswerDialog(tr("What did I miss?"), { Ai.chatSummary(app.store, convID) }) { missed = false }
+    var groupReport by remember { mutableStateOf(false) }
+    if (groupReport) AiAnswerDialog(tr("Group report"), { GroupAi.report(app.store, convID) },
+        onPost = { t -> app.bg { app.sync.sendText(convID, "🤖 " + tr("Group report") + "\n\n" + t) } }) { groupReport = false }
     if (recommend) {
         val ctxRec = LocalContext.current
         val people = remember(app.tick) { app.store.contacts.values.filter { it.userID != me && it.userID !in conv.members }.sortedBy { it.name.lowercase() } }
@@ -178,6 +181,8 @@ fun ChatScreen(app: AppState, convID: String, onBack: () -> Unit, open: (Page) -
                     DropdownMenuItem({ Text(tr(if (conv.timer > 0) "Disappearing messages: on" else "Disappearing messages")) }, { more = false; extra = "timer" },
                         leadingIcon = { Icon(if (conv.timer > 0) Icons.Default.TimerOff else Icons.Default.Timer, null) })
                     if (AiSettings.enabled(app.store)) DropdownMenuItem({ Text(tr("✨ What did I miss?")) }, { more = false; missed = true }, leadingIcon = { Icon(Icons.Default.AutoAwesome, null) })
+                    if (conv.isGroup && GroupAi.isOn(app.store, convID) && AiSettings.allows(app.store, AiFeature.GROUP))
+                        DropdownMenuItem({ Text(tr("📊 Group report (AI)")) }, { more = false; groupReport = true }, leadingIcon = { Icon(Icons.Default.AutoAwesome, null) })
                     DropdownMenuItem({ Text(tr("Recommend a contact")) }, { more = false; recommend = true }, leadingIcon = { Icon(Icons.Default.PersonAddAlt, null) })
                     DropdownMenuItem({ Text(tr("Play X and O")) }, { more = false
                         if (conv.isGroup) pickOpponent = true else app.sync.peerOf(convID)?.let { o -> app.run(scope) { app.sync.gameInvite(convID, o) } }

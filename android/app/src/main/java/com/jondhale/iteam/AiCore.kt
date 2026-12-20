@@ -28,7 +28,9 @@ enum class AiFeature(val id: String, val title: String) {
     MY_DAY("myDay", "My Day brief"),
     CHAT_SUMMARY("chatSummary", "Chat summaries (“What did I miss?”)"),
     LAW("law", "Questions about a court matter"),
-    ASK("advisor", "Ask iTeam about my work");
+    ASK("advisor", "Ask iTeam about my work"),
+    GROUP("groupReports", "Group reports I post from this device"),
+    SCAN("scan", "✨ Scan & fill (camera, photo, PDF → form)");
 }
 
 /** The phone's own AI, plugged in by Android (ML Kit GenAI). Not available on the PC. */

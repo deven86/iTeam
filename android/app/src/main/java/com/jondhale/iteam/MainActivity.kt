@@ -325,6 +325,9 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
             if (active && (!wasActive || now >= app.nextPoll.longValue)) {
                 val wait = try {
                     val n = withContext(Dispatchers.IO) { sync.poll().also { runCatching { ITeamWidget.update(ctx) }; runCatching { Reminders.reschedule(ctx) } } }
+                    // Business Autopilot (20 Dec 2026): answers and follow-ups while iTeam is open, at most once a minute.
+                    if (Autopilot.on(store) && System.currentTimeMillis() - Autopilot.lastRun > 45_000)
+                        Thread { runCatching { if (Autopilot.run(sync) > 0) app.nextPoll.longValue = 0 } }.start()
                     Notify.show(ctx, n)
                     if (sync.changed) app.tick++
                     if (now - roomsAt > 30_000) { roomsAt = now; if (withContext(Dispatchers.IO) { runCatching { app.rooms.pollDMs() }.getOrDefault(0) } > 0) app.tick++ }

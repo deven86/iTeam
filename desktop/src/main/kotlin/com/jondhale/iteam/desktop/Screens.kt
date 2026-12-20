@@ -248,6 +248,9 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
     var media by remember(id) { mutableStateOf(false) }
     var missed by remember(id) { mutableStateOf(false) }
     if (missed) AiAnswerSheet("What did I miss?", { com.jondhale.iteam.Ai.chatSummary(Engine.store, id) }) { missed = false }
+    var groupReport by remember(id) { mutableStateOf(false) }
+    if (groupReport) AiAnswerSheet("Group report", { com.jondhale.iteam.GroupAi.report(Engine.store, id) },
+        onPost = { t -> bg { Engine.sync.sendText(id, "🤖 Group report\n\n$t") } }) { groupReport = false }
     var taskFrom by remember(id) { mutableStateOf<Msg?>(null) }
     if (magic) MagicMomentSheet(id, text) { magic = false; text = "" }
     if (media) ChatMediaSheet(id) { media = false }
@@ -302,6 +305,8 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
             val muted = remember(tick, id) { isMuted(id) }
             SoftBtn(if (muted) "🔕 Muted" else "🔔 Mute") { setMuted(id, !muted) }
             if (com.jondhale.iteam.AiSettings.enabled(Engine.store)) { Spacer(Modifier.width(6.dp)); SoftBtn("✨ What did I miss?") { missed = true } }
+            if (conv != null && conv.isGroup && com.jondhale.iteam.GroupAi.isOn(Engine.store, id) && com.jondhale.iteam.AiSettings.allows(Engine.store, com.jondhale.iteam.AiFeature.GROUP)) {
+                Spacer(Modifier.width(6.dp)); SoftBtn("📊 Group report") { groupReport = true } }
             Spacer(Modifier.width(6.dp)); SoftBtn("Media") { media = true }
             Spacer(Modifier.width(6.dp)); SoftBtn("Export PDF") { exportChatPdf(id) }
             if (conv != null && conv.id.startsWith("g_")) { Spacer(Modifier.width(6.dp)); SoftBtn("Group info") { info = true } }

@@ -57,6 +57,9 @@ object Engine {
                         else notify("iTeam", "${after - before} new message${if (after - before == 1) "" else "s"}" + (n?.let { " · latest from ${it.title}" } ?: ""))
                     }
                     Reminders.check()
+                    // Business Autopilot (20 Dec 2026): answers and follow-ups while iTeam is open, at most once a minute.
+                    if (com.jondhale.iteam.Autopilot.on(store) && System.currentTimeMillis() - com.jondhale.iteam.Autopilot.lastRun > 45_000)
+                        Thread { runCatching { if (com.jondhale.iteam.Autopilot.run(sync) > 0) refreshNow() } }.start()
                     (sync.cloudKit as? RelayCloud)?.waitForNew(50)
                 } catch (e: AuthNeeded) {
                     status.value = "Signed out by the server. Sign in again."

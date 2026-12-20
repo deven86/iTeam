@@ -56,7 +56,7 @@ fun AiCard() {
 
 /** Runs an AI request in the background and shows the answer (selectable), or what went wrong. */
 @Composable
-fun AiAnswerSheet(title: String, run: () -> String, onClose: () -> Unit) {
+fun AiAnswerSheet(title: String, run: () -> String, onPost: ((String) -> Unit)? = null, onClose: () -> Unit) {
     var text by remember { mutableStateOf<String?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
@@ -72,6 +72,10 @@ fun AiAnswerSheet(title: String, run: () -> String, onClose: () -> Unit) {
             }
         }
         Text("AI can be wrong — check before acting.", color = Look.soft, fontSize = 11.sp)
-        ButtonBar { Btn("Done") { onClose() } }
+        ButtonBar {
+            if (text != null) SoftBtn("Copy") { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(text!!), null); Toast.show("Copied") }
+            if (text != null && onPost != null) SoftBtn("Post to the group") { onPost(text!!); Toast.show("Posted"); onClose() }
+            Btn("Done") { onClose() }
+        }
     }
 }

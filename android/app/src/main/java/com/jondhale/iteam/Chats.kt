@@ -688,6 +688,20 @@ fun GroupInfoScreen(app: AppState, id: String, onBack: () -> Unit) {
                     Text(tr("Switched-off tools disappear from members' chat. You and the admins keep every tool. Only the creator can change this."), style = MaterialTheme.typography.bodySmall)
                 }
             }
+            item {
+                // Group AI (20 Dec 2026), as on the iPhone: reports run on my phone with my own AI; no key is shared.
+                Column(Modifier.padding(16.dp)) {
+                    Text(tr("Group AI"), fontWeight = FontWeight.SemiBold)
+                    var gOn by remember { mutableStateOf(GroupAi.isOn(app.store, id)) }
+                    val ready = AiSettings.enabled(app.store) && AiSettings.ready(app.store)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Run this group's AI on my phone"), Modifier.weight(1f))
+                        Switch(gOn, { v -> gOn = v; app.bg { GroupAi.set(app.sync, id, v) } }, enabled = (ready || gOn) && !conv.left)
+                    }
+                    Text(tr(if (ready) "Adds “Group report (AI)” to this chat's menu: a weekly report you can post for everyone. It uses your own AI — no key is shared." else "Turn on AI in Settings → AI first."),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
             items(conv.members) { m ->
                 PersonThemed(app, m) { ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), leadingContent = { Avatar(app.store.name(m), 40, photo = app.store.photoOf(m)) }, headlineContent = { Text(if (m == me) "You" else app.store.name(m)) },
                     trailingContent = { Row(verticalAlignment = Alignment.CenterVertically) {

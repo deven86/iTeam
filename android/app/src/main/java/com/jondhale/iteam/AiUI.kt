@@ -86,13 +86,15 @@ fun AiSettingsScreen(app: AppState, onBack: () -> Unit) {
             }
             OutlinedTextField(ask, { ask = it }, label = { Text(tr("Ask iTeam about my work")) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), minLines = 2)
             TextButton({ val q = ask.trim(); answer = tr("Answer") to { Ai.complete(store, q, "Answer briefly.") } }, enabled = on && ask.isNotBlank()) { Text(tr("Ask")) }
+            Spacer(Modifier.height(16.dp))
+            AutopilotSection(app)
         }
     }
 }
 
 /** Runs an AI request off the screen thread and shows the answer (copyable), or what went wrong. */
 @Composable
-fun AiAnswerDialog(title: String, run: () -> String, onClose: () -> Unit) {
+fun AiAnswerDialog(title: String, run: () -> String, onPost: ((String) -> Unit)? = null, onClose: () -> Unit) {
     var text by remember { mutableStateOf<String?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
@@ -109,7 +111,9 @@ fun AiAnswerDialog(title: String, run: () -> String, onClose: () -> Unit) {
             }
             Text(tr("AI can be wrong — check before acting."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         }
-    }, confirmButton = { TextButton(onClose) { Text(tr("Done")) } },
+    }, confirmButton = { Row {
+            if (text != null && onPost != null) TextButton({ onPost(text!!); onClose() }) { Text(tr("Post to the group")) }
+            TextButton(onClose) { Text(tr("Done")) } } },
         dismissButton = { if (text != null) TextButton({ clip.setText(AnnotatedString(text!!)) }) { Text(tr("Copy")) } })
 }
 

@@ -82,7 +82,7 @@ fun SettingsHome() {
                     "companies" -> CompaniesSec()
                     "modules" -> ModulesSec()
                     "storage" -> { StorageCard(canMove = false); Spacer(Modifier.height(16.dp)); BackupAndServerCard(); Spacer(Modifier.height(16.dp)); Group("Bring older chats from a phone backup") { RestoreButton() } }
-                    "ai" -> AiCard()
+                    "ai" -> { AiCard(); Spacer(Modifier.height(16.dp)); AutopilotCardPc() }
                     "tools" -> ToolsSec()
                     else -> HelpSec()
                 }

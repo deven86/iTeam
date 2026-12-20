@@ -98,6 +98,18 @@ for pf in ("ios", "android", "windows"):
         b = [r[0] for r in rows]; a = [r[1] for r in rows if r[0] > 0]
         print("%s (active today: %d): with a backlog %d; backlog p50 %d, p90 %d, max %d; oldest waiting p50 %.0f min, max %.0f min" % (
             pf, len(rows), sum(1 for x in b if x > 0), pct(b, .5), pct(b, .9), max(b), pct(a, .5) if a else 0, max(a) if a else 0))
+print("\nApp versions of devices seen in the last 24 h (counts only), and how many use the new delivery (lanes):")
+for pf in ("ios", "android", "windows"):
+    vers, lanes = {}, 0
+    for d in devices.values():
+        if d.get("platform") != pf: continue
+        act = ts(d.get("active", "") or "")
+        if not act or act < now - datetime.timedelta(days=1): continue
+        v = d.get("ver") or "?"
+        vers[v] = vers.get(v, 0) + 1
+        lanes += 1 if d.get("lanes") else 0
+    if vers:
+        print("  %s: %s; lanes %d of %d" % (pf, ", ".join("%s x%d" % kv for kv in sorted(vers.items(), key=lambda kv: -kv[1])[:8]), lanes, sum(vers.values())))
 print("\nActive iPhones and PCs, one line each (no ids):")
 n = 0
 for d in sorted(devices.values(), key=lambda d: d.get("platform", "")):

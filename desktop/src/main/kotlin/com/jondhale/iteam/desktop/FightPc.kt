@@ -80,7 +80,7 @@ fun FightPane() {
                                 .androidxClick { if (a == null) me = f else cpu = f }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (pic != null) Image(pic, f.name, Modifier.size(110.dp)) else Text("🧸", fontSize = 48.sp)
                                 Text(f.name, color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2)
-                                Text("Speed ${"%.1f".format(f.speed)} · Power ${"%.1f".format(f.power)} · Guard ${"%.1f".format(f.guard)}", color = Look.soft, fontSize = 10.sp, textAlign = TextAlign.Center)
+                                Text("⚡ ${"%.1f".format(f.speed)}   💪 ${"%.1f".format(f.power)}   🛡 ${"%.1f".format(f.guard)}", color = Look.soft, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
                             }
                         }
                         repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }

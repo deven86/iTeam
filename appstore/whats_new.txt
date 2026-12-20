@@ -1,6 +1,8 @@
-• Faster messages: turn on once in Settings → Talk to users on other phones, and messages arrive at once while iTeam is open
-• Money entries on a record now ask whose money it is – Personal or a company
-• Finance: choose the book for an entry, and move an entry to the right book
-• Attendance: link a person added without iTeam to their iTeam account, history kept
-• Stock and Builder: records now reach everyone in the store
-• Fixes for chats that stayed locked after a restore, punch-out, and syncing
+• Faster messages: new messages arrive without the extra wait, and a long catch-up no longer slows the screen
+• Link a computer to your account: scan its QR code from Settings
+• Finance: import entries from Excel, CSV or a Tally Day Book, with a check for double entries
+• Rooms open with their full history
+• Grievances raised by your team reach the owner's Admin panel from every device
+• Delete my account now erases every kind of record from this phone
+• Money entries ask whose money it is – Personal or a company
+• Fixes for attendance punch-out, restore and syncing

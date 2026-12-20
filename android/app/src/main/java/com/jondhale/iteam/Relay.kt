@@ -61,6 +61,16 @@ class RelayCloud(private val store: Store) : CloudKit(store) {
     fun nextNumber(name: String, floor: Long): Long = call("POST", "/v1/me/number", JSONObject().put("name", name).put("floor", floor)).getLong("number")
     fun crush(body: JSONObject? = null): JSONObject = if (body == null) call("GET", "/v1/crush") else call("POST", "/v1/crush", body)
 
+    /** 20 Dec 2026: true when this signed-in account is iTeam's owner. Only the owner may keep files on iTeam's own
+     *  server (the server refuses everyone else); other companies connect their own server. */
+    fun isServerOwner(): Boolean = runCatching { call("POST", "/v1/pub/query", JSONObject().put("recordType", "Nearby").put("limit", 1)).optBoolean("owner") }.getOrDefault(false)
+
+    /** Owner only: makes a space on iTeam's server and returns its server line. The server answers 403 for anyone else. */
+    fun makeOwnerVault(name: String): String {
+        val o = call("POST", "/v1/vault/new", JSONObject().put("name", name))
+        return "iteam-vault:" + base.removePrefix("https://").removePrefix("http://") + "/" + o.getString("vault") + "#" + o.getString("access")
+    }
+
     private fun call(method: String, path: String, body: Any? = null, auth: Boolean = true): JSONObject {
         val b = Request.Builder().url(base + path)
         // App version and the phone's region setting (IN, US…), for the owner's user counts. Nothing personal.

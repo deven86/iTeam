@@ -425,6 +425,9 @@ fun SettingsPane() {
                 }
             }
         }
+        // 20 Dec 2026: back this PC up to a file, and to the company's own server (iTeam's server: owner only).
+        Spacer(Modifier.height(16.dp))
+        BackupAndServerCard()
     }
 }
 

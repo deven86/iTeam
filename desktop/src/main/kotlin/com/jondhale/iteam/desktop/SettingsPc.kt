@@ -127,6 +127,7 @@ private fun ProfileSec() {
             Text(Engine.store.me, Modifier.weight(1f), fontSize = 14.sp, color = Look.ink)
             SoftBtn("Copy") { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(Engine.store.me), null); Toast.show("ID copied") } }
     }
+    InviteGroup()
     LinkSettingsGroup()
     Group("Recovery PIN", "Lets you get your chats back on a new phone or PC.") {
         var set by remember { mutableStateOf<Boolean?>(null) }
@@ -141,6 +142,7 @@ private fun NotifySec() {
         PcToggle("notify.messages", "New messages", "Who sent it and the first words")
         PcToggle("notify.preview", "Show message text", "Turn off to show only who sent it")
         PcToggle("notify.tasks", "Task reminders", "When a task you're on is due")
+        ButtonBar { SoftBtn("Send a test notification") { Engine.notify("iTeam", "This is how new messages appear on this PC."); Toast.show("Sent — look at the bottom right of the screen") } }
     }
     Group("Your phone", "Messages you send from this PC now also reach your own phone (quietly — no notification for your own message). Other people's phones get a notification at once.") {}
 }
@@ -166,6 +168,7 @@ private fun PeopleSec() {
     val contacts = remember(tick) { synchronized(Engine.store) { Engine.store.contacts.values.toList() }.sortedBy { it.name.lowercase() } }
     val blocked = remember(tick) { Engine.store.prefList("blocked", emptyList()) }
     var q by remember { mutableStateOf("") }
+    var reporting by remember { mutableStateOf<com.jondhale.iteam.Contact?>(null) }
     Group("Blocked (${blocked.size})", "They can't message you; they aren't told.") {
         if (blocked.isEmpty()) Text("Nobody blocked.", color = Look.soft, fontSize = 14.sp)
         blocked.forEach { u -> Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -176,8 +179,10 @@ private fun PeopleSec() {
         Field(q, { q = it }, "🔍  Search", Modifier.fillMaxWidth().padding(bottom = 10.dp))
         contacts.filter { q.isBlank() || it.name.contains(q, true) }.take(200).forEachIndexed { i, c -> Row(Modifier.padding(vertical = 4.dp).enter(minOf(i, 12) * 25), verticalAlignment = Alignment.CenterVertically) {
             Avatar(c.name, 36); Spacer(Modifier.width(10.dp)); Text(c.name, Modifier.weight(1f), color = Look.ink, fontSize = 14.sp)
-            if (c.userID !in blocked) SoftBtn("Block", color = Look.redText) { Engine.store.setPref("blocked", blocked + c.userID); Engine.tick.intValue++; Toast.show("Blocked ${c.name}") } } }
+            if (c.userID !in blocked) { SoftBtn("Report") { reporting = c }; Spacer(Modifier.width(6.dp))
+                SoftBtn("Block", color = Look.redText) { Engine.store.setPref("blocked", blocked + c.userID); Engine.tick.intValue++; Toast.show("Blocked ${c.name}") } } } }
     }
+    reporting?.let { c -> ReportSheet(c.userID, c.name) { reporting = null } }
 }
 
 @Composable
@@ -231,6 +236,7 @@ private fun HelpSec() {
             Btn("📖 How to use iTeam (guide)") { openGuide() }
         }
     }
+    GrievancesGroup()
     Group("Good to know") {
         listOf("Everything you do here also shows on your iPhone and Android, and the other way round.",
             "Every module is free on the PC.")

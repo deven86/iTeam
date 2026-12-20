@@ -156,6 +156,12 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
     // Locked chats close again when iTeam's window is left (the phones: when the app goes to the background).
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1500); if (PcLock.open && !Engine.focused) { PcLock.open = false; if (open?.let { o -> PcLock.isLocked(o) } == true) open = null } } }
     val inboxN = rememberInboxCount()
+    // "Notes to self" (20 Dec 2026): a chat with only me, as on the phones (modules already keep things there).
+    LaunchedEffect(Engine.store.me) {
+        val me = Engine.store.me
+        if (me.isNotEmpty() && synchronized(Engine.store) { val id = "s_$me"; if (Engine.store.convs.containsKey(id)) false
+                else { Engine.store.convs[id] = Conv(id, "Notes to self", listOf(me), updated = System.currentTimeMillis()); Engine.store.save(); true } }) Engine.tick.intValue++
+    }
     val convs = remember(tick, query, PcLock.open) {
         synchronized(Engine.store) { Engine.store.convs.values.filter { !it.left }.map { it.copy() } }
             .filter { (it.id in lockedSet) == PcLock.open }
@@ -322,6 +328,9 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                 lockAsk = false; PcLock.setLocked(id, !chatLocked)
                 Toast.show(if (chatLocked) "Chat unlocked" else "Chat locked — it's under 🔒 Locked chats, behind your PIN") }
             Spacer(Modifier.width(6.dp)); SoftBtn(if (chatLocked) "🔓 Unlock" else "🔒 Lock") { lockAsk = true }
+            val xoPeer = remember(id) { Engine.sync.peerOf(id) }
+            if (xoPeer != null && !id.startsWith("s_")) { Spacer(Modifier.width(6.dp)); SoftBtn("🎮 X and O") {
+                bg { Engine.sync.gameInvite(id, xoPeer) }; Toast.show("Challenge sent — play it in Modules → Rooms & Games → Games") } }
             if (com.jondhale.iteam.AiSettings.enabled(Engine.store)) { Spacer(Modifier.width(6.dp)); SoftBtn("✨ What did I miss?") { missed = true } }
             if (conv != null && conv.isGroup && com.jondhale.iteam.GroupAi.isOn(Engine.store, id) && com.jondhale.iteam.AiSettings.allows(Engine.store, com.jondhale.iteam.AiFeature.GROUP)) {
                 Spacer(Modifier.width(6.dp)); SoftBtn("📊 Group report") { groupReport = true } }

@@ -47,6 +47,10 @@ fun main(args: Array<String>) {
     shot(out, "32-wallet", "modules", Triple("glass", "blue", "aurora")) { ShotStart.module = "personal"; ShotStart.sub = "wallet" }
     shot(out, "33-mind", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "personal"; ShotStart.sub = "mind" }
     shot(out, "34-games", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "rooms"; ShotStart.sub = "games" }
+    shot(out, "41-fight", "modules", Triple("glass", "violet", "aurora")) { ShotStart.module = "rooms"; ShotStart.sub = "fight" }
+    shot(out, "42-settings-tools", "settings", Triple("glass", "blue", "aurora")) { ShotStart.module = null; ShotStart.sub = "tools" }
+    shot(out, "43-settings-ai", "settings", Triple("glass", "violet", "aurora")) { ShotStart.sub = "ai" }
+    shot(out, "44-settings-storage", "settings", Triple("glass", "teal", "ocean")) { ShotStart.sub = "storage" }
     ShotStart.module = null; ShotStart.record = null
     shot(out, "35-form-task", "tasks", Triple("glass", "blue", "aurora")) { ShotStart.sub = null; ShotStart.form = "task" }
     shot(out, "36-form-finance", "finance", Triple("glass", "teal", "ocean")) { ShotStart.form = "fin" }

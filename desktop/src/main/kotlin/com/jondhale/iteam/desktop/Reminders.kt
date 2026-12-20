@@ -23,6 +23,18 @@ object Reminders {
                 if (PcPrefs.on("notify.tasks")) Engine.notify("Task reminder", t.title + " — due " + hm(due))
             }
         }
+        // CRM follow-ups that have come (20 Dec 2026): once per lead and date, for leads I own or work on.
+        val me = Engine.store.me
+        for (l in runCatching { Engine.sync.xs("crml") }.getOrDefault(emptyList())) {
+            if (l.deleted || l.p.optBoolean("clientCopy") || l.s("stage") in listOf("won", "lost")) continue
+            if (l.s("ownerID") != me && l.p.optJSONArray("assignees")?.let { a -> (0 until a.length()).any { a.optString(it) == me } } != true) continue
+            val fu = l.p.optDoubleOrNull("nextFollowUp")?.let { SwiftDate.toMillis(it) } ?: continue
+            if (now < fu || now > fu + 3 * 86_400_000L) continue
+            val key = "pc.crmDone.${l.id}"
+            if (Engine.store.pref(key) == fu.toString()) continue
+            Engine.store.setPref(key, fu.toString())
+            if (PcPrefs.on("notify.tasks")) Engine.notify("Follow up today", l.s("name") + (if (l.s("company").isNotEmpty()) " · " + l.s("company") else ""))
+        }
     }
 
     init {

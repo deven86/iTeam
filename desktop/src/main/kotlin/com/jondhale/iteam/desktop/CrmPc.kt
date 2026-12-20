@@ -98,7 +98,9 @@ private fun LeadPane(l: Rec, tick: Int, onClose: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text("Stage", color = Look.soft, fontSize = 12.sp)
         Choice(crmStages.map { it to (stageNames[it] ?: it) }, l.s("stage")) { s -> bg { Engine.sync.crmSetStage(l, s) }; Toast.show("Moved to ${stageNames[s]}") }
-        Text("Deal ${inr(l.p.optDouble("dealValue", 0.0))} · ${l.p.optInt("probability")}% likely" + (if (l.s("source").isNotEmpty()) " · from ${l.s("source")}" else ""), color = Look.ink, fontSize = 13.sp)
+        Text("Deal ${inr(l.p.optDouble("dealValue", 0.0))} · ${l.p.optInt("probability")}% likely" + (if (l.s("source").isNotEmpty()) " · from ${l.s("source")}" else "") +
+            (l.p.optDoubleOrNull("nextFollowUp")?.let { " · 📅 follow up " + dateText(SwiftDate.toMillis(it)) } ?: "") +
+            (l.s("groupConvID").takeIf { it.isNotEmpty() }?.let { g -> Engine.sync.xs("crmg").firstOrNull { it.s("convID") == g }?.s("name")?.let { " · 👥 $it" } } ?: ""), color = Look.ink, fontSize = 13.sp)
         if (l.s("notes").isNotEmpty()) Text(l.s("notes"), Modifier.padding(top = 6.dp), color = Look.ink, fontSize = 13.sp)
         ButtonBar {
             listOf("note" to "📝 Note", "call" to "📞 Call", "meeting" to "👥 Meeting", "quote" to "🧾 Quote").forEach { (k, t) -> SoftBtn(t) { act = k } }
@@ -142,6 +144,11 @@ private fun LeadSheet(l: Rec?, company: String, onClose: () -> Unit) {
     var prob by remember { mutableStateOf(p0.optInt("probability", 20)) }
     var client by remember { mutableStateOf(p0.optString("clientID")) }
     var pick by remember { mutableStateOf(false) }
+    // Follow-up date and the company's sales team group (20 Dec 2026), as on the phones.
+    var follow by remember { mutableStateOf(p0.optDoubleOrNull("nextFollowUp")?.let { java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.getDefault()).format(java.util.Date(SwiftDate.toMillis(it))) } ?: "") }
+    var group by remember { mutableStateOf(p0.optString("groupConvID")) }
+    val groups = remember { Engine.sync.xs("crmg").filter { !it.deleted } }
+    var newGroup by remember { mutableStateOf(false) }
     Sheet(if (l == null) "New lead / enquiry" else "Edit lead", onClose, 560) {
         ScanButtonPc(remember { ScanSpec("Scan a visiting card or enquiry", "a visiting card, letterhead or enquiry form", listOf(ScanField("name", "Name"),
             ScanField("company", "Company"), ScanField("phone", "Phone", ScanType.PHONE), ScanField("email", "Email", ScanType.EMAIL), ScanField("notes", "Requirement / notes", ScanType.LONG))) }) { o ->
@@ -160,6 +167,19 @@ private fun LeadSheet(l: Rec?, company: String, onClose: () -> Unit) {
             Row(verticalAlignment = Alignment.Bottom) { Field(value, { value = it.filter { c -> c.isDigit() || c == '.' } }, "0", Modifier.weight(1f), label = "Deal value (₹)"); Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) { Text("How likely", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.height(4.dp)); Choice(listOf(10, 20, 50, 80).map { it to "$it%" }, prob) { prob = it } } }
         }
+        FormSection("Follow-up and team") {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Field(follow, { follow = it }, "dd-mm-yyyy", Modifier.width(200.dp), label = "Follow up on")
+                Spacer(Modifier.width(10.dp))
+                listOf(1 to "Tomorrow", 3 to "In 3 days", 7 to "Next week").forEach { (d, t) -> SoftBtn(t) { follow = java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.getDefault()).format(java.util.Date(System.currentTimeMillis() + d * 86_400_000L)) }; Spacer(Modifier.width(6.dp)) }
+                if (follow.isNotEmpty()) SoftBtn("None") { follow = "" }
+            }
+            Text("You're reminded on this PC that day; Autopilot (if on) can write the follow-up to a linked client.", color = Look.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(12.dp))
+            Text("Sales team group", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.height(4.dp))
+            Choice(listOf("" to "Just me") + groups.map { it.s("convID") to it.s("name") }, group) { group = it }
+            SoftBtn("+ New team group") { newGroup = true }
+        }
         FormSection("3  Notes and client") {
         Field(notes, { notes = it }, "Interested in, course, budget…", Modifier.fillMaxWidth(), singleLine = false, minHeight = 80, label = "Notes")
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -171,11 +191,44 @@ private fun LeadSheet(l: Rec?, company: String, onClose: () -> Unit) {
             SoftBtn("Cancel") { onClose() }
             Btn("Save", enabled = name.isNotBlank()) {
                 val p = JSONObject(p0.toString()).put("name", name.trim()).put("company", co.trim()).put("phone", phone.trim()).put("email", email.trim()).put("source", source)
-                    .put("notes", notes.trim()).put("dealValue", num(value)).put("probability", prob).put("clientID", client)
+                    .put("notes", notes.trim()).put("dealValue", num(value)).put("probability", prob).put("clientID", client).put("groupConvID", group)
+                groups.firstOrNull { it.s("convID") == group }?.let { p.put("companyID", it.s("companyID")) }
+                val fu = follow.trim().takeIf { it.isNotEmpty() }?.let { runCatching { java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.getDefault()).apply { isLenient = false }.parse(it)!!.time }.getOrNull() }
+                if (follow.isNotBlank() && fu == null) { Toast.show("Write the follow-up date like 25-12-2026", ok = false); return@Btn }
+                if (fu != null) p.put("nextFollowUp", SwiftDate.from(fu + 9 * 3_600_000L)) else p.remove("nextFollowUp")
                 bg { Engine.sync.crmSaveLead(p) }; onClose()
             } }
     }
     if (pick) ContactPicker("Link a client", false, { pick = false }) { client = it.firstOrNull() ?: ""; pick = false }
+    if (newGroup) NewCrmGroupSheet(p0.optString("companyID")) { id -> newGroup = false; if (id != null) group = id }
+}
+
+/** A company's sales team group (the phones' "CRM team group"): its leads and every change live in that group chat. */
+@Composable
+private fun NewCrmGroupSheet(company0: String, onDone: (String?) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var company by remember { mutableStateOf(company0) }
+    var people by remember { mutableStateOf<List<String>>(emptyList()) }
+    var picking by remember { mutableStateOf(false) }
+    val companies = remember { runCatching { Engine.sync.crmCompanies() }.getOrDefault(emptyList()) }
+    Sheet("New sales team group", { onDone(null) }, 560) {
+        Field(name, { name = it }, "e.g. Pune sales", Modifier.fillMaxWidth(), label = "Group name")
+        if (companies.isNotEmpty()) { Spacer(Modifier.height(10.dp)); Text("Company", color = Look.soft, fontSize = 12.sp); Choice(listOf("" to "None") + companies, company) { company = it } }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (people.isEmpty()) "No members yet" else people.joinToString(", ") { Engine.store.name(it) }, Modifier.weight(1f), color = Look.ink, fontSize = 13.sp)
+            SoftBtn("Choose people") { picking = true }
+        }
+        ButtonBar {
+            SoftBtn("Cancel") { onDone(null) }
+            Btn("Create", enabled = name.isNotBlank() && people.isNotEmpty()) {
+                val n = name.trim(); val c = company; val ps = people
+                Thread { val id = runCatching { Engine.sync.crmCreateGroup(n, c, ps) }.getOrNull(); Engine.tick.intValue++
+                    if (id == null) Toast.show("Couldn't make the group", ok = false) else Toast.show("Team group made") ; onDone(id) }.start()
+            }
+        }
+    }
+    if (picking) ContactPicker("Team members", true, { picking = false }) { ids -> people = ids; picking = false }
 }
 
 private fun salesReport(leads: List<Rec>) {

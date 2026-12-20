@@ -648,6 +648,10 @@ const (
 	maxHeldTotal  = 100000
 	maxInboxBytes = 16 << 20 // bodies in one answer to "what is waiting for me"
 	maxBulkBytes  = 4 << 20  // bulk bodies in one answer: the live lane is never held up behind a big catch-up
+	// maxOldBytes: one answer to an app without lanes (iPhone up to build 196, Android up to 1.0.479). 16 MB took longer
+	// than the iPhone's 60-second limit on a slow mobile line, so a phone with a big backlog asked again and again and never
+	// got past it (20 Dec 2026: one iPhone 4,699 envelopes / 742 MB behind). Old apps ask again at once while more is waiting.
+	maxOldBytes = 4 << 20
 )
 
 type envOut struct {
@@ -706,8 +710,8 @@ func (s *Server) inboxH(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 				if e.Seq <= after {
 					continue
 				}
-				// One answer holds at most 16 MB of bodies (and always at least one message); the phone asks for the rest.
-				if len(out) == limit || (len(out) > 0 && total+e.bodySize() > maxInboxBytes) {
+				// One answer holds at most 4 MB of bodies (and always at least one message); the phone asks for the rest.
+				if len(out) == limit || (len(out) > 0 && total+e.bodySize() > maxOldBytes) {
 					more = true
 					break
 				}

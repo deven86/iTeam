@@ -24,6 +24,49 @@ One Go program, standard library only — no database server, no Docker, no thir
 | `PUT/GET /v1/blobs/{id}` | encrypted files, 100 MB max |
 | `DELETE /v1/me` | delete account and everything stored for it |
 
+## Limits (20 Dec 2026)
+One account — or someone who is not signed in at all — cannot use up the server's disk or memory. Each limit has a
+default and can be changed in `/etc/iteam-relay/relay.env` (megabytes):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `RELAY_MIN_FREE_MB` | 1024 | Files are refused when the disk has less than this free; messages only below a quarter of it |
+| `RELAY_BLOB_USER_MB` | 5120 | Files one account may keep on the server at a time (files expire after 45 days) |
+| `RELAY_PUB_USER_MB` | 8 | Rooms, room messages and other public records one account may keep |
+| `RELAY_PUB_MAX_MB` | 64 | All public records together, without crash reports (held in memory, written into every snapshot) |
+| `RELAY_CRASH_MAX_MB` | 32 | All crash reports together. They are never refused for space: the oldest go |
+| `RELAY_ANSWER_MAX_MB` | 128 | Long answers (over 64 KB) waiting in memory to be collected, all together. An eighth of it is for people who are not signed in, the rest for signed-in apps |
+| `GOMEMLIMIT` | not set | Go's own soft memory limit. On a 1 GB server set `GOMEMLIMIT=700MiB` |
+| `RELAY_PPROF` | off | `127.0.0.1:6060` turns on Go's profiler, on the server itself only (see profile.go) |
+
+Fixed limits: a public record 64 KB (crash report 256 KB; the newest 30 kept per account; 96 KB and the newest 200
+kept from apps that are not signed in), large sends eight at a time and two per account, sign-in
+challenges and link codes a few per address, a device unused for 180 days is forgotten with its sessions.
+
+Answers (hold.go). Every answer except a file download is put together first and sent after the handler has let go
+of the lock, in pieces of 64 KB that each have to be taken within 30 seconds. A long answer needs a place: four at
+a time per person (per address when not signed in), a quarter of their room at most, and it waits up to 10 seconds
+for one before the app is told 503 "busy, try again" (counted as `busy503` in speed.json). A large send may take as
+long as it needs while it keeps arriving: 10 seconds for its first bytes, 45 between pieces, 2 KB a second on
+average after the first minute. When the journal cannot be flushed to the disk the program ends and the service
+starts it again from what the disk holds (`RestartSec=3`). Rooms go with the account of the person who opened them.
+
+How a refusal is answered matters to the apps already in use. They take every 5xx as "the server is busy" and try
+again; Android and PC hold the rest of their queue behind it. So an account at **its own** limit is answered with
+413 (the app gives that one file up and carries on), and only the server itself being full with 507 (waiting loses
+nothing). See `codeAccountFull` and `codeServerFull` in limits.go.
+
+## Load test
+`loadtest/` simulates people using the apps (held-open request, fetch, acknowledge, groups, photos, two devices,
+dropped connections) and checks that nothing is lost, delivered twice or delivered with another message's body.
+It refuses any address but this machine's, and ends with an error code unless the run was clean (`-outages` for a
+run in which the server is stopped on purpose). It does not cover the bulk lane, old app versions or signing in
+again; those are in the tests.
+```
+RELAY_DEV=1 RELAY_DEV_NOLIMIT=1 RELAY_DATA=/tmp/r RELAY_ADDR=127.0.0.1:8099 go run .
+go run ./loadtest -url http://127.0.0.1:8099 -users 500 -seconds 20
+```
+
 ## Run
 - Test: `go test -race ./...` · Local: `RELAY_DEV=1 RELAY_DATA=/tmp/r go run .` (plain HTTP on :8080).
 - Server: `sudo sh deploy/install.sh relay.example.com you@email.com`, then run the **Relay server**

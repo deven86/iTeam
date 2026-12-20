@@ -41,6 +41,10 @@ jobs:
           install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
           SSH="ssh -i key -o StrictHostKeyChecking=accept-new ubuntu@$HOST"
           scp -i key -o StrictHostKeyChecking=accept-new iteam-relay ubuntu@$HOST:/tmp/iteam-relay.new
+          # A copy of the server's own data files, taken just before the program is changed (20 Dec 2026): the journal
+          # first, then the snapshot. If a new snapshot was written in between, or the copy fails, nothing is deployed
+          # (run it again). Prints a size only.
+          $SSH 'sudo sh -c "D=/var/lib/iteam-relay; B=\$D/backups/pre-deploy-\$(date -u +%Y%m%dT%H%M%SZ); m1=\$(stat -c %Y \$D/snapshot.json) && mkdir -p \$B && cp -a \$D/journal.log \$D/snapshot.json \$B/ && [ \"\$m1\" = \"\$(stat -c %Y \$D/snapshot.json)\" ] && chown -R iteam:iteam \$B && du -sk \$B | cut -f1 | sed \"s/^/data copy before deploy, KB: /\""'
           $SSH 'sudo install -m 755 /tmp/iteam-relay.new /opt/iteam-relay/iteam-relay.next &&
                 sudo mv /opt/iteam-relay/iteam-relay.next /opt/iteam-relay/iteam-relay &&
                 sudo systemctl restart iteam-relay && sleep 3 && systemctl is-active iteam-relay'

@@ -16,6 +16,8 @@ import (
 	"sync"
 )
 
+const counterMaxJump = 1_000_000
+
 var (
 	counterMu   sync.Mutex
 	counterData map[string]map[string]int64 // user → name → last number handed out
@@ -80,6 +82,13 @@ func (s *Server) nextNumber(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		m[owner] = map[string]int64{}
 	}
 	last := m[owner][in.Name]
+	// floor is "the highest number I already used", so a company's numbers carry on from its old papers. It may run
+	// ahead of the server's count by a year of busy issuing, not by a billion: one wrong (or hostile) request could
+	// otherwise push a company's receipts to a twelve-digit number for good — numbers never go back (20 Dec 2026).
+	if in.Floor > last+counterMaxJump {
+		fail(w, 400, "that number is too far ahead of the last one issued")
+		return
+	}
 	n := max(last, in.Floor) + 1
 	m[owner][in.Name] = n
 	if err := s.counterSave(m); err != nil {

@@ -30,6 +30,10 @@ import (
 
 var version = "dev"
 
+// idleTimeout: a connection with nothing on it is closed after this long (the apps' held-open request lasts under a
+// minute and is not idle). Before 20 Dec 2026 there was no limit, so connections nobody used were kept for ever.
+const idleTimeout = 3 * time.Minute
+
 func env(k, def string) string {
 	if v := os.Getenv(k); v != "" {
 		return v
@@ -58,6 +62,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("open data: %v", err)
 	}
+	// A journal flush that fails ends the program: it starts again from what the disk holds (see Store.stop).
+	st.onStop = func(err error) {
+		log.Fatalf("stopping: the journal could not be flushed (%v). Starting again from the disk.", err)
+	}
 	s := &Server{
 		st:          st,
 		apple:       NewApple(list("APPLE_AUDIENCES")),
@@ -67,6 +75,8 @@ func main() {
 		statusToken: os.Getenv("STATUS_TOKEN"),
 		links:       map[string]linkCode{},
 		limiter:     newLimiter(20, 120),
+		// Load tests on a test machine only: "dev" sign-ins are refused by the real server, and so is this.
+		noLimit: os.Getenv("RELAY_DEV") == "1" && os.Getenv("RELAY_DEV_NOLIMIT") == "1",
 		ck: &CloudKitReader{Token: os.Getenv("CK_API_TOKEN"),
 			Base: env("CK_BASE", "https://api.apple-cloudkit.com/database/1/iCloud.com.jondhale.iteam/production/public")},
 		claims: claims{m: map[string]*claimChallenge{}},
@@ -97,13 +107,26 @@ func main() {
 	defer stop()
 	go s.housekeeping(ctx, []byte(os.Getenv("BACKUP_KEY")))
 	go s.speedLoop(ctx, dataDir)
+	go func() { // lazily written lines (see Store.writeLazy) reach the disk within two seconds
+		t := time.NewTicker(2 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				st.flushLazy()
+			}
+		}
+	}()
 
+	startProfiler(os.Getenv("RELAY_PPROF"))
 	handler := s.Routes()
 	domain := os.Getenv("RELAY_DOMAIN")
 	var servers []*http.Server
 	if domain == "" {
 		addr := env("RELAY_ADDR", ":8080")
-		srv := &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+		srv := &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: idleTimeout, MaxHeaderBytes: 64 << 10}
 		servers = append(servers, srv)
 		log.Printf("iTeam relay %s on http://%s (no domain set: plain HTTP, for testing only)", version, addr)
 		go func() {
@@ -114,7 +137,8 @@ func main() {
 	} else {
 		acme := &ACME{Domain: domain, Email: os.Getenv("ACME_EMAIL"), Dir: filepath.Join(dataDir, "tls"),
 			DirectoryURL: env("ACME_DIRECTORY", "https://acme-v02.api.letsencrypt.org/directory")}
-		plain := &http.Server{Addr: ":80", Handler: acme.HTTPHandler(), ReadHeaderTimeout: 10 * time.Second}
+		plain := &http.Server{Addr: ":80", Handler: acme.HTTPHandler(), ReadHeaderTimeout: 10 * time.Second,
+			ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10}
 		go func() {
 			if err := plain.ListenAndServe(); err != http.ErrServerClosed {
 				log.Fatal(err)
@@ -124,6 +148,7 @@ func main() {
 			log.Fatalf("https certificate: %v", err)
 		}
 		secure := &http.Server{Addr: ":443", Handler: handler, ReadHeaderTimeout: 10 * time.Second,
+			IdleTimeout: idleTimeout, MaxHeaderBytes: 64 << 10,
 			TLSConfig: &tls.Config{GetCertificate: acme.GetCertificate, MinVersion: tls.VersionTLS12}}
 		servers = append(servers, plain, secure)
 		log.Printf("iTeam relay %s on https://%s", version, domain)
@@ -181,6 +206,8 @@ func (s *Server) housekeeping(ctx context.Context, backupKey []byte) {
 func (s *Server) sweep(now time.Time) {
 	s.st.mu.Lock()
 	defer s.st.mu.Unlock()
+	s.st.beginBatch() // one disk flush for the whole sweep
+	defer s.st.endBatch()
 	for user := range s.st.inbox {
 		s.cleanUserLocked(user, now)
 	}
@@ -188,6 +215,18 @@ func (s *Server) sweep(now time.Time) {
 		if now.Sub(b.Created) > blobTTL {
 			os.Remove(s.st.blobPath(id))
 			s.st.write("unblob", id)
+		}
+	}
+	// A device nobody has used for six months is forgotten, with its sessions; so is a session whose device is gone
+	// (20 Dec 2026: devices and sessions were kept for ever, and a session never ended unless the person signed out).
+	for id, d := range s.st.devices {
+		if now.Sub(d.LastActive) > deviceGoneTTL {
+			s.st.write("undevice", id)
+		}
+	}
+	for h, x := range s.st.sessions {
+		if s.st.devices[x.DeviceID] == nil {
+			s.st.write("unsession", h)
 		}
 	}
 	// Leftover partial uploads from a crash.
@@ -268,6 +307,9 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	full := s.statusToken != "" && r.URL.Query().Get("token") == s.statusToken
 	s.st.mu.Lock()
 	users, devices, waiting, blobs := len(s.st.users), len(s.st.devices), 0, len(s.st.blobs)
+	// Crash reports are shown apart: they have a room of their own (the oldest go when it is full).
+	crashes, crashBytes := len(s.st.pubByType["Crash"]), s.st.crashBytes
+	pubs, pubBytes := len(s.st.pubs)-crashes, s.st.pubBytes-crashBytes
 	var blobBytes int64
 	for _, l := range s.st.inbox {
 		waiting += len(l)
@@ -277,7 +319,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	}
 	s.st.mu.Unlock()
 	var fs syscall.Statfs_t
-	freeGB := -1.0
+	freeGB := -1.0 // -1: could not be told
 	if syscall.Statfs(s.st.dir, &fs) == nil {
 		freeGB = float64(fs.Bavail) * float64(fs.Bsize) / 1e9
 	}
@@ -293,6 +335,8 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		if full {
 			v["users"], v["devices"], v["waitingMessages"], v["files"], v["filesMB"], v["diskFreeGB"], v["lastBackup"] =
 				users, devices, waiting, blobs, blobBytes>>20, freeGB, lastBackup
+			v["publicRecords"], v["publicRecordsMB"], v["publicRecordsLimitMB"] = pubs, pubBytes>>20, s.pubQuota()>>20
+			v["crashReports"], v["crashReportsMB"], v["crashReportsLimitMB"] = crashes, crashBytes>>20, s.crashQuota()>>20
 		}
 		writeJSON(w, 200, v)
 		return
@@ -308,6 +352,8 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		}
 		rows += row("Accounts", fmt.Sprint(users)) + row("Devices", fmt.Sprint(devices)) +
 			row("Messages waiting", fmt.Sprint(waiting)) + row("Files", fmt.Sprintf("%d (%d MB)", blobs, blobBytes>>20)) +
+			row("Rooms and other public records", fmt.Sprintf("%d (%d of %d MB)", pubs, pubBytes>>20, s.pubQuota()>>20)) +
+			row("Crash reports", fmt.Sprintf("%d (%d of %d MB; the oldest go)", crashes, crashBytes>>20, s.crashQuota()>>20)) +
 			row("Disk free", fmt.Sprintf("%.1f GB%s", freeGB, warn)) + row("Last backup", lastBackup)
 	}
 	w.Header().Set("content-type", "text/html; charset=utf-8")

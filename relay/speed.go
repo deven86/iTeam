@@ -23,6 +23,7 @@ type speedStats struct {
 	loud, quiet         int64
 	quietHeld, bulkHeld int64
 	refused             int64
+	busy                int64 // long answers told "busy, try again": no place within ten seconds (hold.go)
 	since               time.Time
 }
 
@@ -78,7 +79,8 @@ func (st *speedStats) snapshot() map[string]any {
 	return map[string]any{"updated": time.Now().UTC(), "since": st.since.UTC(),
 		"waitSeconds": map[string]any{"live": pct(st.live), "bulk": pct(st.bulk)},
 		"pushes":      map[string]int64{"alerts": st.loud, "quiet": st.quiet, "quietHeldBack": st.quietHeld, "bulkNotPushed": st.bulkHeld},
-		"refused429":  st.refused}
+		"refused429":  st.refused,
+		"busy503":     st.busy}
 }
 
 // speedLoop writes speed.json every 5 minutes.

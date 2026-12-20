@@ -69,6 +69,12 @@ func (s *Server) blobResumePut(w http.ResponseWriter, r *http.Request, a ctxAuth
 		writeJSON(w, 200, map[string]any{"done": true, "size": existing.Size})
 		return
 	}
+	release, code, msg := s.reserveFile(a.user, r.ContentLength)
+	if msg != "" {
+		fail(w, code, msg)
+		return
+	}
+	defer release()
 	mu, _ := resumeLocks.LoadOrStore(id+a.user, &sync.Mutex{})
 	mu.(*sync.Mutex).Lock()
 	defer mu.(*sync.Mutex).Unlock()
@@ -92,8 +98,10 @@ func (s *Server) blobResumePut(w http.ResponseWriter, r *http.Request, a ctxAuth
 	f.Sync()
 	f.Close()
 	total := offset + n
+	s.partGrew(p, a.user, n) // what is on the disk counts against the account until the upload is finished
 	if total > maxBlob {
 		os.Remove(p)
+		s.partDone(p)
 		fail(w, 413, "file too large (100 MB max)")
 		return
 	}
@@ -117,6 +125,7 @@ func (s *Server) blobResumePut(w http.ResponseWriter, r *http.Request, a ctxAuth
 	s.st.mu.Lock()
 	s.st.write("blob", BlobMeta{ID: id, Owner: a.user, Size: total, Created: time.Now().UTC()})
 	s.st.mu.Unlock()
+	s.partDone(p) // it is a finished file now, counted as one
 	resumeLocks.Delete(id + a.user)
 	writeJSON(w, 200, map[string]any{"done": true, "size": total})
 }
@@ -127,6 +136,7 @@ func (s *Server) cleanResumes() {
 	for _, p := range list {
 		if fi, err := os.Stat(p); err == nil && time.Since(fi.ModTime()) > 48*time.Hour {
 			os.Remove(p)
+			s.partDone(p)
 		}
 	}
 }

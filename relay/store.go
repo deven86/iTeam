@@ -7,6 +7,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -19,6 +20,7 @@ import (
 	"sort"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -118,12 +120,31 @@ type Store struct {
 	envIDs   map[string]bool
 	blobs    map[string]*BlobMeta
 	pubs     map[string]*PubRec // public records (Nearby, rooms, crash reports) keyed by type|id
-	journal  *os.File
-	jsize    int64
-	waiters  map[string][]chan struct{} // userID -> long-poll waiters
-	unsynced bool                       // body files written since the last snapshot
-	batch    int                        // beginBatch depth
-	dirty    bool                       // journal lines not flushed yet (inside a batch)
+	// Look-ups kept beside the maps above (20 Dec 2026), so nothing has to walk every device or every public record
+	// while the lock is held: a person's devices, the public records of one type, and how much each person stores.
+	devByUser  map[string]map[string]*Device
+	pubByType  map[string]map[string]*PubRec
+	pubBytes   int64
+	pubByOwner map[string]int64
+	// Crash reports are counted a second time on their own: they have a room of their own (see trimCrashLocked), so
+	// they can never use up the room for rooms, grievances and everything else people do on purpose.
+	crashBytes   int64
+	crashByOwner map[string]int64
+	crashCount   map[string]int
+	blobByOwner  map[string]int64
+	lazy         bool        // lines written without a disk flush since the last one (see writeLazy)
+	written      int64       // journal lines written so far (guarded by mu)
+	synced       int64       // lines known to be on the disk (atomic; for tests and measurements)
+	syncMu       sync.Mutex  // held around every flush of the journal (always taken after mu)
+	torn         bool        // the file ends in the middle of a line: the next line must start on a line of its own
+	dead         atomic.Bool // a flush failed: see stop
+	onStop       func(error)
+	journal      *os.File
+	jsize        int64
+	waiters      map[string][]chan struct{} // userID -> long-poll waiters
+	unsynced     bool                       // body files written since the last snapshot
+	batch        int                        // beginBatch depth
+	dirty        bool                       // journal lines not flushed yet (inside a batch)
 }
 
 var errNotFound = errors.New("not found")
@@ -151,7 +172,8 @@ func OpenStore(dir string) (*Store, error) {
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
-	if err := s.replay(); err != nil {
+	good, err := s.replay()
+	if err != nil {
 		return nil, err
 	}
 	f, err := os.OpenFile(filepath.Join(dir, "journal.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
@@ -160,6 +182,15 @@ func OpenStore(dir string) (*Store, error) {
 	}
 	st, _ := f.Stat()
 	s.journal, s.jsize = f, st.Size()
+	// A half-written last line (a power cut in the middle of a write) is cut off, so the next line is not glued to it.
+	if st.Size() > good {
+		if err := f.Truncate(good); err != nil {
+			s.torn = true
+		} else {
+			s.jsize = good
+			log.Printf("journal: cut off %d bytes of a half-written last line", st.Size()-good)
+		}
+	}
 	if moved > 0 {
 		// The older snapshot (bodies inside) stays beside the new one, once, in case this version has to be taken back.
 		bak := filepath.Join(dir, "snapshot.with-bodies.bak")
@@ -186,7 +217,10 @@ func (s *Store) stash(e *Envelope) error {
 		return nil
 	}
 	p := s.envPath(e.Seq)
-	if fi, err := os.Stat(p); err != nil || fi.Size() != int64(len(e.Body)) {
+	// 20 Dec 2026 (found by the independent review): a file of the same length used to be taken as this message's
+	// body. After a power cut a number can be given out again, and a file left by the lost message — if it happened
+	// to be as long — was then delivered as the new message. The bytes are compared now.
+	if old, err := os.ReadFile(p); err != nil || !bytes.Equal(old, e.Body) {
 		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 			return err
 		}
@@ -244,6 +278,114 @@ func (s *Store) reset() {
 	s.blobs = map[string]*BlobMeta{}
 	s.pubs = map[string]*PubRec{}
 	s.waiters = map[string][]chan struct{}{}
+	s.devByUser = map[string]map[string]*Device{}
+	s.pubByType = map[string]map[string]*PubRec{}
+	s.pubByOwner = map[string]int64{}
+	s.blobByOwner = map[string]int64{}
+	s.pubBytes = 0
+	s.crashByOwner = map[string]int64{}
+	s.crashCount = map[string]int{}
+	s.crashBytes = 0
+}
+
+// ---- the look-ups: every change to devices, public records and files goes through these ----
+
+func (s *Store) setDevice(d *Device) {
+	if old := s.devices[d.ID]; old != nil && old.UserID != d.UserID {
+		s.unindexDevice(old)
+	}
+	s.devices[d.ID] = d
+	m := s.devByUser[d.UserID]
+	if m == nil {
+		m = map[string]*Device{}
+		s.devByUser[d.UserID] = m
+	}
+	m[d.ID] = d
+}
+
+func (s *Store) unindexDevice(d *Device) {
+	if m := s.devByUser[d.UserID]; m != nil {
+		delete(m, d.ID)
+		if len(m) == 0 {
+			delete(s.devByUser, d.UserID)
+		}
+	}
+}
+
+func (s *Store) delDevice(id string) {
+	if d := s.devices[id]; d != nil {
+		s.unindexDevice(d)
+		delete(s.devices, id)
+	}
+}
+
+// pubSize: about how much memory one public record takes.
+func pubSize(p *PubRec) int64 {
+	n := 160 + len(p.ID) + len(p.Type) + len(p.Owner)
+	for k, v := range p.Fields {
+		n += len(k) + len(v) + 48
+	}
+	return int64(n)
+}
+
+func (s *Store) setPub(p *PubRec) {
+	k := p.Type + "|" + p.ID
+	s.delPub(k)
+	s.pubs[k] = p
+	m := s.pubByType[p.Type]
+	if m == nil {
+		m = map[string]*PubRec{}
+		s.pubByType[p.Type] = m
+	}
+	m[k] = p
+	sz := pubSize(p)
+	s.pubBytes += sz
+	s.pubByOwner[p.Owner] += sz
+	if p.Type == "Crash" {
+		s.crashBytes += sz
+		s.crashByOwner[p.Owner] += sz
+		s.crashCount[p.Owner]++
+	}
+}
+
+func (s *Store) delPub(k string) {
+	old := s.pubs[k]
+	if old == nil {
+		return
+	}
+	sz := pubSize(old)
+	s.pubBytes -= sz
+	if s.pubByOwner[old.Owner] -= sz; s.pubByOwner[old.Owner] <= 0 {
+		delete(s.pubByOwner, old.Owner)
+	}
+	if old.Type == "Crash" {
+		s.crashBytes -= sz
+		if s.crashByOwner[old.Owner] -= sz; s.crashByOwner[old.Owner] <= 0 {
+			delete(s.crashByOwner, old.Owner)
+		}
+		if s.crashCount[old.Owner]--; s.crashCount[old.Owner] <= 0 {
+			delete(s.crashCount, old.Owner)
+		}
+	}
+	delete(s.pubByType[old.Type], k)
+	delete(s.pubs, k)
+}
+
+func (s *Store) setBlob(b *BlobMeta) {
+	s.delBlob(b.ID)
+	s.blobs[b.ID] = b
+	s.blobByOwner[b.Owner] += b.Size
+}
+
+func (s *Store) delBlob(id string) {
+	old := s.blobs[id]
+	if old == nil {
+		return
+	}
+	if s.blobByOwner[old.Owner] -= old.Size; s.blobByOwner[old.Owner] <= 0 {
+		delete(s.blobByOwner, old.Owner)
+	}
+	delete(s.blobs, id)
 }
 
 func (s *Store) load(snap *snapshot) {
@@ -254,17 +396,17 @@ func (s *Store) load(snap *snapshot) {
 	if snap.Idents != nil {
 		s.idents = snap.Idents
 	}
-	if snap.Devices != nil {
-		s.devices = snap.Devices
+	for _, d := range snap.Devices {
+		s.setDevice(d)
 	}
 	if snap.Sessions != nil {
 		s.sessions = snap.Sessions
 	}
-	if snap.Blobs != nil {
-		s.blobs = snap.Blobs
+	for _, b := range snap.Blobs {
+		s.setBlob(b)
 	}
-	if snap.Pubs != nil {
-		s.pubs = snap.Pubs
+	for _, p := range snap.Pubs {
+		s.setPub(p)
 	}
 	for _, e := range snap.Envs {
 		s.inbox[e.Rcpt] = append(s.inbox[e.Rcpt], e)
@@ -274,29 +416,31 @@ func (s *Store) load(snap *snapshot) {
 
 // replay applies journal lines written after the last snapshot. A torn last line
 // (power cut mid-write) is ignored; everything before it is kept.
-func (s *Store) replay() error {
+// It returns how many bytes of the file are whole lines.
+func (s *Store) replay() (good int64, err error) {
 	f, err := os.Open(filepath.Join(s.dir, "journal.log"))
 	if os.IsNotExist(err) {
-		return nil
+		return 0, nil
 	}
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer f.Close()
 	r := bufio.NewReaderSize(f, 1<<20)
 	for {
 		line, err := r.ReadBytes('\n')
 		if len(line) > 0 && line[len(line)-1] == '\n' {
+			good += int64(len(line))
 			var o op
 			if json.Unmarshal(line, &o) == nil {
 				s.apply(o)
 			}
 		}
 		if err == io.EOF {
-			return nil
+			return good, nil
 		}
 		if err != nil {
-			return err
+			return good, err
 		}
 	}
 }
@@ -311,7 +455,7 @@ func (s *Store) endBatch() error {
 	}
 	if s.batch == 0 && s.dirty {
 		s.dirty = false
-		return s.journal.Sync()
+		return s.syncJournal()
 	}
 	return nil
 }
@@ -323,18 +467,129 @@ func (s *Store) write(name string, v any) error {
 		return err
 	}
 	line, _ := json.Marshal(op{Op: name, D: d})
-	line = append(line, '\n')
-	if _, err := s.journal.Write(line); err != nil {
+	if err := s.appendLine(line); err != nil {
 		return err
 	}
 	if s.batch > 0 {
 		s.dirty = true
-	} else if err := s.journal.Sync(); err != nil {
+	} else if err := s.syncJournal(); err != nil {
 		return err
 	}
-	s.jsize += int64(len(line))
 	s.apply(op{Op: name, D: d})
 	return nil
+}
+
+// appendLine adds one line to the journal. Caller holds s.mu.
+// 20 Dec 2026 (found by the independent review): when a write stopped part-way — a full disk — the piece that did get
+// written stayed at the end of the file, and the next line was glued to it. That next change was accepted, and gone
+// after the following restart. Now the piece is cut off again; if even that fails, the next line starts on a line of
+// its own, so only the broken piece is unreadable.
+func (s *Store) appendLine(line []byte) error {
+	// jsize is what must never be cut: every byte this program has counted. Anything in the file beyond it is the
+	// rest of a write that stopped part-way, and is cut off. If it cannot be cut it stays, as a broken line of its
+	// own — and is counted from then on. (Second review, 20 Dec 2026: it was left uncounted, so a later cut that
+	// did work took the same number of bytes off the end of a line that had been accepted in between.)
+	if fi, err := s.journal.Stat(); err == nil && fi.Size() != s.jsize {
+		if fi.Size() < s.jsize {
+			s.jsize = fi.Size()
+		} else if s.journal.Truncate(s.jsize) != nil {
+			s.jsize = fi.Size()
+			s.torn = true
+		}
+	}
+	if s.torn {
+		// "!" first, so that the broken piece can never be read back as a line: a write that stopped exactly before
+		// its last byte left a whole change without its line end, and the line end alone would have completed a
+		// change whose sender had been told it failed (third check, 20 Dec 2026).
+		line = append([]byte("!\n"), line...)
+	}
+	line = append(line, '\n')
+	n, err := s.journal.Write(line)
+	if err != nil || n != len(line) {
+		if err == nil {
+			err = io.ErrShortWrite
+		}
+		// Take back what did go out. When that works the file ends where it ended before (torn or not, as it
+		// was); when it does not, what went out is counted and the file ends in the middle of a line.
+		if s.journal.Truncate(s.jsize) != nil {
+			s.torn = true
+			if fi, e := s.journal.Stat(); e == nil && fi.Size() > s.jsize {
+				s.jsize = fi.Size()
+			}
+		}
+		return err
+	}
+	s.torn = false
+	s.written++
+	s.jsize += int64(len(line))
+	return nil
+}
+
+// syncJournal flushes the journal to the disk. Caller holds s.mu. Every earlier line goes with it.
+func (s *Store) syncJournal() error {
+	s.syncMu.Lock()
+	err := s.journal.Sync()
+	s.syncMu.Unlock()
+	if err != nil {
+		s.stop(err)
+		return err
+	}
+	s.lazy = false
+	s.noteSynced(s.written)
+	return nil
+}
+
+// stop: the journal could not be flushed to the disk. What is in memory may not be on the disk, so from here on
+// nothing is handed out and nothing is accepted: every request is answered "try again" (hold.go), and the program
+// ends so that it starts again from what the disk really holds (onStop, set in main.go; the service restarts by
+// itself). It used to carry on: the message stayed collectable, and the same send tried again was confirmed
+// although its flush had failed (second review, 20 Dec 2026; the server before the audit did not even notice).
+func (s *Store) stop(err error) {
+	if s.dead.CompareAndSwap(false, true) {
+		log.Printf("the journal could not be flushed to the disk: %v", err)
+		if s.onStop != nil {
+			s.onStop(err)
+		}
+	}
+}
+
+func (s *Store) stopped() bool { return s.dead.Load() }
+
+func (s *Store) noteSynced(n int64) {
+	for {
+		old := atomic.LoadInt64(&s.synced)
+		if n <= old || atomic.CompareAndSwapInt64(&s.synced, old, n) {
+			return
+		}
+	}
+}
+
+// writeLazy journals a change whose loss in a power cut does no harm: a device's place in its queue ("ack": the
+// messages are simply handed out again, and the apps ignore what they already have), "last seen", and the removal of
+// messages every device has already collected. It is written at once but reaches the disk with the next flush — the
+// next ordinary write, or flushLazy a moment later. (20 Dec 2026: every acknowledgement cost a disk flush with the
+// one lock held, which was half of all the flushes under load.)
+func (s *Store) writeLazy(name string, v any) error {
+	d, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	line, _ := json.Marshal(op{Op: name, D: d})
+	if err := s.appendLine(line); err != nil {
+		return err
+	}
+	s.lazy = true
+	s.apply(op{Op: name, D: d})
+	return nil
+}
+
+// flushLazy puts lazily written lines on the disk. Called every couple of seconds.
+func (s *Store) flushLazy() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.lazy && s.batch == 0 {
+		s.syncJournal()
+	}
 }
 
 type delEnvs struct {
@@ -400,7 +655,12 @@ func (s *Store) apply(o op) {
 	case "device":
 		var d Device
 		if json.Unmarshal(o.D, &d) == nil {
-			s.devices[d.ID] = &d
+			s.setDevice(&d)
+		}
+	case "undevice":
+		var id string
+		if json.Unmarshal(o.D, &id) == nil {
+			s.delDevice(id)
 		}
 	case "ack":
 		var x ackOp
@@ -455,22 +715,22 @@ func (s *Store) apply(o op) {
 	case "blob":
 		var b BlobMeta
 		if json.Unmarshal(o.D, &b) == nil {
-			s.blobs[b.ID] = &b
+			s.setBlob(&b)
 		}
 	case "unblob":
 		var id string
 		if json.Unmarshal(o.D, &id) == nil {
-			delete(s.blobs, id)
+			s.delBlob(id)
 		}
 	case "pub":
 		var x PubRec
 		if json.Unmarshal(o.D, &x) == nil {
-			s.pubs[x.Type+"|"+x.ID] = &x
+			s.setPub(&x)
 		}
 	case "unpub":
 		var k string
 		if json.Unmarshal(o.D, &k) == nil {
-			delete(s.pubs, k)
+			s.delPub(k)
 		}
 	case "deluser":
 		var id string
@@ -505,11 +765,10 @@ func (s *Store) dropUser(id string) {
 			delete(s.idents, k)
 		}
 	}
-	for k, d := range s.devices {
-		if d.UserID == id {
-			delete(s.devices, k)
-		}
+	for k := range s.devByUser[id] {
+		delete(s.devices, k)
 	}
+	delete(s.devByUser, id)
 	for k, x := range s.sessions {
 		if x.UserID == id {
 			delete(s.sessions, k)
@@ -522,11 +781,41 @@ func (s *Store) dropUser(id string) {
 	delete(s.inbox, id)
 	for k, b := range s.blobs {
 		if b.Owner == id {
-			delete(s.blobs, k)
+			s.delBlob(k)
 			os.Remove(s.blobPath(k))
 		}
 	}
+	// What the person published goes with the account (20 Dec 2026): room messages and memberships, the Nearby card,
+	// the theme with the birthday, the invite code, votes. Complaints and crash reports stay for the people who
+	// handle them.
+	rooms := map[string]bool{}
+	for k, p := range s.pubs {
+		if p.Owner != id {
+			continue
+		}
+		if p.Type == "Room" {
+			rooms[p.ID] = true
+		}
+		if personalPub[p.Type] || p.Type == "Room" {
+			s.delPub(k)
+		}
+	}
+	// Rooms the person opened go too, with what is in them (second review, 20 Dec 2026). Left behind they belonged
+	// to nobody and counted against nobody, so opening rooms, deleting the account and signing in again filled
+	// the room that everybody shares.
+	if len(rooms) > 0 {
+		for _, t := range []string{"RoomMember", "RoomMsg"} {
+			for k, p := range s.pubByType[t] {
+				if rooms[pubField(p, "room")] {
+					s.delPub(k)
+				}
+			}
+		}
+	}
 }
+
+// personalPub: public record types that are removed with their owner's account.
+var personalPub = map[string]bool{"Nearby": true, "RoomMember": true, "RoomMsg": true, "Theme": true, "Referral": true, "OfferVote": true, "ModuleRequest": true}
 
 func hashToken(t string) string {
 	h := sha256.Sum256([]byte(t))
@@ -631,10 +920,35 @@ func (s *Store) snapshotLocked() error {
 	for _, p := range []struct {
 		n string
 		v any
-	}{{"users", s.users}, {"idents", s.idents}, {"devices", s.devices}, {"sessions", s.sessions}, {"blobs", s.blobs}, {"pubs", s.pubs}} {
+	}{{"users", s.users}, {"idents", s.idents}, {"devices", s.devices}, {"sessions", s.sessions}, {"blobs", s.blobs}} {
 		if err == nil {
 			err = part(p.n, p.v, false)
 		}
+	}
+	// Public records one at a time, like the messages below: written as one piece, the whole table was held in
+	// memory several times over for a moment (measured by the independent review).
+	if err == nil {
+		w.WriteString(`,"pubs":{`)
+		first := true
+		for k, p := range s.pubs {
+			var kb, pb []byte
+			if kb, err = json.Marshal(k); err != nil {
+				break
+			}
+			if pb, err = json.Marshal(p); err != nil {
+				break
+			}
+			if !first {
+				w.WriteByte(',')
+			}
+			first = false
+			w.Write(kb)
+			w.WriteByte(':')
+			if _, err = w.Write(pb); err != nil {
+				break
+			}
+		}
+		w.WriteByte('}')
 	}
 	if err == nil {
 		w.WriteString(`,"envs":[`)
@@ -675,6 +989,8 @@ func (s *Store) snapshotLocked() error {
 		return err
 	}
 	s.jsize = 0
+	s.lazy = false
+	s.noteSynced(s.written) // everything written so far is in the snapshot, and that is on the disk
 	return nil
 }
 

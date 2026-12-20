@@ -179,7 +179,7 @@ func (s *Server) vaultPut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := r.PathValue("name")
-	if !vaultNameRe.MatchString(name) || strings.Contains(name, "..") || strings.Contains(name, ".part") {
+	if !vaultNameOK(name) || strings.Contains(name, ".part") {
 		fail(w, 400, "bad file name")
 		return
 	}
@@ -200,7 +200,7 @@ func (s *Server) vaultPut(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 507, map[string]any{"error": "the vault is full", "used": used, "quota": int64(m.QuotaGB) << 30, "need": r.ContentLength})
 			return
 		}
-		if free := diskFree(s.vaultDir(m.ID)); free > 0 && free-vaultDiskReserve < r.ContentLength {
+		if free := diskFree(s.vaultDir(m.ID)); free >= 0 && free-vaultDiskReserve < r.ContentLength {
 			fail(w, 507, "the server's disk is full")
 			return
 		}
@@ -212,11 +212,39 @@ func (s *Server) vaultPut(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "disk")
 		return
 	}
-	n, err := io.Copy(f, io.LimitReader(r.Body, vaultMaxFile+1))
+	// An upload that does not say its size is stopped as soon as it passes the vault's space or the room on the disk
+	// (it used to be received whole — up to 64 GB — and only then checked).
+	room := int64(vaultMaxFile)
+	if r.ContentLength <= 0 {
+		vaultMu.Lock()
+		used, _, _ := s.vaultUsed(m.ID)
+		vaultMu.Unlock()
+		var old int64 // the copy this upload replaces makes room for it
+		if fi, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			old = fi.Size()
+		}
+		if q := int64(m.QuotaGB)<<30 - (used - old); q < room {
+			room = q
+		}
+		if free := diskFree(dir); free >= 0 && free-vaultDiskReserve < room {
+			room = free - vaultDiskReserve
+		}
+		if room < 0 {
+			room = 0
+		}
+	}
+	n, err := io.Copy(f, io.LimitReader(r.Body, room+1))
+	if err == nil {
+		err = f.Sync() // on the disk before it replaces the older copy
+	}
 	f.Close()
-	if err != nil || n > vaultMaxFile {
+	if err != nil || n > room {
 		os.Remove(tmp)
-		fail(w, 400, "upload failed")
+		if n > room {
+			fail(w, 507, "the vault or the server's disk is full")
+		} else {
+			fail(w, 400, "upload failed")
+		}
 		return
 	}
 	vaultMu.Lock()
@@ -252,7 +280,7 @@ func (s *Server) vaultResumeInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := r.PathValue("name")
-	if !vaultNameRe.MatchString(name) || strings.Contains(name, "..") || strings.Contains(name, ".part") {
+	if !vaultNameOK(name) || strings.Contains(name, ".part") {
 		fail(w, 400, "bad file name")
 		return
 	}
@@ -269,7 +297,7 @@ func (s *Server) vaultResumePut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := r.PathValue("name")
-	if !vaultNameRe.MatchString(name) || strings.Contains(name, "..") || strings.Contains(name, ".part") {
+	if !vaultNameOK(name) || strings.Contains(name, ".part") {
 		fail(w, 400, "bad file name")
 		return
 	}
@@ -302,7 +330,7 @@ func (s *Server) vaultResumePut(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 507, map[string]any{"error": "the vault is full", "used": used, "quota": int64(m.QuotaGB) << 30, "need": total})
 			return
 		}
-		if free := diskFree(s.vaultDir(m.ID)); free > 0 && free-vaultDiskReserve < total {
+		if free := diskFree(s.vaultDir(m.ID)); free >= 0 && free-vaultDiskReserve < total {
 			vaultMu.Unlock()
 			fail(w, 507, "the server's disk is full")
 			return
@@ -343,7 +371,7 @@ func (s *Server) vaultGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := r.PathValue("name")
-	if !vaultNameRe.MatchString(name) || strings.Contains(name, "..") {
+	if !vaultNameOK(name) {
 		fail(w, 400, "bad file name")
 		return
 	}
@@ -363,7 +391,7 @@ func (s *Server) vaultDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := r.PathValue("name")
-	if !vaultNameRe.MatchString(name) || strings.Contains(name, "..") {
+	if !vaultNameOK(name) {
 		fail(w, 400, "bad file name")
 		return
 	}
@@ -392,6 +420,12 @@ func (s *Server) vaultList(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"files": out})
 }
 
+// vaultNameOK: a plain file name. "." and names starting with a dot are refused (20 Dec 2026): "." passed the
+// pattern and pointed at the vault's folder itself.
+func vaultNameOK(name string) bool {
+	return vaultNameRe.MatchString(name) && !strings.Contains(name, "..") && !strings.HasPrefix(name, ".")
+}
+
 // vaultSweep removes half-written uploads older than a day (a phone that lost its connection).
 func (s *Server) vaultSweep() {
 	ids, _ := os.ReadDir(filepath.Join(s.st.dir, "vault"))
@@ -406,11 +440,12 @@ func (s *Server) vaultSweep() {
 	}
 }
 
-// diskFree: bytes free on the disk holding dir (0 when unknown).
+// diskFree: bytes free on the disk holding dir; -1 when it cannot be told. (It used to answer 0 for "cannot be
+// told", so a disk with nothing left at all was taken for one whose size is unknown, and uploads went ahead.)
 func diskFree(dir string) int64 {
 	var st syscall.Statfs_t
 	if err := syscall.Statfs(dir, &st); err != nil {
-		return 0
+		return -1
 	}
 	return int64(st.Bavail) * int64(st.Bsize)
 }

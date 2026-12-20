@@ -1,1 +1,5 @@
 iteam-relay
+/relay
+/loadtest/loadtest
+deploy/__pycache__/
+*.prof

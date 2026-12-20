@@ -24,6 +24,8 @@ type pairing struct {
 	platform   string
 	expires    time.Time
 	done       map[string]any // set when approved: token, userID, deviceID, from, box
+	taken      bool           // a phone is approving it right now (done follows a moment later)
+	ip         string
 	wake       chan struct{}
 }
 
@@ -63,12 +65,17 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 	ps := s.pairStore()
 	ps.mu.Lock()
 	defer ps.mu.Unlock()
+	ip, mine := limitIP(r), 0
 	for k, p := range ps.m {
 		if time.Now().After(p.expires) {
 			delete(ps.m, k)
+		} else if p.ip == ip {
+			mine++
 		}
 	}
-	if len(ps.m) > 1000 {
+	// A few codes per address: one address asking over and over used to be able to take all 1,000 places, and
+	// nobody else could link a computer for the next five minutes.
+	if len(ps.m) > 1000 || mine >= maxPairsPerIP {
 		fail(w, 503, "busy, try again in a minute")
 		return
 	}
@@ -78,7 +85,7 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 		dev = randID(12)
 	}
 	ps.m[id] = &pairing{secretHash: hashToken(secret), pub: in.Pub, deviceID: dev, platform: in.Device.Platform,
-		expires: time.Now().Add(pairTTL), wake: make(chan struct{})}
+		expires: time.Now().Add(pairTTL), wake: make(chan struct{}), ip: ip}
 	writeJSON(w, 200, map[string]any{"pair": id, "secret": secret, "expiresIn": int(pairTTL.Seconds())})
 }
 
@@ -97,7 +104,7 @@ func (s *Server) pairWait(w http.ResponseWriter, r *http.Request) {
 		fail(w, 404, "no such link request")
 		return
 	}
-	if p.done == nil && time.Now().After(p.expires) {
+	if p.done == nil && !p.taken && time.Now().After(p.expires) {
 		delete(ps.m, id)
 		ps.mu.Unlock()
 		fail(w, 410, "the code expired — show a new one")
@@ -143,7 +150,7 @@ func (s *Server) pairApprove(w http.ResponseWriter, r *http.Request, a ctxAuth) 
 	ps := s.pairStore()
 	ps.mu.Lock()
 	p := ps.m[id]
-	if p == nil || time.Now().After(p.expires) || p.done != nil {
+	if p == nil || time.Now().After(p.expires) || p.done != nil || p.taken {
 		ps.mu.Unlock()
 		fail(w, 410, "this code expired — show a new one on the computer")
 		return
@@ -153,8 +160,10 @@ func (s *Server) pairApprove(w http.ResponseWriter, r *http.Request, a ctxAuth) 
 		fail(w, 400, "the code does not match")
 		return
 	}
-	// Taken now, so a second phone scanning the same code cannot approve it too.
-	p.done = map[string]any{}
+	// Taken now, so a second phone scanning the same code cannot approve it too. 20 Dec 2026: this used to be marked
+	// by setting an empty answer; a computer that asked in the instant before the real answer was ready was handed
+	// that empty answer, the code was used up, and the link failed although the phone said it had worked.
+	p.taken = true
 	ps.mu.Unlock()
 
 	st := s.st
@@ -165,7 +174,7 @@ func (s *Server) pairApprove(w http.ResponseWriter, r *http.Request, a ctxAuth) 
 	}
 	dev := Device{ID: devID, UserID: a.user, Platform: p.platform, LastActive: time.Now().UTC()}
 	if old := st.devices[devID]; old != nil {
-		dev.Cursor, dev.Bulk, dev.Lanes = old.Cursor, old.Bulk, old.Lanes
+		dev.Cursor, dev.Bulk, dev.Lanes, dev.Ver, dev.Region = old.Cursor, old.Bulk, old.Lanes, old.Ver, old.Region
 	}
 	st.write("device", dev)
 	tok := randID(32)

@@ -4,6 +4,7 @@ package main
 // travel as standard base64. Every call except /v1/login needs "Authorization: Bearer <token>".
 
 import (
+	"bytes"
 	"compress/gzip"
 	"crypto/rand"
 	"crypto/sha256"
@@ -21,6 +22,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -57,12 +59,34 @@ type Server struct {
 	// quietAt: when each device last got a push for a silent change (guarded by st.mu). Apple and Google throttle apps
 	// that send many pushes nobody sees, which then delays the real alerts too (19 Dec 2026).
 	quietAt map[string]time.Time
+	// When the owner was last told that a grievance or module request is waiting (see alertOwnerLocked); under st.mu.
+	ownerAlertAt time.Time
 
 	pairOnce sync.Once
 	pairs    *pairings
 
 	speedOnce sync.Once
 	speedS    *speedStats
+
+	// Limits (20 Dec 2026). Zero means "use the default" — see limits.go.
+	minFreeBytes int64         // files are refused when the disk has less than this free
+	blobUserMax  int64         // files one account may keep on the server at a time
+	pubUserMax   int64         // public records (rooms, room messages…) one account may keep
+	pubMax       int64         // all public records together (they live in memory)
+	crashMax     int64         // all crash reports together (kept apart; the oldest go)
+	noLimit      bool          // RELAY_DEV only: no request limit, for load tests on a test machine
+	bigSends     chan struct{} // how many large sends are read into memory at once
+	bigByUser    map[string]int
+	longBy       map[string]int       // requester -> long answers on their way (see hold.go); under freeMu
+	longKeyBytes map[string]int64     // …their size, per requester…
+	longBytes    [2]int64             // …and all together: [0] people who are not signed in, [1] signed in
+	holdMax      int64                // tests: the budget for long answers
+	pendAll      int64                // all of pend together
+	pend         map[string]int64     // account -> bytes of files on their way or in unfinished uploads
+	parts        map[string]*partAcct // unfinished resumable upload (its file) -> whose, how much
+	freeMu       sync.Mutex
+	freeAt       time.Time
+	freeLast     int64
 }
 
 // quietEvery: at most one push for silent changes per device in this time; the app collects the rest when opened.
@@ -144,21 +168,36 @@ func (s *Server) Routes() http.Handler {
 	m.HandleFunc("GET /v1/blobs/{id}/r", s.auth(s.blobResumeInfo))
 	m.HandleFunc("PUT /v1/blobs/{id}/r", s.auth(s.blobResumePut))
 	m.HandleFunc("GET /v1/blobs/{id}", s.auth(s.getBlob))
-	return s.limit(m)
+	// hold is outermost: the "slow down" answer of the limit goes through it too, so that no answer is ever written
+	// with a deadline left over from an earlier answer on the same connection.
+	return s.hold(s.limit(m))
 }
 
 func (s *Server) limit(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cost := 1.0
-		if r.URL.Path == "/v1/login" || r.URL.Path == "/v1/claim/start" {
+		if r.URL.Path == "/v1/login" || r.URL.Path == "/v1/claim/start" || r.URL.Path == "/v1/pair/start" {
 			cost = 10
 		}
 		// Per signed-in device (19 Dec 2026), not per internet address: a whole office on one Wi-Fi shared one limit.
-		key := clientIP(r)
+		// 20 Dec 2026: only for a session that really exists. Any "Bearer …" text used to count as a device, so a
+		// made-up token on every request got a fresh allowance each time and the limit did nothing for sign-in,
+		// linking, crash reports and the other calls that need no sign-in.
+		key := "ip:" + limitIP(r)
+		signedIn := false
 		if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") && len(h) > 27 {
-			key = "t:" + hashToken(strings.TrimPrefix(h, "Bearer "))[:16]
+			th := hashToken(strings.TrimPrefix(h, "Bearer "))
+			s.st.mu.Lock()
+			_, signedIn = s.st.sessions[th]
+			s.st.mu.Unlock()
+			if signedIn {
+				key = "t:" + th[:16]
+			}
 		}
-		if !s.limiter.allow(key, cost) {
+		if !signedIn && r.URL.Path == "/v1/pub/save" {
+			cost = 10 // crash reports from apps that are not signed in
+		}
+		if !s.noLimit && !s.limiter.allow(key, cost) {
 			s.speed().count(&s.speed().refused)
 			fail(w, 429, "slow down")
 			return
@@ -192,7 +231,7 @@ func (s *Server) auth(f authedFunc) http.HandlerFunc {
 			if d := s.st.devices[ses.DeviceID]; d != nil {
 				ver, reg := clientMeta(r)
 				if time.Since(d.LastActive) > time.Hour || (ver != "" && ver != d.Ver) || (reg != "" && reg != d.Region) {
-					s.st.write("ack", ackOp{Device: d.ID, Cursor: d.Cursor, At: time.Now().UTC(), Ver: ver, Region: reg})
+					s.st.writeLazy("ack", ackOp{Device: d.ID, Cursor: d.Cursor, At: time.Now().UTC(), Ver: ver, Region: reg})
 				}
 			}
 		}
@@ -367,7 +406,13 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	dev := Device{ID: in.Device.ID, UserID: userID, Platform: in.Device.Platform,
 		PushToken: in.Device.PushToken, Sandbox: in.Device.Sandbox, LastActive: time.Now().UTC()}
 	if old := st.devices[dev.ID]; old != nil {
-		dev.Cursor = old.Cursor
+		// The same phone signing in again keeps its whole place in the queue. 20 Dec 2026: only Cursor was kept, so
+		// the bulk lane's place was forgotten; the phone's next acknowledgement then moved it up to the live place
+		// and every bulk item it had not read yet (history, repairs, replays) was deleted. Data loss, fixed here.
+		dev.Cursor, dev.Bulk, dev.Lanes, dev.Ver, dev.Region = old.Cursor, old.Bulk, old.Lanes, old.Ver, old.Region
+		if dev.PushToken == "" {
+			dev.PushToken, dev.Sandbox = old.PushToken, old.Sandbox // signing in before the push token is known must not wipe it
+		}
 	}
 	st.write("device", dev)
 	tok := randID(32)
@@ -380,7 +425,25 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	s.st.mu.Lock()
+	s.st.beginBatch()
 	s.st.write("unsession", a.hash)
+	// A phone that signed out gets no more notifications for this account (its push token stayed on the device
+	// record, so it kept being notified after signing out).
+	// Only when this was the device's last session: a phone that signs in again at once has a new session and a
+	// new token by the time its old sign-out arrives, and that token has to stay (second review, 20 Dec 2026).
+	other := false
+	for h, x := range s.st.sessions {
+		if x.DeviceID == a.device && h != a.hash {
+			other = true
+			break
+		}
+	}
+	if d := s.st.devices[a.device]; d != nil && d.PushToken != "" && !other {
+		nd := *d
+		nd.PushToken = ""
+		s.st.write("device", nd)
+	}
+	s.st.endBatch()
 	s.st.mu.Unlock()
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }
@@ -449,11 +512,16 @@ func (s *Server) putProfile(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }
 
+// trim cuts s to at most n bytes, never in the middle of a character (a Marathi or Hindi letter is three bytes;
+// cutting inside one left a broken character at the end of a long name).
 func trim(s string, n int) string {
-	if len(s) > n {
-		return s[:n]
+	if len(s) <= n {
+		return s
 	}
-	return s
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n]
 }
 
 // putSeen: the app shares "last seen" only when the user allows it; null hides it.
@@ -470,7 +538,7 @@ func (s *Server) putSeen(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		in.Seen = &t
 	}
 	s.st.mu.Lock()
-	s.st.write("seen", seenOp{User: a.user, Seen: in.Seen})
+	s.st.writeLazy("seen", seenOp{User: a.user, Seen: in.Seen})
 	s.st.mu.Unlock()
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }
@@ -509,7 +577,12 @@ func (s *Server) profiles(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	s.st.mu.Lock()
 	defer s.st.mu.Unlock()
 	out := []profileOut{}
+	asked := map[string]bool{}
 	for _, id := range in.IDs {
+		if asked[id] {
+			continue // one id 500 times, each time with its picture, made a 200 MB answer
+		}
+		asked[id] = true
 		u := s.st.users[id]
 		if u == nil || u.PubKey == "" {
 			continue
@@ -546,8 +619,32 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	var in struct {
 		Envelopes []envIn `json:"envelopes"`
 	}
+	// A large send is read into memory whole (up to 32 MB of text, and again decoded). Only a few at a time, so a
+	// handful of phones catching up together cannot use up the server's memory (20 Dec 2026).
+	if r.ContentLength < 0 || r.ContentLength > 1<<20 {
+		release, ok := s.enterBigSend(a.user, r)
+		if !ok {
+			fail(w, 503, "busy, try again")
+			return
+		}
+		defer release()
+		// It has to keep arriving (see patient): a connection that sends nothing cannot hold its place.
+		rc := http.NewResponseController(w)
+		r.Body = &patient{r: r.Body, rc: rc, start: time.Now()}
+		defer rc.SetReadDeadline(time.Time{})
+	}
 	if err := readJSON(r, 32<<20, &in); err != nil {
+		if stalled(err) {
+			// Not the app's mistake: it is told to try again, not that its request was wrong.
+			fail(w, 503, "the send stopped arriving, try again")
+			return
+		}
 		fail(w, 400, "bad request")
+		return
+	}
+	// Messages keep flowing after files are refused: they stop only when the disk is almost completely full.
+	if free := s.diskFreeCached(); free >= 0 && free < s.minFree()/4 {
+		fail(w, 507, "the server's disk is full")
 		return
 	}
 	if len(in.Envelopes) == 0 || len(in.Envelopes) > maxBatch {
@@ -598,8 +695,8 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 			s.speed().count(&s.speed().bulkHeld)
 			continue
 		}
-		for _, d := range s.st.devices {
-			if d.UserID == e.Rcpt && d.PushToken != "" && d.ID != a.device {
+		for _, d := range s.st.devByUser[e.Rcpt] {
+			if d.PushToken != "" && d.ID != a.device {
 				if !e.Loud {
 					if s.quietAt == nil {
 						s.quietAt = map[string]time.Time{}
@@ -615,8 +712,17 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 			}
 		}
 	}
-	s.st.endBatch()
+	// On the disk before the lock is let go: nobody can be handed a message, or told "accepted" for a repeated one,
+	// that a power cut could still take back. (A flush shared between sends, outside the lock, was tried in this
+	// audit and taken out again after the independent review: a receiver could collect a message a moment before
+	// it was on the disk, and after a power cut the next message would have reused its number and been skipped.)
+	err := s.st.endBatch()
 	s.st.mu.Unlock()
+	if err != nil {
+		log.Printf("journal flush: %v", err)
+		fail(w, 500, "storage") // the app sends again; what was already kept is recognised by its id
+		return
+	}
 	for _, j := range jobs {
 		select {
 		case s.pushes <- j:
@@ -804,14 +910,41 @@ func writeJSONz(w http.ResponseWriter, r *http.Request, code int, v any) {
 		writeJSON(w, code, v)
 		return
 	}
+	// 20 Dec 2026, from a profile under load: a new compressor was made for every answer (a few hundred KB of
+	// memory each, cleared and then thrown away), which kept the server busy collecting garbage — most of its
+	// processor time. Compressors are now reused, and an answer under 1 KB ("nothing new") is sent as it is.
+	buf := jsonBufs.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer func() {
+		if buf.Cap() <= 1<<20 {
+			jsonBufs.Put(buf) // a rare 16 MB answer is not kept around
+		}
+	}()
+	if err := json.NewEncoder(buf).Encode(v); err != nil {
+		fail(w, 500, "encoding")
+		return
+	}
 	w.Header().Set("content-type", "application/json")
-	w.Header().Set("content-encoding", "gzip")
 	w.Header().Add("vary", "accept-encoding")
+	if buf.Len() < 1024 {
+		w.WriteHeader(code)
+		w.Write(buf.Bytes())
+		return
+	}
+	w.Header().Set("content-encoding", "gzip")
 	w.WriteHeader(code)
-	gz, _ := gzip.NewWriterLevel(w, gzip.BestSpeed)
-	json.NewEncoder(gz).Encode(v)
+	gz := gzipWriters.Get().(*gzip.Writer)
+	gz.Reset(w)
+	gz.Write(buf.Bytes())
 	gz.Close()
+	gz.Reset(io.Discard) // do not keep this answer's connection alive through the pool
+	gzipWriters.Put(gz)
 }
+
+var (
+	gzipWriters = sync.Pool{New: func() any { z, _ := gzip.NewWriterLevel(io.Discard, gzip.BestSpeed); return z }}
+	jsonBufs    = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+)
 
 // ack: "this device has safely stored everything up to seq". Once every device of the
 // user has acked an envelope, it is deleted from the server.
@@ -826,7 +959,21 @@ func (s *Server) ack(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		return
 	}
 	s.st.mu.Lock()
-	s.st.write("ack", ackOp{Device: a.device, Cursor: in.UpTo, Bulk: in.Bulk, Lanes: in.Lanes, At: time.Now().UTC()})
+	// Never past what exists: a wrong number from an app would otherwise put this device ahead of every message
+	// still to come, and each one would be deleted before the device saw it.
+	if in.UpTo > s.st.seq {
+		in.UpTo = s.st.seq
+	}
+	if in.Bulk > s.st.seq {
+		in.Bulk = s.st.seq
+	}
+	if in.UpTo < 0 {
+		in.UpTo = 0
+	}
+	if in.Bulk < 0 {
+		in.Bulk = 0
+	}
+	s.st.writeLazy("ack", ackOp{Device: a.device, Cursor: in.UpTo, Bulk: in.Bulk, Lanes: in.Lanes, At: time.Now().UTC()})
 	s.cleanUserLocked(a.user, time.Now())
 	s.st.mu.Unlock()
 	writeJSON(w, 200, map[string]bool{"ok": true})
@@ -836,8 +983,8 @@ func (s *Server) ack(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 func (s *Server) cleanUserLocked(user string, now time.Time) {
 	minLive, minBulk := int64(-1), int64(-1)
 	lanes := false
-	for _, d := range s.st.devices {
-		if d.UserID != user || now.Sub(d.LastActive) > deviceIdleTTL {
+	for _, d := range s.st.devByUser[user] {
+		if now.Sub(d.LastActive) > deviceIdleTTL {
 			continue
 		}
 		b := d.Cursor
@@ -864,7 +1011,7 @@ func (s *Server) cleanUserLocked(user string, now time.Time) {
 	}
 	for _, e := range list {
 		if x.drops(e) {
-			s.st.write("delenvs", x)
+			s.st.writeLazy("delenvs", x)
 			return
 		}
 	}
@@ -889,6 +1036,12 @@ func (s *Server) putBlob(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		writeJSON(w, 200, map[string]any{"ok": true, "size": existing.Size})
 		return
 	}
+	release, code, msg := s.reserveFile(a.user, r.ContentLength)
+	if msg != "" {
+		fail(w, code, msg)
+		return
+	}
+	defer release()
 	tmp := s.st.blobPath(id) + ".part" + randID(4)
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -913,8 +1066,12 @@ func (s *Server) putBlob(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 		return
 	}
 	s.st.mu.Lock()
-	s.st.write("blob", BlobMeta{ID: id, Owner: a.user, Size: n, Created: time.Now().UTC()})
+	werr := s.st.write("blob", BlobMeta{ID: id, Owner: a.user, Size: n, Created: time.Now().UTC()})
 	s.st.mu.Unlock()
+	if werr != nil {
+		fail(w, 500, "storage") // not recorded: the app must not be told the file is kept
+		return
+	}
 	writeJSON(w, 200, map[string]any{"ok": true, "size": n})
 }
 
@@ -1038,10 +1195,8 @@ func (s *Server) keyboxDelete(w http.ResponseWriter, r *http.Request, a ctxAuth)
 func (s *Server) testPush(w http.ResponseWriter, r *http.Request, a ctxAuth) {
 	s.st.mu.Lock()
 	var devs []Device
-	for _, d := range s.st.devices {
-		if d.UserID == a.user {
-			devs = append(devs, *d)
-		}
+	for _, d := range s.st.devByUser[a.user] {
+		devs = append(devs, *d)
 	}
 	s.st.mu.Unlock()
 	out := []map[string]any{}

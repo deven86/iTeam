@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -51,7 +52,10 @@ func (c *CloudKitReader) Profile(userID string) (*ckProfile, error) {
 	})
 	resp, err := c.client.Post(c.Base+"/records/lookup?ckAPIToken="+url.QueryEscape(c.Token), "application/json", bytes.NewReader(body))
 	if err != nil {
-		return nil, err
+		// Go's network errors quote the whole address, and this one carries the server's iCloud token. It is logged
+		// without the token and never sent on (20 Dec 2026: it used to reach whoever had asked).
+		log.Printf("iCloud lookup: %s", strings.ReplaceAll(err.Error(), url.QueryEscape(c.Token), "…"))
+		return nil, errors.New("iCloud is not answering — try again in a minute")
 	}
 	defer resp.Body.Close()
 	var out struct {
@@ -89,6 +93,7 @@ type claimChallenge struct {
 	priv     *ecdh.PrivateKey
 	profile  *ckProfile
 	expires  time.Time
+	ip       string
 }
 
 type claims struct {
@@ -115,13 +120,24 @@ func (s *Server) claimStart(w http.ResponseWriter, r *http.Request) {
 	}
 	priv, _ := ecdh.X25519().GenerateKey(rand.Reader)
 	id := randID(16)
+	ip := limitIP(r)
 	s.claims.mu.Lock()
+	mine := 0
 	for k, c := range s.claims.m {
 		if time.Now().After(c.expires) {
 			delete(s.claims.m, k)
+		} else if c.ip == ip {
+			mine++
 		}
 	}
-	s.claims.m[id] = &claimChallenge{legacyID: in.LegacyID, priv: priv, profile: p, expires: time.Now().Add(5 * time.Minute)}
+	// Each waiting challenge holds a profile with its picture: a few per address and a few hundred in all, so
+	// asking again and again cannot fill the memory.
+	if mine >= maxClaimsPerIP || len(s.claims.m) >= maxClaims {
+		s.claims.mu.Unlock()
+		fail(w, 429, "too many sign-ins waiting — try again in a few minutes")
+		return
+	}
+	s.claims.m[id] = &claimChallenge{legacyID: in.LegacyID, priv: priv, profile: p, expires: time.Now().Add(5 * time.Minute), ip: ip}
 	s.claims.mu.Unlock()
 	writeJSON(w, 200, map[string]string{"challengeID": id, "serverKey": base64.StdEncoding.EncodeToString(priv.PublicKey().Bytes())})
 }

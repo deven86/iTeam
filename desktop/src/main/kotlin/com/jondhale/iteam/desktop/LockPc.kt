@@ -41,6 +41,7 @@ fun LockPinSheet(title: String, onClose: () -> Unit, onOk: () -> Unit) {
     var again by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
     var tries by remember { mutableIntStateOf(0) }
+    var resetAsk by remember { mutableStateOf(false) }
     Sheet(title, onClose, 460) {
         if (first) Text("Choose a chat-lock PIN for this PC (4 to 8 digits). You'll need it to open locked chats here.", color = Look.ink, fontSize = 14.sp)
         else Text("Enter this PC's chat-lock PIN.", color = Look.ink, fontSize = 14.sp)
@@ -58,7 +59,21 @@ fun LockPinSheet(title: String, onClose: () -> Unit, onOk: () -> Unit) {
                 else { tries++; pin = ""; err = if (tries >= 5) "Too many wrong PINs. Close iTeam and try again later." else "Wrong PIN." }
             }
         }
-        if (!first) Text("Forgot it? Unlock each chat from a phone you've locked it on, or sign out of iTeam on this PC and sign in again (the locked list stays; the PIN is set again).",
-            color = Look.soft, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+        if (!first) Row(Modifier.padding(top = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("Forgot it?", color = Look.soft, fontSize = 12.sp); Spacer(Modifier.width(8.dp)); SoftBtn("Reset the chat lock") { resetAsk = true } }
+    }
+    if (resetAsk) Sheet("Reset the chat lock?", { resetAsk = false }, 480) {
+        Text("This removes the lock from every chat on this PC and the PIN. Your phones are told (a note in Notes to self), so nobody can do it without you knowing.",
+            color = Look.ink, fontSize = 14.sp)
+        ButtonBar {
+            SoftBtn("Cancel") { resetAsk = false }
+            Btn("Reset", color = Look.red) {
+                Engine.store.setPref("chats.lockPin", null); Engine.store.setPref("chats.locked", null); PcLock.open = false; Engine.tick.intValue++
+                val me = Engine.store.me
+                bg { Engine.sync.sendText("s_$me", "🔓 The chat lock on your Windows PC was reset (" + java.text.SimpleDateFormat("d MMM, h:mm a", java.util.Locale.getDefault()).format(java.util.Date()) +
+                    "). If that wasn't you, check who uses that PC.") }
+                Toast.show("Chat lock removed on this PC"); resetAsk = false; onClose()
+            }
+        }
     }
 }

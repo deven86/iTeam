@@ -23,6 +23,27 @@ object Reminders {
                 if (PcPrefs.on("notify.tasks")) Engine.notify("Task reminder", t.title + " — due " + hm(due))
             }
         }
+        // Medicine times (20 Dec 2026): for care profiles I made (myself, family, pets), at each dose time, once a day,
+        // unless the dose is already marked; the phones remind too, so this is only while the PC is open.
+        if (PcPrefs.on("notify.meds")) runCatching {
+            val today = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
+            val profs = Engine.store.miscList("care").filter { !it.p.optBoolean("deleted") && it.owner == Engine.store.me }.associateBy { it.id }
+            val doses = Engine.store.miscList("dose").map { it.id }.toSet()
+            for (m in Engine.store.miscList("med")) {
+                if (m.p.optBoolean("deleted") || !m.p.optBoolean("active", true)) continue
+                val pr = profs[m.s("profileID")] ?: continue
+                val times = m.p.optJSONArray("times")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: continue
+                for (t in times) {
+                    val at = today + t * 60_000L
+                    if (now < at || now > at + 30 * 60_000L || "${m.id}@${at / 60000}" in doses) continue
+                    // One key per medicine: the last dose time already announced (no key per day piling up).
+                    val key = "pc.medDone.${m.id}"
+                    if ((Engine.store.pref(key).toLongOrNull() ?: 0L) >= at) continue
+                    Engine.store.setPrefQuiet(key, at.toString())
+                    Engine.notify("💊 " + m.s("name") + (if (m.s("dose").isNotEmpty()) " · " + m.s("dose") else ""), "For " + pr.s("name") + " — " + hm(at) + ". Mark it in iLife Care.")
+                }
+            }
+        }
         // CRM follow-ups that have come (20 Dec 2026): once per lead and date, for leads I own or work on.
         val me = Engine.store.me
         for (l in runCatching { Engine.sync.xs("crml") }.getOrDefault(emptyList())) {

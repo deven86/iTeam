@@ -76,6 +76,9 @@ fun BuildTab(onBack: () -> Unit) {
                 if (company != null) { Spacer(Modifier.height(12.dp)); BuildSummary(all.filter { it.companyID == company.id }) }
             } else {
                 val inP = all.filter { it.projectID == project.id }
+                val photo = remember(bf(project, "photo")) { bf(project, "photo").takeIf { it.isNotEmpty() }?.let { PcLogo.decode(it) } }
+                photo?.let { androidx.compose.foundation.Image(it, "Project photo", Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(22.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    Spacer(Modifier.height(10.dp)) }
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF283C86), Color(0xFF45A247)))).padding(20.dp)) {
                     Row { Column(Modifier.weight(1f)) { Text(project.btitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text(listOf(bf(project, "type"), bf(project, "address"), bf(project, "rera").let { if (it.isEmpty()) "" else "RERA $it" }).filter { it.isNotEmpty() }.joinToString(" · "), color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp) }
@@ -133,7 +136,19 @@ internal fun BuildForm(bk: BKind, existing: Rec?, company: String, project: Stri
     var parent by remember { mutableStateOf(existing?.s("parentID") ?: presetParent) }
     var err by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf(false) }
+    var photo by remember { mutableStateOf(existing?.let { bf(it, "photo") } ?: "") }
     Sheet((if (existing == null) "New " else "Edit ") + bk.label.lowercase(), onClose, 720) {
+        if (bk.id == "project") {
+            val img = remember(photo) { photo.takeIf { it.isNotEmpty() }?.let { PcLogo.decode(it) } }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                img?.let { androidx.compose.foundation.Image(it, "Project photo", Modifier.size(160.dp, 100.dp).clip(RoundedCornerShape(12.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop); Spacer(Modifier.width(12.dp)) }
+                SoftBtn(if (img == null) "Add a project photo…" else "Change photo…") {
+                    val f = Files.pick("Project photo").firstOrNull() ?: return@SoftBtn
+                    PcPhoto.shrink(f, 900)?.let { photo = it } ?: Toast.show("That file isn't a picture iTeam can read", ok = false) }
+                if (img != null) { Spacer(Modifier.width(6.dp)); SoftBtn("Remove", color = Look.redText) { photo = "" } }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
         if (pk != null) { Text(BuildKinds.of(pk).label + " it belongs to", color = Look.soft, fontSize = 12.sp)
             Column(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState())) { Choice(all.filter { it.bkind == pk && it.projectID == project }.map { it.id to it.btitle.ifEmpty { "(no name)" } }, parent) { parent = it } } }
         if (bk.statuses.isNotEmpty()) { Text("Status", color = Look.soft, fontSize = 12.sp); Choice(bk.statuses.map { it to it }, status) { status = it } }
@@ -154,6 +169,7 @@ internal fun BuildForm(bk: BKind, existing: Rec?, company: String, project: Stri
                 val f = mutableMapOf<String, String>()
                 for (fd in bk.fields) { val v = (vals[fd.key] ?: "").trim()
                     f[fd.key] = if (fd.type == BT.date && v.isNotEmpty()) (parseDay(v)?.let { BuildData.dateString(it + 10 * 3_600_000L) } ?: run { err = "Write dates like 25-12-2026."; return@Btn }) else v }
+                if (bk.id == "project") f["photo"] = photo
                 bg {
                     when {
                         bk.id == "company" && existing == null -> Engine.sync.bCreateCompany(f)

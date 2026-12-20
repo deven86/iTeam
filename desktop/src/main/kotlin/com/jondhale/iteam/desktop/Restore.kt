@@ -25,7 +25,7 @@ object PcRestore {
         val head = ByteArray(5 + 16 + 12)
         var n = 0; while (n < head.size) { val r = input.read(head, n, head.size - n); if (r < 0) break; n += r }
         if (n < head.size || !head.copyOfRange(0, 4).contentEquals(MAGIC))
-            throw IllegalArgumentException("This isn't an iTeam Android backup. On the phone: iTeam → Settings → Backup.")
+            throw IllegalArgumentException("This isn't an iTeam backup file. Make one on a phone (Settings → Backup) or a PC (Settings → Storage & backup).")
         val salt = head.copyOfRange(5, 21); val nonce = head.copyOfRange(21, 33)
         val key = SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
             .generateSecret(PBEKeySpec(password.toCharArray(), salt, 210_000, 256)).encoded, "AES")

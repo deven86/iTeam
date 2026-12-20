@@ -81,7 +81,7 @@ fun SettingsHome() {
                     "people" -> PeopleSec()
                     "companies" -> CompaniesSec()
                     "modules" -> ModulesSec()
-                    "storage" -> { StorageCard(canMove = false); Spacer(Modifier.height(16.dp)); BackupAndServerCard(); Spacer(Modifier.height(16.dp)); Group("Bring older chats from a phone backup") { RestoreButton() } }
+                    "storage" -> { StorageCard(canMove = false); Spacer(Modifier.height(16.dp)); BackupAndServerCard(); Spacer(Modifier.height(16.dp)); Group("Restore from a backup file") { RestoreButton() } }
                     "ai" -> { AiCard(); Spacer(Modifier.height(16.dp)); AutopilotCardPc() }
                     "tools" -> ToolsSec()
                     else -> HelpSec()
@@ -141,7 +141,8 @@ private fun NotifySec() {
     Group("Windows notifications", "Shown at the bottom right when iTeam is open but not in front.") {
         PcToggle("notify.messages", "New messages", "Who sent it and the first words")
         PcToggle("notify.preview", "Show message text", "Turn off to show only who sent it")
-        PcToggle("notify.tasks", "Task reminders", "When a task you're on is due")
+        PcToggle("notify.tasks", "Task reminders", "When a task you're on is due, and CRM follow-ups that have come")
+        PcToggle("notify.meds", "Medicine times", "For the iLife Care people and pets you added, while iTeam is open on this PC")
         ButtonBar { SoftBtn("Send a test notification") { Engine.notify("iTeam", "This is how new messages appear on this PC."); Toast.show("Sent — look at the bottom right of the screen") } }
     }
     Group("Your phone", "Messages you send from this PC now also reach your own phone (quietly — no notification for your own message). Other people's phones get a notification at once.") {}

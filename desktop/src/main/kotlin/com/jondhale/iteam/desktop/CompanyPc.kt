@@ -265,3 +265,22 @@ private fun VoiceReplySheet(r: Rec, onClose: () -> Unit) {
         ButtonBar { SoftBtn("Close") { onClose() }; Btn("Save") { val st = status; val rp = reply; bg { Engine.sync.voiceUpdate(r, st, rp) }; Toast.show("Saved"); onClose() } }
     }
 }
+
+/** A photo made small enough to travel inside a record (as the phones do for project photos): JPEG, Base64. */
+object PcPhoto {
+    fun shrink(f: File, maxSide: Int): String? {
+        val src = runCatching { javax.imageio.ImageIO.read(f) }.getOrNull() ?: return null
+        val k = minOf(1.0, maxSide.toDouble() / maxOf(src.width, src.height))
+        val w = maxOf(1, (src.width * k).toInt()); val h = maxOf(1, (src.height * k).toInt())
+        val out = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        val g = out.createGraphics(); g.color = java.awt.Color.WHITE; g.fillRect(0, 0, w, h)
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC); g.drawImage(src, 0, 0, w, h, null); g.dispose()
+        return runCatching {
+            val bos = java.io.ByteArrayOutputStream()
+            val wr = javax.imageio.ImageIO.getImageWritersByFormatName("jpg").next()
+            val p = wr.defaultWriteParam; p.compressionMode = javax.imageio.ImageWriteParam.MODE_EXPLICIT; p.compressionQuality = 0.8f
+            javax.imageio.ImageIO.createImageOutputStream(bos).use { ios -> wr.output = ios; wr.write(null, javax.imageio.IIOImage(out, null, null), p) }
+            wr.dispose(); java.util.Base64.getEncoder().encodeToString(bos.toByteArray())
+        }.getOrNull()
+    }
+}

@@ -430,9 +430,9 @@ internal fun RestoreButton() {
     var done by remember { mutableStateOf(false) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         OutlinedButton({
-            val ch = javax.swing.JFileChooser().apply { dialogTitle = "Choose your iTeam Android backup file" }
+            val ch = javax.swing.JFileChooser().apply { dialogTitle = "Choose your iTeam backup file (from a phone or a PC)" }
             if (ch.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) { file = ch.selectedFile; note = "" }
-        }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(if (file == null) "Bring chats from my Android backup" else file!!.name, maxLines = 1) }
+        }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(if (file == null) "Restore from a backup file (phone or PC)" else file!!.name, maxLines = 1) }
         if (file != null && !done) {
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(pass, { pass = it }, label = { Text("Backup password") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -449,7 +449,8 @@ internal fun RestoreButton() {
         }
         if (done) { Spacer(Modifier.height(8.dp)); Button({ kotlin.system.exitProcess(0) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Close iTeam") } }
         if (note.isNotEmpty()) Text(note, Modifier.padding(top = 8.dp), color = if (done) Glass.accent else Color(0xFFB26A00), fontSize = 12.sp)
-        Text("On the phone: iTeam → Settings → Backup. The file is in Google Drive or wherever you saved it — download it to this PC first.",
+        Text("From an Android phone: iTeam → Settings → Backup (download the file to this PC first). From a PC: Settings → Storage & backup → Save backup to a file. " +
+            "Restoring replaces what iTeam has on this PC now with what's in the backup.",
             Modifier.padding(top = 8.dp), color = Glass.soft, fontSize = 11.sp)
     }
 }

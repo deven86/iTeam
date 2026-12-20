@@ -50,7 +50,12 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    packaging { resources { excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/*.kotlin_module") } }
+    packaging {
+        resources { excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/*.kotlin_module") }
+        // The website APK stores its code and native libraries compressed (20 Dec 2026): it had grown to 95 MB, and the
+        // website's file limit is 100 MB. How the app works doesn't change. Play builds keep Google's default.
+        if (project.hasProperty("smallApk")) { dex { useLegacyPackaging = true }; jniLibs { useLegacyPackaging = true } }
+    }
 }
 
 dependencies {

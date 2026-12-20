@@ -68,8 +68,9 @@ jobs:
           [ -n "$CK_API_TOKEN" ] || echo "::warning::CK_API_TOKEN secret missing — the app will open but can't connect."
           export VERSION_CODE=$(( ($(date +%s) - 1735689600) / 60 ))
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"     # the same number goes into version.json below
-          gradle -p android assembleRelease --no-daemon
+          gradle -p android assembleRelease --no-daemon -PsmallApk=true
           mkdir -p out && cp android/app/build/outputs/apk/release/*.apk "out/iTeam${ITEAM_RELAY:+-Next}-${GITHUB_RUN_NUMBER}.apk"
+          ls -l out/*.apk   # size of the website APK (its file limit is 100 MB)
       - uses: actions/upload-artifact@v4
         with:
           name: iTeam-android-apk

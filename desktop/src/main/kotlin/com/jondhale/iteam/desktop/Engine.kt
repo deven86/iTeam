@@ -52,7 +52,9 @@ object Engine {
                     val after = unreadNow()
                     // Who wrote and what (19 Dec 2026), as the phones show it; Settings → Notifications can turn it off.
                     if (after > before && !focused && PcPrefs.on("notify.messages")) {
-                        val n = notices.lastOrNull()
+                        // A locked chat never shows who wrote or what (20 Dec 2026).
+                        val lockedSet = runCatching { store.prefList("chats.locked", emptyList()).toSet() }.getOrDefault(emptySet())
+                        val n = notices.lastOrNull()?.takeIf { it.conv !in lockedSet }
                         if (n != null && notices.size == 1) notify(n.title, if (PcPrefs.on("notify.preview")) n.text.take(160) else "New message")
                         else notify("iTeam", "${after - before} new message${if (after - before == 1) "" else "s"}" + (n?.let { " · latest from ${it.title}" } ?: ""))
                     }

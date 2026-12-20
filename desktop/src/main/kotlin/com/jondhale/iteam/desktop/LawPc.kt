@@ -318,6 +318,8 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
     var confirmDelete by remember(m.id) { mutableStateOf(false) }
     var closingHearing by remember(m.id) { mutableStateOf<Rec?>(null) }
     var closingCase by remember(m.id) { mutableStateOf<Rec?>(null) }
+    var askAi by remember(m.id) { mutableStateOf(false) }
+    if (askAi) AskMatterSheet(m.id) { askAi = false }
     val hearings = kids.filter { it.kind == "hearing" }
     val next = hearings.filter { it.status == "Upcoming" && it.date != null && dayDiff(it.date!!) >= 0 }.minByOrNull { it.date!! }
     val last = hearings.filter { it.date != null && dayDiff(it.date!!) < 0 }.maxByOrNull { it.date!! }
@@ -331,6 +333,7 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
                     Text(m.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     listOf(m.s("subtitle"), m.s("phone")).filter { it.isNotEmpty() }.forEach { Text(it, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp) }
                 }
+                if (AiSettings.allows(Engine.store, AiFeature.LAW)) { HeaderBtn("✨ Ask AI") { askAi = true }; Spacer(Modifier.width(6.dp)) }
                 if (owner) { HeaderBtn("Edit") { editMatter = true }; Spacer(Modifier.width(6.dp)); HeaderBtn("Delete") { confirmDelete = true }; Spacer(Modifier.width(6.dp)) }
                 HeaderBtn("Close") { onClose() }
             }
@@ -843,5 +846,20 @@ private fun StudentForm(values: MutableMap<BK, String>, extras: MutableMap<Strin
     if (custom.isNotEmpty()) FormSection("School's own fields", "Added by the school in its set-up.") { grid(custom) }
     if (canAll) FormSection("Notes") {
         Field(values[BK.notes] ?: "", { values[BK.notes] = it }, "Anything else about this admission", Modifier.fillMaxWidth(), singleLine = false, minHeight = 90)
+    }
+}
+
+/** ✨ A question about one court matter, answered only from its records (Android: AskMatterDialog). */
+@Composable
+private fun AskMatterSheet(matterID: String, onClose: () -> Unit) {
+    var q by remember { mutableStateOf("") }
+    var go by remember { mutableStateOf<String?>(null) }
+    go?.let { question -> AiAnswerSheet("About this matter", { Ai.matterQuestion(Engine.store, matterID, question) }) { go = null; onClose() }; return }
+    Sheet("✨ Ask AI about this matter", onClose, 600) {
+        Field(q, { q = it }, "Next date? Fees due? What happened last time?", Modifier.fillMaxWidth(), singleLine = false, minHeight = 80, label = "Question")
+        Spacer(Modifier.height(8.dp))
+        Choice(listOf("What is the next date and its purpose?", "What fees are due?", "Summarise this matter").map { it to it }, q) { q = it }
+        Text("Only this matter's records are sent, to the AI you chose in Settings → AI assistant. AI can be wrong — check before acting.", color = Look.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        ButtonBar { SoftBtn("Cancel") { onClose() }; Btn("Ask", enabled = q.isNotBlank()) { go = q.trim() } }
     }
 }

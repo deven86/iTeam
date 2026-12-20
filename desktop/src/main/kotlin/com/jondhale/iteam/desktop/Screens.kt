@@ -148,20 +148,32 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
     var newChat by remember { mutableStateOf(false) }
     if (newChat) NewChatSheet({ newChat = false }) { id -> open = id }
     val t = Look.t
-    val convs = remember(tick, query) {
+    val lockedSet = remember(tick) { PcLock.locked() }
+    var askPin by remember { mutableStateOf<(() -> Unit)?>(null) }
+    askPin?.let { after -> LockPinSheet("Locked chats", { askPin = null }) { askPin = null; PcLock.open = true; after() } }
+    // A locked chat asked for from elsewhere (Activity, Approvals) waits for the PIN.
+    LaunchedEffect(startChat) { val s = startChat; if (s != null && s in lockedSet && !PcLock.open) { open = null; askPin = { open = s } } }
+    // Locked chats close again when iTeam's window is left (the phones: when the app goes to the background).
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1500); if (PcLock.open && !Engine.focused) { PcLock.open = false; if (open?.let { o -> PcLock.isLocked(o) } == true) open = null } } }
+    val inboxN = rememberInboxCount()
+    val convs = remember(tick, query, PcLock.open) {
         synchronized(Engine.store) { Engine.store.convs.values.filter { !it.left }.map { it.copy() } }
+            .filter { (it.id in lockedSet) == PcLock.open }
             .filter { query.isBlank() || chatTitle(it).contains(query, true) }
             .sortedByDescending { it.updated }
     }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(330.dp).fillMaxHeight().background(t.list)) {
             Row(Modifier.padding(16.dp, 16.dp, 16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Title("Chats", Modifier.weight(1f))
+                Title(if (PcLock.open) "Locked chats" else "Chats", Modifier.weight(1f))
+                if (inboxN > 0) { SoftBtn("✅ $inboxN") { Nav.module = "approvals"; Nav.moduleKey++; Nav.goTab("modules") }; Spacer(Modifier.width(6.dp)) }
                 Btn("+ New") { newChat = true }
                 Spacer(Modifier.width(8.dp))
                 SoftBtn("Refresh") { Engine.refreshNow() }
             }
             Field(query, { query = it }, "Search", Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+            if (PcLock.open) SoftBtn("‹ Back to chats (lock again)", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { PcLock.open = false; if (open?.let { o -> o in lockedSet } == true) open = null }
+            else if (lockedSet.isNotEmpty()) SoftBtn("🔒 Locked chats (${lockedSet.size})", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { askPin = {} }
             if (status.isNotEmpty()) Text(status, Modifier.padding(16.dp, 8.dp), color = Look.orangeText, fontSize = 12.sp)
             if (convs.isEmpty()) {
                 Text("A new device starts empty: the server only keeps messages that haven't been collected yet. New messages arrive here from now on. " +
@@ -304,6 +316,12 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
             Spacer(Modifier.weight(1f))
             val muted = remember(tick, id) { isMuted(id) }
             SoftBtn(if (muted) "🔕 Muted" else "🔔 Mute") { setMuted(id, !muted) }
+            val chatLocked = remember(tick, id) { PcLock.isLocked(id) }
+            var lockAsk by remember(id) { mutableStateOf(false) }
+            if (lockAsk) LockPinSheet(if (chatLocked) "Unlock this chat" else "Lock this chat", { lockAsk = false }) {
+                lockAsk = false; PcLock.setLocked(id, !chatLocked)
+                Toast.show(if (chatLocked) "Chat unlocked" else "Chat locked — it's under 🔒 Locked chats, behind your PIN") }
+            Spacer(Modifier.width(6.dp)); SoftBtn(if (chatLocked) "🔓 Unlock" else "🔒 Lock") { lockAsk = true }
             if (com.jondhale.iteam.AiSettings.enabled(Engine.store)) { Spacer(Modifier.width(6.dp)); SoftBtn("✨ What did I miss?") { missed = true } }
             if (conv != null && conv.isGroup && com.jondhale.iteam.GroupAi.isOn(Engine.store, id) && com.jondhale.iteam.AiSettings.allows(Engine.store, com.jondhale.iteam.AiFeature.GROUP)) {
                 Spacer(Modifier.width(6.dp)); SoftBtn("📊 Group report") { groupReport = true } }

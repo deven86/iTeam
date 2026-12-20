@@ -52,6 +52,7 @@ fun ModulesTab() {
     if (open == "build") { WithConnected("build") { BuildTab { open = null } }; return }
     if (open == "stockpro") { WithConnected("stock") { StockTab { open = null } }; return }
     if (open == "activity") { ActivityTab { open = null }; return }
+    if (open == "approvals") { ApprovalsTab { open = null }; return }
     if (open == "society") { WithConnected("society") { SocietyTab { open = null } }; return }
     if (open == "gym") { WithConnected("gym") { GymTab { open = null } }; return }
     if (open == "life") { WithConnected("care") { LifeTab { open = null } }; return }
@@ -63,10 +64,12 @@ fun ModulesTab() {
     if (sp != null) { WithConnected(sp.module) { BizModuleTab(sp) { open = null } }; return }
     val counts = remember(tick) { Engine.store.bizList().filter { !it.deleted && it.parentID.isEmpty() }.groupBy { it.module }.mapValues { it.value.size } }
     var q by remember { mutableStateOf("") }
+    val inboxN = rememberInboxCount()
     data class Tile(val id: String, val title: String, val sub: String, val icon: String, val colors: List<Color>)
     val specials = listOf(
         Tile("sales", "Sales & enquiries", "Leads, pipeline, quotes", "📈", listOf(Color(0xFF11998E), Color(0xFF38EF7D))),
         Tile("activity", "Activity", "Every change in your chats", "🔔", listOf(Color(0xFF654EA3), Color(0xFFEAAFC8))),
+        Tile("approvals", "Approvals", if (inboxN > 0) "$inboxN waiting for you" else "Everything waiting on you", "✅", listOf(Color(0xFF11998E), Color(0xFF38EF7D))),
         Tile("work", "Meetings, polls & approvals", "Across all your chats", "🗳️", listOf(Color(0xFF4568DC), Color(0xFFB06AB3))),
         Tile("build", "Construction", "Projects, units, bookings, stock", "🏗️", listOf(Color(0xFF283C86), Color(0xFF45A247))),
         Tile("stockpro", "Stock Pro", "Stores, items, requirements, dead stock", "📦", listOf(Color(0xFFF7971E), Color(0xFFFF5E62))),

@@ -66,6 +66,8 @@ fun LawTab() {
     var stage by remember { mutableStateOf("Active") }
     var newMatter by remember { mutableStateOf(false) }
     var diary by remember { mutableStateOf(false) }
+    var ledger by remember { mutableStateOf(false) }
+    if (ledger) FeeLedgerSheet(matters, kids) { ledger = false }
     val now = System.currentTimeMillis()
     val week = now + 7 * 86_400_000L
     val upcoming = kids.filter { !isDone(it) && (it.whenMs()?.let { w -> w < week } ?: false) && it.kind in listOf("hearing", "deadline", "fee", "approval", "vakalat", "question") }
@@ -86,6 +88,8 @@ fun LawTab() {
                 SoftBtn("Cause list") { diary = true; open = null }
                 Spacer(Modifier.width(8.dp))
                 SoftBtn("Report PDF") { lawReport(matters, kids) }
+                Spacer(Modifier.width(8.dp))
+                SoftBtn("💰 Fee ledger") { ledger = true }
                 Spacer(Modifier.weight(1f))
                 Btn("New matter") { newMatter = true }
             }
@@ -861,5 +865,53 @@ private fun AskMatterSheet(matterID: String, onClose: () -> Unit) {
         Choice(listOf("What is the next date and its purpose?", "What fees are due?", "Summarise this matter").map { it to it }, q) { q = it }
         Text("Only this matter's records are sent, to the AI you chose in Settings → AI assistant. AI can be wrong — check before acting.", color = Look.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         ButtonBar { SoftBtn("Cancel") { onClose() }; Btn("Ask", enabled = q.isNotBlank()) { go = q.trim() } }
+    }
+}
+
+/** 💰 Fee ledger across all matters (20 Dec 2026): what each client owes (fees and case expenses to recover) and what
+ *  has come in, with totals and a PDF — the per-matter "Money on this matter", for the whole practice. */
+@Composable
+private fun FeeLedgerSheet(matters: List<Rec>, kids: List<Rec>, onClose: () -> Unit) {
+    var dueOnly by remember { mutableStateOf(true) }
+    val rows = remember(matters, kids) {
+        val byParent = kids.groupBy { it.parentID }
+        matters.map { m -> m to LegalMoney.totals(byParent[m.id] ?: emptyList()) }.filter { (_, t) -> t.feesDue + t.feesPaid + t.spent > 0 }
+            .sortedByDescending { it.second.totalDue }
+    }
+    val shown = if (dueOnly) rows.filter { it.second.totalDue > 0 } else rows
+    val due = rows.sumOf { it.second.totalDue }; val got = rows.sumOf { it.second.feesPaid + it.second.recovered }; val spent = rows.sumOf { it.second.spent }
+    Sheet("Fee ledger — all matters", onClose, 900) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatTile("Due from clients", inr(due), Look.red, Modifier.weight(1f), 0)
+            StatTile("Received", inr(got), Look.green, Modifier.weight(1f), 50)
+            StatTile("Case expenses", inr(spent), Look.orange, Modifier.weight(1f), 100)
+        }
+        Spacer(Modifier.height(12.dp))
+        Choice(listOf(true to "Only with money due", false to "All matters with money"), dueOnly) { dueOnly = it }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            listOf("Matter" to 3f, "Fees due" to 1.2f, "Expenses to recover" to 1.4f, "Received" to 1.2f, "Total due" to 1.2f).forEach { (h, w) ->
+                Text(h, Modifier.weight(w), color = Look.soft, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        }
+        if (shown.isEmpty()) Text(if (dueOnly) "Nothing due. 🎉" else "No fees or expenses entered yet.", color = Look.soft, fontSize = 13.sp)
+        shown.forEach { (m, t) ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(3f)) { Text(m.title, color = Look.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    m.subjectID.takeIf { it.isNotEmpty() }?.let { Text(Engine.store.name(it), color = Look.soft, fontSize = 11.sp) } }
+                Text(inr(t.feesDue), Modifier.weight(1.2f), color = Look.ink, fontSize = 13.sp)
+                Text(inr(t.toRecover), Modifier.weight(1.4f), color = Look.ink, fontSize = 13.sp)
+                Text(inr(t.feesPaid + t.recovered), Modifier.weight(1.2f), color = Look.greenText, fontSize = 13.sp)
+                Text(inr(t.totalDue), Modifier.weight(1.2f), color = if (t.totalDue > 0) Look.redText else Look.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        ButtonBar {
+            SoftBtn("Close") { onClose() }
+            Btn("📄 PDF") {
+                val lines = mutableListOf("Due from clients: ${money(due)} · Received: ${money(got)} · Case expenses: ${money(spent)}", "")
+                shown.forEach { (m, t) -> lines += "• ${m.title}" + (m.subjectID.takeIf { it.isNotEmpty() }?.let { " (" + Engine.store.name(it) + ")" } ?: "") +
+                    " — fees due ${money(t.feesDue)}, expenses to recover ${money(t.toRecover)}, received ${money(t.feesPaid + t.recovered)}, total due ${money(t.totalDue)}" }
+                bg { PdfMaker.make("Legal", "Fee ledger", lines) }
+            }
+        }
     }
 }

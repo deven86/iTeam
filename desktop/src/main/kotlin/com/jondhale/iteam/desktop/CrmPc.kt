@@ -114,6 +114,8 @@ private fun LeadPane(l: Rec, tick: Int, onClose: () -> Unit) {
         acts.forEach { a -> Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(Look.t.card).padding(10.dp)) {
             Text(a.s("kind").replaceFirstChar { it.uppercase() } + " · " + a.s("title") + (if (a.p.optDouble("amount", 0.0) > 0) " · " + inr(a.p.optDouble("amount", 0.0)) else ""), color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Text(listOf(a.p.optDouble("date", 0.0).takeIf { it > 0 }?.let { dateText(SwiftDate.toMillis(it)) } ?: "", a.s("detail"), a.s("acceptance").let { if (it.isEmpty()) "" else "Client: $it" }).filter { it.isNotEmpty() }.joinToString(" · "), color = Look.soft, fontSize = 12.sp)
+            // 🧾 A quote as a branded PDF (20 Dec 2026): the company's logo, the client, what is offered and the amount.
+            if (a.s("kind") == "quote") Row(Modifier.padding(top = 6.dp)) { SoftBtn("📄 Quote PDF") { quotePdf(l, a) } }
         } }
     }
     act?.let { k ->
@@ -329,4 +331,18 @@ private fun ApprovalSheet(onClose: () -> Unit) {
                 val c = conv; val t = title.trim(); val d = details.trim(); val a = amount.toDoubleOrNull(); val w = who.toList()
                 bg { Engine.sync.askApproval(c, t, d, a, w) }; Toast.show("Sent for approval"); onClose() } }
     }
+}
+
+/** The quote as a PDF with the lead's company logo and name (or the iTeam logo), ready to send. */
+private fun quotePdf(l: Rec, a: Rec) {
+    val amount = a.p.optDouble("amount", 0.0).let { if (it.isNaN()) 0.0 else it }
+    val lines = listOfNotNull(
+        "To: " + l.s("name") + (if (l.s("company").isNotEmpty()) ", " + l.s("company") else ""),
+        l.s("phone").takeIf { it.isNotEmpty() }?.let { "Phone: $it" }, l.s("email").takeIf { it.isNotEmpty() }?.let { "Email: $it" },
+        "Date: " + dateText(a.p.optDouble("date", 0.0).takeIf { it > 0 }?.let { SwiftDate.toMillis(it) } ?: a.created), "",
+        "## " + a.s("title").ifEmpty { "Quotation" }, a.s("detail").takeIf { it.isNotEmpty() }, "",
+        if (amount > 0) "Amount: " + money(amount) else null,
+        a.s("acceptance").takeIf { it.isNotEmpty() }?.let { "Client's answer: $it" }, "",
+        "From: " + Engine.store.myName)
+    bg { PdfMaker.make("CRM", "Quotation — " + l.s("name"), lines, company = l.s("companyID").ifEmpty { null }) }
 }

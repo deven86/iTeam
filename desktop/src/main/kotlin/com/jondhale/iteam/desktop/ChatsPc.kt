@@ -158,6 +158,7 @@ fun GroupInfoSheet(convID: String, onClose: () -> Unit) {
                 Chip(l, k !in c.toolsOff) { if (creator) bg { Engine.sync.setToolsOff(convID, if (k in c.toolsOff) c.toolsOff - k else c.toolsOff + k); Engine.tick.intValue++ } } } } }
             Text("Off now: " + c.toolsOff.mapNotNull { k -> GroupTools.all.firstOrNull { it.first == k }?.second }.ifEmpty { listOf("nothing") }.joinToString(", "), color = Look.soft, fontSize = 12.sp)
         }
+        FormSection("Task ranks in this group") { GroupRanks(convID) }
         FormSection("Group AI", "Reports run on this PC with your own AI (Settings → AI assistant); no key is shared.") {
             var gOn by remember { mutableStateOf(GroupAi.isOn(Engine.store, convID)) }
             val ready = AiSettings.enabled(Engine.store) && AiSettings.ready(Engine.store)

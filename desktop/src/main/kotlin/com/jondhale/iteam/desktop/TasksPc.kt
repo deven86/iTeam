@@ -91,6 +91,8 @@ fun TasksTab() {
     var open by remember { mutableStateOf(ShotStart.task) }
     var creating by remember { mutableStateOf(ShotStart.form == "task") }
     var reports by remember { mutableStateOf(false) }
+    var badges by remember { mutableStateOf(false) }
+    if (badges) BadgesSheet { badges = false }
     val all = remember(tick) { Engine.store.taskList() }
     val active = all.filter { it.status != "done" }
     val mine = active.filter { me in it.assignees || it.assignees.isEmpty() }
@@ -108,6 +110,8 @@ fun TasksTab() {
         Column(Modifier.width(500.dp).fillMaxHeight().background(Look.t.list).padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Title("Tasks", Modifier.weight(1f))
+                SoftBtn("🏅 Badges") { badges = true }
+                Spacer(Modifier.width(8.dp))
                 SoftBtn("Reports") { reports = true }
                 Spacer(Modifier.width(8.dp))
                 SoftBtn("Export PDF") { exportTasks(names[filter], shown, all) }

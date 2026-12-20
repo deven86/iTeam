@@ -58,7 +58,8 @@ object PcLinks {
         "legal" -> "law" to null
         "meetings" -> "modules" to "work"
         "crm" -> "modules" to "sales"
-        "build", "stock" -> "modules" to "build"
+        "build" -> "modules" to "build"
+        "stock" -> "modules" to "stockpro"
         "society" -> "modules" to "society"
         "gym" -> "modules" to "gym"
         "care", "doctor", "events" -> "modules" to "life"

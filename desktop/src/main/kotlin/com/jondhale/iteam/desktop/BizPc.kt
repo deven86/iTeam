@@ -50,6 +50,7 @@ fun ModulesTab() {
     val tick by Engine.tick
     if (open == "sales") { WithConnected("crm") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; SalesTab() } }; return }
     if (open == "build") { WithConnected("build") { BuildTab { open = null } }; return }
+    if (open == "stockpro") { WithConnected("stock") { StockTab { open = null } }; return }
     if (open == "society") { WithConnected("society") { SocietyTab { open = null } }; return }
     if (open == "gym") { WithConnected("gym") { GymTab { open = null } }; return }
     if (open == "life") { WithConnected("care") { LifeTab { open = null } }; return }
@@ -66,6 +67,7 @@ fun ModulesTab() {
         Tile("sales", "Sales & enquiries", "Leads, pipeline, quotes", "📈", listOf(Color(0xFF11998E), Color(0xFF38EF7D))),
         Tile("work", "Meetings, polls & approvals", "Across all your chats", "🗳️", listOf(Color(0xFF4568DC), Color(0xFFB06AB3))),
         Tile("build", "Construction", "Projects, units, bookings, stock", "🏗️", listOf(Color(0xFF283C86), Color(0xFF45A247))),
+        Tile("stockpro", "Stock Pro", "Stores, items, requirements, dead stock", "📦", listOf(Color(0xFFF7971E), Color(0xFFFF5E62))),
         Tile("society", "Society & apartments", "Flats, maintenance, visitors", "🏢", listOf(Color(0xFFDA4453), Color(0xFF89216B))),
         Tile("gym", "Gym & Training", "Members, plans, sessions", "🏋️", listOf(Color(0xFFF7971E), Color(0xFFFF5F6D))),
         Tile("life", "Events, Views & iLife Care", "Invites, posts, medicines", "🎉", listOf(Color(0xFFEE0979), Color(0xFFFF6A00))),

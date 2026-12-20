@@ -69,7 +69,6 @@ fun Sync.taskHist(taskID: String, text: String, at: Long = System.currentTimeMil
     store.setPrefQuiet(k, arr.toString())
 }
 fun Sync.procBridge(p: org.json.JSONObject) {}
-fun Sync.reqRepairStock() {}
 
 
 /** The phones' full-screen page (Premium.kt), as a large window on the PC (used by the Wonders "play the whole day"). */

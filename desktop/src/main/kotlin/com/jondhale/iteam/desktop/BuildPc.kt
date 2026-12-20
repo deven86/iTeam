@@ -126,11 +126,11 @@ private fun BuildSummary(rs: List<Rec>) {
 }
 
 @Composable
-private fun BuildForm(bk: BKind, existing: Rec?, company: String, project: String, all: List<Rec>, onClose: () -> Unit) {
+internal fun BuildForm(bk: BKind, existing: Rec?, company: String, project: String, all: List<Rec>, presetParent: String = "", onClose: () -> Unit) {
     val vals = remember { mutableStateMapOf<String, String>().apply { bk.fields.forEach { f -> put(f.key, existing?.let { r -> bf(r, f.key).let { v -> if (f.type == BT.date) BuildData.date(v)?.let { SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).format(java.util.Date(it)) } ?: "" else v } } ?: "") } } }
     var status by remember { mutableStateOf(existing?.status ?: bk.statuses.firstOrNull() ?: "") }
     val pk = parentOf[bk.id]
-    var parent by remember { mutableStateOf(existing?.s("parentID") ?: "") }
+    var parent by remember { mutableStateOf(existing?.s("parentID") ?: presetParent) }
     var err by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf(false) }
     Sheet((if (existing == null) "New " else "Edit ") + bk.label.lowercase(), onClose, 720) {

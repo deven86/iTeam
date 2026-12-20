@@ -31,7 +31,7 @@ dependencies {
 
 // The engine is the Android app's own code (one source for both): these files are copied in at build time.
 val sharedFiles = listOf("Sky.kt", "SchoolSetup.kt", "Rooms.kt", "SalaryCore.kt", "Pairing.kt", "Scenes.kt", "Wonders.kt", "WonderSpecs.kt", "WonderPacks.kt", "LawCourts.kt", "Store.kt", "Crypto.kt", "CloudKit.kt", "Relay.kt", "Sync.kt", "AttFin.kt", "Phase3b.kt", "Phase4.kt",
-    "Records.kt", "Extras2.kt", "BuildSpec.kt", "BizSpec.kt", "Currency.kt", "StockCore.kt", "AiCore.kt", "FightRoster.kt", "AutopilotCore.kt", "ScanCore.kt", "TrailCore.kt", "ApprovalsCore.kt", "BadgesCore.kt")
+    "Records.kt", "Extras2.kt", "BuildSpec.kt", "BizSpec.kt", "Currency.kt", "StockCore.kt", "AiCore.kt", "FightRoster.kt", "AutopilotCore.kt", "ScanCore.kt", "TrailCore.kt", "ApprovalsCore.kt", "BadgesCore.kt", "TodayCore.kt")
 val copyShared by tasks.registering(Sync::class) {
     from("../android/app/src/main/java/com/jondhale/iteam") { include(sharedFiles) }
     into(layout.buildDirectory.dir("shared/com/jondhale/iteam"))

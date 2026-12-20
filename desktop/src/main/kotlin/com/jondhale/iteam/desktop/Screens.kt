@@ -618,28 +618,32 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
     val me = Engine.store.me
     val openTasks = remember(tick) { Engine.store.taskList().count { it.status != "done" && (me in it.assignees || it.assignees.isEmpty()) } }
     val t = Look.t
-    val tabs = listOf(Triple("chats", "Chats", "M4 5h16v10H9l-5 4z") to unread, Triple("tasks", "Tasks", "M5 12l4 4 10-10") to openTasks,
+    // Today (20 Dec 2026): the live dashboard — what to decide, what needs attention, the schedule, who is present.
+    val todayCount by produceState(0, tick) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        runCatching { Engine.sync.today().let { it.decide.size + it.attention.size } }.getOrDefault(0) } }
+    val tabs = listOf(Triple("today", "Today", "M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5") to todayCount,
+        Triple("chats", "Chats", "M4 5h16v10H9l-5 4z") to unread, Triple("tasks", "Tasks", "M5 12l4 4 10-10") to openTasks,
         Triple("attendance", "Attendance", "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4l3 2") to 0, Triple("finance", "Finance", "M7 5h10M7 9h10M9 5c5 0 5 8 0 8H7l7 6") to 0,
         Triple("law", "Law", "M12 3v18M5 7h14M7 7l-3 7h6zM17 7l-3 7h6zM8 21h8") to 0,
         Triple("roster", "Roster", "M4 6h16v14H4zM4 10h16M9 6V3M15 6V3M8 14h3M13 14h3M8 17h3") to 0,
         Triple("modules", "Modules", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z") to 0,
         Triple("settings", "Settings", "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1") to 0)
     val idx = tabs.indexOfFirst { it.first.first == tab }.coerceAtLeast(0)
-    val pillY by animateDpAsState((72 + idx * 70).dp, spring(dampingRatio = 0.6f, stiffness = 380f))
+    val pillY by animateDpAsState((66 + idx * 64).dp, spring(dampingRatio = 0.6f, stiffness = 380f))
     val winBg by animateColorAsState(t.win, tween(600))
     Box(Modifier.fillMaxSize().padding(14.dp)) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape((t.r + 6).dp)).background(winBg).border(1.dp, t.winLine, RoundedCornerShape((t.r + 6).dp))) {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.width(92.dp).fillMaxHeight().background(t.rail)) {
                     Box(Modifier.fillMaxWidth().padding(top = 12.dp).enter(0), contentAlignment = Alignment.TopCenter) { Logo(44) }
-                    Box(Modifier.offset(10.dp, pillY).size(72.dp, 64.dp).clip(RoundedCornerShape(t.r.dp)).background(t.railSel))
-                    Column(Modifier.fillMaxSize().padding(top = 72.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.offset(10.dp, pillY).size(72.dp, 60.dp).clip(RoundedCornerShape(t.r.dp)).background(t.railSel))
+                    Column(Modifier.fillMaxSize().padding(top = 66.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         tabs.forEachIndexed { ti, (info, badge) ->
                             val (id, label, d) = info
                             val on = id == tab
                             val src = remember { MutableInteractionSource() }
                             val col by animateColorAsState(if (on) Look.accText else Look.soft, tween(250))
-                            Box(Modifier.size(72.dp, 64.dp).enterFromLeft(150 + ti * 85).springy(src).clickable(src, null) { tab = id }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(72.dp, 60.dp).enterFromLeft(150 + ti * 85).springy(src).clickable(src, null) { tab = id }, contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(PathIcon.of(d), label, Modifier.size(22.dp), tint = col)
                                     Spacer(Modifier.height(4.dp))
@@ -660,6 +664,7 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
                 }, label = "page") { tab ->
                 Box(Modifier.fillMaxSize()) {
                     when (tab) {
+                        "today" -> TodayTab()
                         "tasks" -> WithConnected("tasks") { TasksTab() }
                         "attendance" -> WithConnected("attendance") { AttendanceTab() }
                         "finance" -> WithConnected("finance") { FinanceTab() }

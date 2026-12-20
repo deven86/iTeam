@@ -155,8 +155,10 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                         val hello = tr(when (hour) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; in 17..20 -> "Good evening"; else -> "Good night" })
                         // My own name, not name(me): that answers "You" for myself, so the header read "Good morning, You".
                         val first = app.store.pref("first").ifBlank { app.store.myName }.trim().split(" ").firstOrNull().orEmpty()
+                        // Today (20 Dec 2026): what to decide, what needs attention, today's schedule. Top left, where the eye starts.
+                        TodayPill(app, open)
                         Text(if (first.isEmpty()) hello else "$hello, $first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp))
                         ApprovalsBell(app, open, Modifier.frostedCircle())
                         IconButton({ open(Page.RoomsPage) }, Modifier.frostedCircle()) { Icon(Icons.Default.Groups, "Rooms", tint = Brand) }
                         Spacer(Modifier.width(6.dp))

@@ -23,6 +23,7 @@ import org.json.JSONObject
 fun Go.page(): Page = when (this) {
     is Go.Chat -> Page.Chat(conv); is Go.Company -> Page.AttCompany(id); Go.Roster -> Page.Roster; is Go.Req -> Page.Req(id)
     Go.Finance -> Page.Finance; is Go.Task -> Page.Task(id); is Go.Society -> Page.Society(id)
+    is Go.Matter -> Page.BizParent("legal", id); Go.Meetings -> Page.Meetings; Go.Events -> Page.Events
 }
 
 // MARK: - Screen

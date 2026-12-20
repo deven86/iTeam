@@ -94,6 +94,7 @@ fun TasksTab() {
     var badges by remember { mutableStateOf(false) }
     if (badges) BadgesSheet { badges = false }
     val all = remember(tick) { Engine.store.taskList() }
+    val cardInfo = remember(tick) { runCatching { Engine.sync.taskCardInfo() }.getOrDefault(emptyMap()) }
     val active = all.filter { it.status != "done" }
     val mine = active.filter { me in it.assignees || it.assignees.isEmpty() }
     val overdue = active.filter { (it.due ?: Long.MAX_VALUE) < now }
@@ -140,7 +141,7 @@ fun TasksTab() {
                 for (g in 0..4) { val list = groups[g] ?: continue
                     item(key = "h$g") { Text("${labels[g]} · ${list.size}", Modifier.padding(top = 8.dp, bottom = 2.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         color = if (g == 0) Look.redText else Look.soft) }
-                    items(list, key = { it.id }) { t -> TaskRow(t, t.id == open, now) { open = t.id } }
+                    items(list, key = { it.id }) { t -> TaskRow(t, t.id == open, now, cardInfo[t.id]) { open = t.id } }
                 }
             }
         }
@@ -157,7 +158,7 @@ fun TasksTab() {
 private fun Modifier.horizontalScrollRow(): Modifier = this.composed { this.horizontalScroll(rememberScrollState()) }
 
 @Composable
-private fun TaskRow(t: TaskRec, selected: Boolean, now: Long, onClick: () -> Unit) {
+private fun TaskRow(t: TaskRec, selected: Boolean, now: Long, info: TaskCardInfo? = null, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val bgc by animateColorAsState(if (selected) Look.accTint else Look.t.card, tween(220))
     val done = t.status == "done"
@@ -175,9 +176,18 @@ private fun TaskRow(t: TaskRec, selected: Boolean, now: Long, onClick: () -> Uni
             Text(t.title, fontWeight = FontWeight.SemiBold, color = if (done) Look.soft else Look.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textDecoration = if (done) TextDecoration.LineThrough else null)
             Text(chatOf(t) + " · " + dueText(t, now), fontSize = 12.sp, color = if (late) Look.redText else Look.soft, maxLines = 1)
+            // 20 Dec 2026: the card shows the important things without opening the task.
+            TaskFactsPc(t, info)
         }
         Spacer(Modifier.width(8.dp))
-        Pill(statusLabel(t.status), statusColor(t.status))
+        Column(horizontalAlignment = Alignment.End) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val pr = t.p.optInt("priority", 1)
+                if (pr >= 2 && !done) { Pill(priorities.getOrElse(pr) { "High" }, priorityColor(pr)); Spacer(Modifier.width(6.dp)) }
+                Pill(statusLabel(t.status), statusColor(t.status))
+            }
+            if (t.assignees.isNotEmpty()) { Spacer(Modifier.height(6.dp)); FacesPc(t.assignees) }
+        }
     }
 }
 
@@ -232,6 +242,9 @@ private fun TaskDetail(t: TaskRec, tick: Int, onGone: () -> Unit) {
             Pill(priorities.getOrElse(pr) { "Normal" } + " priority", priorityColor(pr)); Spacer(Modifier.width(8.dp))
             Text(dueText(t, System.currentTimeMillis()), color = Look.soft, fontSize = 13.sp)
         }
+        Spacer(Modifier.height(14.dp))
+        // The people as a cluster of faces, and what the task is connected to (20 Dec 2026).
+        TaskPeopleClusterPc(t, remember(tick, t.id) { runCatching { Engine.sync.taskCardInfo()[t.id] }.getOrNull() })
         Spacer(Modifier.height(14.dp))
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {

@@ -65,7 +65,7 @@ fun LawTab() {
     var query by remember { mutableStateOf("") }
     var stage by remember { mutableStateOf("Active") }
     var newMatter by remember { mutableStateOf(false) }
-    var diary by remember { mutableStateOf(false) }
+    var diary by remember { mutableStateOf(ShotStart.sub == "lawdiary") }
     var ledger by remember { mutableStateOf(false) }
     if (ledger) FeeLedgerSheet(matters, kids) { ledger = false }
     val now = System.currentTimeMillis()
@@ -250,6 +250,7 @@ private fun lawReport(matters: List<Rec>, kids: List<Rec>) {
 @Composable
 private fun CauseList(tick: Int, open: (String) -> Unit) {
     val lines = remember(tick) { LawRead.diary(Engine.store) }
+    var calendar by remember { mutableStateOf(true) }     // the month calendar first (20 Dec 2026)
     var range by remember { mutableStateOf(1) }
     val cut = when (range) { 0 -> startOfDay(System.currentTimeMillis()) + 86_400_000L; 1 -> System.currentTimeMillis() + 7 * 86_400_000L; else -> Long.MAX_VALUE }
     val shown = lines.filter { it.ms < cut }
@@ -274,6 +275,9 @@ private fun CauseList(tick: Int, open: (String) -> Unit) {
             }
         }
         Spacer(Modifier.height(8.dp))
+        Row { Chip("Calendar", calendar) { calendar = true }; Chip("Cause list", !calendar) { calendar = false } }
+        Spacer(Modifier.height(10.dp))
+        if (calendar) { LawCalendarPc(lines, open); return@Column }
         Choice(listOf(0 to "Today", 1 to "Next 7 days", 2 to "Everything ahead"), range) { range = it }
         Text("Every hearing still to come (or not yet written up) and every open deadline, across your matters and case teams.", color = Look.soft, fontSize = 12.sp)
         if (shown.isEmpty()) Text("Nothing listed.", Modifier.padding(top = 16.dp), color = Look.soft)

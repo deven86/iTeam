@@ -13,6 +13,9 @@ sealed class Go {
     object Finance : Go()
     data class Task(val id: String) : Go()
     data class Society(val id: String) : Go()
+    data class Matter(val id: String) : Go()     // Law Pro matter (Today)
+    object Meetings : Go()
+    object Events : Go()
 }
 
 /**

@@ -89,6 +89,7 @@ object LawRead {
 fun LawDiaryScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
     val ctx = LocalContext.current
     var range by remember { mutableStateOf(3) }
+    var calendar by remember { mutableStateOf(true) }      // the month calendar first (20 Dec 2026); the list is one tap away
     val all = remember(app.tick) { LawRead.diary(app) }
     val shown = all.filter { LawRead.bucket(it.ms) <= range }
     Scaffold(topBar = { PremiumTopBar(tr("Cause list & diary"), onBack) {
@@ -98,6 +99,17 @@ fun LawDiaryScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
         } }) { Text("PDF", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
     } }) { pad ->
         LazyColumn(Modifier.padding(pad).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(calendar, { calendar = true }, { Text(tr("Calendar"), fontSize = 12.sp) })
+                    FilterChip(!calendar, { calendar = false }, { Text(tr("Cause list"), fontSize = 12.sp) })
+                }
+            }
+            if (calendar) {
+                item { Column { LawCalendar(all) { open(Page.BizParent("legal", it)) } } }
+                item { Spacer(Modifier.height(24.dp)) }
+                return@LazyColumn
+            }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(1 to "Today", 2 to "+ Tomorrow", 3 to "This week", 4 to "All").forEach { (v, label) ->

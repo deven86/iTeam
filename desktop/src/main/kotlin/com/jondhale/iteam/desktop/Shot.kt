@@ -68,6 +68,11 @@ fun main(args: Array<String>) {
     ShotStart.rosterMode = null
     shot(out, "14-task-detail", "tasks", Triple("glass", "violet", "lavender")) { ShotStart.task = "t2" }
     ShotStart.task = null
+    shot(out, "50-today", "today", Triple("glass", "blue", "aurora")) {}
+    shot(out, "51-today-midnight", "today", Triple("midnight", "teal", "ocean")) {}
+    shot(out, "52-law-calendar", "law", Triple("glass", "blue", "aurora")) { ShotStart.sub = "lawdiary" }
+    shot(out, "53-tasks-cards-midnight", "tasks", Triple("midnight", "violet", "sunset")) { ShotStart.sub = null; ShotStart.task = "t2" }
+    ShotStart.task = null
     for ((name, tab, look) in shots) {
         Look.setTheme(look.first); Look.setAccent(look.second); Look.setWall(look.third); Look.chooseCalm(true)
         val scene = ImageComposeScene(1440, 900, Density(1f)) {

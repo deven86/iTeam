@@ -55,6 +55,7 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
     val doneByDay = days.map { (_, start) -> all.count { it.status == "done" && it.updated in start until start + 86_400_000L }.toFloat() }
     fun people(t: TaskRec) = t.assignees.map { app.store.name(it) }
     val badgeCounts = remember(app.tick) { TaskBadges.counts(app.store) }
+    val cardInfo = remember(app.tick) { runCatching { app.sync.taskCardInfo() }.getOrDefault(emptyMap()) }
     fun leftText(t: TaskRec) = t.due?.let { d -> val days2 = ((d - now) / 86_400_000L).toInt()
         when { d < now -> "Overdue"; days2 == 0 -> "Due today"; days2 == 1 -> "1 day remaining"; else -> "$days2 days remaining" } } ?: "No due date"
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
@@ -138,20 +139,9 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
                     }
                 }
             } else run {
-                items(shown, key = { it.id }) { t ->
-                    ListItem(modifier = Modifier.clickable { open(Page.Task(t.id)) },
-                        leadingContent = {
-                            Icon(if (t.status == "done") Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null,
-                                tint = if (t.status == "done") Color(0xFF22C55E) else priorityColor(t.p.optInt("priority", 1)))
-                        },
-                        headlineContent = { Text(t.title, fontWeight = FontWeight.SemiBold) },
-                        supportingContent = {
-                            val conv = t.conv?.let { app.store.conv(it)?.title } ?: "Personal"
-                            val due = t.due?.let { (if (it < System.currentTimeMillis() && t.status != "done") "⚠️ overdue " else "due ") + dateText(it) } ?: ""
-                            Text(listOf(statusTitle(t.status), due, conv).filter { it.isNotEmpty() }.joinToString(" · "))
-                        })
-                    HorizontalDivider()
-                }
+                // 20 Dec 2026: a card per task — priority, state, people, due date, checklist, files, comments, expenses
+                // and progress — so the important things are seen without opening it.
+                items(shown, key = { it.id }) { t -> TaskGlanceCard(app, t, cardInfo[t.id]) { open(Page.Task(t.id)) } }
             }
         }
     }
@@ -218,6 +208,9 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                 }
             }
             if (t.deleted) Text(tr("Deleted by the creator"), Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.error)
+            // The people as a cluster of faces, and what the task is connected to (20 Dec 2026).
+            val glance = remember(app.tick, id) { runCatching { app.sync.taskCardInfo()[id] }.getOrNull() }
+            TaskPeopleCluster(app, t, glance)
 
             if (mustAnswer) PremiumCard {
                 Text("${app.store.name(t.createdBy)} " + tr("assigned this to you"), fontWeight = FontWeight.Bold)

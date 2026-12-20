@@ -32,6 +32,9 @@ fun pcGo(g: Go) {
         Go.Finance -> Nav.goTab("finance")
         is Go.Task -> Nav.goTab("tasks")
         is Go.Society -> { Nav.module = "society"; Nav.moduleKey++; Nav.goTab("modules") }
+        is Go.Matter -> Nav.goTab("law")
+        Go.Meetings -> { Nav.module = "work"; Nav.moduleKey++; Nav.goTab("modules") }
+        Go.Events -> { Nav.module = "life"; Nav.moduleKey++; Nav.goTab("modules") }
     }
 }
 

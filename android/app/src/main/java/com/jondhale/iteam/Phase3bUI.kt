@@ -418,6 +418,7 @@ fun GymMemberScreen(app: AppState, id: String, onBack: () -> Unit) {
                 ActionPill(Icons.Default.PictureAsPdf, "Share report (PDF)") { scope.launch { runCatching { Reports.share(ctx, "Gym & Training", "${m.s("name")} — training report", GymReport.lines(app, id), charts = charts) } } }
             }
         }
+        item { GymTransformationCard(app, m) }
         if (plans.isNotEmpty()) { item { SectionHeader(tr("Memberships")) }; items(plans, key = { it.id }) { p -> ListItem(headlineContent = { Text("${p.s("gymName")} · ${p.s("planName")}") }, supportingContent = { Text("${dateText(SwiftDate.toMillis(p.p.optDouble("start")))} – ${dateText(SwiftDate.toMillis(p.p.optDouble("end")))} · ${money(p.p.optDouble("fee"))}") }) } }
         if (sessions.isEmpty() && pays.isEmpty()) item { Empty(tr("No sessions yet. Tap Session after each workout — the balance and the charts fill in by themselves.")) }
         if (sessions.isNotEmpty()) item { SectionHeader(tr("Sessions") + " (${sessions.size})") }

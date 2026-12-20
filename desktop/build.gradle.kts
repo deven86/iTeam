@@ -41,6 +41,8 @@ kotlin {
     sourceSets.main { kotlin.srcDir(layout.buildDirectory.dir("shared")) }
 }
 tasks.named("compileKotlin") { dependsOn(copyShared) }
+// 20 Dec 2026: the same user guide PDF as the phones, opened from Settings → How to use iTeam.
+tasks.named<ProcessResources>("processResources") { from("../iTeam/Resources/Guide") { include("iTeamGuide.pdf"); into("guide") } }
 
 // Pictures of the screens with sample data (checked before an installer goes out).
 tasks.register<JavaExec>("shots") {

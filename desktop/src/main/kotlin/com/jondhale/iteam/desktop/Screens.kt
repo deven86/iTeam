@@ -411,6 +411,7 @@ fun SettingsPane() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp, 20.dp)) {
         Title("Settings")
         Text("Signed in as ${Engine.store.myName.ifBlank { "you" }} · iTeam for Windows ${Pc.version}", color = Look.soft, fontSize = 13.sp)
+        Row(Modifier.padding(top = 8.dp)) { SoftBtn("📖 How to use iTeam (guide)") { openGuide() } }
         Spacer(Modifier.height(16.dp))
         Appearance()
         Spacer(Modifier.height(16.dp))

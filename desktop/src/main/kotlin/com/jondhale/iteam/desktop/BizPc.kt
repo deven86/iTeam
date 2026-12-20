@@ -51,6 +51,7 @@ fun ModulesTab() {
     if (open == "sales") { WithConnected("crm") { Column { Row(Modifier.padding(start = 20.dp, top = 12.dp)) { SoftBtn("‹ Modules") { open = null } }; SalesTab() } }; return }
     if (open == "build") { WithConnected("build") { BuildTab { open = null } }; return }
     if (open == "stockpro") { WithConnected("stock") { StockTab { open = null } }; return }
+    if (open == "activity") { ActivityTab { open = null }; return }
     if (open == "society") { WithConnected("society") { SocietyTab { open = null } }; return }
     if (open == "gym") { WithConnected("gym") { GymTab { open = null } }; return }
     if (open == "life") { WithConnected("care") { LifeTab { open = null } }; return }
@@ -65,6 +66,7 @@ fun ModulesTab() {
     data class Tile(val id: String, val title: String, val sub: String, val icon: String, val colors: List<Color>)
     val specials = listOf(
         Tile("sales", "Sales & enquiries", "Leads, pipeline, quotes", "📈", listOf(Color(0xFF11998E), Color(0xFF38EF7D))),
+        Tile("activity", "Activity", "Every change in your chats", "🔔", listOf(Color(0xFF654EA3), Color(0xFFEAAFC8))),
         Tile("work", "Meetings, polls & approvals", "Across all your chats", "🗳️", listOf(Color(0xFF4568DC), Color(0xFFB06AB3))),
         Tile("build", "Construction", "Projects, units, bookings, stock", "🏗️", listOf(Color(0xFF283C86), Color(0xFF45A247))),
         Tile("stockpro", "Stock Pro", "Stores, items, requirements, dead stock", "📦", listOf(Color(0xFFF7971E), Color(0xFFFF5E62))),

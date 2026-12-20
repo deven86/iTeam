@@ -23105,6 +23105,22 @@
     }
    }
   },
+  "Goes to the iTeam team. Grievances are stored on the iTeam server (not end-to-end encrypted) so the team can read them. We acknowledge within 24 hours and aim to resolve within 15 days.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam टीम को जाता है। शिकायतें iTeam सर्वर पर रखी जाती हैं (एंड-टू-एंड एन्क्रिप्टेड नहीं) ताकि टीम उन्हें पढ़ सके। हम 24 घंटे में जवाब देते हैं और 15 दिन में हल करने का लक्ष्य रखते हैं।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iTeam टीमकडे जाते. तक्रारी iTeam सर्व्हरवर ठेवल्या जातात (एंड-टू-एंड एन्क्रिप्टेड नाही) जेणेकरून टीम त्या वाचू शकेल. आम्ही 24 तासांत पोच देतो आणि 15 दिवसांत सोडवण्याचे ध्येय ठेवतो."
+     }
+    }
+   }
+  },
   "Goes to the owner and admins for approval.": {
    "localizations": {
     "hi": {
@@ -51265,6 +51281,22 @@
     }
    }
   },
+  "Send it again later.": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बाद में फिर भेजें।"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "नंतर पुन्हा पाठवा."
+     }
+    }
+   }
+  },
   "Send old data": {
    "localizations": {
     "hi": {
@@ -68141,6 +68173,22 @@
      "stringUnit": {
       "state": "translated",
       "value": "टीम सदस्य"
+     }
+    }
+   }
+  },
+  "the server did not accept this file": {
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्वर ने यह फ़ाइल स्वीकार नहीं की"
+     }
+    },
+    "mr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सर्व्हरने ही फाइल स्वीकारली नाही"
      }
     }
    }

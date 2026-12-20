@@ -38,18 +38,30 @@ extension CloudService {
         let query = CKQuery(recordType: "ModuleRequest", predicate: NSPredicate(value: true))
         query.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         let page = try await db.records(matching: query, inZoneWith: nil, desiredKeys: nil, resultsLimit: 200)
-        return page.matchResults.compactMap { _, result in
+        let cloud: [ModuleRequestItem] = page.matchResults.compactMap { _, result in
             guard let r = try? result.get() else { return nil }
-            return ModuleRequestItem(id: String(r.recordID.recordName.dropFirst()),
-                                     title: r["title"] as? String ?? "",
-                                     problem: r["problem"] as? String ?? "",
-                                     details: r["details"] as? String ?? "",
-                                     users: r["users"] as? String ?? "",
-                                     willPay: (r["pay"] as? Int) ?? 0,
-                                     name: r["name"] as? String ?? "",
-                                     contact: r["contact"] as? String ?? "",
-                                     date: r.creationDate ?? .now)
+            return Self.moduleRequest(r)
         }
+        // Android and PC send theirs to the iTeam server, which keeps them for the owner (20 Dec 2026: it used to
+        // refuse them, and this inbox read iCloud only, so none ever arrived).
+        var server: [ModuleRequestItem] = []
+        if RelayClient.shared.isOn {
+            let recs = await RelayClient.shared.pubQuery("ModuleRequest", limit: 200)
+            server = recs.map { Self.moduleRequest($0) }
+        }
+        return Dictionary(grouping: cloud + server, by: \.id).compactMap(\.value.first).sorted { $0.date > $1.date }
+    }
+
+    private static func moduleRequest(_ r: any AnyRecord) -> ModuleRequestItem {
+        ModuleRequestItem(id: String(r.name.dropFirst()),
+                          title: r.value("title") as? String ?? "",
+                          problem: r.value("problem") as? String ?? "",
+                          details: r.value("details") as? String ?? "",
+                          users: r.value("users") as? String ?? "",
+                          willPay: (r.value("pay") as? NSNumber)?.intValue ?? 0,
+                          name: r.value("name") as? String ?? "",
+                          contact: r.value("contact") as? String ?? "",
+                          date: r.created ?? .now)
     }
 
     /// Owner only: an alert on his devices when someone sends a request.

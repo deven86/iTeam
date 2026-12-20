@@ -51,7 +51,8 @@ final class Admin: ObservableObject {
     }
 
     struct UserRow: Identifiable { let id: String; let name: String; let joined: Date?; let seen: Date? }
-    struct Complaint: Identifiable { let id: String; let user: String; let name: String; let category: String; let text: String; let at: Date }
+    /// onServer: kept on the iTeam server, where Android and PC send theirs (iPhones keep theirs in iCloud).
+    struct Complaint: Identifiable { let id: String; let user: String; let name: String; let category: String; let text: String; let at: Date; var onServer = false }
     struct Note: Identifiable { let id: String; let complaint: String; let status: String; let assignee: String; let note: String; let by: String; let at: Date }
 
     @Published var config = Config()
@@ -59,6 +60,8 @@ final class Admin: ObservableObject {
     @Published var complaints: [Complaint] = []
     @Published var notes: [Note] = []
     @Published var error: String?
+    /// False once the server has said this account is not its owner: the owner's list then lacks what Android and PC sent.
+    @Published var serverOwner = true
 
     private let configID = CKRecord.ID(recordName: "iteam-config")
     var isSuperOwner: Bool { Owner.storedMatch() && Store.shared.isOwner }
@@ -145,7 +148,22 @@ final class Admin: ObservableObject {
         do { _ = try await db.save(r); await ensureAlerts(me: me); return true } catch { self.error = error.cloudMessage; return false }
     }
 
+    /// Grievances kept on the iTeam server. Android and PC have always sent theirs there, and this screen read iCloud
+    /// only — so the owner never saw one of them, and nobody answered (found 20 Dec 2026). The server gives the
+    /// owner all of them, and anyone else their own and those handed to them.
+    private func serverComplaints() async -> [Complaint] {
+        guard RelayClient.shared.isOn else { return [] }
+        let recs = await RelayClient.shared.pubQuery("Complaint", limit: 500)
+        return recs.map { Self.complaint($0, onServer: true) }
+    }
+
+    private func show(_ cloud: [Complaint], _ server: [Complaint]) {
+        complaints = Dictionary(grouping: cloud + server, by: \.id).compactMap(\.value.first).sorted { $0.at > $1.at }
+    }
+
     func loadComplaints(me: String, all: Bool) async {
+        let server = await serverComplaints()
+        if all, RelayClient.shared.isOn { serverOwner = await RelayClient.shared.isOwnerOnRelay() }
         do {
             let q: CKQuery
             if all { q = CKQuery(recordType: "Complaint", predicate: NSPredicate(value: true)) }
@@ -159,31 +177,55 @@ final class Admin: ObservableObject {
                     let more = try await db.records(for: Array(Set(ids)).map { CKRecord.ID(recordName: $0) })
                     list += more.values.compactMap { try? $0.get() }
                 }
-                complaints = Dictionary(grouping: list.map(Self.complaint), by: \.id).compactMap(\.value.first).sorted { $0.at > $1.at }
+                show(list.map { Self.complaint($0) }, server)
                 await loadNotes(); return
             }
             q.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
             let res = try await db.records(matching: q, resultsLimit: 300)
-            complaints = res.matchResults.compactMap { try? $0.1.get() }.map(Self.complaint)
+            show(res.matchResults.compactMap { try? $0.1.get() }.map { Self.complaint($0) }, server)
             await loadNotes()
-        } catch { self.error = error.cloudMessage }
+        } catch {
+            self.error = error.cloudMessage
+            // iCloud could not be read: what the server has is still shown, beside the iCloud ones already on screen.
+            show(complaints.filter { !$0.onServer }, server)
+            await loadNotes()
+        }
     }
 
     private func loadNotes() async {
-        let ids = complaints.map(\.id)
-        guard !ids.isEmpty, let res = try? await db.records(matching: CKQuery(recordType: "ComplaintNote", predicate: NSPredicate(format: "complaint IN %@", ids)), resultsLimit: 400) else { notes = []; return }
-        notes = res.matchResults.compactMap { try? $0.1.get() }.map { r in
-            Note(id: r.recordID.recordName, complaint: r["complaint"] as? String ?? "", status: r["status"] as? String ?? "", assignee: r["assignee"] as? String ?? "",
-                 note: r["note"] as? String ?? "", by: r["by"] as? String ?? "", at: r.creationDate ?? .now)
-        }.sorted { $0.at < $1.at }
+        var found: [Note] = []
+        // Each grievance's updates are read where the grievance itself is kept.
+        let cloudIDs = complaints.filter { !$0.onServer }.map(\.id)
+        if !cloudIDs.isEmpty, let res = try? await db.records(matching: CKQuery(recordType: "ComplaintNote", predicate: NSPredicate(format: "complaint IN %@", cloudIDs)), resultsLimit: 400) {
+            found += res.matchResults.compactMap { try? $0.1.get() }.map { Self.note($0) }
+        }
+        let serverIDs = Set(complaints.filter(\.onServer).map(\.id))
+        if !serverIDs.isEmpty {
+            let recs = await RelayClient.shared.pubQuery("ComplaintNote", limit: 500)
+            found += recs.map { Self.note($0) }.filter { serverIDs.contains($0.complaint) }
+        }
+        notes = found.sorted { $0.at < $1.at }
     }
 
-    private static func complaint(_ r: CKRecord) -> Complaint {
-        Complaint(id: r.recordID.recordName, user: r["user"] as? String ?? "", name: r["name"] as? String ?? "", category: r["cat"] as? String ?? "",
-                  text: r["text"] as? String ?? "", at: r.creationDate ?? .now)
+    private static func note(_ r: any AnyRecord) -> Note {
+        Note(id: r.name, complaint: r.value("complaint") as? String ?? "", status: r.value("status") as? String ?? "", assignee: r.value("assignee") as? String ?? "",
+             note: r.value("note") as? String ?? "", by: r.value("by") as? String ?? "", at: r.created ?? .now)
+    }
+
+    private static func complaint(_ r: any AnyRecord, onServer: Bool = false) -> Complaint {
+        Complaint(id: r.name, user: r.value("user") as? String ?? "", name: r.value("name") as? String ?? "", category: r.value("cat") as? String ?? "",
+                  text: r.value("text") as? String ?? "", at: r.created ?? .now, onServer: onServer)
     }
 
     func addNote(_ c: Complaint, status: String, assignee: String, note: String, me: String) async {
+        if c.onServer {
+            // Answered where the person who raised it reads the answer (Android and PC read the server).
+            do {
+                try await RelayClient.shared.pubSave("ComplaintNote", fields: ["complaint": c.id, "status": status, "assignee": assignee, "note": note, "by": me, "user": c.user])
+                await loadNotes()
+            } catch { self.error = error.localizedDescription }
+            return
+        }
         let r = CKRecord(recordType: "ComplaintNote")
         r["complaint"] = c.id; r["status"] = status; r["assignee"] = assignee; r["note"] = note; r["by"] = me; r["user"] = c.user
         do { _ = try await db.save(r); await loadNotes() } catch { self.error = error.cloudMessage }
@@ -551,6 +593,12 @@ struct ComplaintsView: View {
                     if !g.email.isEmpty, let url = URL(string: "mailto:\(g.email)") { Link(g.email, destination: url) }
                     if !g.phone.isEmpty { LabeledContent("Phone", value: g.phone) }
                     if !g.address.isEmpty { LabeledContent("Address", value: g.address) }
+                }
+            }
+            if all && !admin.serverOwner {
+                Section {
+                    Text("Grievances from Android and PC are kept on the iTeam server, which shows them to the owner only. Tap below once to prove it's you (Sign in with Apple).")
+                    Button("Confirm I'm the owner") { Task { if await RelayClient.shared.claimOwner() { await admin.loadComplaints(me: engine.me, all: true) } } }
                 }
             }
             if admin.complaints.isEmpty { Text(all ? "No complaints." : "Nothing yet.").foregroundStyle(.secondary) }

@@ -598,7 +598,12 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             try { cloud.uploadBlob(f.name, f.readBytes()) }
             catch (e: java.io.IOException) { throw e }          // no network, or the server is busy: everything waits
             catch (e: AuthNeeded) { throw e }                   // signed out: everything waits
-            catch (e: Throwable) { /* the server refused this file (too big, bad name): it can never go, and must not hold up everything behind it */ }
+            catch (e: Throwable) {
+                // The server refused this file (too big, or this account's file space on the server is used up): it can
+                // never go, and must not hold up everything behind it. 20 Dec 2026: the sender is told in the chat. It
+                // used to be dropped without a word, and the message went out with a file nobody could open.
+                runCatching { fileRefused(f.name, e.message.orEmpty()) }
+            }
             f.renameTo(java.io.File(store.dir, "outbox-sent.tmp"))
         }
         while (true) {
@@ -607,6 +612,20 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
             try { cloud.modify(batch) } catch (e: PartialDelivery) { /* someone can't be reached: don't block the rest */ }
             synchronized(store) { repeat(batch.size) { if (store.outbox.isNotEmpty()) store.outbox.removeAt(0) }; store.save() }
         }
+    }
+
+    /** A line in the chat, on this device only, saying which file of my message did not go and why. */
+    private fun fileRefused(blob: String, why: String) {
+        synchronized(store) {
+            val m = store.msgs.lastOrNull { it.from == me && it.atts.any { a -> a.blob == blob } } ?: return
+            val name = m.atts.firstOrNull { it.blob == blob }?.name.orEmpty()
+            val now = System.currentTimeMillis()
+            store.msgs += Msg(newID(), m.conv, me, "⚠️ " + tr("Not sent") + (if (name.isEmpty()) "" else " — $name") + ": " +
+                why.ifEmpty { tr("the server did not accept this file") } + ". " + tr("Send it again later."), now, system = true)
+            store.convs[m.conv]?.let { it.updated = maxOf(it.updated, now) }
+            store.save()
+        }
+        runCatching { onLocalChange?.invoke() }
     }
 
     fun poll(): List<Notice> = synchronized(pollLock) { pollOnce() }

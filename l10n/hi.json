@@ -4311,5 +4311,8 @@
 "Filed under the case's Documents, and everyone on the case is told.": "केस के दस्तावेज़ों में रखा जाता है, और केस के सभी लोगों को बताया जाता है।",
 "Get everything from my other iPhone / iPad": "मेरे दूसरे iPhone / iPad से सब लें",
 "Back up now and save a copy (Google Drive, OneDrive, Files…)": "अभी बैकअप लें और कॉपी सहेजें (Google Drive, OneDrive, Files…)",
-"Last restore": "पिछला रिस्टोर"
+"Last restore": "पिछला रिस्टोर",
+"Goes to the iTeam team. Grievances are stored on the iTeam server (not end-to-end encrypted) so the team can read them. We acknowledge within 24 hours and aim to resolve within 15 days.": "iTeam टीम को जाता है। शिकायतें iTeam सर्वर पर रखी जाती हैं (एंड-टू-एंड एन्क्रिप्टेड नहीं) ताकि टीम उन्हें पढ़ सके। हम 24 घंटे में जवाब देते हैं और 15 दिन में हल करने का लक्ष्य रखते हैं।",
+"the server did not accept this file": "सर्वर ने यह फ़ाइल स्वीकार नहीं की",
+"Send it again later.": "बाद में फिर भेजें।"
 }

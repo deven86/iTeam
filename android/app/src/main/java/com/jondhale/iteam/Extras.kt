@@ -98,7 +98,8 @@ fun HelpScreen(app: AppState, onBack: () -> Unit) {
     LaunchedEffect(Unit) { load() }
     XScreen(tr("Help & grievances"), onBack) {
         Button({ raising = true }, Modifier.fillMaxWidth()) { Icon(Icons.Default.Feedback, null); Spacer(Modifier.width(8.dp)); Text(tr("Raise a grievance or problem")) }
-        Text(tr("Goes to the iTeam team. Grievances are stored in iCloud's public database (not end-to-end encrypted) so the team can read them. We acknowledge within 24 hours and aim to resolve within 15 days."),
+        // Where it is kept: this app sends grievances to the iTeam server, not to iCloud (the text said iCloud until 20 Dec 2026).
+        Text(tr(if (BuildConfig.RELAY) "Goes to the iTeam team. Grievances are stored on the iTeam server (not end-to-end encrypted) so the team can read them. We acknowledge within 24 hours and aim to resolve within 15 days." else "Goes to the iTeam team. Grievances are stored in iCloud's public database (not end-to-end encrypted) so the team can read them. We acknowledge within 24 hours and aim to resolve within 15 days."),
             Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodySmall)
         Text(tr("Grievance Officer: Devendra Jondhale · deven86@me.com"), style = MaterialTheme.typography.labelMedium)
         Text(tr("My grievances"), Modifier.padding(top = 16.dp), fontWeight = FontWeight.Bold)

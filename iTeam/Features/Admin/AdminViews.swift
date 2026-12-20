@@ -162,12 +162,17 @@ final class Admin: ObservableObject {
     }
 
     func loadComplaints(me: String, all: Bool) async {
-        let server = await serverComplaints()
-        if all, RelayClient.shared.isOn { serverOwner = await RelayClient.shared.isOwnerOnRelay() }
+        // Both places are asked at the same time, and what iCloud has is shown without waiting for the server:
+        // this is the screen people open when something is wrong, so it must not hang on a server that is slow.
+        let fromServer = Task { await self.serverComplaints() }
+        var cloud = complaints.filter { !$0.onServer }      // stays as it is when iCloud cannot be read
         do {
-            let q: CKQuery
-            if all { q = CKQuery(recordType: "Complaint", predicate: NSPredicate(value: true)) }
-            else {
+            if all {
+                let q = CKQuery(recordType: "Complaint", predicate: NSPredicate(value: true))
+                q.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+                let res = try await db.records(matching: q, resultsLimit: 300)
+                cloud = res.matchResults.compactMap { try? $0.1.get() }.map { Self.complaint($0) }
+            } else {
                 // Mine, plus any assigned to me.
                 let assigned = try await db.records(matching: CKQuery(recordType: "ComplaintNote", predicate: NSPredicate(format: "assignee == %@", me)), desiredKeys: ["complaint"], resultsLimit: 200)
                 let ids = assigned.matchResults.compactMap { try? $0.1.get()["complaint"] as? String }
@@ -177,34 +182,41 @@ final class Admin: ObservableObject {
                     let more = try await db.records(for: Array(Set(ids)).map { CKRecord.ID(recordName: $0) })
                     list += more.values.compactMap { try? $0.get() }
                 }
-                show(list.map { Self.complaint($0) }, server)
-                await loadNotes(); return
+                cloud = list.map { Self.complaint($0) }
             }
-            q.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-            let res = try await db.records(matching: q, resultsLimit: 300)
-            show(res.matchResults.compactMap { try? $0.1.get() }.map { Self.complaint($0) }, server)
-            await loadNotes()
-        } catch {
-            self.error = error.cloudMessage
-            // iCloud could not be read: what the server has is still shown, beside the iCloud ones already on screen.
-            show(complaints.filter { !$0.onServer }, server)
-            await loadNotes()
-        }
+        } catch { self.error = error.cloudMessage }
+        show(cloud, complaints.filter { $0.onServer })      // the server's from last time stay until its answer is here
+        await loadCloudNotes()
+        let server = await fromServer.value
+        show(cloud, server)
+        await loadServerNotes()
+        if all, RelayClient.shared.isOn { serverOwner = await RelayClient.shared.isOwnerOnRelay() }
     }
 
-    private func loadNotes() async {
+    // Each grievance's updates are read where the grievance itself is kept.
+    private var cloudNotes: [Note] = []
+    private var serverNotes: [Note] = []
+    private func showNotes() { notes = (cloudNotes + serverNotes).sorted { $0.at < $1.at } }
+
+    private func loadCloudNotes() async {
+        let ids = complaints.filter { !$0.onServer }.map(\.id)
         var found: [Note] = []
-        // Each grievance's updates are read where the grievance itself is kept.
-        let cloudIDs = complaints.filter { !$0.onServer }.map(\.id)
-        if !cloudIDs.isEmpty, let res = try? await db.records(matching: CKQuery(recordType: "ComplaintNote", predicate: NSPredicate(format: "complaint IN %@", cloudIDs)), resultsLimit: 400) {
-            found += res.matchResults.compactMap { try? $0.1.get() }.map { Self.note($0) }
+        if !ids.isEmpty, let res = try? await db.records(matching: CKQuery(recordType: "ComplaintNote", predicate: NSPredicate(format: "complaint IN %@", ids)), resultsLimit: 400) {
+            found = res.matchResults.compactMap { try? $0.1.get() }.map { Self.note($0) }
         }
-        let serverIDs = Set(complaints.filter(\.onServer).map(\.id))
-        if !serverIDs.isEmpty {
+        cloudNotes = found
+        showNotes()
+    }
+
+    private func loadServerNotes() async {
+        let ids = Set(complaints.filter { $0.onServer }.map(\.id))
+        var found: [Note] = []
+        if !ids.isEmpty {
             let recs = await RelayClient.shared.pubQuery("ComplaintNote", limit: 500)
-            found += recs.map { Self.note($0) }.filter { serverIDs.contains($0.complaint) }
+            found = recs.map { Self.note($0) }.filter { ids.contains($0.complaint) }
         }
-        notes = found.sorted { $0.at < $1.at }
+        serverNotes = found
+        showNotes()
     }
 
     private static func note(_ r: any AnyRecord) -> Note {
@@ -222,13 +234,13 @@ final class Admin: ObservableObject {
             // Answered where the person who raised it reads the answer (Android and PC read the server).
             do {
                 try await RelayClient.shared.pubSave("ComplaintNote", fields: ["complaint": c.id, "status": status, "assignee": assignee, "note": note, "by": me, "user": c.user])
-                await loadNotes()
+                await loadServerNotes()
             } catch { self.error = error.localizedDescription }
             return
         }
         let r = CKRecord(recordType: "ComplaintNote")
         r["complaint"] = c.id; r["status"] = status; r["assignee"] = assignee; r["note"] = note; r["by"] = me; r["user"] = c.user
-        do { _ = try await db.save(r); await loadNotes() } catch { self.error = error.cloudMessage }
+        do { _ = try await db.save(r); await loadCloudNotes() } catch { self.error = error.cloudMessage }
     }
 
     /// Pushes when a complaint is assigned to me, or someone replies to mine.

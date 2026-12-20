@@ -742,6 +742,13 @@ fun BizEditor(app: AppState, spec: BizSpec, kind: BizKind, existing: Rec?, paren
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + kind.label.lowercase()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                // ✨ Scan & fill (20 Dec 2026): a paper's title, amount, dates, status, notes and extra details into this form.
+                ScanButton(app, remember(kind.id) { ScanFill.bizSpec(spec, kind) }) { o ->
+                    o.str("title")?.let { values[BK.title] = it }; o.str("subtitle")?.let { values[BK.subtitle] = it }; o.str("phone")?.let { values[BK.phone] = it }
+                    o.amountText("amount")?.let { values[BK.amount] = it }; o.str("status")?.let { values[BK.status] = it }; o.str("notes")?.let { values[BK.notes] = it }
+                    o.date("date")?.let { dates[BK.date] = it }; o.date("due")?.let { dates[BK.due] = it }
+                    kind.extras.forEach { x -> o.str("x:$x")?.let { extras[x] = it } }
+                }
                 if (spec.module == "grievance" && existing != null && !existing.deleted) GrievanceTransfer(app, existing, onDone)
                 if (hearingDone) {
                     FormLabel("Next hearing")

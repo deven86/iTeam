@@ -105,6 +105,39 @@ object Ai {
         } finally { c.disconnect() }
     }
 
+    /** A picture and a question, for ChatGPT, Claude or Gemini (all three read pictures). Blocking. Used by Scan & fill on the PC. */
+    fun vision(store: Store, prompt: String, instructions: String, jpeg: ByteArray): String {
+        val p = AiSettings.provider(store)
+        if (p == AiProvider.DEVICE) throw Exception("Reading pictures needs ChatGPT, Claude or Gemini (Settings → AI).")
+        val key = AiSettings.key(store, p); val model = AiSettings.model(store, p)
+        if (key.isEmpty() || model.isEmpty()) throw Exception("AI isn't set up. Open Settings → AI.")
+        val system = houseRules + "\n\n" + instructions
+        val b64 = java.util.Base64.getEncoder().encodeToString(jpeg)
+        val text = when (p) {
+            AiProvider.OPENAI -> post("https://api.openai.com/v1/chat/completions", mapOf("Authorization" to "Bearer $key"),
+                JSONObject().put("model", model).put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", system))
+                    .put(JSONObject().put("role", "user").put("content", JSONArray().put(JSONObject().put("type", "text").put("text", prompt))
+                        .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b64")))))))
+                .optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
+            AiProvider.ANTHROPIC -> post("https://api.anthropic.com/v1/messages", mapOf("x-api-key" to key, "anthropic-version" to "2023-06-01"),
+                JSONObject().put("model", model).put("max_tokens", 2000).put("system", system).put("messages", JSONArray().put(JSONObject().put("role", "user").put("content",
+                    JSONArray().put(JSONObject().put("type", "image").put("source", JSONObject().put("type", "base64").put("media_type", "image/jpeg").put("data", b64)))
+                        .put(JSONObject().put("type", "text").put("text", prompt))))))
+                .optJSONArray("content")?.let { a -> (0 until a.length()).joinToString("") { a.optJSONObject(it)?.optString("text").orEmpty() } }.orEmpty()
+            AiProvider.GEMINI -> {
+                val name = if (model.startsWith("models/")) model else "models/$model"
+                post("https://generativelanguage.googleapis.com/v1beta/$name:generateContent", mapOf("x-goog-api-key" to key),
+                    JSONObject().put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+                        .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray()
+                            .put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", b64))).put(JSONObject().put("text", prompt))))))
+                    .optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                    ?.let { a -> (0 until a.length()).joinToString("") { a.optJSONObject(it)?.optString("text").orEmpty() } }.orEmpty()
+            }
+            AiProvider.DEVICE -> ""
+        }
+        return text.trim().ifEmpty { throw Exception("The AI returned nothing. Try again.") }
+    }
+
     private fun remote(p: AiProvider, key: String, model: String, system: String, prompt: String): String {
         val text = when (p) {
             AiProvider.OPENAI -> post("https://api.openai.com/v1/chat/completions", mapOf("Authorization" to "Bearer $key"),

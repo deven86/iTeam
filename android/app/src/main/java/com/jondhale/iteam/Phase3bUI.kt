@@ -141,6 +141,11 @@ private fun LeadEditor(app: AppState, ex: Rec?, groups: List<Rec>, onDone: () ->
         if (follow != null) p.put("nextFollowUp", SwiftDate.from(follow!!)) else p.remove("nextFollowUp")
         app.run(scope) { app.sync.crmSaveLead(p) }
     }) {
+        ScanButton(app, remember { ScanSpec("Scan a visiting card or enquiry", "a visiting card, letterhead or enquiry form", listOf(ScanField("name", "Name"),
+            ScanField("company", "Company"), ScanField("phone", "Phone", ScanType.PHONE), ScanField("email", "Email", ScanType.EMAIL), ScanField("notes", "Requirement / notes", ScanType.LONG))) }) { o ->
+            o.str("name")?.let { name = it }; o.str("company")?.let { company = it }; o.str("phone")?.let { phone = it }; o.str("email")?.let { email = it }
+            o.str("notes")?.let { notes = it }
+        }
         Field(name, "Name") { name = it }; Field(company, "Company") { company = it }; Field(phone, "Phone") { phone = it }; Field(email, "Email") { email = it }
         Field(value, Currency.label("Deal value"), true) { value = it }
         FormLabel("Source")

@@ -848,6 +848,12 @@ private fun FinEditor(app: AppState, existing: Rec?, from: String, isIn: Boolean
     }
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + if (isIn) "income" else "expense") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            ScanButton(app, remember { ScanSpec("Scan a bill or receipt", "a bill, invoice, receipt or payment slip", listOf(ScanField("title", "What it is for"),
+                ScanField("party", if (isIn) "Received from" else "Paid to"), ScanField("amount", "Total amount", ScanType.MONEY), ScanField("date", "Date", ScanType.DATE),
+                ScanField("chequeNo", "Cheque number"))) }) { o ->
+                o.str("title")?.let { title = it }; o.str("party")?.let { party = it }; o.amountText("amount")?.let { amount = it }
+                o.date("date")?.let { date = it }; o.str("chequeNo")?.let { chequeNo = it }
+            }
             if (canMove && books.size > 1) {
                 FormLabel("Book")
                 Row(Modifier.horizontalScroll(rememberScrollState())) { books.forEach { b -> FilterChip(book == b.first, { book = b.first }, label = { Text(b.second) }, modifier = Modifier.padding(end = 4.dp)) } }

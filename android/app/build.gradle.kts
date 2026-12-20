@@ -68,6 +68,9 @@ dependencies {
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("androidx.health.connect:connect-client:1.1.0")   // fitness via Health Connect (Google Fit, Samsung Health…)   // 20 Dec 2026: the phone's own AI (Gemini Nano), where the phone has it
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    // ✨ Scan & fill (20 Dec 2026): text reading through Google Play services (models download once; keeps the APK small).
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.1")
     implementation("com.google.mlkit:face-detection:16.1.7")   // bundled model: works without Play services
     implementation("androidx.camera:camera-core:1.4.1")        // live blink camera for punch selfies
     implementation("androidx.camera:camera-camera2:1.4.1")

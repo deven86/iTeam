@@ -537,6 +537,13 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
     LaunchedEffect(Unit) { if (sp.module == "admissions" && kind.id == "applicant") (p0.optJSONObject("extra") ?: JSONObject()).let { x ->
         listOf("company", SchoolSetup.CLASS_ID, SchoolSetup.CLASS_TEACHER, SchoolSetup.FAMILY, SchoolSetup.LEAD).forEach { k -> if (extras[k] == null) extras[k] = x.optString(k) } } }
     Sheet((if (existing == null) "New " else "Edit ") + kind.label.lowercase() + (parent?.let { " — " + it.title } ?: ""), { onDone(null) }, 640) {
+        // ✨ Scan & fill (20 Dec 2026): a paper's title, amount, dates, status, notes and extra details into this form.
+        ScanButtonPc(remember(kind.id) { ScanFill.bizSpec(sp, kind) }) { o ->
+            o.str("title")?.let { values[BK.title] = it }; o.str("subtitle")?.let { values[BK.subtitle] = it }; o.str("phone")?.let { values[BK.phone] = it }
+            o.amountText("amount")?.let { values[BK.amount] = it }; o.str("status")?.let { values[BK.status] = it }; o.str("notes")?.let { values[BK.notes] = it }
+            o.date("date")?.let { values[BK.date] = dmyL(it) }; o.date("due")?.let { values[BK.due] = dmyL(it) }
+            kind.extras.forEach { x -> o.str("x:$x")?.let { extras[x] = it } }
+        }
         if (kind.id == "case") { SoftBtn("🏛 Pick the court") { pickCourt = true }; Spacer(Modifier.height(6.dp)) }
         if (isStudent) StudentForm(values, extras, canAll, teacherFields, existing == null)
         kind.fields.filter { canAll && !isStudent }.forEach { f ->

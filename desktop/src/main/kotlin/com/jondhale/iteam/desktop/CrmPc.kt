@@ -141,6 +141,10 @@ private fun LeadSheet(l: Rec?, company: String, onClose: () -> Unit) {
     var client by remember { mutableStateOf(p0.optString("clientID")) }
     var pick by remember { mutableStateOf(false) }
     Sheet(if (l == null) "New lead / enquiry" else "Edit lead", onClose, 560) {
+        ScanButtonPc(remember { ScanSpec("Scan a visiting card or enquiry", "a visiting card, letterhead or enquiry form", listOf(ScanField("name", "Name"),
+            ScanField("company", "Company"), ScanField("phone", "Phone", ScanType.PHONE), ScanField("email", "Email", ScanType.EMAIL), ScanField("notes", "Requirement / notes", ScanType.LONG))) }) { o ->
+            o.str("name")?.let { name = it }; o.str("company")?.let { co = it }; o.str("phone")?.let { phone = it }; o.str("email")?.let { email = it }; o.str("notes")?.let { notes = it }
+        }
         FormSection("1  The person") {
             Field(name, { name = it }, "", Modifier.fillMaxWidth(), label = "Name (person or student)")
             Spacer(Modifier.height(14.dp))

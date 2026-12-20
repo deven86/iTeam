@@ -245,6 +245,13 @@ private fun EntryDialog(existing: Rec?, book: String, isIn0: Boolean, onClose: (
         val issuedNo = existing?.let { VoucherNo.of(it) }.orEmpty()
         if (issuedNo.isNotEmpty()) Text("Receipt / voucher $issuedNo has been issued for this entry: its amount and type can't change.",
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Look.accTint).padding(12.dp), color = Look.ink, fontSize = 13.sp)
+        ScanButtonPc(remember { ScanSpec("Scan a bill or receipt", "a bill, invoice, receipt or payment slip", listOf(ScanField("title", "What it is for"),
+            ScanField("party", if (isIn) "Received from" else "Paid to"), ScanField("amount", "Total amount", ScanType.MONEY), ScanField("date", "Date", ScanType.DATE),
+            ScanField("chequeNo", "Cheque number"), ScanField("reference", "Reference / UTR / bill no."))) }) { o ->
+            if (issuedNo.isEmpty()) o.amountText("amount")?.let { amount = it }
+            o.str("title")?.let { title = it }; o.str("party")?.let { party = it }; o.str("chequeNo")?.let { chequeNo = it }; o.str("reference")?.let { reference = it }
+            o.date("date")?.let { date = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).format(java.util.Date(it)) }
+        }
         FormSection("1  Money", "How much, when, and with whom.") {
             if (issuedNo.isEmpty()) { Choice(listOf(true to "Income", false to "Expense"), isIn) { isIn = it; category = "" }; Spacer(Modifier.height(14.dp)) }
             Row { Field(amount, { if (issuedNo.isEmpty()) amount = it.filter { c -> c.isDigit() || c == '.' } }, "0", Modifier.weight(1f), label = "Amount (₹)"); Spacer(Modifier.width(16.dp))

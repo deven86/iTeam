@@ -33,7 +33,7 @@ private fun statusPill(s: String) = when (s) { "approved" -> "Approved" to Look.
 private fun myMember(company: Rec) = members(company.id).firstOrNull { it.d.optString("userID") == Engine.store.me }
 
 @Composable
-private fun Section(title: String, action: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, action: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Spacer(Modifier.height(14.dp))
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {

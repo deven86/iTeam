@@ -129,7 +129,7 @@ private fun preview(m: Msg): String = when {
     else -> ""
 }
 
-private fun clock(ms: Long): String {
+internal fun clock(ms: Long): String {
     val f = SimpleDateFormat("yyyyMMdd", Locale.getDefault())
     val same = f.format(Date()) == f.format(Date(ms))
     return SimpleDateFormat(if (same) "h:mm a" else "d MMM", Locale.getDefault()).format(Date(ms))
@@ -241,6 +241,8 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
     var info by remember(id) { mutableStateOf(false) }
     var magic by remember(id) { mutableStateOf(false) }
     var media by remember(id) { mutableStateOf(false) }
+    var missed by remember(id) { mutableStateOf(false) }
+    if (missed) AiAnswerSheet("What did I miss?", { com.jondhale.iteam.Ai.chatSummary(Engine.store, id) }) { missed = false }
     var taskFrom by remember(id) { mutableStateOf<Msg?>(null) }
     if (magic) MagicMomentSheet(id, text) { magic = false; text = "" }
     if (media) ChatMediaSheet(id) { media = false }
@@ -284,6 +286,7 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
             Spacer(Modifier.weight(1f))
             val muted = remember(tick, id) { isMuted(id) }
             SoftBtn(if (muted) "🔕 Muted" else "🔔 Mute") { setMuted(id, !muted) }
+            if (com.jondhale.iteam.AiSettings.enabled(Engine.store)) { Spacer(Modifier.width(6.dp)); SoftBtn("✨ What did I miss?") { missed = true } }
             Spacer(Modifier.width(6.dp)); SoftBtn("Media") { media = true }
             Spacer(Modifier.width(6.dp)); SoftBtn("Export PDF") { exportChatPdf(id) }
             if (conv != null && conv.id.startsWith("g_")) { Spacer(Modifier.width(6.dp)); SoftBtn("Group info") { info = true } }
@@ -429,6 +432,8 @@ fun SettingsPane() {
         // 20 Dec 2026: back this PC up to a file, and to the company's own server (iTeam's server: owner only).
         Spacer(Modifier.height(16.dp))
         BackupAndServerCard()
+        Spacer(Modifier.height(16.dp))
+        AiCard()
     }
 }
 

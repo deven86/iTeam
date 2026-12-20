@@ -200,6 +200,15 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
     }
 }
 
+/** Read and delivered for my message [m]: true when every other member's receipt is at or after it (same rule as Android). */
+internal fun ticksOf(c: com.jondhale.iteam.Conv, m: com.jondhale.iteam.Msg): Pair<Boolean, Boolean> {
+    val t = com.jondhale.iteam.SwiftDate.from(m.at) - 1
+    val others = c.members.filter { it != Engine.store.me }
+    val read = others.isNotEmpty() && others.all { (c.receipts[it]?.get(1) ?: 0.0) >= t }
+    val delivered = others.isNotEmpty() && others.all { (c.receipts[it]?.get(0) ?: 0.0) >= t }
+    return read to delivered
+}
+
 /** My bubble and theirs in the chosen bubble style. */
 private fun bubbleShape(mine: Boolean): RoundedCornerShape = when (Look.bubble) {
     "classic" -> if (mine) RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)
@@ -241,9 +250,11 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
     if (info) GroupInfoSheet(id) { info = false }
     val seen = remember(id) { msgs.map { it.id }.toHashSet() }
     LaunchedEffect(id, msgs.size) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size - 1) }
-    LaunchedEffect(id) {
-        withContext(Dispatchers.IO) { runCatching { synchronized(Engine.store) { Engine.store.convs[id]?.unread = 0 }; Engine.store.save(); Engine.sync.readReceipt(id) } }
-        Engine.tick.intValue++
+    // Opening the chat, and every new message while it is open, marks it read (blue ticks on the sender's phone).
+    LaunchedEffect(id, msgs.size) {
+        val had = Engine.store.convs[id]?.unread ?: 0
+        withContext(Dispatchers.IO) { runCatching { synchronized(Engine.store) { Engine.store.convs[id]?.unread = 0 }; if (had > 0) Engine.store.save(); Engine.sync.readReceipt(id) } }
+        if (had > 0) Engine.tick.intValue++
     }
     fun send() {
         val t = text.trim(); if (t.isEmpty()) return
@@ -313,8 +324,15 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                                 }
                                 m.atts.forEach { att -> AttachmentView(att, ink) }
                                 if (m.text.isNotBlank() || m.atts.isEmpty()) Text(if (m.deleted) "Message deleted" else m.text, color = ink, fontSize = 14.sp, lineHeight = 20.sp)
-                                Text(clock(m.at) + if (m.edited) " · edited" else "", Modifier.align(Alignment.End),
-                                    color = if (mine && !soft) Color.White.copy(alpha = 0.8f) else Look.soft, fontSize = 10.sp)
+                                Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(clock(m.at) + if (m.edited) " · edited" else "", color = if (mine && !soft) Color.White.copy(alpha = 0.8f) else Look.soft, fontSize = 10.sp)
+                                    // 20 Dec 2026: delivered / read ticks like the phones (✓ sent, ✓✓ delivered, blue ✓✓ read by everyone).
+                                    if (mine && conv != null && !m.deleted) {
+                                        val (read, delivered) = ticksOf(conv, m)
+                                        Text(if (read || delivered) " ✓✓" else " ✓", fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                            color = if (read) (if (soft) Color(0xFF1E88E5) else Color(0xFF7DF9FF)) else if (!soft) Color.White.copy(alpha = 0.8f) else Look.soft)
+                                    }
+                                }
                             }
                             }
                             if (m.reactions.isNotEmpty()) Text(m.reactions.values.groupingBy { it }.eachCount().entries.joinToString("  ") { (e, n) -> if (n > 1) "$e $n" else e },
@@ -331,8 +349,16 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                 SoftBtn("✕") { replyTo = null }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp, 16.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (Voice.forChat == id) RecordingBar(id)
+        else Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp, 16.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
             SoftBtn("📎") { attach() }; Spacer(Modifier.width(6.dp)); SoftBtn("✨") { magic = true }
+            if (conv?.mayUse("voice", Engine.store.me) != false) {
+                Spacer(Modifier.width(6.dp))
+                SoftBtn("🎤") {
+                    if (Voice.forChat != null) Toast.show("A voice note is already being recorded in another chat.", ok = false)
+                    else Voice.start(id)?.let { Toast.show(it, ok = false) }
+                }
+            }
             Spacer(Modifier.width(8.dp))
             Field(text, { text = it }, "Type a message and press Enter", Modifier.weight(1f).onPreviewKeyEvent {
                 if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && !it.isShiftPressed && (it.isCtrlPressed || PcPrefs.on("chat.enterSends"))) { send(); true } else false
@@ -627,6 +653,7 @@ object PathIcon {
 /** A file or photo in a message: a picture preview when there is one, else its name and size. Click opens it. */
 @Composable
 fun AttachmentView(att: com.jondhale.iteam.Att, ink: Color) {
+    if (att.kind == "audio") { VoiceBubble(att, ink); return }
     val thumb = remember(att.id) { att.thumb?.let { runCatching { org.jetbrains.skia.Image.makeFromEncoded(com.jondhale.iteam.E2E.unb64(it)).toComposeImageBitmap() }.getOrNull() } }
     // 19 Dec 2026: the full photo loads by itself (the chat used to show only the small preview), retrying a few times
     // if the sender's upload is still finishing.

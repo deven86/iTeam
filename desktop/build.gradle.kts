@@ -22,6 +22,11 @@ dependencies {
     implementation("org.apache.pdfbox:pdfbox:3.0.3")                 // branded PDF reports
     implementation("com.google.zxing:core:3.5.3")                    // the QR on every PDF           // the streaming reader the shared Store uses
     implementation("net.java.dev.jna:jna-platform:5.15.0")       // Windows key protection (DPAPI)
+    // 20 Dec 2026: voice notes. The phones record AAC (.m4a), which Java can't decode by itself; JavaFX Media plays it.
+    // The "win" builds carry the Windows media libraries (the installer is for Windows only).
+    implementation("org.openjfx:javafx-base:21.0.5:win")
+    implementation("org.openjfx:javafx-graphics:21.0.5:win")
+    implementation("org.openjfx:javafx-media:21.0.5:win")
 }
 
 // The engine is the Android app's own code (one source for both): these files are copied in at build time.
@@ -55,7 +60,7 @@ compose.desktop {
             packageVersion = "1.0.$buildNo"
             description = "iTeam Chat for Windows"
             vendor = "Devendra Jondhale"
-            modules("java.net.http", "java.sql", "java.naming", "jdk.httpserver", "jdk.crypto.ec", "jdk.unsupported")
+            modules("java.net.http", "java.sql", "java.naming", "jdk.httpserver", "jdk.crypto.ec", "jdk.unsupported", "java.xml", "java.logging")  // last two: JavaFX
             windows {
                 menuGroup = "iTeam"
                 shortcut = true

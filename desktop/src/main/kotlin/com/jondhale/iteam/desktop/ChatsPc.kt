@@ -75,18 +75,25 @@ fun ForwardSheet(m: Msg, onClose: () -> Unit) {
 
 @Composable
 fun NewChatSheet(onClose: () -> Unit, onOpen: (String) -> Unit) {
-    var group by remember { mutableStateOf(false) }
+    // "chat", "group" or "broadcast" (20 Dec 2026: broadcast lists like the phones).
+    var mode by remember { mutableStateOf("chat") }
+    val group = mode == "group"
     var title by remember { mutableStateOf("") }
     var picking by remember { mutableStateOf(false) }
     var people by remember { mutableStateOf(listOf<String>()) }
-    if (picking) ContactPicker(if (group) "Add people" else "Chat with", group, { picking = false }) { ids ->
+    if (picking) ContactPicker(if (group) "Add people" else if (mode == "broadcast") "Send to" else "Chat with", mode != "chat", { picking = false }) { ids ->
         picking = false
-        if (!group) { ids.firstOrNull()?.let { u -> bg { val cid = Engine.sync.ensureDirect(u); Engine.tick.intValue++; Nav.openChat(cid) } }; onClose() } else people = (people + ids).distinct()
+        if (mode == "chat") { ids.firstOrNull()?.let { u -> bg { val cid = Engine.sync.ensureDirect(u); Engine.tick.intValue++; Nav.openChat(cid) } }; onClose() }
+        else people = (people + ids).distinct()
     }
     Sheet("New chat", onClose, 560) {
-        Choice(listOf(false to "Chat with a person", true to "New group"), group) { group = it }
+        Choice(listOf("chat" to "Chat with a person", "group" to "New group", "broadcast" to "Broadcast"), mode) {
+            mode = it
+            people = if (it == "broadcast") Engine.store.prefList("broadcast.last", emptyList()).filter { u -> Engine.store.contacts[u] != null } else emptyList()
+        }
         Spacer(Modifier.height(16.dp))
-        if (!group) { Btn("Pick a contact") { picking = true } }
+        if (mode == "chat") { Btn("Pick a contact") { picking = true } }
+        else if (mode == "broadcast") BroadcastForm(people, { people = it }, { picking = true }, onClose)
         else {
             Field(title, { title = it }, "", Modifier.fillMaxWidth(), label = "Group name")
             Row(verticalAlignment = Alignment.CenterVertically) { Text("Members (${people.size})", Modifier.weight(1f), color = Look.ink, fontWeight = FontWeight.SemiBold); SoftBtn("Add people") { picking = true } }
@@ -232,4 +239,45 @@ fun exportChatPdf(convID: String) = bg {
             m.text + (if (m.atts.isEmpty()) "" else " [" + m.atts.joinToString { it.name.ifEmpty { "file" } } + "]") }
     val f = PdfMaker.make("Chat", (c?.let { chatTitle(it) } ?: "Chat") + " — chat export", lines)
     Toast.show("PDF saved: ${f.name}")
+}
+
+
+/**
+ * Broadcast (20 Dec 2026, same as Android): one message, delivered privately to up to 200 people, each in your
+ * one-to-one chat with them. They reply only to you and can't see who else got it. The last list is remembered.
+ */
+@Composable
+private fun BroadcastForm(people: List<String>, setPeople: (List<String>) -> Unit, pick: () -> Unit, onClose: () -> Unit) {
+    val max = 200
+    var text by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    Field(text, { text = it }, "", Modifier.fillMaxWidth(), label = "Message", singleLine = false)
+    Text("Each person gets it in your private chat with them and replies only to you. They can't see who else got it.", color = Look.soft, fontSize = 12.sp)
+    Spacer(Modifier.height(10.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Send to ${people.size} / $max", Modifier.weight(1f), color = Look.ink, fontWeight = FontWeight.SemiBold)
+        SoftBtn("Add people") { pick() }
+        Spacer(Modifier.width(8.dp))
+        SoftBtn(if (people.isEmpty()) "Everyone" else "Clear") {
+            setPeople(if (people.isEmpty()) Engine.store.contacts.keys.filter { it != Engine.store.me }.take(max) else emptyList())
+        }
+    }
+    if (people.size > max) Text("Only the first $max will get it.", color = Look.orangeText, fontSize = 12.sp)
+    people.take(60).forEach { p -> Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(Engine.store.name(p), Modifier.weight(1f), color = Look.ink); SoftBtn("Remove") { setPeople(people - p) } } }
+    if (people.size > 60) Text("…and ${people.size - 60} more", color = Look.soft, fontSize = 12.sp)
+    ButtonBar {
+        SoftBtn("Cancel") { onClose() }
+        Btn(if (busy) "Sending…" else "Send to ${minOf(people.size, max)}", enabled = !busy && text.isNotBlank() && people.isNotEmpty()) {
+            busy = true
+            val list = people.take(max); val msg = text.trim()
+            Engine.store.setPref("broadcast.last", list)
+            bg {
+                var ok = 0
+                list.forEach { u -> runCatching { val d = Engine.sync.ensureDirect(u); Engine.sync.sendText(d, msg) }.onSuccess { ok++ } }
+                Toast.show("Broadcast sent to $ok of ${list.size}", ok = ok == list.size)
+            }
+            onClose()
+        }
+    }
 }

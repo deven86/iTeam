@@ -162,13 +162,14 @@ fun ReqRaiseDialog(app: AppState, store0: Rec, actor: String? = null, actorName:
             Row { listOf("Normal", "Urgent", "Critical").forEach { p -> FilterChip(priority == p, { priority = p }, { Text(tr(p)) }, Modifier.padding(end = 6.dp)) } }
             OutlinedTextField(notes, { notes = it }, label = { Text(tr("Notes (size, brand, spec…)")) })
             Text(tr("Attach photos or papers"), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+            val camGateR = rememberCameraGate()
             Row {
-                OutlinedButton({
+                OutlinedButton({ camGateR {
                     runCatching {
                         val f = java.io.File(java.io.File(ctxR.cacheDir, "open").apply { mkdirs() }, "req-" + System.currentTimeMillis() + ".jpg")
                         val u = androidx.core.content.FileProvider.getUriForFile(ctxR, ctxR.packageName + ".files", f)
                         shot = u; takeShot.launch(u)
-                    }
+                    } }
                 }, enabled = attach.size < 10, modifier = Modifier.padding(end = 8.dp)) { Text("📷 " + tr("Take photo")) }
                 OutlinedButton({ runCatching { pickFiles.launch(arrayOf("*/*")) } }, enabled = attach.size < 10) { Text("📎 " + tr("Choose files")) }
             }

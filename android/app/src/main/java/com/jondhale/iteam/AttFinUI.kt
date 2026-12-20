@@ -403,13 +403,14 @@ private fun LeaveDialog(app: AppState, m: Rec, onDone: () -> Unit) {
                     TextButton({ papers.remove(u) }) { Text(tr("Remove")) }
                 }
             }
+            val camGateL = rememberCameraGate()
             Row {
-                OutlinedButton({
+                OutlinedButton({ camGateL {
                     runCatching {
                         val f = java.io.File(java.io.File(ctxL.cacheDir, "open").apply { mkdirs() }, "fin-" + System.currentTimeMillis() + ".jpg")
                         val u = androidx.core.content.FileProvider.getUriForFile(ctxL, ctxL.packageName + ".files", f)
                         shotL = u; takePaper.launch(u)
-                    }
+                    } }
                 }, enabled = papers.size < 5, modifier = Modifier.padding(end = 8.dp)) { Text("📷 " + tr("Take photo")) }
                 OutlinedButton({ runCatching { pickPapers.launch(arrayOf("*/*")) } }, enabled = papers.size < 5) { Text("📎 " + tr("Choose files")) }
             }
@@ -846,6 +847,7 @@ private fun FinEditor(app: AppState, existing: Rec?, from: String, isIn: Boolean
         val u = shot; shot = null
         if (ok && u != null && kept.size + added.size < 10) added.add(u)
     }
+    val camGateF = rememberCameraGate()
     AlertDialog(onDismissRequest = onDone, title = { Text((if (existing == null) "New " else "Edit ") + if (isIn) "income" else "expense") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             ScanButton(app, remember { ScanSpec("Scan a bill or receipt", "a bill, invoice, receipt or payment slip", listOf(ScanField("title", "What it is for"),
@@ -894,12 +896,12 @@ private fun FinEditor(app: AppState, existing: Rec?, from: String, isIn: Boolean
                 }
             }
             Row {
-                OutlinedButton({
+                OutlinedButton({ camGateF {
                     runCatching {
                         val f = java.io.File(java.io.File(ctxF.cacheDir, "open").apply { mkdirs() }, "fin-" + System.currentTimeMillis() + ".jpg")
                         val u = androidx.core.content.FileProvider.getUriForFile(ctxF, ctxF.packageName + ".files", f)
                         shot = u; takeShot.launch(u)
-                    }
+                    } }
                 }, enabled = kept.size + added.size < 10, modifier = Modifier.padding(end = 8.dp)) { Text("📷 " + tr("Take photo")) }
                 OutlinedButton({ runCatching { pickFiles.launch(arrayOf("*/*")) } }, enabled = kept.size + added.size < 10) { Text("📎 " + tr("Choose files")) }
             }

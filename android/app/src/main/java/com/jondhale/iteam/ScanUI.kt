@@ -137,3 +137,19 @@ private fun ScanDialog(app: AppState, spec: ScanSpec, onClose: () -> Unit, onApp
     }, confirmButton = { if (result != null) TextButton({ onApply(result!!.out); onClose() }) { Text(tr("Fill the form")) } },
         dismissButton = { Row { if (result != null) TextButton({ result = null }) { Text(tr("Scan again")) }; TextButton(onClose) { Text(tr("Cancel")) } } })
 }
+
+/** iTeam declares the CAMERA permission, so Android opens the camera for it only once that permission is granted
+ *  (without it the camera button did nothing). Asks first, then runs [open]. */
+@Composable
+fun rememberCameraGate(): ((() -> Unit) -> Unit) {
+    val ctx = LocalContext.current
+    var after by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val a = after; after = null
+        if (ok) a?.invoke() else android.widget.Toast.makeText(ctx, tr("iTeam needs the camera to take the photo. You can pick a file instead."), android.widget.Toast.LENGTH_LONG).show()
+    }
+    return { open ->
+        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) open()
+        else { after = open; perm.launch(android.Manifest.permission.CAMERA) }
+    }
+}

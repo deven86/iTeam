@@ -71,6 +71,7 @@ private fun EventCard(e: Rec, me: String, onEdit: () -> Unit) {
     val rs = e.p.optJSONObject("rsvps") ?: JSONObject()
     val ans = rs.keys().asSequence().map { it to rs.optString(it) }.toList()
     val mine = rs.optString(me)
+    var album by remember(e.id) { mutableStateOf(false) }
     GlassCard(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(64.dp).clip(RoundedCornerShape(12.dp)).background(Look.accTint).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(SimpleDateFormat("MMM", Locale.getDefault()).format(java.util.Date(st)).uppercase(), color = Look.accText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -87,8 +88,10 @@ private fun EventCard(e: Rec, me: String, onEdit: () -> Unit) {
             Spacer(Modifier.width(6.dp))
             if (mine == k) Btn(t) {} else SoftBtn(t) { bg { Engine.sync.rsvp(e, k) }; Toast.show("Answered: $t") } }
         if (e.owner == me) { Spacer(Modifier.width(6.dp)); SoftBtn("Edit") { onEdit() } }
+        Spacer(Modifier.width(6.dp)); SoftBtn("Album") { album = true }
         Spacer(Modifier.width(6.dp)); SoftBtn("Chat") { Nav.openChat(e.conv) }
     } }
+    if (album) AlbumSheet(e.id, e.conv, e.s("title")) { album = false }
 }
 
 @Composable

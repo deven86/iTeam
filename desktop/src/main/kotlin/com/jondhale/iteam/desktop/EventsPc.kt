@@ -46,6 +46,7 @@ private fun EventsPane() {
     val up = evs.filter { SwiftDate.toMillis(it.p.optDouble("end", it.p.optDouble("start", 0.0))) >= now }
     val past = evs.filter { it !in up }.reversed()
     var edit by remember { mutableStateOf<Rec?>(null) }; var add by remember { mutableStateOf(false) }
+    var detail by remember { mutableStateOf<Rec?>(null) }
     val noAnswer = up.count { it.owner != me && it.p.optJSONObject("rsvps")?.has(me) != true }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { Title("Events", Modifier.weight(1f)); Btn("New event") { add = true } }
@@ -57,12 +58,15 @@ private fun EventsPane() {
         }
         Spacer(Modifier.height(12.dp))
         if (evs.isEmpty()) Text("No events yet. Invite a chat to a party, puja, school function or site visit — everyone in it can answer Going / Maybe / Can't.", color = Look.soft)
+        // 21 Dec 2026: picture cards first; click one for its answers, album and money.
+        if (up.isNotEmpty()) EventDeckPc(up) { detail = it }
         if (up.isNotEmpty()) Text("Coming up", color = Look.soft, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         up.forEach { EventCard(it, me) { edit = it } }
         if (past.isNotEmpty()) { Spacer(Modifier.height(10.dp)); Text("Past", color = Look.soft, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
         past.take(30).forEach { EventCard(it, me) { edit = it } }
     }
     if (add || edit != null) EventSheet(edit) { add = false; edit = null }
+    detail?.let { d -> if (edit == null) EventDetailSheet(d, { edit = d }) { detail = null } }
 }
 
 @Composable
@@ -72,6 +76,7 @@ private fun EventCard(e: Rec, me: String, onEdit: () -> Unit) {
     val ans = rs.keys().asSequence().map { it to rs.optString(it) }.toList()
     val mine = rs.optString(me)
     var album by remember(e.id) { mutableStateOf(false) }
+    var money by remember(e.id) { mutableStateOf(false) }
     GlassCard(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(64.dp).clip(RoundedCornerShape(12.dp)).background(Look.accTint).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(SimpleDateFormat("MMM", Locale.getDefault()).format(java.util.Date(st)).uppercase(), color = Look.accText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -88,10 +93,12 @@ private fun EventCard(e: Rec, me: String, onEdit: () -> Unit) {
             Spacer(Modifier.width(6.dp))
             if (mine == k) Btn(t) {} else SoftBtn(t) { bg { Engine.sync.rsvp(e, k) }; Toast.show("Answered: $t") } }
         if (e.owner == me) { Spacer(Modifier.width(6.dp)); SoftBtn("Edit") { onEdit() } }
+        Spacer(Modifier.width(6.dp)); SoftBtn("Money") { money = true }
         Spacer(Modifier.width(6.dp)); SoftBtn("Album") { album = true }
         Spacer(Modifier.width(6.dp)); SoftBtn("Chat") { Nav.openChat(e.conv) }
     } }
     if (album) AlbumSheet(e.id, e.conv, e.s("title")) { album = false }
+    if (money) EventDetailSheet(e, null) { money = false }
 }
 
 @Composable

@@ -178,6 +178,8 @@ fun BizModuleTab(sp: BizSpec, onBack: () -> Unit) {
                 Pick("", listOf("" to "👥 Whole class…", "attendance" to "✓ Class attendance", "notice" to "📣 Notice", "homework" to "📚 Homework", "fee" to "₹ Fees", "promote" to "🎓 Results & promotion"), "",
                     Modifier.weight(1f)) { if (it.isNotEmpty()) classAct = it } } }
             Spacer(Modifier.height(14.dp))
+            // 21 Dec 2026: trips as picture cards; click one to open it.
+            if (module == "travel" && parents.isNotEmpty()) TripDeckPc(sp, parents.filter { !isDoneIn(sp, it) }.ifEmpty { parents }, kids) { open = it }
             Field(query, { query = it }, if (school) "🔍  Search name, GR no., roll no., parent" else "🔍  Search", Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
             val sts = (sp.parent ?: sp.flat)?.statuses.orEmpty()

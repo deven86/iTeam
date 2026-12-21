@@ -415,7 +415,10 @@ P.append(page("21j", "Autopilot, group reports and Scan & fill (Android and comp
  + phone("Scan & fill", btn("✨ Scan a bill or receipt", "main") + row("Paid to", "Sai Traders") + row("Total amount", "₹ 12,450") + row("Date", "18 Dec 2026"))))
 
 P.append(page("21k", "What's new: Today, task cards, Law calendar", "Added on 20 December, on iPhone, iPad, Android and the Windows PC app.",
- "<h3>Today</h3>" + bullets("Tap <b>Today</b> at the top left of Chats (on iPhone it took the place of your picture; your profile opens from the picture inside Today, and from Settings).",
+ "<h3>Free themes and a cat for your picture (21 December)</h3>" + bullets("<b>Android</b>: every chat box theme, chat background and Home screen theme is free in your first year. <b>Windows PC</b>: they are free.",
+   "<b>iPhone</b>: the first Home screen theme is free for everyone (Settings, Appearance, Home screen theme). The others are bought.",
+   "No profile picture? You and your contacts are shown as a Fluffy cat until a picture is added.")
+ + "<h3>Today</h3>" + bullets("Tap <b>Today</b> at the top left of Chats (on iPhone it took the place of your picture; your profile opens from the picture inside Today, and from Settings).",
    "<b>Decide today</b>: everything waiting on you, counted by module. Tap to approve or reject.",
    "<b>Needs your attention</b>: what has waited three days or more, what is stuck with others, overdue tasks, a roster that was not followed, a hearing whose date has passed, and late dues.",
    "<b>Today's schedule</b>: today's tasks, roster duties, hearings and deadlines, dues, meetings and events, in order of time.",

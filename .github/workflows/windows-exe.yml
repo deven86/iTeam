@@ -34,7 +34,8 @@ jobs:
           gradle --no-daemon -q compileKotlin > out.txt 2>&1 && echo COMPILED || { grep -v "^w. " out.txt | head -200; exit 1; }
       - name: Check the second backup's full copy (round trip, sample files only)
         working-directory: desktop
-        run: gradle --no-daemon -q mirrorCheck 2>&1 | grep -v "^w: " | tail -20
+        run: |
+          gradle --no-daemon -q mirrorCheck 2>&1 | grep -v "^w: " | tail -20
       - name: Pictures of the screens
         if: github.event.inputs.shots == 'yes'
         working-directory: desktop

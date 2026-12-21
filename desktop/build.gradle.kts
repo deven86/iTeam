@@ -78,3 +78,9 @@ compose.desktop {
         }
     }
 }
+
+tasks.register<JavaExec>("mirrorCheck") {
+    dependsOn("classes")
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.jondhale.iteam.desktop.MirrorCheckKt")
+}

@@ -348,14 +348,15 @@ object PcMirror {
     }
 
     /** Writes every new or changed file of the data folder into the copy. */
-    fun update(root: File, pw: String, progress: (Long, Long) -> Unit) {
+    fun update(root: File, pw: String, progress: (Long, Long) -> Unit) =
+        update(root, pw, Pc.dataDir, { runCatching { Engine.store.flush() }; JSONObject(Engine.store.exportSecrets()).toString() }, progress)
+
+    fun update(root: File, pw: String, dir: File, secrets: () -> String, progress: (Long, Long) -> Unit) {
         val key = key(root, pw) ?: if (exists(root)) error("the password does not open the backup there") else newKey(root, pw)
         val m = File(root, NAME); val filesDir = File(m, "files")
         val manFile = File(m, "_manifest.json")
         val man = runCatching { JSONObject(manFile.readText()) }.getOrDefault(JSONObject())
-        val store = Engine.store
-        runCatching { store.flush() }
-        val dir = Pc.dataDir
+        val secretsText = secrets()
         val files = dir.walkTopDown().filter { f ->
             if (!f.isFile || f.name.endsWith(".tmp")) return@filter false
             val top = f.relativeTo(dir).path.replace('\\', '/').substringBefore('/')
@@ -371,7 +372,7 @@ object PcMirror {
             done += f.length(); progress(done, total)
             if (++sinceSave >= 200) { sinceSave = 0; manFile.writeText(man.toString()) }
         }
-        lock(key, JSONObject(store.exportSecrets()).toString().toByteArray().inputStream(), File(m, "_secrets.ite"))
+        lock(key, secretsText.toByteArray().inputStream(), File(m, "_secrets.ite"))
         manFile.writeText(man.toString())
     }
 

@@ -127,13 +127,19 @@ struct EventCoverCard: View {
 }
 
 /// Upcoming events to swipe through; a tap opens the event.
+/// Which card was tapped. The screen that holds the deck opens it (see below).
+struct CoverOpen: Identifiable, Hashable { let id: String }
+
+// 21 Dec 2026 fix: the cards used to be links inside the swipe view. Opening a second screen from there
+// (event → album) froze the app, so a card is now a plain button and the screen around the deck does the opening.
 struct EventSwipeCards: View {
     let events: [InviteEvent]
+    @Binding var open: CoverOpen?
 
     var body: some View {
         TabView {
             ForEach(events) { ev in
-                NavigationLink { EventDetailView(eventID: ev.id) } label: { EventCoverCard(event: ev).frame(height: 290) }
+                Button { open = CoverOpen(id: ev.id) } label: { EventCoverCard(event: ev).frame(height: 290) }
                     .buttonStyle(.plain)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 40)
@@ -171,6 +177,7 @@ struct TripCoverCard: View {
 struct TripSwipeCards: View {
     let spec: BizSpec
     let all: [BizRecord]
+    @Binding var open: CoverOpen?
 
     private var trips: [BizRecord] {
         all.filter { $0.parentID.isEmpty && !$0.deleted }.sorted { ($0.date ?? $0.createdAt) > ($1.date ?? $1.createdAt) }
@@ -179,7 +186,7 @@ struct TripSwipeCards: View {
     private func card(_ t: BizRecord) -> some View {
         let kids = all.filter { $0.parentID == t.id && !$0.deleted }
         let spent = kids.reduce(0.0) { $0 + $1.amount }
-        return NavigationLink { BizParentView(spec: spec, recordID: t.id) } label: {
+        return Button { open = CoverOpen(id: t.id) } label: {
             TripCoverCard(trip: t, entries: kids.count, spent: spent).frame(height: 260)
         }
         .buttonStyle(.plain)

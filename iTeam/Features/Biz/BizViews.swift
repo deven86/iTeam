@@ -257,6 +257,7 @@ struct BizHomeView: View {
     @State private var opened: BizRecord?
     @State private var newExtra: [String: String] = [:]
     @State private var scanNote = ""
+    @State private var openTrip: CoverOpen?
     @AppStorage("activeCompanyID") private var companyID = ""
 
     /// Procurement and Vendors are kept per company, like CRM and Attendance.
@@ -397,7 +398,7 @@ struct BizHomeView: View {
                 stats.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 // Trips as swipe cards with their display picture (21 Dec 2026).
                 if spec.module == "travel" {
-                    TripSwipeCards(spec: spec, all: all)
+                    TripSwipeCards(spec: spec, all: all, open: $openTrip)
                         .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                 }
                 if spec.module == "library" {
@@ -493,6 +494,7 @@ struct BizHomeView: View {
                 }
             }
             .refreshable { await engine.sync(); autoRun() }
+            .navigationDestination(item: $openTrip) { c in BizParentView(spec: spec, recordID: c.id) }
             .onAppear { autoRun() }
             // Law: closing a hearing from "Next 7 days" (17 Dec 2026).
             .confirmationDialog("Order passed", isPresented: Binding(get: { orderFor != nil }, set: { if !$0 { orderFor = nil } }), titleVisibility: .visible) {

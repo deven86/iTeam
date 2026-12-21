@@ -61,6 +61,7 @@ struct EventsHomeView: View {
     private var events: [InviteEvent] { everything.filter { !$0.deleted } }
     @State private var creating = false
     @State private var shareItems: ShareItems?
+    @State private var openCard: CoverOpen?
 
     private var upcoming: [InviteEvent] { events.filter { $0.end >= .now || $0.start >= .now.addingTimeInterval(-3 * 3600) } }
     private var past: [InviteEvent] { Array(events.filter { !upcoming.contains($0) }.reversed()) }
@@ -81,7 +82,7 @@ struct EventsHomeView: View {
                 }
                 // 21 Dec 2026: upcoming events as swipe cards with their display picture.
                 if !upcoming.isEmpty {
-                    EventSwipeCards(events: Array(upcoming.prefix(12)))
+                    EventSwipeCards(events: Array(upcoming.prefix(12)), open: $openCard)
                         .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                 }
                 if !upcoming.isEmpty {
@@ -117,6 +118,7 @@ struct EventsHomeView: View {
             }
             .shareSheet($shareItems)
             .refreshable { await engine.sync() }
+            .navigationDestination(item: $openCard) { c in EventDetailView(eventID: c.id) }
             .sheet(isPresented: $creating) { NavigationStack { EventPickChat() } }
         }
     }

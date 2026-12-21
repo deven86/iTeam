@@ -156,27 +156,33 @@ fun EventsScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit = {}
     P4Screen("Events", onBack, { ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New event")) }, modifier = Modifier.semantics { contentDescription = tr("New event") }) }) {
         item { StatTiles("${upcoming.size}" to "Upcoming", "${upcoming.count { it.p.optJSONObject("rsvps")?.optString(app.store.me) == "going" || it.owner == app.store.me }}" to "Going", "${all.size - upcoming.size}" to "Past") }
         if (upcoming.isEmpty()) item { Empty(tr("Invite a chat or group to a birthday, puja, meeting or trip — everyone answers Going / Maybe / Can't.")) }
-        items(upcoming, key = { it.id }) { e ->
+        // 21 Dec 2026: swipe cards with a display picture; tap one for the details, answers, money and links.
+        if (upcoming.isNotEmpty()) item(key = "deck") {
+            val covers = remember(app.tick) { app.sync.albumCovers() }
+            SwipeDeck(upcoming, 330) { e -> EventCoverCard(app, e, covers[e.id], Modifier.fillMaxSize()) { open(Page.EventDetail(e.id)) } }
+        }
+        if (upcoming.size > 1) item { SectionHeader(tr("All upcoming")) }
+        if (upcoming.size > 1) items(upcoming, key = { it.id }) { e ->
             val start = SwiftDate.toMillis(e.p.optDouble("start"))
-            val rs = e.p.optJSONObject("rsvps"); val mine = rs?.optString(app.store.me).orEmpty()
-            val counts = listOf("going", "maybe", "no").associateWith { a -> rs?.let { o -> o.keys().asSequence().count { o.optString(it) == a } } ?: 0 }
-            Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), shape = RoundedCornerShape(22.dp)) { Column(Modifier.padding(16.dp)) {
-                Text("🎉 " + e.s("title"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("${dateText(start)} · ${time(start)}${if (e.s("place").isEmpty()) "" else " · " + e.s("place")}")
-                Text("${app.store.conv(e.conv)?.title ?: ""} · by ${app.store.name(e.owner)}", style = MaterialTheme.typography.labelSmall)
-                if (e.s("notes").isNotEmpty()) Text(e.s("notes"), style = MaterialTheme.typography.bodySmall)
-                Text("✅ ${counts["going"]}  🤔 ${counts["maybe"]}  ✋ ${counts["no"]}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
-                // Answer first; the album and "cancel" on their own line (they were squeezed into a strip of letters).
-                Row(Modifier.padding(top = 4.dp)) {
-                    listOf("going" to "Going", "maybe" to "Maybe", "no" to "Can't").forEach { (k, t) -> FilterChip(mine == k, { app.run(scope) { app.sync.rsvp(e, k) } }, { Text(tr(t)) }, Modifier.padding(end = 4.dp)) }
+            RowCard({ open(Page.EventDetail(e.id)) }) {
+                DayChip(start)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(e.s("title"), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(listOf(time(start), e.s("place"), app.store.conv(e.conv)?.title ?: "").filter { it.isNotEmpty() }.joinToString(" · "),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ActionPill(Icons.Default.PhotoLibrary, "Album") { open(Page.Album(e.id, e.conv, e.s("title"))) }
-                    Spacer(Modifier.weight(1f))
-                    if (e.owner == app.store.me) Text(tr("Cancel event"), Modifier.clip(RoundedCornerShape(50)).clickable { app.run(scope) { app.sync.saveEvent(e.conv, e, e.s("title"), e.s("place"), start, SwiftDate.toMillis(e.p.optDouble("end")), e.s("notes"), true) } }.padding(horizontal = 8.dp, vertical = 6.dp),
-                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
-                }
-            } }
+            }
+        }
+        val past = all.filter { it !in upcoming }.sortedByDescending { it.p.optDouble("start") }.take(10)
+        if (past.isNotEmpty()) item { SectionHeader(tr("Past")) }
+        items(past, key = { "p" + it.id }) { e ->
+            val start = SwiftDate.toMillis(e.p.optDouble("start"))
+            RowCard({ open(Page.EventDetail(e.id)) }) {
+                DayChip(start)
+                Spacer(Modifier.width(12.dp))
+                Text(e.s("title"), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         item { Spacer(Modifier.height(90.dp)) }
     }

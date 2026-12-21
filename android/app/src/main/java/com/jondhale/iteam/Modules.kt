@@ -309,6 +309,12 @@ fun BizModuleScreen(app: AppState, module: String, onBack: (() -> Unit)?, open: 
                 }
             }
             if (spec.parent != null) {
+                // Trips as swipe cards with their display picture (21 Dec 2026).
+                if (module == "travel" && parents.isNotEmpty()) item(key = "tripdeck") {
+                    val covers = remember(app.tick) { app.sync.albumCovers() }
+                    val trips = parents.sortedByDescending { it.whenMs() ?: it.created }
+                    SwipeDeck(trips, 300) { p -> TripCoverCard(app, spec, p, mine.filter { it.parentID == p.id }, covers[p.id], Modifier.fillMaxSize()) { open(Page.BizParent(module, p.id)) } }
+                }
                 item { SectionHeader(spec.parent.plural) }
                 if (parents.isEmpty()) item {
                     Column {
@@ -552,6 +558,12 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
             })
     }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
+            // A trip opens with its display picture; "Change picture" puts a photo in its album (21 Dec 2026).
+            if (parent != null && module == "travel") item(key = "tripcover") {
+                val cover = remember(app.tick) { app.sync.albumCovers()[id] }
+                if (cover != null) TripCoverCard(app, spec, parent, kids, cover, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).height(220.dp), null)
+                CoverActions(app, id, parent.conv, parent.title, open)
+            }
             if (parent != null) item {
                 // Hero card in the module's colours.
                 Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).clip(RoundedCornerShape(24.dp))

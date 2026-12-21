@@ -9,6 +9,15 @@ import ImagePlayground
 // what the person chooses there goes into the album. Without a photo the card is drawn in colours from its name.
 
 /// A card with the owner's display picture (or drawn colours) behind white text at the bottom.
+private let coverPalettes: [[Color]] = [
+    [Color(red: 0.31, green: 0.27, blue: 0.90), Color(red: 0.58, green: 0.20, blue: 0.92)],
+    [Color(red: 0.05, green: 0.65, blue: 0.91), Color(red: 0.15, green: 0.39, blue: 0.92)],
+    [Color(red: 0.98, green: 0.45, blue: 0.09), Color(red: 0.86, green: 0.15, blue: 0.47)],
+    [Color(red: 0.02, green: 0.59, blue: 0.41), Color(red: 0.05, green: 0.58, blue: 0.53)],
+    [Color(red: 0.88, green: 0.11, blue: 0.28), Color(red: 0.49, green: 0.23, blue: 0.93)],
+    [Color(red: 0.13, green: 0.58, blue: 0.69), Color(red: 0.43, green: 0.84, blue: 0.93)],
+]
+
 struct CoverCard<Content: View>: View {
     private let seed: String
     private let symbol: String
@@ -24,18 +33,10 @@ struct CoverCard<Content: View>: View {
         _items = Query(d)
     }
 
-    private static let palettes: [[Color]] = [
-        [Color(red: 0.31, green: 0.27, blue: 0.90), Color(red: 0.58, green: 0.20, blue: 0.92)],
-        [Color(red: 0.05, green: 0.65, blue: 0.91), Color(red: 0.15, green: 0.39, blue: 0.92)],
-        [Color(red: 0.98, green: 0.45, blue: 0.09), Color(red: 0.86, green: 0.15, blue: 0.47)],
-        [Color(red: 0.02, green: 0.59, blue: 0.41), Color(red: 0.05, green: 0.58, blue: 0.53)],
-        [Color(red: 0.88, green: 0.11, blue: 0.28), Color(red: 0.49, green: 0.23, blue: 0.93)],
-        [Color(red: 0.13, green: 0.58, blue: 0.69), Color(red: 0.43, green: 0.84, blue: 0.93)],
-    ]
 
     private var palette: [Color] {
         let n = seed.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
-        return Self.palettes[n % Self.palettes.count]
+        return coverPalettes[n % coverPalettes.count]
     }
 
     private var picture: UIImage? {

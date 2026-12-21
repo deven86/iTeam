@@ -222,3 +222,10 @@ The long Android-parity and notification audits of 2 Dec were not re-checked lin
 - Morning: events and trips as swipe cards with a display picture, event money and links on Android and PC. Android 1.0.546, Windows 1.0.124, iPhone build 200.
 - Afternoon: Android themes, chat backgrounds and Home screen themes free for a person's first year (`Rewards.freeYear`); iPhone first Home screen theme free (`Store.ownsHome`); a Fluffy cat when there is no profile picture (`FluffyCats`, two cats on eight colours); iPhone event and trip cards are buttons opened by the screen (album froze when opened from a card inside the swipe view, not reproduced here). Android 1.0.550, Windows 1.0.127, iPhone build 201.
 - Evening: iPhone build 202 — crash fix (116 messages that cannot be opened no longer redraw the chat list or get retried at every launch: `noteDropped` once per session, `lastFullRetry` kept, stuck messages only on a key or daily) and a company on events and trips (`InviteEvent.company`, trip `extra["company"]`; money defaults to that book) on all three apps. Android and PC with the company are on main, not uploaded.
+
+## To do — attachments in a record's form do not open (reported 21 Dec 2026, iPhone)
+
+- Seen in Law → a matter → Fees → Advance (3 photos): tapping a photo in the Edit form does nothing, and the "3 attachments" line on the fee row is not tappable either.
+- Cause (read in the code, `BizViews.swift`): the Edit form lists attachments as plain labels with only swipe-to-delete; the fee row shows a plain "n attachments" label and the whole row opens the Edit form. The tappable list (`BizFilesList`, opens with `DocOpen.open`) is used only in the read-only view that clients and team members get, so the person who made the record cannot open their own attachments.
+- Fix: in the Edit form make each attachment open on tap (and keep swipe-to-delete, plus a share button); on the row make "n attachments" open the files. This form is shared by every record-style module (Law, Travel, Rent, Khata…), so the fix covers all of them.
+- Check the same on Android and the Windows PC and fix there if it is the same.

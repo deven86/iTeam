@@ -132,9 +132,8 @@ enum LegalPaper {
     static func pdf(_ c: BizRecord, isClient: Bool, engine: SyncEngine) -> URL? {
         let pid = c.parentID
         let matter = try? engine.context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == pid })).first
-        let advocate = matter.map { $0.ownerID == engine.me ? engine.myName : engine.name(of: $0.ownerID) } ?? ""
+        var advocate = matter.map { $0.ownerID == engine.me ? engine.myName : engine.name(of: $0.ownerID) } ?? ""
         let own = ownClient(matter, engine: engine)
-        var advocate = advocate
         var client = matter.map { $0.subjectID.isEmpty ? "" : ($0.subjectID == engine.me ? engine.myName : engine.name(of: $0.subjectID)) } ?? ""
         if own, let m = matter {
             advocate = [m.extra[LawPro.onRecord], m.extra["Advocate in charge"]].compactMap { $0 }.first { !$0.isEmpty } ?? "______________________"

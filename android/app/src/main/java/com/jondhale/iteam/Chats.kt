@@ -64,7 +64,7 @@ fun Avatar(name: String, size: Int = 46, group: Boolean = false, photo: String =
     Box(Modifier.size(size.dp).clip(CircleShape).background(back, CircleShape), contentAlignment = Alignment.Center) {
         if (bmp != null) Image(bmp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         else if (group) Icon(Icons.Default.Groups, null, tint = Color.White)
-        else if (cat != 0) Image(androidx.compose.ui.res.painterResource(cat), null, Modifier.fillMaxSize().padding((size * 0.06f).dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+        else if (cat != 0) Image(androidx.compose.ui.res.painterResource(cat), null, Modifier.fillMaxSize().padding(top = (size * 0.08f).dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.TopCenter)
         else Text(name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
     }
 }

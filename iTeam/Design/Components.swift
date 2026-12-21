@@ -154,8 +154,8 @@ struct AvatarView: View {
                             }
                         }
                     } else if let img = UIImage(named: "fx_\(FluffyAvatars.cat(for: name))_idle") {
-                        // People without a photo: one of the Fluffy cats (the same one for the same name).
-                        Image(uiImage: img).resizable().scaledToFit().padding(size * 0.08)
+                        // People without a photo: one of the Fluffy cats (the same one for the same name), face first.
+                        Image(uiImage: img).resizable().scaledToFill().frame(width: size, height: size * 0.92, alignment: .top).clipped().padding(.top, size * 0.08)
                     } else {
                         Text(Self.initials(name)).font(.system(size: size * 0.38, weight: .semibold, design: .rounded)).foregroundStyle(.white)
                     }

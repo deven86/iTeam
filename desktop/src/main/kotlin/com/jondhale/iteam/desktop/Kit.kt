@@ -141,7 +141,7 @@ fun Avatar(name: String, size: Int = 42, selected: Boolean = false) {
     // 21 Dec 2026: no picture → a Fluffy cat on a soft colour (the same one for the same name, as on the phones).
     val cat = remember(name) { if (name.isBlank()) null else fluffyCat(com.jondhale.iteam.FluffyCats.pick(name)) }
     Box(Modifier.size(size.dp).clip(CircleShape).background(if (cat != null) Color(com.jondhale.iteam.FluffyCats.tint(name)) else if (selected) Color.White else Look.accTint), contentAlignment = Alignment.Center) {
-        if (cat != null) androidx.compose.foundation.Image(cat, null, Modifier.fillMaxSize().padding((size * 0.06f).dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+        if (cat != null) androidx.compose.foundation.Image(cat, null, Modifier.fillMaxSize().padding(top = (size * 0.08f).dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.TopCenter)
         else Text(initials(name), color = if (selected) Look.acc else Look.accText, fontWeight = FontWeight.Bold, fontSize = (size * 0.34f).sp)
     }
 }

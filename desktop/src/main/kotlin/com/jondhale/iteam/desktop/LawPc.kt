@@ -370,6 +370,7 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
                 Text(if (next != null) "Next date: " + dateText(next.date!!) + " · " + whenWord(next.date!!) else if (isDone(m)) "Matter ${m.status.lowercase()}" else "No next date — take action", fontWeight = FontWeight.Bold, color = c)
                 Text(if (next != null) next.title.ifEmpty { "Hearing" } else last?.let { "Last date " + dateText(it.date!!) + " — click to add the next date" } ?: "Click to add the first hearing", color = Look.soft, fontSize = 12.sp)
             }
+            if (next == null && !isDone(m) && !m.deleted) { Btn(if (last != null) "Add next date" else "Add first hearing") { adding = sp.kind("hearing") }; Spacer(Modifier.width(8.dp)) }
             if (hearings.isNotEmpty()) SoftBtn("Hearing history PDF") { hearingHistory(m, hearings) }
         }
         passedOpen.forEach { h ->
@@ -472,10 +473,12 @@ private fun hearingHistory(m: Rec, hearings: List<Rec>) {
 }
 
 private fun legalPaperPdf(m: Rec, c: Rec, isClient: Boolean) {
-    val rows = LegalPaper.rows(Engine.store, m, c, isClient)
+    val own = LawPro.ownClient(Engine.store, m)
+    val payer = runCatching { Engine.sync.crmCompanies() }.getOrDefault(emptyList()).firstOrNull { it.first == m.extra("company") }?.second ?: ""
+    val rows = LegalPaper.rows(Engine.store, m, c, isClient, payer)
     val t = PdfTable("", listOf("", ""), rows.map { listOf(it.first, it.second) }, listOf(1.4f, 4f), size = 11f, centre = false)
     bg { val f = PdfMaker.make(if (LawPro.on) "Law Pro" else "Legal", LegalPaper.name(c, isClient) + " L-" + c.id.takeLast(6).uppercase(),
-            listOf("", "", "Signature: ______________________", "", "Made from the matter's records in iTeam. Not a tax invoice."), color = java.awt.Color(0x41, 0x43, 0x45),
+            listOf("", "", (if (own && LegalPaper.paid(c)) "Advocate's signature" else "Signature") + ": ______________________", "", "Made from the matter's records in iTeam. Not a tax invoice."), color = java.awt.Color(0x41, 0x43, 0x45),
             tables = listOf(t), company = m.extra("company").ifEmpty { null }); Toast.show("PDF saved: ${f.name}") }
 }
 
@@ -532,12 +535,15 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
     var subject by remember { mutableStateOf(p0.optString("subjectID")) }
     var pickPerson by remember { mutableStateOf(false) }
     var pickCourt by remember { mutableStateOf(false) }
-    var nextDays by remember { mutableIntStateOf(if (closesCase) 0 else 14) }
+    var nextDays by remember { mutableIntStateOf(if (closesCase || existing?.status in listOf("Done", "Adjourned")) 0 else 14) }
     var nextExact by remember { mutableStateOf("") }
     var papers by remember { mutableStateOf<List<java.io.File>>(emptyList()) }
     var err by remember { mutableStateOf("") }
     val wasClosed = existing?.status in listOf("Done", "Adjourned")
-    val hearingDone = kind.id == "hearing" && values[BK.status] in listOf("Done", "Adjourned") && !wasClosed
+    // 21 Dec 2026: a hearing already written up could not be given a next date on the PC. If its matter has no
+    // upcoming hearing, the "Next hearing" choice shows again (starting at "None", so nothing is added by accident).
+    val noUpcoming = remember { existing != null && parent != null && Engine.store.bizList(sp.module).none { it.parentID == parent.id && it.kind == "hearing" && !it.deleted && it.status == "Upcoming" && it.id != existing.id } }
+    val hearingDone = kind.id == "hearing" && values[BK.status] in listOf("Done", "Adjourned") && (!wasClosed || noUpcoming)
     val orderPaper = kind.id == "order" && existing == null && parent != null
     val hearingPapers = kind.id == "hearing" && presetNotes.isNotEmpty() && parent != null
     val courtInExtra = "Court / bench" in kind.extras
@@ -561,7 +567,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
             when (f.key) {
                 BK.status -> if (kind.statuses.isNotEmpty()) { Text(f.label, color = Look.soft, fontSize = 12.sp); Choice(kind.statuses.map { it to it }, values[BK.status] ?: "") { values[BK.status] = it } }
                     else LabeledField(f.label, values[f.key] ?: "") { values[f.key] = it }
-                BK.date, BK.due -> LabeledField(f.label + " (dd-mm-yyyy)", values[f.key] ?: "") { values[f.key] = it }
+                BK.date, BK.due -> LabeledField(f.label + " (like 05-01-2027 or 5/1/27)", values[f.key] ?: "") { values[f.key] = it }
                 else -> if (f.options.isNotEmpty()) { Text(f.label, color = Look.soft, fontSize = 12.sp); Choice(f.options.map { it to it }, values[f.key] ?: "") { values[f.key] = it } }
                     else LabeledField(f.label, values[f.key] ?: "", multi = f.key == BK.notes) { values[f.key] = if (f.key == BK.amount) it.filter { c -> c.isDigit() || c == '.' } else it }
             }
@@ -576,7 +582,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
         if (hearingDone) {
             Text("Next hearing", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Choice(listOf(0 to "None (case over)", 7 to "+7 days", 14 to "+14 days", 21 to "+21 days", 30 to "+30 days", 60 to "+60 days"), if (nextExact.isBlank()) nextDays else -1) { nextDays = it; nextExact = "" }
-            LabeledField("Or exact next date (dd-mm-yyyy)", nextExact) { nextExact = it }
+            LabeledField("Or exact next date (like 05-01-2027 or 5/1/27)", nextExact) { nextExact = it }
             Spacer(Modifier.height(6.dp))
         }
         if (formX().isNotEmpty() && !isStudent) {
@@ -640,7 +646,7 @@ fun BizSheet(kind: BizKind, existing: Rec?, parent: Rec?, presetStatus: String? 
                 val next = if (hearingDone && (nextDays > 0 || exact != null)) Biz.new(sp.module, "hearing", p.optString("parentID")).put("subjectID", p.optString("subjectID"))
                     .put("title", p.optString("title")).put("status", "Upcoming").put("date", SwiftDate.from(startOfDay(nextAt) + 10 * 3_600_000L))
                     .put("notes", "Last hearing " + (p.optDoubleOrNull("date")?.let { dateText(SwiftDate.toMillis(it)) } ?: "") + " (" + (values[BK.status] ?: "") + ")" + (values[BK.notes].orEmpty().trim().let { if (it.isEmpty()) "" else ": $it" })) else null
-                val closeCase = if (hearingDone && nextDays == 0 && exact == null && parent != null) sp.parent?.doneStatuses?.firstOrNull()?.takeIf { it != parent.status } else null
+                val closeCase = if (hearingDone && !wasClosed && nextDays == 0 && exact == null && parent != null) sp.parent?.doneStatuses?.firstOrNull()?.takeIf { it != parent.status } else null
                 val toFile = papers; val orderDate = p.optDoubleOrNull("date")?.let { SwiftDate.toMillis(it) }
                 val orderName = "Order " + (orderDate?.let { dateText(it) } ?: "") + (p.optString("title").let { if (it.isEmpty() || kind.id == "hearing") "" else " — $it" })
                 bg {

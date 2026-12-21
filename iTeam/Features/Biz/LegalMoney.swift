@@ -122,11 +122,26 @@ enum LegalPaper {
     static func paid(_ c: BizRecord) -> Bool { ["Paid", "Recovered"].contains(c.status) }
     static func name(_ c: BizRecord, isClient: Bool) -> String { paid(c) ? (isClient ? "Payment voucher" : "Receipt") : "Bill" }
 
+    /// 21 Dec 2026: I keep this matter myself but I am the CLIENT in it (I'm here as… Client, or the matter names its
+    /// advocate on record). Then a fee was paid TO that advocate: the receipt is in the advocate's name, not mine.
+    static func ownClient(_ matter: BizRecord?, engine: SyncEngine) -> Bool {
+        guard let m = matter, m.ownerID == engine.me, m.subjectID.isEmpty || m.subjectID == engine.me else { return false }
+        return !(m.extra[LawPro.onRecord] ?? "").isEmpty || UserDefaults.standard.string(forKey: BizRole.key("legal")) == "client"
+    }
+
     static func pdf(_ c: BizRecord, isClient: Bool, engine: SyncEngine) -> URL? {
         let pid = c.parentID
         let matter = try? engine.context.fetch(FetchDescriptor<BizRecord>(predicate: #Predicate { $0.id == pid })).first
         let advocate = matter.map { $0.ownerID == engine.me ? engine.myName : engine.name(of: $0.ownerID) } ?? ""
-        let client = matter.map { $0.subjectID.isEmpty ? "" : ($0.subjectID == engine.me ? engine.myName : engine.name(of: $0.subjectID)) } ?? ""
+        let own = ownClient(matter, engine: engine)
+        var advocate = advocate
+        var client = matter.map { $0.subjectID.isEmpty ? "" : ($0.subjectID == engine.me ? engine.myName : engine.name(of: $0.subjectID)) } ?? ""
+        if own, let m = matter {
+            advocate = [m.extra[LawPro.onRecord], m.extra["Advocate in charge"]].compactMap { $0 }.first { !$0.isEmpty } ?? "______________________"
+            let co = m.extra["company"] ?? ""
+            client = engine.crmCompanies().first(where: { $0.id == co })?.name ?? engine.myName
+        }
+        let isClient = isClient && !own
         let title = name(c, isClient: isClient)
         let no = "L-" + String(c.id.suffix(6)).uppercased()
         let x = matter?.extra ?? [:]
@@ -142,7 +157,7 @@ enum LegalPaper {
             + row("Amount", BizSpecs.money(c.amount))
             + row(paid(c) ? "Date" : "Due by", when)
             + row("Status", c.status) + row("Note", c.notes)
-            + "</table><p style='margin-top:28pt'>Signature: ______________________</p>"
+            + "</table><p style='margin-top:28pt'>\(own && paid(c) ? "Advocate's signature" : "Signature"): ______________________</p>"
             + "<p style='font-size:9pt;color:#666'>Made from the matter's records in iTeam. Not a tax invoice.</p>"
         return PDFMaker.make(title: "\(title) \(no)", bodyHTML: body, fileName: "\(title) \(no)", module: "Law", icon: "building.columns.fill", colors: BizSpecs.legalBase.colors)
     }

@@ -17,7 +17,9 @@ enum LawPro {
     static var on: Bool { UserDefaults.standard.bool(forKey: key) }
     /// The matter sheet (kept as extra fields on the matter).
     static let sheet = ["Case type", "Case number", "CNR number", "Court / bench", "Judge", "Petitioner / plaintiff", "Respondent / defendant",
-                        "We appear for", "Opposite advocate", "Acts & sections", "Filing date", "Advocate in charge"]
+                        "We appear for", "Opposite advocate", "Acts & sections", "Filing date", "Advocate in charge", LawPro.onRecord]
+    /// 21 Dec 2026: the advocate on record or counsel, on a matter I keep as the CLIENT. Fee receipts are in this name.
+    static let onRecord = "Advocate on record / counsel"
 }
 
 /// A kind of record inside a module (customer, payment, student, attendance…).

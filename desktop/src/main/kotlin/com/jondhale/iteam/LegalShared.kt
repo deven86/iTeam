@@ -51,10 +51,12 @@ fun Sync.legalBridge(p: JSONObject) {
 object LegalPaper {
     fun paid(c: Rec) = c.status in listOf("Paid", "Recovered")
     fun name(c: Rec, isClient: Boolean) = if (paid(c)) (if (isClient) "Payment voucher" else "Receipt") else "Bill"
-    fun rows(store: Store, matter: Rec, c: Rec, isClient: Boolean): List<Pair<String, String>> {
+    fun rows(store: Store, matter: Rec, c: Rec, isClient: Boolean, payer: String = ""): List<Pair<String, String>> {
         val me = store.me
-        val advocate = if (matter.owner == me) store.myName else store.name(matter.owner)
-        val client = matter.subjectID.let { if (it.isEmpty()) "" else if (it == me) store.myName else store.name(it) }
+        val own = LawPro.ownClient(store, matter)
+        val isClient = isClient && !own
+        val advocate = if (own) LawPro.advocateOf(matter) else if (matter.owner == me) store.myName else store.name(matter.owner)
+        val client = if (own) payer.ifEmpty { store.myName } else matter.subjectID.let { if (it.isEmpty()) "" else if (it == me) store.myName else store.name(it) }
         val court = listOf(matter.s("subtitle"), matter.extra("Case number"), matter.extra("CNR number")).filter { it.isNotEmpty() }.joinToString(" · ")
         val what = (if (c.kind == "fee") "Professional fee" else "Case expense" + c.s("subtitle").let { if (it.isEmpty()) "" else " — $it" }) + c.title.let { if (it.isEmpty()) "" else ": $it" }
         val whenMs = if (paid(c)) (c.date ?: c.created) else (c.due ?: c.date ?: c.created)

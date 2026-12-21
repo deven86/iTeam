@@ -725,6 +725,8 @@ struct BizParentView: View {
     @State private var shareItems: ShareItems?
     @State private var confirmDelete = false
     @State private var viewing: BizRecord?
+    @State private var advocateFor: BizRecord?
+    @State private var advocateName = ""
     @State private var petDuty = false
 
     init(spec: BizSpec, recordID: String) {
@@ -857,6 +859,17 @@ struct BizParentView: View {
             NavigationStack { TaskEditorView(conv: engine.conversation(r.convID), source: nil, prefillTitle: "🐾 \(r.title): ") }
         }
         .shareSheet($shareItems)
+        // 21 Dec 2026: the advocate's name for a receipt on a matter where I am the client; kept on the matter.
+        .alert("Who is your advocate in this matter?", isPresented: Binding(get: { advocateFor != nil }, set: { if !$0 { advocateFor = nil } })) {
+            TextField("Advocate on record / counsel", text: $advocateName)
+            Button("Make the receipt") {
+                guard let c = advocateFor, let m = found.first else { return }
+                let name = advocateName.trimmingCharacters(in: .whitespaces)
+                if !name.isEmpty { var p = BizPayload(m); var x = p.extra ?? [:]; x[LawPro.onRecord] = name; p.extra = x; p.at = .now; engine.saveBiz(p, convID: m.convID) }
+                if let u = LegalPaper.pdf(c, isClient: false, engine: engine) { shareItems = ShareItems(items: [u]) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("You paid this fee as the client, so the receipt is in your advocate's name. iTeam keeps the name on this matter.") }
         .confirmationDialog("Delete \(r.title)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 // Delete its hearings, fees and updates too, so nothing keeps floating in "Next 7 days".
@@ -875,7 +888,13 @@ struct BizParentView: View {
             // Law (15 Dec 2026): a bill while it is due, a receipt once paid; the client's side gets a payment voucher.
             if spec.module == "legal", ["fee", "expense"].contains(c.kind), c.amount > 0, c.status != "Not recoverable" {
                 let paper = LegalPaper.name(c, isClient: isClient)
-                Button { if let u = LegalPaper.pdf(c, isClient: isClient, engine: engine) { shareItems = ShareItems(items: [u]) } } label: {
+                Button {
+                    // I am the client on my own matter and the advocate is not named yet: ask once, keep it on the matter.
+                    let m = found.first
+                    if LegalPaper.paid(c), LegalPaper.ownClient(m, engine: engine), [m?.extra[LawPro.onRecord], m?.extra["Advocate in charge"]].compactMap({ $0 }).allSatisfy({ $0.isEmpty }) {
+                        advocateName = ""; advocateFor = c
+                    } else if let u = LegalPaper.pdf(c, isClient: isClient, engine: engine) { shareItems = ShareItems(items: [u]) }
+                } label: {
                     Label(LocalizedStringKey(paper + " (PDF)"), systemImage: "doc.text").font(.caption.bold())
                 }
                 .buttonStyle(.bordered).controlSize(.small)

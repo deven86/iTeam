@@ -23,7 +23,13 @@ class BizKind(val id: String, label: String, plural: String, val icon: String, v
 object LawPro {
     @Volatile var on = false
     val sheet = listOf("Case type", "Case number", "CNR number", "Court / bench", "Judge", "Petitioner / plaintiff", "Respondent / defendant",
-        "We appear for", "Opposite advocate", "Acts & sections", "Filing date", "Advocate in charge")
+        "We appear for", "Opposite advocate", "Acts & sections", "Filing date", "Advocate in charge", ON_RECORD)
+    /** 21 Dec 2026: the advocate on record or counsel, on a matter I keep as the CLIENT. Fee receipts are in this name. */
+    const val ON_RECORD = "Advocate on record / counsel"
+    /** I keep this matter myself but I am the client in it: its fee receipts are in the advocate's name, not mine. */
+    fun ownClient(store: Store, m: Rec) = m.owner == store.me && (m.subjectID.isEmpty() || m.subjectID == store.me) &&
+        (m.extra(ON_RECORD).isNotEmpty() || store.pref("biz.role.legal") == "client")
+    fun advocateOf(m: Rec) = m.extra(ON_RECORD).ifEmpty { m.extra("Advocate in charge") }.ifEmpty { "______________________" }
     fun load(store: Store) { on = store.pref("legal.pro") == "1" }
     fun set(store: Store, v: Boolean) { on = v; store.setPref("legal.pro", if (v) "1" else "0") }
 }

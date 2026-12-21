@@ -462,7 +462,11 @@ private fun PeopleDialog(t: TaskRec, members: List<String>, onClose: () -> Unit)
 }
 
 fun parseDay(s: String): Long? = if (s.isBlank()) null else runCatching {
-    val d = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).apply { isLenient = false }.parse(s.trim())!!
+    // 21 Dec 2026: 5/1/2027, 05.01.2027, 5-1-27 and "5 1 2027" are read too (only 05-01-2027 was, so dates "would not save").
+    val parts = s.trim().split(Regex("[-/. ]+")).filter { it.isNotEmpty() }
+    require(parts.size == 3 && parts.all { p -> p.all { it.isDigit() } })
+    val year = parts[2].toInt().let { if (it < 100) 2000 + it else it }
+    val d = SimpleDateFormat("dd-MM-yyyy", Locale.US).apply { isLenient = false }.parse("%02d-%02d-%04d".format(parts[0].toInt(), parts[1].toInt(), year))!!
     Calendar.getInstance().apply { time = d; set(Calendar.HOUR_OF_DAY, 18) }.timeInMillis
 }.getOrNull()
 

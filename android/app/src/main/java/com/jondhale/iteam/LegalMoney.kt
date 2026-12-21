@@ -90,8 +90,11 @@ object LegalPaper {
     fun name(c: Rec, isClient: Boolean) = if (paid(c)) (if (isClient) "Payment voucher" else "Receipt") else "Bill"
     fun lines(app: AppState, matter: Rec, c: Rec, isClient: Boolean): List<String> {
         val me = app.store.me
-        val advocate = if (matter.owner == me) app.store.myName else app.store.name(matter.owner)
-        val client = matter.subjectID.let { if (it.isEmpty()) "" else if (it == me) app.store.myName else app.store.name(it) }
+        val own = LawPro.ownClient(app.store, matter)
+        val isClient = isClient && !own
+        val advocate = if (own) LawPro.advocateOf(matter) else if (matter.owner == me) app.store.myName else app.store.name(matter.owner)
+        val client = if (own) (runCatching { app.sync.crmCompanies() }.getOrDefault(emptyList()).firstOrNull { it.first == matter.extra("company") }?.second ?: app.store.myName)
+            else matter.subjectID.let { if (it.isEmpty()) "" else if (it == me) app.store.myName else app.store.name(it) }
         val court = listOf(matter.s("subtitle"), matter.extra("Case number"), matter.extra("CNR")).filter { it.isNotEmpty() }.joinToString(" · ")
         val what = (if (c.kind == "fee") "Professional fee" else "Case expense" + c.s("subtitle").let { if (it.isEmpty()) "" else " — $it" }) + c.title.let { if (it.isEmpty()) "" else ": $it" }
         val whenMs = if (paid(c)) (c.date ?: c.created) else (c.due ?: c.date ?: c.created)
@@ -102,7 +105,7 @@ object LegalPaper {
             row(if (paid(c)) (if (isClient) "Paid to" else "Received by") else "From", advocate),
             row(if (paid(c)) (if (isClient) "Paid by" else "Received from") else "To", client),
             row("For", what), row("Amount", money(c.amount)), row(if (paid(c)) "Date" else "Due by", dateText(whenMs)),
-            row("Status", c.status), row("Note", c.s("notes")), "", "Signature: ______________________", "",
+            row("Status", c.status), row("Note", c.s("notes")), "", (if (own && paid(c)) "Advocate's signature" else "Signature") + ": ______________________", "",
             "Made from the matter's records in iTeam. Not a tax invoice.")
     }
 }

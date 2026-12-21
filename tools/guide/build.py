@@ -424,7 +424,10 @@ P.append(page("21k", "What's new: Today, task cards, Law calendar", "Added on 20
  + "<h3>Tasks at a glance</h3>" + bullets("Each task in the list shows its state, priority, people, due date, checklist, files, comments, expenses and progress.",
    "Open a task: the people are at the top as faces, each marked <b>Accepted</b>, <b>Waiting</b>, <b>Declined</b> or <b>Done</b>, with what the task is connected to underneath.")
  + "<h3>Law Pro calendar</h3>" + bullets("Legal → <b>Cause list &amp; diary</b> opens on a month <b>Calendar</b>: a dot for a hearing, another for a deadline.",
-   "Tap a day to see its matters. Two matters on one day show a warning.", "Tap <b>Cause list</b> for the list as before, and its PDF."),
+   "Tap a day to see its matters. Two matters on one day show a warning.", "Tap <b>Cause list</b> for the list as before, and its PDF.")
+ + "<h3>Events and trips as cards</h3>" + bullets("Events and Travel Planner open on <b>swipe cards</b> with a picture. Tap a card for the details.",
+   "The picture is the newest photo in the event's or trip's album: <b>Choose a photo</b>, or on iPhones with Apple Intelligence <b>Make a picture</b>.",
+   "<b>Money</b> on an event or trip asks <b>Personal or a company</b> and goes to that book in Finance once confirmed."),
  phone("Today", sec("Decide today") + chips(["Leave 1", "Visits 1"], 0) + row("Kavita More — Casual leave", "Leave · 22–23 Dec") + btn("Approve or reject")
    + sec("Needs your attention") + row("Slab casting checklist", "Task · overdue by 1 day") + row("Roster not followed", "1 duty not accepted yet"))
  + phone("Cause list & diary", chips(["Calendar", "Cause list"], 0) + sec("December 2026") + row("21 Mon", "Samarth Samaj — Arguments", "") + row("23 Wed", "Deadline — file reply", "") + note("2 matters are listed on this day."))))

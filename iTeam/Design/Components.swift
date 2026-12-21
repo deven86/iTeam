@@ -153,8 +153,8 @@ struct AvatarView: View {
                                 if let img = UIImage(named: "fx_\(id)_idle") { Image(uiImage: img).resizable().scaledToFit().frame(width: size * 0.46) }
                             }
                         }
-                    } else if let img = UIImage(named: "fx_\(FluffyAvatars.defaultID)_idle") {
-                        // People without a photo: Starry Sky-Kit.
+                    } else if let img = UIImage(named: "fx_\(FluffyAvatars.cat(for: name))_idle") {
+                        // People without a photo: one of the Fluffy cats (the same one for the same name).
                         Image(uiImage: img).resizable().scaledToFit().padding(size * 0.08)
                     } else {
                         Text(Self.initials(name)).font(.system(size: size * 0.38, weight: .semibold, design: .rounded)).foregroundStyle(.white)
@@ -301,6 +301,13 @@ enum Fmt {
 enum FluffyAvatars {
     static let defaultID = "skykit"
     static var all: [FightCharacter] { FightCharacter.all }
+    /// The Fluffy cats. Someone with no photo gets one, picked by name so it never changes between screens.
+    static let cats = ["skykit", "batcat"]
+    static func cat(for name: String) -> String {
+        var h: UInt32 = 5381
+        for b in name.trimmingCharacters(in: .whitespaces).lowercased().utf8 { h = (h &* 33) &+ UInt32(b) }
+        return cats[Int(h % UInt32(cats.count))]
+    }
     static func group(for name: String) -> [String] {
         let ids = all.map(\.id)
         guard ids.count >= 3 else { return [defaultID] }

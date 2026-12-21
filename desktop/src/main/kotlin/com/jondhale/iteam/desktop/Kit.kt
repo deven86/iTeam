@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -137,10 +138,20 @@ fun SoftBtn(text: String, modifier: Modifier = Modifier, color: Color = Look.acc
 
 @Composable
 fun Avatar(name: String, size: Int = 42, selected: Boolean = false) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(if (selected) Color.White else Look.accTint), contentAlignment = Alignment.Center) {
-        Text(initials(name), color = if (selected) Look.acc else Look.accText, fontWeight = FontWeight.Bold, fontSize = (size * 0.34f).sp)
+    // 21 Dec 2026: no picture → a Fluffy cat on a soft colour (the same one for the same name, as on the phones).
+    val cat = remember(name) { if (name.isBlank()) null else fluffyCat(com.jondhale.iteam.FluffyCats.pick(name)) }
+    Box(Modifier.size(size.dp).clip(CircleShape).background(if (cat != null) Color(com.jondhale.iteam.FluffyCats.tint(name)) else if (selected) Color.White else Look.accTint), contentAlignment = Alignment.Center) {
+        if (cat != null) androidx.compose.foundation.Image(cat, null, Modifier.fillMaxSize().padding((size * 0.06f).dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+        else Text(initials(name), color = if (selected) Look.acc else Look.accText, fontWeight = FontWeight.Bold, fontSize = (size * 0.34f).sp)
     }
 }
+
+private val fluffyCats = java.util.concurrent.ConcurrentHashMap<String, androidx.compose.ui.graphics.ImageBitmap>()
+/** A Fluffy cat picture from the app's own files (read once). */
+private fun fluffyCat(id: String): androidx.compose.ui.graphics.ImageBitmap? = fluffyCats[id] ?: runCatching {
+    val bytes = object {}.javaClass.getResourceAsStream("/fluffy/$id.png")!!.use { it.readBytes() }
+    org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
+}.getOrNull()?.also { fluffyCats[id] = it }
 
 /** A text box in the current theme: roomy, with the accent line when you type in it. With [label] the label sits above it. */
 @Composable

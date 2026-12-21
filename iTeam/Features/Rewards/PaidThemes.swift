@@ -268,6 +268,9 @@ extension Store {
     }
     /// Premium backgrounds are shown once at least one is on sale (or to the owner).
     var wallsLive: Bool { isOwner || SceneSpecs.walls.contains { products[SceneSpecs.wallID($0.slug)] != nil } }
+    /// 21 Dec 2026: the first Home screen theme is free for everyone on iPhone; the rest are bought.
+    static var freeHomeSlug: String { SceneSpecs.walls.first?.slug ?? "" }
+    func ownsHome(_ slug: String) -> Bool { slug == Self.freeHomeSlug || ownsWall(slug) }
     /// Owns this premium chat background: bought alone or in a combo, or the owner.
     func ownsWall(_ slug: String) -> Bool {
         isOwner || active.contains(SceneSpecs.wallID(slug)) || active.contains(SceneSpecs.comboID(slug))

@@ -4,6 +4,16 @@ package com.jondhale.iteam
 // attention because it has waited too long, today's schedule from every module, and who is present.
 // It only reads what the modules already keep: nothing new is stored or sent.
 
+/** 21 Dec 2026: someone with no profile picture gets one of the Fluffy cats on a soft colour —
+ *  always the same cat and colour for the same name, so it does not change from screen to screen. */
+object FluffyCats {
+    val ids = listOf("skykit", "batcat")
+    val tints = listOf(0xFFBFE9F7, 0xFFFFD3C2, 0xFFC8F0DA, 0xFFE2D2FF, 0xFFFFE9B8, 0xFFC9EEF1, 0xFFFFD1E3, 0xFFD6EFC2)
+    private fun hash(name: String) = name.trim().lowercase().fold(5381) { h, c -> h * 33 + c.code } and 0x7fffffff
+    fun pick(name: String): String = ids[hash(name) % ids.size]
+    fun tint(name: String): Long = tints[(hash(name) / 7) % tints.size]
+}
+
 /** One line on Today: where it opens is each app's own screen (Go). */
 class TodayRow(val icon: String, val title: String, val detail: String, val at: Long?, val go: Go?, val red: Boolean = false)
 

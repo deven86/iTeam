@@ -278,7 +278,7 @@ struct SettingsView: View {
                     Toggle(isOn: $skyOn) {
                         Label { VStack(alignment: .leading) { Text("Chat list background"); Text("Sunrise, afternoon, sunset and night sky behind your chats.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sun.horizon.fill") }
                     }
-                    if Store.shared.wallsLive { NavigationLink { HomeScenePicker() } label: {
+                    if Store.shared.wallsLive || !Store.freeHomeSlug.isEmpty { NavigationLink { HomeScenePicker() } label: {
                         Label { VStack(alignment: .leading) { Text("Home screen theme"); Text("Wonders of the World, Mumbai skyline and more — changing through the day.").font(.caption).foregroundStyle(look.textSecondary) } } icon: { Image(systemName: "sparkles.rectangle.stack.fill") }
                     } }
                     Toggle(isOn: $nightDark) {

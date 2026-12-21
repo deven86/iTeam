@@ -100,8 +100,20 @@ object Rewards {
     fun themeFor(user: String): Int = if (birthdays[user]?.let { it.isNotEmpty() && it == Birthday.today() } == true) birthdayID else others[user] ?: 0
     private var loadedAt = 0L
 
-    /** Owner, family and friends get every theme. */
-    fun allUnlocked(store: Store) = Chairman.id == store.me || store.me in Chairman.people || (Probe.on && Probe.page.startsWith("wonder"))   // (the emulator check looks at the new theme)
+    /** 21 Dec 2026: on Android every theme, chat background and Home screen theme is free for a person's first year
+     *  (counted from the first time this version runs on the phone). */
+    fun freeYear(store: Store): Boolean {
+        val now = System.currentTimeMillis()
+        var first = store.pref("free.first", "0").toLongOrNull() ?: 0L
+        if (first <= 0L) { first = now; store.setPref("free.first", now.toString()) }
+        return now < first + 365L * 86_400_000L
+    }
+    fun freeDaysLeft(store: Store): Int {
+        val first = store.pref("free.first", "0").toLongOrNull() ?: System.currentTimeMillis()
+        return (((first + 365L * 86_400_000L) - System.currentTimeMillis()) / 86_400_000L).toInt().coerceAtLeast(0)
+    }
+    /** Owner, family and friends get every theme — and so does everyone in their free first year. */
+    fun allUnlocked(store: Store) = freeYear(store) || Chairman.id == store.me || store.me in Chairman.people || (Probe.on && Probe.page.startsWith("wonder"))   // (the emulator check looks at the new theme)
     fun unlocked(store: Store, t: RewardTheme) = when {
         t.id == birthdayID -> false                      // only on your birthday, automatically
         t.tier != null -> PaidThemes.owns(store, t)       // paid theme
@@ -403,7 +415,7 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                             LinearProgressIndicator({ (Rewards.referrals.toFloat() / next.unlockAt).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 8.dp), color = Color(0xFFEF9F27))
                         } else {
                             Text(tr("Every theme is yours"), style = MaterialTheme.typography.titleLarge)
-                            Text(if (all) "Owner, family and friends get all ${Rewards.base.size}." else "You've unlocked all ${Rewards.base.size} — thank you!", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (all) "Free in your first year: all ${Rewards.base.size} themes (${Rewards.freeDaysLeft(store)} days left)." else "You've unlocked all ${Rewards.base.size} — thank you!", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(tr("Each person who joins also counts as a completed task for your badge."), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
@@ -427,8 +439,8 @@ fun RewardsScreen(app: AppState, onBack: () -> Unit) {
                     }
                 }
             }
-            item(span = { GridItemSpan(2) }) { Text(tr(if (PaidThemes.selling) "Premium themes" else "Premium themes · Coming soon"), style = MaterialTheme.typography.titleLarge) }
-            item(span = { GridItemSpan(2) }) { Text(tr(if (PaidThemes.selling) "Buy once, yours forever. Everyone sees it on your chat card." else "Coming soon — these will be available to buy shortly."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item(span = { GridItemSpan(2) }) { Text(tr(if (PaidThemes.selling || all) "Premium themes" else "Premium themes · Coming soon"), style = MaterialTheme.typography.titleLarge) }
+            item(span = { GridItemSpan(2) }) { Text(tr(if (PaidThemes.selling) "Buy once, yours forever. Everyone sees it on your chat card." else if (all) "Free for you in your first year on Android." else "Coming soon — these will be available to buy shortly."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             for (tier in ThemeTier.values()) {
                 item(span = { GridItemSpan(2) }) { Text(if (PaidThemes.selling) "${tier.title} · ${tier.price}" else tier.title, fontWeight = FontWeight.Bold, color = if (tier.luxury) Color(0xFFC99A3E) else Color(0xFF2EA06E)) }
                 items(PaidThemes.all.filter { it.tier == tier }, key = { it.id }) { th ->

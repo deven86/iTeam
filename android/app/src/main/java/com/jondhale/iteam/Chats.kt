@@ -57,9 +57,14 @@ object AvatarCache {
 @Composable
 fun Avatar(name: String, size: Int = 46, group: Boolean = false, photo: String = "") {
     val bmp = remember(photo) { AvatarCache.get(photo) }
-    Box(Modifier.size(size.dp).clip(CircleShape).background(Brush.linearGradient(listOf(LookState.primary, LookState.secondary)), CircleShape), contentAlignment = Alignment.Center) {
+    // 21 Dec 2026: no picture → a Fluffy cat on a soft colour (the same one for the same name).
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val cat = remember(name, group, bmp == null) { if (bmp == null && !group && name.isNotBlank()) ctx.resources.getIdentifier("fx_${FluffyCats.pick(name)}_idle", "drawable", ctx.packageName) else 0 }
+    val back = if (cat != 0) Brush.linearGradient(listOf(Color(FluffyCats.tint(name)), Color(FluffyCats.tint(name)))) else Brush.linearGradient(listOf(LookState.primary, LookState.secondary))
+    Box(Modifier.size(size.dp).clip(CircleShape).background(back, CircleShape), contentAlignment = Alignment.Center) {
         if (bmp != null) Image(bmp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         else if (group) Icon(Icons.Default.Groups, null, tint = Color.White)
+        else if (cat != 0) Image(androidx.compose.ui.res.painterResource(cat), null, Modifier.fillMaxSize().padding((size * 0.06f).dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
         else Text(name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
     }
 }

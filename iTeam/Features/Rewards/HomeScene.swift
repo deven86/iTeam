@@ -64,7 +64,7 @@ struct HomeScenePicker: View {
     private let parts = ["Morning", "Afternoon", "Evening", "Night"]
 
     private func tile(_ wl: SceneSpecs.Item) -> some View {
-        let owned = store.ownsWall(wl.slug), id = SceneSpecs.wallID(wl.slug), product = store.products[id]
+        let owned = store.ownsHome(wl.slug), id = SceneSpecs.wallID(wl.slug), product = store.products[id]
         let selected = SceneSpecs.slug(chosen) == wl.slug
         return Button {
             if owned { chosen = wl.slug; Haptics.success() }
@@ -79,7 +79,7 @@ struct HomeScenePicker: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(selected ? look.accent : Color(hex: 0xC99A3E).opacity(0.7), lineWidth: selected ? 3 : 1.2))
                 Text(wl.name).font(.caption.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center).foregroundStyle(Color.primary)
-                Text(buying == id ? "…" : owned ? (selected ? "On your Home screen" : "Tap to use") : (product?.displayPrice ?? "Coming soon")).font(.caption2).foregroundStyle(.secondary)
+                Text(buying == id ? "…" : owned ? (selected ? "On your Home screen" : wl.slug == Store.freeHomeSlug && !store.ownsWall(wl.slug) ? "Free · Tap to use" : "Tap to use") : (product?.displayPrice ?? "Coming soon")).font(.caption2).foregroundStyle(.secondary)
             }
         }
         .buttonStyle(.plain)
@@ -97,7 +97,7 @@ struct HomeScenePicker: View {
                 Text("The same background you buy for chats. On the Home screen it changes through the day: morning, afternoon, evening and night.")
                     .font(.caption).foregroundStyle(.secondary)
                 LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(SceneSpecs.walls.filter { store.isOwner || store.products[SceneSpecs.wallID($0.slug)] != nil }) { tile($0) }
+                    ForEach(SceneSpecs.walls.filter { $0.slug == Store.freeHomeSlug || store.isOwner || store.products[SceneSpecs.wallID($0.slug)] != nil }) { tile($0) }
                 }
                 ForEach(Wonders.packs.filter { store.isOwner || store.products[SceneSpecs.wallID($0.slug)] != nil }, id: \.slug) { pk in
                     Text(LocalizedStringKey(pk.name)).font(.headline)

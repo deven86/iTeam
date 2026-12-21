@@ -239,7 +239,7 @@ struct ChatListView: View {
         .environment(\.defaultMinListRowHeight, 0)
         // A chosen, owned Home screen theme shows in every look (A24, 13 Dec 2026): the look's own wallpaper steps aside
         // on this screen only. Without a theme each look keeps its wallpaper (Pastel Breeze: the time-of-day sky).
-        .modifier(HomeScreenBackground(scene: !homeScene.isEmpty && themeStore.ownsWall(SceneSpecs.slug(homeScene)) ? homeScene : "",
+        .modifier(HomeScreenBackground(scene: !homeScene.isEmpty && themeStore.ownsHome(SceneSpecs.slug(homeScene)) ? homeScene : "",
                                        sky: skyOn && look.style == .classic && !(DayPart.now() == .night && scheme == .light)))
         .searchable(text: $search, prompt: "Search chats")
         .refreshable { await engine.sync(); await engine.refreshPresence(force: true) }

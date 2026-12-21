@@ -50,6 +50,22 @@ object PcRestore {
                 }
             }
         } catch (e: Exception) { tmp.deleteRecursively(); throw IllegalArgumentException("Wrong backup password, or the file is damaged.") }
+        finish(tmp, secrets)
+    }
+
+    /** The full copy of a PC's second backup (an "iTeam Backup" folder, or the folder that holds it). */
+    fun restoreFolder(folder: File, password: String) {
+        val root = listOf(folder, File(folder, PcAutoBackup.FOLDER), folder.parentFile).firstOrNull { it != null && PcMirror.exists(it) }
+            ?: throw IllegalArgumentException("This folder has no full copy. Choose the \"${PcAutoBackup.FOLDER}\" folder of your second backup.")
+        val tmp = File(Pc.dataDir, "restore-tmp").apply { deleteRecursively(); mkdirs() }
+        val secrets = try { PcMirror.restoreInto(root, password, tmp) } catch (e: IllegalArgumentException) { tmp.deleteRecursively(); throw e }
+            catch (e: Exception) { tmp.deleteRecursively(); throw IllegalArgumentException("The backup folder could not be read (${e.message}).") }
+        finish(tmp, secrets)
+    }
+
+    private fun finish(tmp: File, secrets: Map<String, String>) {
+        val store = Engine.store
+        val dir = Pc.dataDir
         if (secrets["identity.v1"] == null) { tmp.deleteRecursively(); throw IllegalArgumentException("This backup is incomplete.") }
         val owner = secrets["me"].orEmpty()
         if (store.me.isNotEmpty() && owner.isNotEmpty() && owner != store.me) {

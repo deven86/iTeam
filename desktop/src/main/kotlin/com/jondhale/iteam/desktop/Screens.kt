@@ -441,7 +441,7 @@ internal fun RestoreButton() {
     var done by remember { mutableStateOf(false) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         OutlinedButton({
-            val ch = javax.swing.JFileChooser().apply { dialogTitle = "Choose your iTeam backup file (from a phone or a PC)" }
+            val ch = javax.swing.JFileChooser().apply { dialogTitle = "Choose your iTeam backup file, or the \"iTeam Backup\" folder of a PC's second backup"; fileSelectionMode = javax.swing.JFileChooser.FILES_AND_DIRECTORIES }
             if (ch.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) { file = ch.selectedFile; note = "" }
         }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(if (file == null) "Restore from a backup file (phone or PC)" else file!!.name, maxLines = 1) }
         if (file != null && !done) {
@@ -452,7 +452,7 @@ internal fun RestoreButton() {
             Button({
                 busy = true; note = "Opening the backup… (a big one takes a few minutes)"
                 scope.launch {
-                    val r = withContext(Dispatchers.IO) { runCatching { file!!.inputStream().buffered().use { PcRestore.restore(it, pass) } } }
+                    val r = withContext(Dispatchers.IO) { runCatching { val f = file!!; if (f.isDirectory) PcRestore.restoreFolder(f, pass) else f.inputStream().buffered().use { PcRestore.restore(it, pass) } } }
                     busy = false
                     r.fold({ done = true; note = "Done. Close iTeam and open it again to see your chats." }, { note = it.message ?: "Couldn't open the backup." })
                 }
@@ -460,7 +460,7 @@ internal fun RestoreButton() {
         }
         if (done) { Spacer(Modifier.height(8.dp)); Button({ kotlin.system.exitProcess(0) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Close iTeam") } }
         if (note.isNotEmpty()) Text(note, Modifier.padding(top = 8.dp), color = if (done) Glass.accent else Color(0xFFB26A00), fontSize = 12.sp)
-        Text("From an Android phone: iTeam → Settings → Backup (download the file to this PC first). From a PC: Settings → Storage & backup → Save backup to a file. " +
+        Text("From an Android phone: iTeam → Settings → Backup (download the file to this PC first). From a PC: Settings → Storage & backup → Save backup to a file, or choose the \"iTeam Backup\" folder of the second backup (the full copy). " +
             "Restoring replaces what iTeam has on this PC now with what's in the backup.",
             Modifier.padding(top = 8.dp), color = Glass.soft, fontSize = 11.sp)
     }

@@ -220,31 +220,35 @@ fun BackupAndServerCard() {
 
 
 /**
- * Second backup on another drive (21 Dec 2026, PC only). While iTeam is open it writes a locked backup there every hour:
- * chats and records every hour, everything (photos and files too) once a day. It keeps the last 24 hourly ones and the
- * last 7 daily ones. The password is kept on this PC in the Windows-locked key store, so it runs by itself; the files
- * open on any PC with the same password (Settings → Storage & backup → Restore from a backup file).
+ * Second backup on another drive (21 Dec 2026, PC only). While iTeam is open, every hour:
+ *  1. The full copy ("Mirror"): EVERY file of iTeam's data (chats, records, photos, documents), each locked on its own
+ *     with the password. Only files that changed since the last hour are written again, so a large PC stays quick and
+ *     the copy is always the whole data, never a part of it. Nothing is removed from it when it leaves the PC.
+ *  2. A small locked file of chats and records, the last 24 kept, to go back to an earlier hour.
+ * The password is kept on this PC in the Windows-locked key store, so it runs by itself. Restore on any PC:
+ * Settings → Storage & backup → Restore, and choose the "iTeam Backup" folder (or one of its files).
  */
 object PcAutoBackup {
     const val FOLDER = "iTeam Backup"
     private const val HOUR = 3_600_000L
     @Volatile var running = false
     @Volatile var lastError = ""
+    @Volatile var progress = ""
 
     fun dir(): File? = Pc.setting("backup2.dir").takeIf { it.isNotBlank() }?.let { File(it) }
     private fun pass(): String? = Engine.store.secret("backup.auto.pass")
     fun on() = dir() != null && pass() != null
     fun lastAt(): Long = Pc.setting("backup2.last").toLongOrNull() ?: 0L
-    fun lastFullAt(): Long = Pc.setting("backup2.lastFull").toLongOrNull() ?: 0L
 
     /** Same drive as the data? Then the second copy would be lost with it. */
     fun sameDrive(d: File) = d.absoluteFile.toPath().root == Pc.dataDir.absoluteFile.toPath().root
 
     fun set(folder: File, password: String): String? {
-        val target = File(folder, FOLDER)
+        val target = if (folder.name == FOLDER) folder else File(folder, FOLDER)
         if (sameDrive(target)) return "Choose another drive: the second backup must not be on the same drive as iTeam's data (${Pc.dataDir.absoluteFile.toPath().root})."
         if (!target.isDirectory && !target.mkdirs()) return "iTeam can't create a folder in ${folder.absolutePath}."
         if (runCatching { File(target, ".write-test").apply { writeText("ok") }.delete() }.isFailure) return "iTeam can't write to ${target.absolutePath}."
+        if (PcMirror.exists(target) && PcMirror.key(target, password) == null) return "That folder already has an iTeam backup with another password. Use that password, or choose another folder."
         Engine.store.setSecret("backup.auto.pass", password)
         Pc.setSetting("backup2.dir", target.absolutePath)
         Pc.setSetting("backup2.last", "0")
@@ -257,24 +261,27 @@ object PcAutoBackup {
     fun tick() {
         if (running || !on() || System.currentTimeMillis() - lastAt() < HOUR) return
         running = true
-        Thread({ try { runNow() } finally { running = false } }, "iteam-autobackup").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+        Thread({ try { runNow() } finally { running = false; progress = "" } }, "iteam-autobackup").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }
 
     fun runNow() {
         val d = dir() ?: return
         val pw = pass() ?: return
         val now = System.currentTimeMillis()
-        val full = now - lastFullAt() > 24 * HOUR
-        val name = "iTeam-PC-" + (if (full) "daily-" else "hourly-") + java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.US).format(java.util.Date(now)) + ".itbackup"
+        val name = "iTeam-PC-hourly-" + java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.US).format(java.util.Date(now)) + ".itbackup"
         try {
             if (!d.isDirectory && !d.mkdirs()) error("the drive ${d.absoluteFile.toPath().root} is not connected")
+            // 1. The full copy of every file.
+            PcMirror.update(d, pw) { done, total -> progress = "Full copy: ${Pc.size(done)} of ${Pc.size(total)}" }
+            // 2. This hour's chats and records.
+            progress = "Chats and records…"
             val tmp = File(d, "$name.tmp")
-            tmp.outputStream().buffered().use { PcBackup.write(it, pw, dataOnly = !full) }
+            tmp.outputStream().buffered().use { PcBackup.write(it, pw, dataOnly = true) }
             if (!tmp.renameTo(File(d, name))) error("could not finish the file")
             Pc.setSetting("backup2.last", now.toString())
-            if (full) Pc.setSetting("backup2.lastFull", now.toString())
             lastError = ""
-            prune(d)
+            (d.listFiles { f -> f.name.startsWith("iTeam-PC-hourly-") && f.name.endsWith(".itbackup") } ?: emptyArray())
+                .sortedByDescending { it.name }.drop(24).forEach { it.delete() }
         } catch (e: Throwable) {
             File(d, "$name.tmp").delete()
             lastError = e.message ?: e.javaClass.simpleName
@@ -283,13 +290,104 @@ object PcAutoBackup {
         }
     }
 
-    private fun prune(d: File) {
-        fun keep(prefix: String, n: Int) = (d.listFiles { f -> f.name.startsWith(prefix) && f.name.endsWith(".itbackup") } ?: emptyArray())
-            .sortedByDescending { it.name }.drop(n).forEach { it.delete() }
-        keep("iTeam-PC-hourly-", 24); keep("iTeam-PC-daily-", 7)
+    fun files(): List<File> = dir()?.listFiles { f -> f.name.endsWith(".itbackup") }?.sortedByDescending { it.lastModified() }.orEmpty()
+    fun mirrorSize(): Long = dir()?.let { File(it, PcMirror.NAME) }?.takeIf { it.isDirectory }?.let { Pc.folderSize(it) } ?: 0L
+}
+
+/**
+ * The full copy: every file of the data folder, each locked with AES-256-GCM (key from the password, PBKDF2 210,000
+ * rounds, as the backup files). "_key.bin" holds the salt and a check, "_secrets.ite" this PC's keys, "files/" the data.
+ */
+object PcMirror {
+    const val NAME = "Mirror"
+    private val MAGIC = "ITMR".toByteArray()
+    private val CHECK = "iteam-mirror".toByteArray()
+
+    fun exists(root: File) = File(File(root, NAME), "_key.bin").isFile
+
+    private fun gcm(key: ByteArray, nonce: ByteArray, enc: Boolean) =
+        org.bouncycastle.crypto.modes.GCMBlockCipher.newInstance(org.bouncycastle.crypto.engines.AESEngine.newInstance()).apply {
+            init(enc, org.bouncycastle.crypto.params.AEADParameters(org.bouncycastle.crypto.params.KeyParameter(key), 128, nonce))
+        }
+    private fun derive(pw: String, salt: ByteArray) =
+        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(pw.toCharArray(), salt, 210_000, 256)).encoded
+
+    /** The key for this folder's copy, or null when the password is wrong. */
+    fun key(root: File, pw: String): ByteArray? {
+        val raw = runCatching { File(File(root, NAME), "_key.bin").readBytes() }.getOrNull() ?: return null
+        if (raw.size < 4 + 16 + 12 + 16 || !raw.copyOfRange(0, 4).contentEquals(MAGIC)) return null
+        val salt = raw.copyOfRange(4, 20); val nonce = raw.copyOfRange(20, 32); val ct = raw.copyOfRange(32, raw.size)
+        val k = derive(pw, salt)
+        val g = gcm(k, nonce, false); val out = ByteArray(g.getOutputSize(ct.size))
+        return runCatching { val n = g.processBytes(ct, 0, ct.size, out, 0); g.doFinal(out, n); k }.getOrNull()?.takeIf { out.copyOf(CHECK.size).contentEquals(CHECK) }
     }
 
-    fun files(): List<File> = dir()?.listFiles { f -> f.name.endsWith(".itbackup") }?.sortedByDescending { it.lastModified() }.orEmpty()
+    private fun newKey(root: File, pw: String): ByteArray {
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }; val nonce = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val k = derive(pw, salt)
+        val g = gcm(k, nonce, true); val out = ByteArray(g.getOutputSize(CHECK.size))
+        val n = g.processBytes(CHECK, 0, CHECK.size, out, 0); g.doFinal(out, n)
+        File(root, NAME).mkdirs()
+        File(File(root, NAME), "_key.bin").writeBytes(MAGIC + salt + nonce + out)
+        return k
+    }
+
+    private fun lock(key: ByteArray, from: java.io.InputStream, to: File) {
+        val tmp = File(to.path + ".tmp"); to.parentFile.mkdirs()
+        val nonce = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        tmp.outputStream().buffered().use { o -> o.write(nonce); org.bouncycastle.crypto.io.CipherOutputStream(o, gcm(key, nonce, true)).use { c -> from.copyTo(c) } }
+        java.nio.file.Files.move(tmp.toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    fun unlock(key: ByteArray, from: File, to: File) {
+        to.parentFile?.mkdirs()
+        from.inputStream().buffered().use { i ->
+            val nonce = ByteArray(12); var n = 0; while (n < 12) { val r = i.read(nonce, n, 12 - n); if (r < 0) error("damaged file"); n += r }
+            org.bouncycastle.crypto.io.CipherInputStream(i, gcm(key, nonce, false)).use { c -> to.outputStream().use { c.copyTo(it) } }
+        }
+    }
+
+    /** Writes every new or changed file of the data folder into the copy. */
+    fun update(root: File, pw: String, progress: (Long, Long) -> Unit) {
+        val key = key(root, pw) ?: if (exists(root)) error("the password does not open the backup there") else newKey(root, pw)
+        val m = File(root, NAME); val filesDir = File(m, "files")
+        val manFile = File(m, "_manifest.json")
+        val man = runCatching { JSONObject(manFile.readText()) }.getOrDefault(JSONObject())
+        val store = Engine.store
+        runCatching { store.flush() }
+        val dir = Pc.dataDir
+        val files = dir.walkTopDown().filter { f ->
+            if (!f.isFile || f.name.endsWith(".tmp")) return@filter false
+            val top = f.relativeTo(dir).path.replace('\\', '/').substringBefore('/')
+            top != "location.txt" && top != "settings.properties" && top != "restore-tmp" && !top.startsWith("iteam.keys")
+        }.toList()
+        val changed = files.filter { f -> man.optString(f.relativeTo(dir).path.replace('\\', '/')) != "${f.length()}:${f.lastModified()}" }
+        val total = changed.sumOf { it.length() }.coerceAtLeast(1)
+        var done = 0L; var sinceSave = 0
+        for (f in changed) {
+            val rel = f.relativeTo(dir).path.replace('\\', '/')
+            val stamp = "${f.length()}:${f.lastModified()}"
+            runCatching { f.inputStream().buffered().use { lock(key, it, File(filesDir, "$rel.ite")) } }.onSuccess { man.put(rel, stamp) }
+            done += f.length(); progress(done, total)
+            if (++sinceSave >= 200) { sinceSave = 0; manFile.writeText(man.toString()) }
+        }
+        lock(key, JSONObject(store.exportSecrets()).toString().toByteArray().inputStream(), File(m, "_secrets.ite"))
+        manFile.writeText(man.toString())
+    }
+
+    /** Unlocks the whole copy into [into] and returns this PC's keys from it. */
+    fun restoreInto(root: File, pw: String, into: File): Map<String, String> {
+        val key = key(root, pw) ?: throw IllegalArgumentException("Wrong password for this backup folder.")
+        val m = File(root, NAME); val filesDir = File(m, "files")
+        filesDir.walkTopDown().filter { it.isFile && it.name.endsWith(".ite") }.forEach { f ->
+            val rel = f.relativeTo(filesDir).path.removeSuffix(".ite")
+            if (!rel.contains("..")) unlock(key, f, File(into, rel))
+        }
+        val tmp = File.createTempFile("iteam-secrets", ".json"); tmp.deleteOnExit()
+        unlock(key, File(m, "_secrets.ite"), tmp)
+        val o = JSONObject(tmp.readText()); tmp.delete()
+        return o.keys().asSequence().associateWith { o.getString(it) }
+    }
 }
 
 /** Settings card: the second backup on another drive. */
@@ -305,13 +403,15 @@ fun AutoBackupCard() {
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
             CardTitle("Second backup on another drive (every hour)")
-            Text("While iTeam is open, a locked copy is saved every hour on a drive you choose: chats and records every hour, everything (photos and files too) once a day. The last 24 hourly and 7 daily copies are kept. If this drive fails, restore from there on any PC with the password.", color = Look.soft, fontSize = 12.sp)
+            Text("While iTeam is open, every hour: a full copy of ALL iTeam data on this PC (chats, records, photos, documents) is brought up to date on the drive you choose. Only what changed is written, so even a large PC stays quick. The last 24 hours of chats and records are also kept, to go back to an earlier hour. Everything is locked with your password. If this drive fails, restore from there on any PC.", color = Look.soft, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
             if (on) {
                 val files = remember(tick, busy) { PcAutoBackup.files() }
                 val last = PcAutoBackup.lastAt()
                 Text("On · ${PcAutoBackup.dir()?.absolutePath}", color = Look.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(if (last > 0) "Last copy: " + java.text.SimpleDateFormat("dd MMM, h:mm a", java.util.Locale.getDefault()).format(java.util.Date(last)) + " · ${files.size} kept · ${Pc.size(files.sumOf { it.length() })}" else "The first copy is made within a minute.", color = Look.soft, fontSize = 12.sp)
+                val full = remember(tick, busy) { PcAutoBackup.mirrorSize() }
+                Text(if (last > 0) "Last copy: " + java.text.SimpleDateFormat("dd MMM, h:mm a", java.util.Locale.getDefault()).format(java.util.Date(last)) + " · full copy ${Pc.size(full)} · ${files.size} hourly" else "The first full copy starts within a minute (a large PC takes a while the first time).", color = Look.soft, fontSize = 12.sp)
+                if (PcAutoBackup.running && PcAutoBackup.progress.isNotEmpty()) Text(PcAutoBackup.progress, color = Look.accText, fontSize = 12.sp)
                 if (PcAutoBackup.lastError.isNotEmpty()) Text("Last try failed: ${PcAutoBackup.lastError}. iTeam tries again in 10 minutes.", color = Look.redText, fontSize = 12.sp)
                 ButtonBar {
                     Btn(if (busy) "Saving…" else "Save a copy now", enabled = !busy && !PcAutoBackup.running) { busy = true; bg { PcAutoBackup.runNow(); busy = false; Toast.show(if (PcAutoBackup.lastError.isEmpty()) "Copy saved" else "Not saved: ${PcAutoBackup.lastError}", ok = PcAutoBackup.lastError.isEmpty()) } }
@@ -320,7 +420,9 @@ fun AutoBackupCard() {
             } else {
                 Row { Field(pass, { pass = it }, "", Modifier.weight(1f), label = "Password for these copies (8+ characters)"); Spacer(Modifier.width(10.dp)); Field(pass2, { pass2 = it }, "", Modifier.weight(1f), label = "Type it again") }
                 Text("Write the password down: without it the copies can't be opened, and iTeam can't reset it.", color = Look.soft, fontSize = 11.sp)
+                val need = remember { Pc.folderSize(Pc.dataDir) }
                 val drives = remember { Pc.drives().filter { !PcAutoBackup.sameDrive(File(it.first)) } }
+                Text("iTeam data on this PC now: ${Pc.size(need)}. Choose a drive with room for it and more.", color = Look.soft, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
                 if (drives.isEmpty()) Text("This PC has no other drive. Connect an external drive to use a second backup.", color = Look.soft, fontSize = 12.sp)
                 else Row(Modifier.horizontalScroll(rememberScrollState())) { drives.forEach { (p, free) -> Chip("$p  ${Pc.size(free)} free", folder?.path == File(p).path) { folder = File(p) }; Spacer(Modifier.width(6.dp)) }

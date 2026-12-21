@@ -414,9 +414,15 @@ final class SyncEngine: ObservableObject {
 
     /// The last few incoming changes this phone could not use, for the sync row and the report.
     nonisolated(unsafe) static var dropped: [String] = UserDefaults.standard.stringArray(forKey: "sync.dropped") ?? []
+    nonisolated(unsafe) private static var droppedThisSession = Set<String>()
     static func noteDropped(_ why: String, conv: String, from: String) {
         let line = "\(why): \(from) in \(conv)"
-        if dropped.last == line { return }
+        // 21 Dec 2026: 116 messages that cannot be opened gave two alternating lines, so "same as the last one" never
+        // matched: every one of them wrote to the saved settings twice and left a step, and each write redrew the chat
+        // list (it watches saved settings). 45 to 67 redraws a second froze the screen and iOS closed the app.
+        // One line per reason, person and chat in a session is enough.
+        if !droppedThisSession.insert(line).inserted { return }
+        if dropped.contains(line) { return }
         dropped = Array((dropped + [line]).suffix(8))
         UserDefaults.standard.set(dropped, forKey: "sync.dropped")
         CrashReporter.shared.crumb("incoming not used — " + line)
@@ -668,7 +674,7 @@ final class SyncEngine: ObservableObject {
                 let share = try JSONDecoder().decode(KeyShare.self, from: E2E.open(parts.1, key: pk))
                 guard share.conv == conv else { return true }
                 E2E.storeConversationKey(SymmetricKey(data: share.key), conv: conv, version: share.version)
-                pendingMayUnlock = true
+                pendingMayUnlock = true; keyArrived = true
                 if let c = conversation(conv), share.version > c.keyVersion { c.keyVersion = share.version }
                 return true
             } catch {
@@ -721,8 +727,11 @@ final class SyncEngine: ObservableObject {
     }
 
     /// Set when something arrived that could unlock waiting messages (a key, a new chat).
-    var pendingMayUnlock = true
-    private var lastFullRetry = Date.distantPast
+    var pendingMayUnlock = true { didSet { if pendingMayUnlock { keyArrived = true } } }
+    // Kept across launches (21 Dec 2026): it used to start at "never", so EVERY launch retried every stuck message.
+    private var lastFullRetry = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "sync.lastFullRetry"))
+    /// Set only when a chat key really arrived in this session: the one thing that can open long-stuck messages.
+    var keyArrived = false
 
     private func retryPending() async {
         // Retrying every waiting message on every sync (every 20 s) froze the screen and got the app killed.
@@ -730,7 +739,10 @@ final class SyncEngine: ObservableObject {
         let due = Date.now.timeIntervalSince(lastFullRetry) > 600
         guard pendingMayUnlock || due else { return }
         pendingMayUnlock = false
-        if due { lastFullRetry = .now }
+        if due { lastFullRetry = .now; UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "sync.lastFullRetry") }
+        // Long-stuck messages (6 tries or more) are tried again only when a key arrived, or once a day.
+        let stuckDue = keyArrived || Date.now.timeIntervalSince1970 - UserDefaults.standard.double(forKey: "sync.lastStuckRetry") > 86_400
+        if stuckDue { keyArrived = false; UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "sync.lastStuckRetry") }
         let items = (try? context.fetch(FetchDescriptor<PendingEnvelope>(sortBy: [SortDescriptor(\.receivedAt)]))) ?? []
         guard !items.isEmpty else { return }
         CrashReporter.shared.crumb("retry \(items.count) waiting")
@@ -744,7 +756,7 @@ final class SyncEngine: ObservableObject {
             var opened = 0
             for p in items.sorted(by: { $0.kind > $1.kind }) where !p.isDeleted {
                 // Long-stuck ones only on the 10-minute retry.
-                if p.tries >= 6 && !due { continue }
+                if p.tries >= 6 && !stuckDue { continue }
                 if await process(conv: p.conv, from: p.from, kind: p.kind, body: p.body) {
                     context.delete(p); opened += 1; openedAny += 1
                 } else if pass == 0 {
@@ -866,7 +878,7 @@ final class SyncEngine: ObservableObject {
         guard let c = contact(userID) else { return false }
         let before = c.publicKey
         await refreshProfile(c)
-        if c.publicKey != before { pendingMayUnlock = true; return true }
+        if c.publicKey != before { pendingMayUnlock = true; keyArrived = true; return true }
         return false
     }
 

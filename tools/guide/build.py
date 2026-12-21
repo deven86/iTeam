@@ -419,6 +419,10 @@ P.append(page("21k", "What's new: Today, task cards, Law calendar", "Added on 20
    "<b>iPhone</b>: the first Home screen theme is free for everyone (Settings, Appearance, Home screen theme). The others are bought.",
    "No profile picture? You and your contacts are shown as a Fluffy cat until a picture is added.",
    "<b>Events and trips have a company</b>: choose Personal or one of your companies (iPhone: in the event or trip form; Android and PC: the Company chip on the opened event or trip). Its expenses and payments then go to that book in Finance. Only the person who made it can change it.")
+ + "<h3>Windows PC: storage, second backup, sign out (21 December)</h3>" + bullets("A new install keeps its data on the drive iTeam was installed on (for example <b>D:\\iTeam Data</b>), not on C:.",
+   "<b>Move iTeam data</b> (Settings, Storage &amp; backup): pick another drive or folder. iTeam copies everything, checks the copy, removes the old one and starts again.",
+   "<b>Second backup on another drive</b> (Storage &amp; backup): while iTeam is open, a locked copy every hour (chats and records), and everything once a day. The last 24 hourly and 7 daily copies are kept. Restore them on any PC with the password.",
+   "<b>Sign out</b> (PC: Settings, My profile; Android: Settings): erases this device's copy so someone else can sign in. Your account stays. Set your Recovery PIN first so your key comes back.")
  + "<h3>Today</h3>" + bullets("Tap <b>Today</b> at the top left of Chats (on iPhone it took the place of your picture; your profile opens from the picture inside Today, and from Settings).",
    "<b>Decide today</b>: everything waiting on you, counted by module. Tap to approve or reject.",
    "<b>Needs your attention</b>: what has waited three days or more, what is stuck with others, overdue tasks, a roster that was not followed, a hearing whose date has passed, and late dues.",

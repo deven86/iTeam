@@ -35,6 +35,7 @@ jobs:
       - name: Check the second backup's full copy (round trip, sample files only)
         working-directory: desktop
         run: |
+          set -o pipefail
           gradle --no-daemon -q mirrorCheck 2>&1 | grep -v "^w: " | tail -20
       - name: Pictures of the screens
         if: github.event.inputs.shots == 'yes'

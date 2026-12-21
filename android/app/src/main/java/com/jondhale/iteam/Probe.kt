@@ -262,7 +262,7 @@ object Probe {
             "companies" to Page.Companies, "fsi" to Page.FSI, "rewards" to Page.Rewards, "rooms" to Page.RoomsPage, "profile" to Page.Profile,
             "new group" to Page.NewGroup, "broadcast" to Page.Broadcast, "appearance" to Page.Appearance, "bottom bar" to Page.BottomBar,
             "privacy" to Page.Privacy, "bubble colour" to Page.BubbleColor, "help" to Page.Help, "backup" to Page.BackupPage,
-            "module request" to Page.ModuleRequest, "fight" to Page.Fight, "nearby" to Page.Nearby, "today" to Page.Today)
+            "module request" to Page.ModuleRequest, "fight" to Page.Fight, "nearby" to Page.Nearby, "today" to Page.Today, "album" to Page.Album("probe-album", "", "Sample"))
         BizSpecs.all.forEach { spec ->
             out += ("module " + spec.module) to Page.BizModule(spec.module)
             s.bizList(spec.module).filter { it.parentID.isEmpty() && !it.deleted }.maxByOrNull { it.created }?.let { out += ("record " + spec.module) to Page.BizParent(spec.module, it.id) }

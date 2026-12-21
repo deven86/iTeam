@@ -142,7 +142,7 @@ fun TripCoverCard(app: AppState, spec: BizSpec, p: Rec, kids: List<Rec>, cover: 
     val spent = Biz.balance(spec, kids)
     CoverCard(cover, p.id, "✈️", modifier, onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            p.whenMs()?.let { WhitePill(dateText(it)) }
+            (p.due ?: p.date)?.let { WhitePill(dateText(it)) }
             if (p.status.isNotEmpty()) WhitePill(tr(p.status))
         }
         Text(p.title.ifEmpty { tr("Trip") }, Modifier.padding(top = 8.dp), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 24.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

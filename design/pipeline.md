@@ -216,3 +216,8 @@ Not found in the code (still open):
 - Roster: compulsory-photo rule and visiting-faculty side (1 file mentions it — check).
 Found in the code, so REMOVED from the open list: Android Finance Pro, Crush on Android, App lock (both), Private server screen (both), vault phone, Android society comments, task invitations in Approvals, Roster any-minute times.
 The long Android-parity and notification audits of 2 Dec were not re-checked line by line; they are in the history.
+
+## Shipped 21 Dec 2026
+
+- Morning: events and trips as swipe cards with a display picture, event money and links on Android and PC. Android 1.0.546, Windows 1.0.124, iPhone build 200.
+- Afternoon: Android themes, chat backgrounds and Home screen themes free for a person's first year (`Rewards.freeYear`); iPhone first Home screen theme free (`Store.ownsHome`); a Fluffy cat when there is no profile picture (`FluffyCats`, two cats on eight colours); iPhone event and trip cards are buttons opened by the screen (album froze when opened from a card inside the swipe view, not reproduced here). Android 1.0.550, Windows 1.0.127, iPhone build 201.

@@ -288,7 +288,7 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                         text = { Text(tr("iTeam closes now. Open it again to finish.")) },
                         confirmButton = { TextButton({ kotlin.system.exitProcess(0) }) { Text(tr("OK")) } })
                 }
-                Row1(Icons.AutoMirrored.Filled.Logout, "Sign out of this phone", "So someone else can sign in here. Your account stays.") {
+                Row1(Icons.Default.ExitToApp, "Sign out of this phone", "So someone else can sign in here. Your account stays.") {
                     signOut = true; pinSet = null; scope.launch(kotlinx.coroutines.Dispatchers.IO) { pinSet = runCatching { app.sync.recoveryPinSet() }.getOrNull() } }
                 Row1(Icons.Default.PersonRemove, "Delete my account") { deleteAcc = true }
                 Text(if (BuildConfig.RELAY) "Messages are end-to-end encrypted with a key that lives on this phone. With a recovery PIN, a copy locked with your PIN is kept on the server so the same key comes back after a reinstall; the server cannot open it. The iTeam relay only passes them on and deletes them once delivered — it can't read them.\n\nApp version ${BuildConfig.VERSION_NAME}" else "Messages are end-to-end encrypted with a key that lives on this phone. With a recovery PIN, a copy locked with your PIN is kept on the server so the same key comes back after a reinstall; the server cannot open it. They travel through Apple's iCloud — there is no iTeam server.\n\nApp version ${BuildConfig.VERSION_NAME}",

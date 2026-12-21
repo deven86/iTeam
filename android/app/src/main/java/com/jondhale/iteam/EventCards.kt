@@ -122,7 +122,7 @@ fun EventCoverCard(app: AppState, e: Rec, cover: JSONObject?, modifier: Modifier
     val mine = e.p.optJSONObject("rsvps")?.optString(app.store.me).orEmpty()
     CoverCard(cover, e.id, eventEmoji(e.s("title")), modifier, onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            WhitePill(dateText(start) + " · " + time(start))
+            WhitePill(dateText(start) + " · " + java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(start)))
             val d = dayDiff(start)
             if (d == 0) WhitePill(tr("Today")) else if (d == 1) WhitePill(tr("Tomorrow")) else if (d in 2..30) WhitePill("$d " + tr("days"))
         }

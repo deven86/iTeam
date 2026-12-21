@@ -280,7 +280,7 @@ fun TaskGlanceCard(app: AppState, t: TaskRec, info: TaskCardInfo?, onClick: () -
                 }
                 if (progress != null) LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 10.dp).height(6.dp).clip(RoundedCornerShape(3.dp)),
                     color = if (done) TdGreen else Brand)
-                if (t.updated > 0) Text(tr("Last change") + " " + dateText(t.updated) + " · " + time(t.updated), Modifier.padding(top = 7.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
+                if (t.updated > 0) Text(tr("Last change") + " " + dateText(t.updated) + " · " + java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(t.updated)), Modifier.padding(top = 7.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
             }
         }
     }

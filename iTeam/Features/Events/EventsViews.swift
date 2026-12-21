@@ -79,6 +79,11 @@ struct EventsHomeView: View {
                                    actionTitle: "Create an event") { creating = true }
                         .listRowBackground(Color.clear)
                 }
+                // 21 Dec 2026: upcoming events as swipe cards with their display picture.
+                if !upcoming.isEmpty {
+                    EventSwipeCards(events: Array(upcoming.prefix(12)))
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                }
                 if !upcoming.isEmpty {
                     Section("Upcoming") { ForEach(upcoming) { ev in NavigationLink { EventDetailView(eventID: ev.id) } label: { EventRow(event: ev) } } }.lookRows()
                 }
@@ -266,6 +271,12 @@ struct EventDetailView: View {
         let conv = engine.conversation(ev.convID)
         let mine = ev.rsvps[engine.me]
         return List {
+            // The display picture: the newest photo in the event's album (21 Dec 2026).
+            Section {
+                EventCoverCard(event: ev).frame(height: 220)
+                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                if !ev.deleted { CoverPictureButtons(owner: ev.id, convID: ev.convID, idea: [ev.title, ev.place].filter { !$0.isEmpty }.joined(separator: ", ")) }
+            }
             Section {
                 Text(ev.title).font(.title2.bold())
                 Label(ev.start.formatted(date: .complete, time: .shortened), systemImage: "calendar")

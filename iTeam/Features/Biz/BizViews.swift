@@ -395,6 +395,11 @@ struct BizHomeView: View {
                     Section { NavigationLink { SchoolInstitutesView() } label: { Label("Schools & institutes — classes, fees, class teacher, roster", systemImage: "building.columns.fill") } }.lookRows()
                 }
                 stats.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                // Trips as swipe cards with their display picture (21 Dec 2026).
+                if spec.module == "travel" {
+                    TripSwipeCards(spec: spec, all: all)
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                }
                 if spec.module == "library" {
                     Section {
                         Button { scanning = true } label: { Label("Scan a book or shelf", systemImage: "barcode.viewfinder") }
@@ -813,6 +818,10 @@ struct BizParentView: View {
             }
             if spec.module == "travel" || spec.module == "kids" {
                 Section {
+                    if spec.module == "travel" {
+                        // The trip's display picture is the newest photo in its album (21 Dec 2026).
+                        CoverPictureButtons(owner: r.id, convID: r.convID, idea: [r.title, r.subtitle].filter { !$0.isEmpty }.joined(separator: ", "))
+                    }
                     NavigationLink { AlbumView(owner: r.id, convID: r.convID, title: "\(r.title) album") } label: {
                         Label(spec.module == "travel" ? "Trip album" : "Photo album", systemImage: "photo.on.rectangle.angled")
                     }

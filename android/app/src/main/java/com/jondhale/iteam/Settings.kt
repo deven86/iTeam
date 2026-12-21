@@ -135,6 +135,8 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
     if (webOpen) WebNetworkScreen(app, onAskOne = { webOpen = false; restoreAsk = true }) { webOpen = false }
     if (kioskPin) MyKioskPinDialog(app) { kioskPin = false }
     var deleteAcc by remember { mutableStateOf(false) }
+    var signOut by remember { mutableStateOf(false) }
+    var pinSet by remember { mutableStateOf<Boolean?>(null) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     if (deleteAcc) AlertDialog(onDismissRequest = { deleteAcc = false }, title = { Text(tr("Delete your iTeam account?")) },
@@ -153,6 +155,26 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
             }
         }) { Text(tr("Delete")) } },
         dismissButton = { TextButton({ deleteAcc = false }) { Text(tr("Cancel")) } })
+    // 21 Dec 2026: sign out so someone else can sign in on this phone. The account stays; this phone's copy is erased.
+    if (signOut) AlertDialog(onDismissRequest = { signOut = false }, title = { Text(tr("Sign out of this phone?")) },
+        text = { Column {
+            Text(tr("Everything iTeam keeps on this phone is erased: chats, records, wallet and this phone's key. Your account is not deleted. Sign in again any time with Google or by linking your iPhone."))
+            Spacer(Modifier.height(8.dp))
+            Text(when (pinSet) {
+                true -> tr("Your Recovery PIN is set, so your key comes back when you sign in again.")
+                false -> tr("Your Recovery PIN is not set. Messages that only this phone has can't be opened after you sign in again. Set the PIN first (Settings → Backup), or save a backup.")
+                else -> tr("Checking your Recovery PIN…") }, color = if (pinSet == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        } },
+        confirmButton = { DangerButton({
+            signOut = false
+            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                app.store.wipe()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    (ctx as? android.app.Activity)?.finishAffinity(); android.os.Process.killProcess(android.os.Process.myPid())
+                }
+            }
+        }) { Text(tr("Sign out")) } },
+        dismissButton = { TextButton({ signOut = false }) { Text(tr("Cancel")) } })
     val store = app.store
     Scaffold(topBar = { PremiumTopBar(tr("Settings"), null) }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
@@ -266,6 +288,8 @@ fun SettingsTab(app: AppState, open: (Page) -> Unit) {
                         text = { Text(tr("iTeam closes now. Open it again to finish.")) },
                         confirmButton = { TextButton({ kotlin.system.exitProcess(0) }) { Text(tr("OK")) } })
                 }
+                Row1(Icons.AutoMirrored.Filled.Logout, "Sign out of this phone", "So someone else can sign in here. Your account stays.") {
+                    signOut = true; pinSet = null; scope.launch(kotlinx.coroutines.Dispatchers.IO) { pinSet = runCatching { app.sync.recoveryPinSet() }.getOrNull() } }
                 Row1(Icons.Default.PersonRemove, "Delete my account") { deleteAcc = true }
                 Text(if (BuildConfig.RELAY) "Messages are end-to-end encrypted with a key that lives on this phone. With a recovery PIN, a copy locked with your PIN is kept on the server so the same key comes back after a reinstall; the server cannot open it. The iTeam relay only passes them on and deletes them once delivered — it can't read them.\n\nApp version ${BuildConfig.VERSION_NAME}" else "Messages are end-to-end encrypted with a key that lives on this phone. With a recovery PIN, a copy locked with your PIN is kept on the server so the same key comes back after a reinstall; the server cannot open it. They travel through Apple's iCloud — there is no iTeam server.\n\nApp version ${BuildConfig.VERSION_NAME}",
                     Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -81,7 +81,7 @@ fun SettingsHome() {
                     "people" -> PeopleSec()
                     "companies" -> CompaniesSec()
                     "modules" -> ModulesSec()
-                    "storage" -> { StorageCard(canMove = false); Spacer(Modifier.height(16.dp)); BackupAndServerCard(); Spacer(Modifier.height(16.dp)); Group("Restore from a backup file") { RestoreButton() } }
+                    "storage" -> { StorageCard(canMove = false); Spacer(Modifier.height(16.dp)); BackupAndServerCard(); Spacer(Modifier.height(16.dp)); AutoBackupCard(); Spacer(Modifier.height(16.dp)); Group("Restore from a backup file") { RestoreButton() } }
                     "ai" -> { AiCard(); Spacer(Modifier.height(16.dp)); AutopilotCardPc() }
                     "tools" -> ToolsSec()
                     else -> HelpSec()
@@ -133,6 +133,35 @@ private fun ProfileSec() {
         var set by remember { mutableStateOf<Boolean?>(null) }
         LaunchedEffect(Unit) { set = runCatching { Engine.sync.recoveryPinSet() }.getOrNull() }
         Text(when (set) { true -> "✅ Set — your keys are backed up."; false -> "⚠ Not set yet — set it on your phone: Settings → Backup."; else -> "Checking…" }, fontSize = 14.sp, color = Look.ink)
+    }
+    SignOutGroup()
+}
+
+/** Sign out of this PC (21 Dec 2026), so someone else can sign in here. The account stays; this PC's copy is erased. */
+@Composable
+private fun SignOutGroup() {
+    var ask by remember { mutableStateOf(false) }
+    var pinSet by remember { mutableStateOf<Boolean?>(null) }
+    var typed by remember { mutableStateOf("") }
+    Group("Sign out of this PC", "So someone else can sign in here. Your account, chats and records stay on your phone and other devices.") {
+        SoftBtn("Sign out…", color = Look.redText) { ask = true; typed = ""; bg { pinSet = runCatching { Engine.sync.recoveryPinSet() }.getOrNull() } }
+    }
+    if (ask) Sheet("Sign out of this PC?", { ask = false }, 520) {
+        Text("Everything iTeam keeps on this PC is erased: chats, records, files and this PC's key. Your account is not deleted. Sign in again any time with the same Google account or by linking your phone.", color = Look.ink, fontSize = 14.sp)
+        Spacer(Modifier.height(8.dp))
+        Text(when (pinSet) {
+            true -> "✅ Your Recovery PIN is set, so your key comes back when you sign in again."
+            false -> "⚠ Your Recovery PIN is not set. Messages that only this PC has can't be opened after you sign in again. Set the PIN on your phone first (Settings → Backup), or save a backup (Storage & backup)."
+            else -> "Checking your Recovery PIN…" }, color = if (pinSet == false) Look.redText else Look.soft, fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
+        Field(typed, { typed = it }, "", Modifier.fillMaxWidth(), label = "Type SIGN OUT to confirm")
+        ButtonBar {
+            SoftBtn("Cancel") { ask = false }
+            Btn("Sign out and erase this PC", enabled = typed.trim().equals("SIGN OUT", ignoreCase = true)) {
+                ask = false
+                bg { Engine.stop(); runCatching { PcAutoBackup.off() }; runCatching { Engine.store.wipe() }; Pc.eraseData(); Pc.restart() }
+            }
+        }
     }
 }
 

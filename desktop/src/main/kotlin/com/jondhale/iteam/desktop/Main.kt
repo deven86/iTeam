@@ -110,7 +110,8 @@ fun StorageCard(canMove: Boolean = true) {
             Text("Drives (iTeam keeps chats, files and backups on the one you choose)", color = Glass.soft, fontSize = 12.sp)
             drives.forEach { (path, free) -> InfoRow(path, Pc.size(free) + " free") }
             Spacer(Modifier.height(10.dp))
-            if (!canMove) Text("The data folder can't be changed after signing in yet (moving it comes later).", color = Glass.soft, fontSize = 12.sp)
+            // 21 Dec 2026: the data folder can be moved after sign-in (copied, checked, then the old copy removed).
+            if (!canMove) MoveDataButton()
             if (canMove) OutlinedButton({
                 val chooser = JFileChooser().apply {
                     fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
@@ -125,6 +126,37 @@ fun StorageCard(canMove: Boolean = true) {
             }, Modifier.fillMaxWidth().height(42.dp), shape = RoundedCornerShape(14.dp)) { Text("Choose another drive or folder") }
             if (error.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(error, color = Color(0xFFD32F2F), fontSize = 13.sp) }
         }
+    }
+}
+
+/** "Move iTeam data to another drive or folder": asks first, copies with progress, then starts iTeam again. */
+@Composable
+private fun MoveDataButton() {
+    var picked by remember { mutableStateOf<File?>(null) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf("") }
+    val used = remember { Pc.folderSize(Pc.dataDir) }
+    Text("iTeam uses ${Pc.size(used)} here. You can move it to another drive or folder: iTeam copies everything, checks the copy, removes the old one and starts again.", color = Glass.soft, fontSize = 12.sp)
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton({
+        val chooser = JFileChooser().apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY; dialogTitle = "Choose the drive or folder for iTeam data" }
+        if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) { picked = chooser.selectedFile; error = "" }
+    }, Modifier.fillMaxWidth().height(42.dp), enabled = busy == null, shape = RoundedCornerShape(14.dp)) { Text("Move iTeam data to another drive or folder…") }
+    busy?.let { Spacer(Modifier.height(6.dp)); Text(it, color = Glass.ink, fontSize = 13.sp) }
+    if (error.isNotEmpty()) { Spacer(Modifier.height(6.dp)); Text(error, color = Color(0xFFD32F2F), fontSize = 13.sp) }
+    picked?.let { p ->
+        androidx.compose.material3.AlertDialog(onDismissRequest = { picked = null },
+            title = { Text("Move iTeam data?") },
+            text = { Text("From ${Pc.dataDir.absolutePath}\nTo ${File(p, "iTeam Data").absolutePath}\n\n${Pc.size(used)} is copied and checked first; the old copy is removed only after that. iTeam closes and opens again when it is done. Don't turn the PC off while it moves.") },
+            confirmButton = { androidx.compose.material3.TextButton({
+                picked = null; busy = "Moving… 0%"
+                bg {
+                    val err = Pc.moveDataDir(p, stopWriting = { runCatching { Engine.store.flush() }; Engine.store.freeze() }) { f -> busy = "Moving… ${(f * 100).toInt()}%" }
+                    if (err == null) { busy = "Done. Starting iTeam again…"; Thread.sleep(800); Pc.restart() }
+                    else { busy = null; error = err; if (err.startsWith("Moving stopped")) Pc.restart() }
+                }
+            }) { Text("Move") } },
+            dismissButton = { androidx.compose.material3.TextButton({ picked = null }) { Text("Cancel") } })
     }
 }
 

@@ -1,6 +1,8 @@
 package com.jondhale.iteam.desktop
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -212,6 +214,127 @@ fun BackupAndServerCard() {
                 }
                 Text("The server line is a key: paste it only into iTeam on your own devices.", color = Look.soft, fontSize = 11.sp)
             }
+        }
+    }
+}
+
+
+/**
+ * Second backup on another drive (21 Dec 2026, PC only). While iTeam is open it writes a locked backup there every hour:
+ * chats and records every hour, everything (photos and files too) once a day. It keeps the last 24 hourly ones and the
+ * last 7 daily ones. The password is kept on this PC in the Windows-locked key store, so it runs by itself; the files
+ * open on any PC with the same password (Settings → Storage & backup → Restore from a backup file).
+ */
+object PcAutoBackup {
+    const val FOLDER = "iTeam Backup"
+    private const val HOUR = 3_600_000L
+    @Volatile var running = false
+    @Volatile var lastError = ""
+
+    fun dir(): File? = Pc.setting("backup2.dir").takeIf { it.isNotBlank() }?.let { File(it) }
+    private fun pass(): String? = Engine.store.secret("backup.auto.pass")
+    fun on() = dir() != null && pass() != null
+    fun lastAt(): Long = Pc.setting("backup2.last").toLongOrNull() ?: 0L
+    fun lastFullAt(): Long = Pc.setting("backup2.lastFull").toLongOrNull() ?: 0L
+
+    /** Same drive as the data? Then the second copy would be lost with it. */
+    fun sameDrive(d: File) = d.absoluteFile.toPath().root == Pc.dataDir.absoluteFile.toPath().root
+
+    fun set(folder: File, password: String): String? {
+        val target = File(folder, FOLDER)
+        if (sameDrive(target)) return "Choose another drive: the second backup must not be on the same drive as iTeam's data (${Pc.dataDir.absoluteFile.toPath().root})."
+        if (!target.isDirectory && !target.mkdirs()) return "iTeam can't create a folder in ${folder.absolutePath}."
+        if (runCatching { File(target, ".write-test").apply { writeText("ok") }.delete() }.isFailure) return "iTeam can't write to ${target.absolutePath}."
+        Engine.store.setSecret("backup.auto.pass", password)
+        Pc.setSetting("backup2.dir", target.absolutePath)
+        Pc.setSetting("backup2.last", "0")
+        return null
+    }
+
+    fun off() { Pc.setSetting("backup2.dir", ""); Engine.store.setSecret("backup.auto.pass", null) }
+
+    /** Called by the sync loop; does the work on its own thread when one is due. */
+    fun tick() {
+        if (running || !on() || System.currentTimeMillis() - lastAt() < HOUR) return
+        running = true
+        Thread({ try { runNow() } finally { running = false } }, "iteam-autobackup").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+    }
+
+    fun runNow() {
+        val d = dir() ?: return
+        val pw = pass() ?: return
+        val now = System.currentTimeMillis()
+        val full = now - lastFullAt() > 24 * HOUR
+        val name = "iTeam-PC-" + (if (full) "daily-" else "hourly-") + java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.US).format(java.util.Date(now)) + ".itbackup"
+        try {
+            if (!d.isDirectory && !d.mkdirs()) error("the drive ${d.absoluteFile.toPath().root} is not connected")
+            val tmp = File(d, "$name.tmp")
+            tmp.outputStream().buffered().use { PcBackup.write(it, pw, dataOnly = !full) }
+            if (!tmp.renameTo(File(d, name))) error("could not finish the file")
+            Pc.setSetting("backup2.last", now.toString())
+            if (full) Pc.setSetting("backup2.lastFull", now.toString())
+            lastError = ""
+            prune(d)
+        } catch (e: Throwable) {
+            File(d, "$name.tmp").delete()
+            lastError = e.message ?: e.javaClass.simpleName
+            // Try again in 10 minutes, not every few seconds.
+            Pc.setSetting("backup2.last", (now - HOUR + 10 * 60_000L).toString())
+        }
+    }
+
+    private fun prune(d: File) {
+        fun keep(prefix: String, n: Int) = (d.listFiles { f -> f.name.startsWith(prefix) && f.name.endsWith(".itbackup") } ?: emptyArray())
+            .sortedByDescending { it.name }.drop(n).forEach { it.delete() }
+        keep("iTeam-PC-hourly-", 24); keep("iTeam-PC-daily-", 7)
+    }
+
+    fun files(): List<File> = dir()?.listFiles { f -> f.name.endsWith(".itbackup") }?.sortedByDescending { it.lastModified() }.orEmpty()
+}
+
+/** Settings card: the second backup on another drive. */
+@Composable
+fun AutoBackupCard() {
+    val tick by Engine.tick
+    var pass by remember { mutableStateOf("") }
+    var pass2 by remember { mutableStateOf("") }
+    var folder by remember { mutableStateOf<File?>(null) }
+    var err by remember { mutableStateOf("") }
+    var on by remember { mutableStateOf(PcAutoBackup.on()) }
+    var busy by remember { mutableStateOf(false) }
+    GlassCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp)) {
+            CardTitle("Second backup on another drive (every hour)")
+            Text("While iTeam is open, a locked copy is saved every hour on a drive you choose: chats and records every hour, everything (photos and files too) once a day. The last 24 hourly and 7 daily copies are kept. If this drive fails, restore from there on any PC with the password.", color = Look.soft, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            if (on) {
+                val files = remember(tick, busy) { PcAutoBackup.files() }
+                val last = PcAutoBackup.lastAt()
+                Text("On · ${PcAutoBackup.dir()?.absolutePath}", color = Look.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (last > 0) "Last copy: " + java.text.SimpleDateFormat("dd MMM, h:mm a", java.util.Locale.getDefault()).format(java.util.Date(last)) + " · ${files.size} kept · ${Pc.size(files.sumOf { it.length() })}" else "The first copy is made within a minute.", color = Look.soft, fontSize = 12.sp)
+                if (PcAutoBackup.lastError.isNotEmpty()) Text("Last try failed: ${PcAutoBackup.lastError}. iTeam tries again in 10 minutes.", color = Look.redText, fontSize = 12.sp)
+                ButtonBar {
+                    Btn(if (busy) "Saving…" else "Save a copy now", enabled = !busy && !PcAutoBackup.running) { busy = true; bg { PcAutoBackup.runNow(); busy = false; Toast.show(if (PcAutoBackup.lastError.isEmpty()) "Copy saved" else "Not saved: ${PcAutoBackup.lastError}", ok = PcAutoBackup.lastError.isEmpty()) } }
+                    SoftBtn("Turn off") { PcAutoBackup.off(); on = false }
+                }
+            } else {
+                Row { Field(pass, { pass = it }, "", Modifier.weight(1f), label = "Password for these copies (8+ characters)"); Spacer(Modifier.width(10.dp)); Field(pass2, { pass2 = it }, "", Modifier.weight(1f), label = "Type it again") }
+                Text("Write the password down: without it the copies can't be opened, and iTeam can't reset it.", color = Look.soft, fontSize = 11.sp)
+                val drives = remember { Pc.drives().filter { !PcAutoBackup.sameDrive(File(it.first)) } }
+                Spacer(Modifier.height(6.dp))
+                if (drives.isEmpty()) Text("This PC has no other drive. Connect an external drive to use a second backup.", color = Look.soft, fontSize = 12.sp)
+                else Row(Modifier.horizontalScroll(rememberScrollState())) { drives.forEach { (p, free) -> Chip("$p  ${Pc.size(free)} free", folder?.path == File(p).path) { folder = File(p) }; Spacer(Modifier.width(6.dp)) }
+                    Chip("Another folder…", false) { val ch = javax.swing.JFileChooser().apply { fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY; dialogTitle = "Choose where the second backup goes" }
+                        if (ch.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) folder = ch.selectedFile } }
+                folder?.let { Text("Copies go to ${File(it, PcAutoBackup.FOLDER).absolutePath}", Modifier.padding(top = 4.dp), color = Look.ink, fontSize = 12.sp) }
+                ButtonBar {
+                    Btn("Turn on", enabled = folder != null && pass.length >= 8 && pass == pass2) {
+                        val e = PcAutoBackup.set(folder!!, pass)
+                        if (e != null) err = e else { err = ""; pass = ""; pass2 = ""; on = true; Toast.show("Second backup is on") }
+                    }
+                }
+            }
+            if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 12.sp)
         }
     }
 }

@@ -173,14 +173,37 @@ fun EventDetailSheet(e: Rec, onEdit: (() -> Unit)?, onClose: () -> Unit) {
         }
         if (!any) Text("Nobody has answered yet.", Modifier.padding(top = 4.dp), color = Look.soft, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
-        MoneyBlockPc("event:" + live.id, live.s("title"), live.conv)
+        // 21 Dec 2026: whose event (Personal or a company); its money goes to that book by default.
+        WhosePc(live.s("company"), live.owner == Engine.store.me && !live.deleted) { c ->
+            val st = SwiftDate.toMillis(live.p.optDouble("start")); val en = SwiftDate.toMillis(live.p.optDouble("end", live.p.optDouble("start")))
+            bg { Engine.sync.saveEvent(live.conv, live, live.s("title"), live.s("place"), st, en, live.s("notes"), company = c) }
+        }
+        Spacer(Modifier.height(12.dp))
+        MoneyBlockPc("event:" + live.id, live.s("title"), live.conv, live.s("company"))
     }
     if (album) AlbumSheet(live.id, live.conv, live.s("title")) { album = false }
 }
 
+/** Whose event or trip: Personal or one of my companies. Only its maker can change it. */
+@Composable
+fun WhosePc(company: String, canEdit: Boolean, pick: (String) -> Unit) {
+    val tick by Engine.tick
+    val companies = remember(tick) { runCatching { Engine.sync.crmCompanies() }.getOrDefault(emptyList()) }
+    if (!canEdit && company.isEmpty()) return
+    Text("Company", color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+        (listOf("" to "Personal") + companies).filter { canEdit || it.first == company }.forEach { (id, n) ->
+            Chip(n, company == id) { if (canEdit && id != company) { pick(id); Toast.show(if (id.isEmpty()) "Now Personal" else "Now under $n") } }
+            Spacer(Modifier.width(6.dp))
+        }
+        if (!canEdit && companies.none { it.first == company }) Chip("Company", true) {}
+    }
+    if (canEdit && companies.isEmpty()) Text("Create a company in Attendance or Finance and it appears here.", Modifier.padding(top = 4.dp), color = Look.soft, fontSize = 12.sp)
+}
+
 /** Money against one record: Personal or a company's; confirmed money goes to that book in Finance. */
 @Composable
-fun MoneyBlockPc(key: String, title: String, conv: String) {
+fun MoneyBlockPc(key: String, title: String, conv: String, company: String = "") {
     val tick by Engine.tick
     val me = Engine.store.me
     val entries = remember(tick, key) { Engine.store.bizList("ledger").filter { it.parentID == key && !it.deleted }.sortedBy { it.created } }
@@ -191,7 +214,7 @@ fun MoneyBlockPc(key: String, title: String, conv: String) {
     var adding by remember { mutableStateOf(false) }
     var kind by remember { mutableStateOf("payOut") }; var amount by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf("Cash") }; var note by remember { mutableStateOf("") }
-    var whose by remember(key) { mutableStateOf(entries.lastOrNull()?.extra("company") ?: "") }
+    var whose by remember(key, company) { mutableStateOf(company.ifEmpty { entries.lastOrNull()?.extra("company") ?: "" }) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Money", Modifier.weight(1f), color = Look.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         SoftBtn(if (adding) "Close" else "Add expense or payment") { adding = !adding }

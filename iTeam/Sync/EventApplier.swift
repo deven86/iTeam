@@ -803,6 +803,7 @@ struct EventApplier {
             guard ev.hostID == e.from, p.at >= ev.updatedAt else { return .ignored }
             let isNew = ev.title.isEmpty
             ev.title = p.title; ev.place = p.place; ev.start = p.start; ev.end = p.end; ev.notes = p.notes; ev.updatedAt = p.at
+            if let c = p.company { ev.company = c }
             let who = e.from == me ? "You" : engine.name(of: e.from)
             if p.deleted && !ev.deleted {
                 ev.deleted = true

@@ -191,6 +191,7 @@ struct EventEditor: View {
     @State private var start = Calendar.current.date(byAdding: .day, value: 1, to: .now) ?? .now
     @State private var hours = 2.0
     @State private var notes = ""
+    @State private var company = ""
 
     private var scanSpec: ScanSpec {
         ScanSpec(title: "Scan an invitation card", what: "an invitation card, poster or event notice",
@@ -218,6 +219,7 @@ struct EventEditor: View {
                 Stepper("Lasts \(hours.formatted()) h", value: $hours, in: 0.5...48, step: 0.5)
                 TextField("Details (dress code, what to bring…)", text: $notes, axis: .vertical)
             }
+            WhoseSection(company: $company)
             if AISettings.shared.allows(.advisor) && !title.isEmpty {
                 Section {
                     AISuggest(title: "Anything I've missed?",
@@ -232,7 +234,7 @@ struct EventEditor: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Send") {
                     let p = InviteEventPayload(id: existing?.id ?? "ev_" + UUID().uuidString, title: title.trimmingCharacters(in: .whitespaces),
-                                               place: place, start: start, end: start.addingTimeInterval(hours * 3600), notes: notes, deleted: false, at: .now)
+                                               place: place, start: start, end: start.addingTimeInterval(hours * 3600), notes: notes, deleted: false, at: .now, company: company)
                     engine.sendInvite(p, in: conv)
                     Haptics.success()
                     dismiss()
@@ -242,7 +244,7 @@ struct EventEditor: View {
         }
         .onAppear {
             guard let e = existing else { return }
-            title = e.title; place = e.place; start = e.start; notes = e.notes
+            title = e.title; place = e.place; start = e.start; notes = e.notes; company = e.company
             hours = max(0.5, e.end.timeIntervalSince(e.start) / 3600)
         }
     }
@@ -289,13 +291,14 @@ struct EventDetailView: View {
                 }
                 if !ev.notes.isEmpty { Text(ev.notes) }
                 Text("Hosted by \(ev.hostID == engine.me ? "you" : engine.name(of: ev.hostID))\(conv.map { " · in " + $0.title } ?? "")").font(.caption).foregroundStyle(.secondary)
+                WhoseLabel(company: ev.company)
                 if ev.deleted { Text("Cancelled").foregroundStyle(.red) }
                 NavigationLink { AlbumView(owner: ev.id, convID: ev.convID, title: "\(ev.title) album") } label: {
                     Label("Event album", systemImage: "photo.on.rectangle.angled")
                 }
             }
             // Connect this event to a task, meeting or record, keep its money and comments with it.
-            RecordExtras(key: RecKey.event(ev.id), title: ev.title, convID: ev.convID).lookRows()
+            RecordExtras(key: RecKey.event(ev.id), title: ev.title, convID: ev.convID, company: ev.company).lookRows()
             if !ev.deleted && ev.hostID != engine.me {
                 Section("Your answer") {
                     HStack {

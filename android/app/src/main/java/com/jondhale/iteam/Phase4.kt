@@ -133,9 +133,11 @@ fun Sync.commentPost(r: Rec, text: String) {
     replyConvs(r).forEach { runCatching { send(it, ev("postComment", c), loud = r.owner != me, hintText = "💬 Comment on a post") } }
 }
 
-fun Sync.saveEvent(convID: String, existing: Rec?, title: String, place: String, start: Long, end: Long, notes: String, deleted: Boolean = false) {
+/** [company]: "" = Personal, or a company id (21 Dec 2026); null keeps what the event has. */
+fun Sync.saveEvent(convID: String, existing: Rec?, title: String, place: String, start: Long, end: Long, notes: String, deleted: Boolean = false, company: String? = null) {
     val p = JSONObject().put("id", existing?.id ?: newID()).put("title", title).put("place", place).put("start", SwiftDate.from(start))
         .put("end", SwiftDate.from(end)).put("notes", notes).put("deleted", deleted).put("at", SwiftDate.now())
+        .put("company", company ?: existing?.s("company") ?: "")
     send(existing?.conv ?: convID, ev("invite", p), loud = existing == null, hintText = "🎉 ${store.myName} invited you: $title")
 }
 

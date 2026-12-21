@@ -563,6 +563,10 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                 val cover = remember(app.tick) { app.sync.albumCovers()[id] }
                 if (cover != null) TripCoverCard(app, spec, parent, kids, cover, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).height(220.dp), null)
                 CoverActions(app, id, parent.conv, parent.title, open)
+                WhoseRow(app, parent.extra("company"), parent.owner == app.store.me && !parent.deleted) { c ->
+                    val np = JSONObject(parent.p.toString()); np.put("extra", (np.optJSONObject("extra") ?: JSONObject()).put("company", c)).put("at", SwiftDate.now())
+                    app.bg { app.sync.saveBiz(np, parent.conv) }
+                }
             }
             if (parent != null) item {
                 // Hero card in the module's colours.
@@ -656,7 +660,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
             if (parent != null) item(key = "docs") { DocumentsSection(app, module, parent, canAdd = true) }
             if (parent != null) item(key = "trail") {
                 TrailBlock(app, "biz:$id", parent.title, parent.conv, null)
-                LedgerBlock(app, "biz:$id", parent.title, parent.conv, if (module in listOf("procurement", "vendors", "legal", "grievance")) parent.extra("company") else "", cancelled = parent.status.contains("cancel", true))
+                LedgerBlock(app, "biz:$id", parent.title, parent.conv, if (module in listOf("procurement", "vendors", "legal", "grievance", "travel")) parent.extra("company") else "", cancelled = parent.status.contains("cancel", true))
             }
             item { Spacer(Modifier.height(40.dp)) }
         }

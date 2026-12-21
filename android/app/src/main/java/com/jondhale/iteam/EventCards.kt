@@ -173,6 +173,24 @@ fun CoverActions(app: AppState, owner: String, conv: String, title: String, open
     }
 }
 
+/** Whose event or trip this is: Personal or one of my companies (21 Dec 2026). Its money goes to that book by default.
+ *  Only the person who made it can change it; everyone else sees it. */
+@Composable
+fun WhoseRow(app: AppState, company: String, canEdit: Boolean, pick: (String) -> Unit) {
+    val companies = remember(app.tick) { runCatching { app.sync.crmCompanies() }.getOrDefault(emptyList()) }
+    var menu by remember { mutableStateOf(false) }
+    val name = if (company.isEmpty()) tr("Personal") else companies.firstOrNull { it.first == company }?.second ?: tr("Company")
+    if (!canEdit && company.isEmpty()) return
+    Box(Modifier.padding(horizontal = 14.dp, vertical = 2.dp)) {
+        AssistChip(onClick = { if (canEdit) menu = true }, label = { Text(tr("Company") + ": " + name, maxLines = 1) },
+            leadingIcon = { Icon(Icons.Default.Business, null, Modifier.size(18.dp)) })
+        DropdownMenu(menu, { menu = false }) {
+            (listOf("" to tr("Personal")) + companies).forEach { (id, n) -> DropdownMenuItem(text = { Text(n) }, onClick = { menu = false; if (id != company) pick(id) }) }
+            if (companies.isEmpty()) DropdownMenuItem(text = { Text(tr("Create a company in Attendance or Finance and it appears here.")) }, onClick = { menu = false }, enabled = false)
+        }
+    }
+}
+
 /** An event opened: its picture, when and where, the answers, and its money, links and comments. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -190,6 +208,8 @@ fun EventDetailScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 40.dp)) {
             item { EventCoverCard(app, e, cover, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).height(250.dp), null) }
             item { CoverActions(app, id, e.conv, title, open) }
+            item { WhoseRow(app, e.s("company"), e.owner == app.store.me && !e.deleted) { c ->
+                app.run(scope) { app.sync.saveEvent(e.conv, e, title, e.s("place"), start, SwiftDate.toMillis(e.p.optDouble("end", e.p.optDouble("start"))), e.s("notes"), company = c) } } }
             if (e.deleted) item { Text(tr("Cancelled"), Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) }
             if (e.s("notes").isNotEmpty()) item { Text(e.s("notes"), Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) }
             if (!e.deleted) item {
@@ -218,7 +238,7 @@ fun EventDetailScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page
             // Connected to, money (Personal or a company, into Finance) and comments — the same blocks as on a task or a matter.
             item(key = "extras") {
                 TrailBlock(app, "event:$id", title, e.conv, open)
-                LedgerBlock(app, "event:$id", title, e.conv, "", cancelled = e.deleted)
+                LedgerBlock(app, "event:$id", title, e.conv, e.s("company"), cancelled = e.deleted)
                 TalkBlock(app, "event:$id", title, e.conv)
             }
             if (e.owner == app.store.me && !e.deleted) item {

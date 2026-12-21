@@ -823,6 +823,7 @@ struct BizParentView: View {
                     if spec.module == "travel" {
                         // The trip's display picture is the newest photo in its album (21 Dec 2026).
                         CoverPictureButtons(owner: r.id, convID: r.convID, idea: [r.title, r.subtitle].filter { !$0.isEmpty }.joined(separator: ", "))
+                        WhoseLabel(company: r.extra["company"] ?? "")
                     }
                     NavigationLink { AlbumView(owner: r.id, convID: r.convID, title: "\(r.title) album") } label: {
                         Label(spec.module == "travel" ? "Trip album" : "Photo album", systemImage: "photo.on.rectangle.angled")
@@ -833,7 +834,7 @@ struct BizParentView: View {
             BizAISection(spec: spec, record: r, children: children, mine: mine)
             // Case file / documents: every paper filed by folder, title and date (owner, team and linked client).
             TrailSection(key: RecKey.biz(r.id), title: r.title, convID: r.convID).lookRows()
-            LedgerSection(key: RecKey.biz(r.id), title: r.title, convID: r.convID, company: BizCompany.modules.contains(r.module) ? (r.extra["company"] ?? "") : "", cancelled: r.status.localizedCaseInsensitiveContains("cancel")).lookRows()
+            LedgerSection(key: RecKey.biz(r.id), title: r.title, convID: r.convID, company: BizCompany.modules.contains(r.module) || r.module == "travel" ? (r.extra["company"] ?? "") : "", cancelled: r.status.localizedCaseInsensitiveContains("cancel")).lookRows()
             DocumentsSection(module: spec.module, recordID: r.id, recordOwner: r.ownerID, convID: r.convID, title: r.title,
                              canAdd: mine || isClient, loose: r.files + children.flatMap(\.files))
                 .lookRows()
@@ -1162,6 +1163,8 @@ struct BizEditor: View {
             if spec.module == "grievance", let r = existing, !r.deleted { GrievanceTransferSection(record: r) { dismiss() } }
             AIScanSection(spec: scanSpec, onApply: applyScan)
             NotifyTeamSection()
+            // 21 Dec 2026: a trip belongs to me (Personal) or to one of my companies; its money goes to that book.
+            if spec.module == "travel" && parent == nil { WhoseSection(company: Binding(get: { extra["company"] ?? "" }, set: { extra["company"] = $0 })) }
             if spec.module == "legal" && kind.id == "case" {
                 // With Law Pro the court has its own box; without it, the court shares the "Court & case no." box.
                 CourtPickSection(court: kind.extras.contains("Court / bench") ? Binding(get: { extra["Court / bench"] ?? "" }, set: { extra["Court / bench"] = $0 }) : $subtitle)

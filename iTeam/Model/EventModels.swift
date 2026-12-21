@@ -15,6 +15,8 @@ import SwiftData
     var updatedAt: Date = Date.now
     /// userID → "going" / "maybe" / "no"
     var rsvpData: Data = Data()
+    /// 21 Dec 2026: whose event this is: "" = Personal, or a company id. Its money goes to that book by default.
+    var company: String = ""
 
     init(id: String) { self.id = id }
 
@@ -33,4 +35,6 @@ struct InviteEventPayload: Codable {
     var notes: String
     var deleted: Bool
     var at: Date
+    /// nil from an older app: keep what is stored.
+    var company: String? = nil
 }

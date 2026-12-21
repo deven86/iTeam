@@ -1,3 +1,5 @@
+• Events and trips: choose Personal or a company; their expenses go to that book in Finance
+• Fixed: the app closing or freezing while old messages wait to open
 • Home screen themes: the first one is now free for everyone
 • No profile picture? You get a Fluffy cat
 • Today: tap Today at the top of Chats to see what to decide, what needs your attention, today's schedule and who is present

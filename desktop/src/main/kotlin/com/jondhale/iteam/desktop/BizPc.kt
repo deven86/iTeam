@@ -340,6 +340,10 @@ private fun RecordDetail(sp: BizSpec, r: Rec, tick: Int, onClose: () -> Unit) {
                 else "Only on your devices — link the ${sp.clientWord.ifEmpty { "person" }} (Edit) to share with them", Modifier.padding(top = 10.dp), color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
         }
         if (school) { Spacer(Modifier.height(12.dp)); StudentPanel(sp, r, kids, owner) { k -> adding = sp.kind(k) } }
+        // 21 Dec 2026: a trip belongs to me (Personal) or to one of my companies.
+        if (sp.module == "travel") { Spacer(Modifier.height(12.dp)); WhosePc(r.extra("company"), owner && !r.deleted) { c ->
+            val np = org.json.JSONObject(r.p.toString()); np.put("extra", (np.optJSONObject("extra") ?: org.json.JSONObject()).put("company", c)).put("at", SwiftDate.now())
+            bg { Engine.sync.saveBiz(np, r.conv) } } }
         val can = sp.children.filter { owner || it.clientCanAdd }
         if (can.isNotEmpty() && !r.deleted) { Spacer(Modifier.height(14.dp)); Text("Add to this record", color = Look.soft, fontSize = 12.sp)
             Choice(can.map { it.id to "+ " + it.label }, "") { id -> adding = sp.kind(id) } }

@@ -249,3 +249,38 @@ struct CoverPictureButtons: View {
         busy = false
     }
 }
+
+// MARK: - Whose event or trip (21 Dec 2026)
+
+/// "Personal" or one of my companies, for an event or a trip. Its expenses and payments go to that book by default.
+struct WhoseSection: View {
+    @Binding var company: String
+    @EnvironmentObject var engine: SyncEngine
+
+    var body: some View {
+        let books: [(id: String, name: String)] = engine.crmCompanies()
+        Section {
+            Picker("Company", selection: $company) {
+                Text("Personal").tag("")
+                ForEach(books, id: \.id) { b in Text(b.name).tag(b.id) }
+                if !company.isEmpty && !books.contains(where: { $0.id == company }) { Text("Company").tag(company) }
+            }
+        } footer: {
+            Text(books.isEmpty ? "You are not in a company yet. Create one in Attendance or Finance and it appears here."
+                 : company.isEmpty ? "Its money goes to your Personal book in Finance." : "Its money goes to this company's book in Finance, after its Accounts confirm it.")
+        }
+    }
+}
+
+/// The company an event or a trip belongs to, as one line (nothing for Personal).
+struct WhoseLabel: View {
+    let company: String
+    @EnvironmentObject var engine: SyncEngine
+
+    var body: some View {
+        if !company.isEmpty {
+            let name = engine.crmCompanies().first(where: { $0.id == company })?.name ?? String(localized: "Company")
+            Label(name, systemImage: "building.2").font(.subheadline)
+        }
+    }
+}

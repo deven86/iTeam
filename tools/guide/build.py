@@ -426,6 +426,9 @@ P.append(page("21k", "What's new: Today, task cards, Law calendar", "Added on 20
  + "<h3>Law: receipts when you are the client (21 December)</h3>" + bullets("If you keep a matter yourself as the <b>client</b> (I'm here as: Client), a paid fee's receipt is now in your <b>advocate's</b> name: Received by the advocate, Received from you or your company.",
    "The advocate's name comes from the matter sheet field <b>Advocate on record / counsel</b>. On iPhone, iTeam asks for it the first time and keeps it on the matter.",
    "Windows PC: <b>Add next date</b> button on a matter with no next date; a hearing already written up can be given a next date; dates can be typed as 05-01-2027, 5/1/27 or 5.1.2027.")
+ + "<h3>Stock: partly delivered (22 December)</h3>" + bullets("At <b>Check &amp; add to stock</b>, type what came this time. If it is less than was ordered (5 of 10 computers), keep <b>More is still to come (partly delivered)</b> on: the 5 go into stock now and the requirement stays open, marked <b>Partly delivered · 5 of 10</b>.",
+   "When the rest arrives, open it again and type what came now. It closes when the full quantity is in, or when you switch the choice off to close it short. Each delivery is listed on the requirement.",
+   "Windows PC: <b>Deven's Web Network</b> is now in Settings, Storage &amp; backup (get my data back from my team, daily self-check).")
  + "<h3>Today</h3>" + bullets("Tap <b>Today</b> at the top left of Chats (on iPhone it took the place of your picture; your profile opens from the picture inside Today, and from Settings).",
    "<b>Decide today</b>: everything waiting on you, counted by module. Tap to approve or reject.",
    "<b>Needs your attention</b>: what has waited three days or more, what is stuck with others, overdue tasks, a roster that was not followed, a hearing whose date has passed, and late dues.",

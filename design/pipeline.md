@@ -229,3 +229,21 @@ The long Android-parity and notification audits of 2 Dec were not re-checked lin
 - Cause (read in the code, `BizViews.swift`): the Edit form lists attachments as plain labels with only swipe-to-delete; the fee row shows a plain "n attachments" label and the whole row opens the Edit form. The tappable list (`BizFilesList`, opens with `DocOpen.open`) is used only in the read-only view that clients and team members get, so the person who made the record cannot open their own attachments.
 - Fix: in the Edit form make each attachment open on tap (and keep swipe-to-delete, plus a share button); on the row make "n attachments" open the files. This form is shared by every record-style module (Law, Travel, Rent, Khata…), so the fix covers all of them.
 - Check the same on Android and the Windows PC and fix there if it is the same.
+
+## 22 Dec 2026
+
+Built (branch `dec22`): Stock requirements can be **partly delivered** on iPhone, Android and PC (`reqPartReceive`; the one stock entry of a requirement holds the running total, so nothing is counted twice and older apps stay consistent); **Deven's Web Network** card on the PC (Settings → Storage & backup); iPhone: the automatic backup does not start on Low Power Mode or when the phone is hot, messages go out before big record batches, no retry work when no waiting message can open.
+
+### To do — the daily self-check floods devices (found in his reports of 22 Dec)
+
+- His iPad log: one sync ran from 14:04 to past 14:46 while "web: healed 73 / 313 / 14 / 282 / 75 / 72 …" went out — about 1,500 attendance and finance records to other owners/admins in under an hour, and the same companies more than once. On the server one iPhone had 764 items (130 MB) waiting, and 4,421 quiet copies to senders' own devices were waiting in all.
+- Not yet understood: why the compare does not settle (the same company heals again within the hour). Suspects: a device or app version that does not keep some record kinds, so its list never matches; several admins each answering; my own devices answering each other.
+- Next: log per company and per person what differed and whether the other side kept it; send a company's gap to one person at a time; cap records per day; never to my own other devices (they have `mine-ask`).
+
+### To do — iPhone backup uses far too much memory
+
+- Reports: 21 automatic backup starts in a day, none finished; memory 578 MB to 2.6 GB while "backup running". iCloud shows 23.3 GB for iTeam Chat. The start is now skipped on Low Power Mode / heat, but the memory use itself is not found yet.
+
+### Question open — salaries (HR) and Attendance / Finance
+
+- Already there: HR → Salaries & salary day; a month's slip takes payable days from Attendance; "Mark paid" writes the salary into the company's Finance book ("Salary & wages"). He asked for salaries to be "connected to attendance and finance" — which part is missing is not clear yet (asked him).

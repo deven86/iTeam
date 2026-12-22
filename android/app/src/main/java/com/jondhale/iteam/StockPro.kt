@@ -62,7 +62,7 @@ fun ReqTracker(r: Rec, app: AppState, compact: Boolean = false) {
         val days = ReqFlow.waitingDays(r); val owner = app.sync.reqOwner(r)
         Text(when {
             cancelled -> "Cancelled: ${r.f("cancelReason")}"
-            ReqFlow.isOpen(r) -> "Waiting at ${r.status}${if (owner.isEmpty()) "" else " · " + app.store.name(owner)} · ${if (days == 0) "today" else "$days day${if (days == 1) "" else "s"}"}"
+            ReqFlow.isOpen(r) -> (reqPartLabel(r)?.let { "$it\n" } ?: "") + "Waiting at ${r.status}${if (owner.isEmpty()) "" else " · " + app.store.name(owner)} · ${if (days == 0) "today" else "$days day${if (days == 1) "" else "s"}"}"
             else -> "Delivered and added to stock"
         }, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = when { cancelled || days >= 2 && ReqFlow.isOpen(r) -> Color(0xFFE53935); ReqFlow.isOpen(r) -> Color(0xFFFB8C00); else -> Color(0xFF2EB872) })
     }
@@ -217,15 +217,18 @@ private fun Modifier.horizontalScrollSafe(): Modifier = this.then(Modifier.horiz
 fun ReqActDialog(app: AppState, r: Rec, actor: String? = null, actorName: String? = null, onDone: () -> Unit) {
     val i = ReqFlow.index(r.status)
     val d = remember { JSONObject(r.d.toString()) }
+    val already = if (reqIsPart(r)) r.fnum("recvQty") else 0.0
+    var moreToCome by remember { mutableStateOf(true) }
     val fields = when (i) {
         0 -> listOf("po" to "PO / indent number (optional)", "pnote" to "Note")
         1 -> listOf("vendor" to "Vendor / supplier", "rate" to "Rate per ${r.f("unit")}", "eta" to "Expected delivery (days)")
         2 -> listOf("amount" to "Amount paid", "mode" to "Mode (Bank, Cash, UPI, Cheque…)", "ref" to "Reference / cheque no.")
         3 -> listOf("challan" to "Challan / invoice no.", "vehicle" to "Vehicle / courier")
-        else -> listOf("recvQty" to "Quantity received in good condition", "recvNote" to "Remarks (short, damaged…)")
+        else -> listOf("recvQty" to (if (already > 0) "Quantity received now" else "Quantity received in good condition"), "recvNote" to "Remarks (short, damaged…)")
     }
     if (i == 2 && d.fget("amount").isEmpty() && r.fnum("rate") > 0) d.fset("amount", (r.fnum("rate") * r.fnum("qty")).toString())
-    if (i == 4 && d.fget("recvQty").isEmpty()) d.fset("recvQty", r.f("qty"))
+    // 22 Dec 2026: the box holds what came THIS time; the total so far is added when it is saved.
+    if (i == 4) d.fset("recvQty", plainQty(maxOf(0.0, r.fnum("qty") - already)))
     val values = remember { mutableStateMapOf<String, String>().apply { fields.forEach { put(it.first, d.fget(it.first)) } } }
     var asAsset by remember { mutableStateOf(d.fget("asAsset") == "Yes") }
     AlertDialog(onDismissRequest = onDone, title = { Text(r.status) }, text = {
@@ -234,6 +237,11 @@ fun ReqActDialog(app: AppState, r: Rec, actor: String? = null, actorName: String
             fields.forEach { (k, label) -> OutlinedTextField(values[k] ?: "", { values[k] = it }, label = { Text(tr(label)) }, singleLine = true) }
             if (i == 2) Text(tr("This payment is added to the company's Finance book as a purchase."), fontSize = 12.sp)
             if (i == 4) {
+                if (already > 0) Text(tr("Ordered") + " ${r.f("qty")} ${r.f("unit")} · " + tr("received so far") + " ${r.f("recvQty")}", fontSize = 13.sp)
+                if (already + num(values["recvQty"] ?: "") < r.fnum("qty")) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(moreToCome, { moreToCome = it })
+                    Text(tr("More is still to come (partly delivered)"))
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(asAsset, { asAsset = it })
                     Text(tr("This is a fixed asset"))
@@ -247,7 +255,14 @@ fun ReqActDialog(app: AppState, r: Rec, actor: String? = null, actorName: String
             values.forEach { (k, v) -> d.fset(k, v) }
             if (i == 4) d.fset("asAsset", if (asAsset) "Yes" else "")
             if (i == 1 && num(d.fget("rate")) > 0 && d.fget("amount").isEmpty()) d.fset("amount", (num(d.fget("rate")) * r.fnum("qty")).toString())
-            val a = actor ?: app.sync.me; val an = actorName ?: app.store.myName; app.bg { app.sync.reqAdvance(r, d, a, an) }; onDone()
+            val a = actor ?: app.sync.me; val an = actorName ?: app.store.myName
+            if (i == 4) {
+                val now = d.fget("recvQty"); val total = already + num(now)
+                d.fset("recvQty", plainQty(total))
+                if (total < r.fnum("qty") && moreToCome) { app.bg { app.sync.reqPartReceive(r, d, now, a, an) }; onDone(); return@TextButton }
+                d.fset("part", "")
+            }
+            app.bg { app.sync.reqAdvance(r, d, a, an) }; onDone()
         }) { Text(tr("Done")) }
     }, dismissButton = { TextButton(onDone) { Text(tr("Cancel")) } })
 }

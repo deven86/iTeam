@@ -248,7 +248,7 @@ private fun ReqRowPc(r: Rec, onAct: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("${r.f("code")} · ${r.btitle} · ${r.f("qty")} ${r.f("unit")}", color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 Text(listOf(r.f("priority"), "Raised by ${r.f("an_r").ifEmpty { Engine.store.name(r.owner) }}",
-                    if (ReqFlow.isOpen(r)) "waiting ${ReqFlow.waitingDays(r)} d at ${r.status}" + (if (owner.isNotEmpty()) " (${Engine.store.name(owner)})" else "") else r.status)
+                    if (ReqFlow.isOpen(r)) (reqPartLabel(r)?.let { "$it · " } ?: "") + "waiting ${ReqFlow.waitingDays(r)} d at ${r.status}" + (if (owner.isNotEmpty()) " (${Engine.store.name(owner)})" else "") else r.status)
                     .filter { it.isNotEmpty() }.joinToString(" · "), color = Look.soft, fontSize = 11.sp)
             }
             if (canAct) Btn(ReqFlow.actions.getOrElse(i) { "Act" }) { onAct() }
@@ -310,15 +310,18 @@ private fun RaiseReqSheet(place: Rec, items: List<Rec>, prefill: Rec?, onClose: 
 private fun ReqActSheet(r: Rec, onClose: () -> Unit) {
     val i = ReqFlow.index(r.status)
     val d = remember { JSONObject(r.d.toString()) }
+    val already = if (reqIsPart(r)) r.fnum("recvQty") else 0.0
+    var moreToCome by remember { mutableStateOf(true) }
     val fields = when (i) {
         0 -> listOf("po" to "PO / indent number (optional)", "pnote" to "Note")
         1 -> listOf("vendor" to "Vendor / supplier", "rate" to "Rate per ${r.f("unit")}", "eta" to "Expected delivery (days)")
         2 -> listOf("amount" to "Amount paid", "mode" to "Mode (Bank, Cash, UPI, Cheque…)", "ref" to "Reference / cheque no.")
         3 -> listOf("challan" to "Challan / invoice no.", "vehicle" to "Vehicle / courier")
-        else -> listOf("recvQty" to "Quantity received in good condition", "recvNote" to "Remarks (short, damaged…)")
+        else -> listOf("recvQty" to (if (already > 0) "Quantity received now" else "Quantity received in good condition"), "recvNote" to "Remarks (short, damaged…)")
     }
     if (i == 2 && d.fget("amount").isEmpty() && r.fnum("rate") > 0) d.fset("amount", (r.fnum("rate") * r.fnum("qty")).toString())
-    if (i == 4 && d.fget("recvQty").isEmpty()) d.fset("recvQty", r.f("qty"))
+    // 22 Dec 2026: the box holds what came THIS time; the total so far is added when it is saved.
+    if (i == 4) d.fset("recvQty", plainQty(maxOf(0.0, r.fnum("qty") - already)))
     val values = remember { mutableStateMapOf<String, String>().apply { fields.forEach { put(it.first, d.fget(it.first)) } } }
     var asAsset by remember { mutableStateOf(d.fget("asAsset") == "Yes") }
     Sheet("${r.status} — ${r.f("code")}", onClose, 560) {
@@ -326,6 +329,9 @@ private fun ReqActSheet(r: Rec, onClose: () -> Unit) {
         fields.forEach { (k, label) -> Field(values[k] ?: "", { values[k] = it }, "", Modifier.fillMaxWidth(), label = label) }
         if (i == 2) Text("This payment is added to the company's Finance book as a purchase.", color = Look.soft, fontSize = 12.sp)
         if (i == 4) {
+            if (already > 0) Text("Ordered ${r.f("qty")} ${r.f("unit")} · received so far ${r.f("recvQty")}", color = Look.ink, fontSize = 13.sp)
+            if (already + num(values["recvQty"] ?: "") < r.fnum("qty"))
+                Choice(listOf(true to "More is still to come (partly delivered)", false to "This is all — close the requirement"), moreToCome) { moreToCome = it }
             Choice(listOf(false to "Add to stock", true to "This is a fixed asset"), asAsset) { asAsset = it }
             Text(if (asAsset) "It is added to this store's fixed assets, in your custody. It is not counted as stock to issue."
                 else "The received quantity is added to this store's stock, in your custody.", color = Look.soft, fontSize = 12.sp)
@@ -336,6 +342,12 @@ private fun ReqActSheet(r: Rec, onClose: () -> Unit) {
                 values.forEach { (k, v) -> d.fset(k, v.trim()) }
                 if (i == 4) d.fset("asAsset", if (asAsset) "Yes" else "")
                 if (i == 1 && num(d.fget("rate")) > 0 && d.fget("amount").isEmpty()) d.fset("amount", (num(d.fget("rate")) * r.fnum("qty")).toString())
+                if (i == 4) {
+                    val now = d.fget("recvQty"); val total = already + num(now)
+                    d.fset("recvQty", plainQty(total))
+                    if (total < r.fnum("qty") && moreToCome) { bg { Engine.sync.reqPartReceive(r, d, now); Toast.show("Partly delivered: ${plainQty(total)} of ${r.f("qty")}") }; onClose(); return@Btn }
+                    d.fset("part", "")
+                }
                 bg { Engine.sync.reqAdvance(r, d); Toast.show("Moved on: ${ReqFlow.stages.getOrElse(i + 1) { ReqFlow.done }}") }
                 onClose()
             }

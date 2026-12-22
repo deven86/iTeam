@@ -441,3 +441,44 @@ fun AutoBackupCard() {
         }
     }
 }
+
+/** Settings → Storage & backup: Deven's Web Network on the PC (22 Dec 2026; the phones had this screen, the PC did not). */
+@Composable
+fun WebNetworkCard() {
+    val tick by Engine.tick
+    var n by remember { mutableStateOf(0) }
+    var ask by remember { mutableStateOf(false) }
+    val s = Engine.store
+    val recovering = remember(tick, n) { com.jondhale.iteam.Web.recovering(s) }
+    val helpers = remember(tick, n) { com.jondhale.iteam.Web.helpers(s) }
+    GlassCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp)) {
+            CardTitle("Deven's Web Network")
+            Text("Your team's devices protect each other. Every device keeps the part of the company's data its person may see. If this PC loses its data, the others put it back; once a day owners' and admins' devices also compare attendance and company finance and send only what is missing.", color = Look.soft, fontSize = 12.sp)
+            Spacer(Modifier.height(10.dp))
+            if (recovering) {
+                val hours = maxOf(1, ((com.jondhale.iteam.Web.recoverUntil(s) - System.currentTimeMillis()) / 3_600_000L).toInt())
+                Text("Getting your data back — $hours h left", color = Look.accText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("People asked: ${com.jondhale.iteam.Web.asked(s).size} · devices that answered: ${helpers.length()} · items put back: ${com.jondhale.iteam.Web.received(s)}", color = Look.ink, fontSize = 13.sp)
+                helpers.keys().asSequence().toList().sortedByDescending { helpers.optInt(it) }.take(8).forEach { u -> Text("• ${s.name(u)} — ${helpers.optInt(u)}", color = Look.soft, fontSize = 12.sp) }
+            }
+            val last = remember(tick, n) { s.pref("web.lastCheck", "0").toLongOrNull() ?: 0L }
+            val healed = s.pref("web.lastHealed", "0").toIntOrNull() ?: 0
+            Text("Daily self-check: " + (if (last > 0) java.text.SimpleDateFormat("dd MMM, h:mm a", java.util.Locale.getDefault()).format(java.util.Date(last)) else "not yet") +
+                (if (healed > 0) " · records sent to fill a gap: $healed" else ""), color = Look.soft, fontSize = 12.sp)
+            ButtonBar {
+                if (recovering) SoftBtn("Stop accepting copies now") { Engine.sync.webStopRecovery(); n++ }
+                else Btn("Get my data back from my team") { ask = true }
+                SoftBtn("Check now") { bg { Engine.sync.webDailyCheck(force = true); n++ }; Toast.show("Checking…") }
+            }
+            Text("Use \"Get my data back\" after a reinstall, a new PC or an old backup. Teammates' devices answer by themselves when they are online; data keeps arriving for up to two days.", color = Look.soft, fontSize = 11.sp)
+        }
+    }
+    if (ask) Sheet("Get my data back from my team?", { ask = false }, 520) {
+        Text("iTeam quietly asks everyone you know on iTeam. For 48 hours this PC accepts copies of your shared data from any of them.", color = Look.ink, fontSize = 14.sp)
+        ButtonBar {
+            SoftBtn("Cancel") { ask = false }
+            Btn("Ask my team") { ask = false; Engine.sync.webStartRecovery(); bg { Engine.sync.webAskEveryone(); n++ } }
+        }
+    }
+}

@@ -58,6 +58,8 @@ struct BuildData: Codable, Equatable {
         get { f[k] ?? "" }
         set { f[k] = newValue.isEmpty ? nil : newValue }
     }
+    /// 5.0 → "5", 2.5 → "2.5" (quantities as people write them).
+    static func plain(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(v) }
     static func number(_ s: String) -> Double { Double(s.replacingOccurrences(of: ",", with: "").trimmingCharacters(in: .whitespaces)) ?? 0 }
     static func date(_ s: String) -> Date? { Double(s).map { Date(timeIntervalSince1970: $0) } }
     static func dateString(_ d: Date) -> String { String(Int(d.timeIntervalSince1970)) }

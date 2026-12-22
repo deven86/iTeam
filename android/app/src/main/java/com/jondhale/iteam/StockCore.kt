@@ -67,6 +67,26 @@ fun Sync.reqRaise(store0: Rec, item: Rec?, d: JSONObject, actor: String = me, ac
     return bSave("req", null, store0.companyID, store0.id, "", ReqFlow.stages[0], d, loud = true)
 }
 
+/** 5.0 → "5", 2.5 → "2.5". */
+fun plainQty(v: Double): String = if (v == Math.rint(v)) v.toLong().toString() else v.toString()
+/** 22 Dec 2026: part of the order has come and the requirement stays open for the rest. */
+fun reqIsPart(r: Rec) = ReqFlow.isOpen(r) && r.f("part") == "Yes" && r.fnum("recvQty") > 0
+fun reqPartLabel(r: Rec): String? = if (reqIsPart(r)) "Partly delivered · ${r.f("recvQty")} of ${r.f("qty")} ${r.f("unit")}".trim() else null
+
+/**
+ * Part of the order arrived. d["recvQty"] is the TOTAL received so far, [now] what came this time. The stock entry of a
+ * requirement is one record holding the total, so it is written again with the new total: nothing is counted twice.
+ * The requirement stays at "Check & add to stock" until the rest comes. Same as the iPhone.
+ */
+fun Sync.reqPartReceive(r: Rec, d: JSONObject, now: String, actor: String = me, actorName: String = store.myName) {
+    if (ReqFlow.index(r.status) != ReqFlow.stages.size - 1) return
+    val line = "$now ${d.fget("unit")} on ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date())} by $actorName"
+    d.fset("part", "Yes").fset("an_4", actorName).fset("a_4", actor)
+        .fset("recvLog", d.fget("recvLog").let { if (it.isEmpty()) line else "$it; $line" })
+    reqStockIn(r, d)
+    bSave("req", r, r.companyID, r.projectID, "", r.status, d, loud = true)
+}
+
 fun Sync.reqAdvance(r: Rec, d: JSONObject, actor: String = me, actorName: String = store.myName) {
     val i = ReqFlow.index(r.status); if (i >= ReqFlow.stages.size) return
     d.fset("t_$i", BuildData.dateString(System.currentTimeMillis())).fset("a_$i", actor).fset("an_$i", actorName)

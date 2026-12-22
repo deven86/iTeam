@@ -32,6 +32,13 @@ enum ReqFlow {
         let key = i == 0 ? "t_r" : "t_\(i - 1)"
         return BuildData.date(r.f(key)) ?? r.createdAt
     }
+    /// 22 Dec 2026: part of the order has come (5 of 10 computers) and the requirement stays open for the rest.
+    static func isPart(_ r: BuildRecord) -> Bool { isOpen(r) && r.f("part") == "Yes" && r.num("recvQty") > 0 }
+    /// "Partly delivered · 5 of 10 pcs", or nil.
+    static func partLabel(_ r: BuildRecord) -> String? {
+        guard isPart(r) else { return nil }
+        return "Partly delivered · \(r.f("recvQty")) of \(r.f("qty")) \(r.f("unit"))".trimmingCharacters(in: .whitespaces)
+    }
     static func waitingDays(_ r: BuildRecord) -> Int { max(0, Calendar.current.dateComponents([.day], from: since(r), to: .now).day ?? 0) }
 }
 
@@ -93,6 +100,23 @@ extension SyncEngine {
         let next = i + 1 < ReqFlow.stages.count ? ReqFlow.stages[i + 1] : ReqFlow.done
         if i == ReqFlow.stages.count - 1 { reqStockIn(r, data: d); UserDefaults.standard.set(true, forKey: "req.stocked." + r.id) }
         bSave(kind: "req", existing: r, company: r.companyID, project: r.projectID, status: next, data: d, loud: true)
+        Haptics.success()
+    }
+
+    /// Part of the order arrived (22 Dec 2026). `data["recvQty"]` is the TOTAL received so far and `now` what came
+    /// this time. The stock entry of this requirement is one record that holds the total, so it is simply written
+    /// again with the new total: nothing is counted twice, and an older app that later completes the requirement
+    /// writes the same record. The requirement stays at "Check & add to stock" until the rest comes.
+    func reqPartReceive(_ r: BuildRecord, data: BuildData, now: String, actor: String? = nil, actorName: String? = nil) {
+        guard ReqFlow.index(r.status) == ReqFlow.stages.count - 1 else { return }
+        var d = data
+        let who = actorName ?? myName
+        d["part"] = "Yes"
+        d["an_4"] = who; d["a_4"] = actor ?? me
+        let line = "\(now) \(d["unit"]) on \(Date.now.formatted(date: .abbreviated, time: .omitted)) by \(who)"
+        d["recvLog"] = d["recvLog"].isEmpty ? line : d["recvLog"] + "; " + line
+        reqStockIn(r, data: d)
+        bSave(kind: "req", existing: r, company: r.companyID, project: r.projectID, status: r.status, data: d, loud: true)
         Haptics.success()
     }
 
@@ -269,6 +293,7 @@ struct ReqTracker: View {
                 Label("Cancelled: \(r.f("cancelReason"))", systemImage: "xmark.octagon.fill").font(.caption.bold()).foregroundStyle(.red)
             } else if ReqFlow.isOpen(r) {
                 let days = ReqFlow.waitingDays(r), owner = engine.reqOwner(r)
+                if let p = ReqFlow.partLabel(r) { Label(p, systemImage: "shippingbox").font(.caption.weight(.semibold)).foregroundStyle(.orange) }
                 Label("Waiting at \(r.status)\(owner.isEmpty ? "" : " · \(engine.name(of: owner))") · \(days == 0 ? "today" : "\(days) day\(days == 1 ? "" : "s")")",
                       systemImage: days >= 2 ? "exclamationmark.triangle.fill" : "clock")
                     .font(.caption.bold()).foregroundStyle(days >= 2 ? .red : .orange)
@@ -562,7 +587,8 @@ struct ReqDetailView: View {
                 row("Vendor", r.f("vendor")); row("Rate", r.f("rate").isEmpty ? "" : Money.format(r.num("rate")))
                 row("Amount", r.f("amount").isEmpty ? "" : Money.format(r.num("amount")))
                 row("PO no.", r.f("po")); row("Payment", [r.f("mode"), r.f("ref")].filter { !$0.isEmpty }.joined(separator: " · "))
-                row("Challan / invoice", r.f("challan")); row("Received", r.f("recvQty").isEmpty ? "" : "\(r.f("recvQty")) \(r.f("unit"))")
+                row("Challan / invoice", r.f("challan")); row("Received", r.f("recvQty").isEmpty ? "" : "\(r.f("recvQty")) \(r.f("unit"))" + (ReqFlow.isPart(r) ? " of \(r.f("qty")) · partly delivered" : ""))
+                if !r.f("recvLog").isEmpty { Text("Deliveries: " + r.f("recvLog")).font(.caption).foregroundStyle(.secondary) }
                 if !r.f("notes").isEmpty { Text(r.f("notes")).font(.callout) }
             }
         }
@@ -616,6 +642,12 @@ struct ReqDetailView: View {
 /// The form for finishing the current stage.
 struct ReqActView: View {
     let r: BuildRecord
+    @State private var nowQty = ""
+    @State private var moreToCome = true
+    /// Received in earlier part deliveries.
+    private var already: Double { ReqFlow.isPart(r) ? r.num("recvQty") : 0 }
+    /// Less than ordered would be received in total.
+    private var short: Bool { already + BuildData.number(nowQty) < r.num("qty") }
     var actor: String? = nil
     var actorName: String? = nil
     var onDone: (() -> Void)? = nil
@@ -649,7 +681,9 @@ struct ReqActView: View {
                     Section("Delivery") { TextField("Challan / invoice no.", text: bind("challan")); TextField("Vehicle / courier", text: bind("vehicle")) }
                 default:
                     Section("Check & add to stock") {
-                        TextField("Quantity received in good condition", text: bind("recvQty")).keyboardType(.decimalPad)
+                        if already > 0 { Text("Ordered \(r.f("qty")) \(r.f("unit")) · received so far \(r.f("recvQty"))").font(.callout) }
+                        TextField(already > 0 ? "Quantity received now" : "Quantity received in good condition", text: $nowQty).keyboardType(.decimalPad)
+                        if short { Toggle("More is still to come (partly delivered)", isOn: $moreToCome) }
                         TextField("Remarks (short, damaged…)", text: bind("recvNote"))
                         Toggle("This is a fixed asset", isOn: Binding(get: { d["asAsset"] == "Yes" }, set: { d["asAsset"] = $0 ? "Yes" : "" }))
                     }
@@ -668,6 +702,12 @@ struct ReqActView: View {
                         var x = d
                         if i == 2 { x["mode"] = mode }
                         if i == 1, x["amount"].isEmpty, BuildData.number(x["rate"]) > 0 { x["amount"] = String(BuildData.number(x["rate"]) * r.num("qty")) }
+                        if i == 4 {
+                            // The total received so far goes on the requirement; a short delivery can stay open.
+                            x["recvQty"] = BuildData.plain(already + BuildData.number(nowQty))
+                            if short && moreToCome { engine.reqPartReceive(r, data: x, now: nowQty, actor: actor, actorName: actorName); onDone?(); dismiss(); return }
+                            x["part"] = ""
+                        }
                         engine.reqAdvance(r, data: x, actor: actor, actorName: actorName)
                         onDone?(); dismiss()
                     }
@@ -676,7 +716,7 @@ struct ReqActView: View {
             .onAppear {
                 d = r.d
                 if i == 2, d["amount"].isEmpty, r.num("rate") > 0 { d["amount"] = String(r.num("rate") * r.num("qty")) }
-                if i == 4, d["recvQty"].isEmpty { d["recvQty"] = r.f("qty") }
+                if i == 4 { nowQty = BuildData.plain(max(0, r.num("qty") - already)) }
             }
         }
     }

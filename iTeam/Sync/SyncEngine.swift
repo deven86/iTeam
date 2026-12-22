@@ -744,8 +744,10 @@ final class SyncEngine: ObservableObject {
         let stuckDue = keyArrived || Date.now.timeIntervalSince1970 - UserDefaults.standard.double(forKey: "sync.lastStuckRetry") > 86_400
         if stuckDue { keyArrived = false; UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "sync.lastStuckRetry") }
         let items = (try? context.fetch(FetchDescriptor<PendingEnvelope>(sortBy: [SortDescriptor(\.receivedAt)]))) ?? []
-        guard !items.isEmpty else { return }
-        CrashReporter.shared.crumb("retry \(items.count) waiting")
+        // 22 Dec 2026: nothing to try this time (every waiting message is long-stuck and no key came): do nothing at all.
+        let todo = items.filter { $0.tries < 6 || stuckDue }.count
+        guard todo > 0 else { return }
+        CrashReporter.shared.crumb("retry \(todo) of \(items.count) waiting")
         // Keys first, then the rest, twice (a key may unlock a group event that creates the conversation).
         // 93 waiting messages opened twice in a row froze the screen for 25 s (8 Dec): stop after ~1.5 s of work
         // and carry on at the next sync; a second pass only when the first opened something (a key may unlock more).

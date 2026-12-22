@@ -81,7 +81,7 @@ fun SettingsHome() {
                     "people" -> PeopleSec()
                     "companies" -> CompaniesSec()
                     "modules" -> ModulesSec()
-                    "storage" -> { StorageCard(canMove = false); Spacer(Modifier.height(16.dp)); BackupAndServerCard(); Spacer(Modifier.height(16.dp)); AutoBackupCard(); Spacer(Modifier.height(16.dp)); Group("Restore from a backup file") { RestoreButton() } }
+                    "storage" -> { StorageCard(canMove = false); Spacer(Modifier.height(16.dp)); BackupAndServerCard(); Spacer(Modifier.height(16.dp)); AutoBackupCard(); Spacer(Modifier.height(16.dp)); WebNetworkCard(); Spacer(Modifier.height(16.dp)); Group("Restore from a backup file") { RestoreButton() } }
                     "ai" -> { AiCard(); Spacer(Modifier.height(16.dp)); AutopilotCardPc() }
                     "tools" -> ToolsSec()
                     else -> HelpSec()

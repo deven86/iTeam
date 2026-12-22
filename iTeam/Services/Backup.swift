@@ -85,6 +85,15 @@ final class Backup: ObservableObject {
         // An attempt that didn't finish waits 45 minutes before the next automatic try (it was 6 hours).
         let attemptKey = "backup.lastAttempt"
         if let a = UserDefaults.standard.object(forKey: attemptKey) as? Date, Date.now.timeIntervalSince(a) < 45 * 60 { return }
+        // 22 Dec 2026 (his reports: 21 backup starts in a day, none finished; memory 578 MB to 2.6 GB while it ran,
+        // "too much CPU", screen freezes, closed by iOS — on Low Power Mode, mobile data, phone warm). The automatic
+        // backup no longer starts while the phone is saving power or is hot; the night-time one and "Back up now"
+        // are unchanged, and it is tried again the next time iTeam opens.
+        let pi = ProcessInfo.processInfo
+        if pi.isLowPowerModeEnabled || pi.thermalState == .serious || pi.thermalState == .critical {
+            if !Self.skipNoted { Self.skipNoted = true; CrashReporter.shared.crumb("auto backup skipped: \(pi.isLowPowerModeEnabled ? "Low Power Mode" : "phone is hot")") }
+            return
+        }
         UserDefaults.standard.set(Date.now, forKey: attemptKey)
         CrashReporter.shared.crumb("auto backup start")
         let app = UIApplication.shared
@@ -114,6 +123,7 @@ final class Backup: ObservableObject {
     private func show(_ text: String, _ f: Double?) { progress = text; fraction = f }
 
     nonisolated(unsafe) static var isRunning = false
+    nonisolated(unsafe) private static var skipNoted = false
 
     func backUpNow() async {
         guard !busy else { return }

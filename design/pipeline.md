@@ -247,3 +247,11 @@ Built (branch `dec22`): Stock requirements can be **partly delivered** on iPhone
 ### Question open — salaries (HR) and Attendance / Finance
 
 - Already there: HR → Salaries & salary day; a month's slip takes payable days from Attendance; "Mark paid" writes the salary into the company's Finance book ("Salary & wages"). He asked for salaries to be "connected to attendance and finance" — which part is missing is not clear yet (asked him).
+
+## 23 Dec 2026 — less waiting
+
+- Found: on iPhone every send is echoed to the sender's own other devices, and that included the self-check's catch-up copies. An iPad that sent 1,500 records to other admins also sent them to the same person's iPhone and PC. Now `echo: false` for those.
+- Self-check: one owner/admin a day in turn, compare at most every 20 hours per person, at most 400 records a day per device (iPhone, Android, PC).
+- iPhone: a message that could not be opened in 14 days is removed and its chat gets one line saying so.
+- Server (tested, not deployed until he says so): a device unused for 14 days (was 60) no longer holds a person's collected items. `relay/idle_test.go`.
+- Still to do from the list: attendance photos as files (smaller records); processing incoming piles off the screen thread; backup memory.

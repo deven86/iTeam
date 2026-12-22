@@ -58,7 +58,18 @@ enum Web {
 
 extension SyncEngine {
     private func webSend(_ p: WebPayload, to user: String) {
-        _ = send(.web(p), convID: Self.directID(me, user), recipients: [user], keyVersion: 0, loud: false)
+        _ = send(.web(p), convID: Self.directID(me, user), recipients: [user], keyVersion: 0, loud: false, echo: false)
+    }
+
+    /// At most this many records a day leave this device as self-check copies (23 Dec 2026: about 1,500 went out
+    /// in under an hour and held up everything else). What is left over goes on the following days.
+    static let webDailyCap = 400
+    private func webAllowance() -> Int {
+        let day = Calendar.current.startOfDay(for: .now).timeIntervalSince1970
+        if UserDefaults.standard.double(forKey: "web.capDay") != day {
+            UserDefaults.standard.set(day, forKey: "web.capDay"); UserDefaults.standard.set(0, forKey: "web.capUsed")
+        }
+        return max(0, Self.webDailyCap - UserDefaults.standard.integer(forKey: "web.capUsed"))
     }
 
     /// Key repair for a one-to-one chat (at most every 6 hours per person): a small "ask" goes to the FRONT of the
@@ -252,7 +263,11 @@ extension SyncEngine {
             let others = Set([c.company.ownerID] + c.company.admins).subtracting([me, ""])
             guard !others.isEmpty else { continue }
             let sums = webParts(company: c.id).mapValues { [$0.count, Web.hash($0)] }
-            for u in others where contact(u)?.blocked == false { webSend(WebPayload(kind: "digest", company: c.id, sums: sums), to: u) }
+            // One owner / admin a day, in turn (it was every one of them every day: each answered, and each got a copy).
+            let turn = others.filter { contact($0)?.blocked == false }.sorted()
+            guard !turn.isEmpty else { continue }
+            let day = Int(Date.now.timeIntervalSince1970 / 86_400)
+            webSend(WebPayload(kind: "digest", company: c.id, sums: sums), to: turn[day % turn.count])
         }
     }
 
@@ -265,7 +280,7 @@ extension SyncEngine {
     func webCompare(_ p: WebPayload, from: String) {
         guard let c = webStaffPair(p.company, from), let theirs = p.sums else { return }
         let key = "web.compared.\(c.id).\(from)"
-        if let t = UserDefaults.standard.object(forKey: key) as? Date, Date.now.timeIntervalSince(t) < 3 * 3600 { return }
+        if let t = UserDefaults.standard.object(forKey: key) as? Date, Date.now.timeIntervalSince(t) < 20 * 3600 { return }
         let mine = webParts(company: c.id)
         var differ: [String: [String]] = [:]
         for k in Set(mine.keys).union(theirs.keys) {
@@ -315,6 +330,9 @@ extension SyncEngine {
     /// Normal catch-up messages (in my own name, as an owner / admin) for the chosen records.
     private func webSendRecords(_ ids: Set<String>, company c: AttRecord, to user: String) {
         guard !ids.isEmpty, let ct = contact(user), !ct.blocked else { return }
+        let allowance = webAllowance()
+        guard allowance > 0 else { CrashReporter.shared.crumb("web: today's limit reached, \(ids.count) for \(c.company.name) wait"); return }
+        let ids = ids.count > allowance ? Set(ids.sorted().prefix(allowance)) : ids
         // The same records as last time means the other phone did not keep them (it may not accept them): wait three
         // days before sending the same ones again, instead of every day.
         let gaveKey = "web.gave.\(c.id).\(user)"
@@ -326,14 +344,18 @@ extension SyncEngine {
         let dm = directConversation(with: ct)
         let recs = attAllFor(company: c.id).filter { ids.contains($0.id) && $0.kind != "company" }
         let items = recs.filter { $0.kind == "member" }.map { AttItem($0) } + recs.filter { $0.kind != "member" }.map { AttItem($0) }
-        for batch in Self.attBatches(items) { send(.attendance(AttPayload(items: batch, bulk: true)), in: dm, loud: false) }
+        // Only to that person: no copy to my own other devices (they have these records already).
+        for batch in Self.attBatches(items) {
+            _ = send(.attendance(AttPayload(items: batch, bulk: true)), convID: dm.id, recipients: [user], keyVersion: dm.keyVersion, loud: false, echo: false)
+        }
         let cid = c.id
         let fin = ((try? context.fetch(FetchDescriptor<FinRecord>(predicate: #Predicate { $0.book == cid }))) ?? []).filter { ids.contains($0.id) }
         let finItems = fin.map { FinItem(id: $0.id, kind: $0.kind, book: $0.book, date: $0.date, amount: $0.amount, direction: $0.direction,
                                          status: $0.status, category: $0.category, deleted: $0.deleted, at: $0.updatedAt, data: $0.data) }
         for i in stride(from: 0, to: finItems.count, by: 100) {
-            send(.finance(FinPayload(items: Array(finItems[i..<min(i + 100, finItems.count)]))), in: dm, loud: false)
+            _ = send(.finance(FinPayload(items: Array(finItems[i..<min(i + 100, finItems.count)]))), convID: dm.id, recipients: [user], keyVersion: dm.keyVersion, loud: false, echo: false)
         }
+        UserDefaults.standard.set(UserDefaults.standard.integer(forKey: "web.capUsed") + items.count + finItems.count, forKey: "web.capUsed")
         UserDefaults.standard.set(items.count + finItems.count, forKey: "web.lastHealed")
         CrashReporter.shared.crumb("web: healed \(items.count + finItems.count) for \(c.company.name)")
     }

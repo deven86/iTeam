@@ -315,11 +315,14 @@ final class SyncEngine: ObservableObject {
     /// Saves an event locally, applies it, and queues it for upload.
     @discardableResult
     func send(_ body: Event.Body, convID: String, recipients: [String], keyVersion: Int, loud: Bool,
-              hint: NotificationHint? = nil, uploads: [String: String] = [:]) -> Event {
+              hint: NotificationHint? = nil, uploads: [String: String] = [:], echo: Bool = true) -> Event {
         let event = Event(id: UUID().uuidString, conv: convID, from: me, at: .now, body: body)
         _ = EventApplier(engine: self).apply(event, local: true)
         var to = recipients.filter { $0 != me }
-        to.append(me)   // echo to my other devices
+        // Echo to my other devices. 23 Dec 2026: not for the self-check's catch-up copies (`echo: false`) — every
+        // record an iPad sent to another admin was also sent to the same person's iPhone and PC, which already had
+        // it: hundreds of large items waiting for a phone that needed none of them.
+        if echo || recipients.contains(me) { to.append(me) }
         let item = OutboxItem(id: event.id, convID: convID, recipients: to, payload: Packed.encode(event),
                               kind: "event", keyVersion: keyVersion, loud: loud, hint: hint)
         item.uploads = uploads

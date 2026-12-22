@@ -33,7 +33,11 @@ const (
 	maxBatch      = 300
 	envelopeTTL   = 30 * 24 * time.Hour
 	blobTTL       = 45 * 24 * time.Hour
-	deviceIdleTTL = 60 * 24 * time.Hour
+	// 23 Dec 2026: 14 days (it was 60). A phone or PC nobody has opened for two weeks no longer makes the server keep
+	// everything for it while the same person collects on another device: about half of what was waiting on the
+	// server was for such devices. A person with ONE device, or with none in use, is not affected: their items wait
+	// the full 30 days as before.
+	deviceIdleTTL = 14 * 24 * time.Hour
 )
 
 var idRe = regexp.MustCompile(`^[A-Za-z0-9_.:\-]{4,120}$`)

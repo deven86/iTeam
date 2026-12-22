@@ -1350,7 +1350,9 @@ fun Sync.webDailyCheck(force: Boolean = false) {
         if (others.isEmpty()) return@forEach
         val sums = JSONObject()
         webParts(c.id).forEach { (k, ids) -> sums.put(k, JSONArray().put(ids.size).put(Web.hash(ids))) }
-        others.forEach { u -> if (synchronized(store) { store.contacts[u] } != null) webSend(u, JSONObject().put("kind", "digest").put("company", c.id).put("sums", sums)) }
+        // 23 Dec 2026: one owner / admin a day, in turn (it was every one of them every day).
+        val turn = others.filter { u -> synchronized(store) { store.contacts[u] } != null }.sorted()
+        if (turn.isNotEmpty()) webSend(turn[((now / 86_400_000L) % turn.size).toInt()], JSONObject().put("kind", "digest").put("company", c.id).put("sums", sums))
     }
 }
 
@@ -1377,7 +1379,7 @@ fun Sync.webCompare(p: JSONObject, from: String) {
     val cid = p.optString("company"); webStaffPair(cid, from) ?: return
     val theirs = p.optJSONObject("sums") ?: return
     val key = "web.compared.$cid.$from"; val now = System.currentTimeMillis()
-    if (now - (store.pref(key, "0").toLongOrNull() ?: 0L) < 3 * 3600_000L) return
+    if (now - (store.pref(key, "0").toLongOrNull() ?: 0L) < 20 * 3600_000L) return
     val mine = webParts(cid)
     val differ = JSONObject()
     (mine.keys + theirs.keys().asSequence().toList()).toSet().forEach { k ->
@@ -1417,8 +1419,14 @@ fun Sync.webGive(p: JSONObject, user: String) {
 }
 
 /** Normal catch-up messages (in my own name, as an owner / admin) for the chosen records. */
-private fun Sync.webSendRecords(ids: Set<String>, c: Rec, user: String) {
-    if (ids.isEmpty()) return
+private fun Sync.webSendRecords(ids0: Set<String>, c: Rec, user: String) {
+    if (ids0.isEmpty()) return
+    // 23 Dec 2026: at most 400 records a day leave this device as self-check copies; the rest go on the following days.
+    val day = (System.currentTimeMillis() / 86_400_000L).toString()
+    if (store.pref("web.capDay", "") != day) { store.setPref("web.capDay", day); store.setPref("web.capUsed", "0") }
+    val allowance = 400 - (store.pref("web.capUsed", "0").toIntOrNull() ?: 0)
+    if (allowance <= 0) return
+    val ids = if (ids0.size > allowance) ids0.sorted().take(allowance).toSet() else ids0
     // The same records as last time means the other phone did not keep them: wait three days before sending the same
     // ones again, instead of every day.
     val gaveKey = "web.gave.${c.id}.$user"
@@ -1433,6 +1441,7 @@ private fun Sync.webSendRecords(ids: Set<String>, c: Rec, user: String) {
     val fin = store.finList().filter { it.s("book") == c.id && it.id in ids }
     fin.chunked(100).forEach { ch -> runCatching { send(dm, ev("finance", JSONObject().put("items", JSONArray(ch.map { finItemOf(it) }))), only = setOf(user)) } }
     store.setPref("web.lastHealed", (items.size + fin.size).toString())
+    store.setPref("web.capUsed", ((store.pref("web.capUsed", "0").toIntOrNull() ?: 0) + items.size + fin.size).toString())
 }
 
 

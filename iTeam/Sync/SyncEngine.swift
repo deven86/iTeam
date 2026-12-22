@@ -455,7 +455,13 @@ final class SyncEngine: ObservableObject {
         // messages are only fetched at the start and end of a round. Now uploading stops after 25 seconds and the
         // round starts again, so incoming messages are fetched about twice a minute however long the queue is.
         let started = Date.now
-        for item in items where item.attempts < 5 && !inFlight.contains(item.id) {
+        // 22 Dec 2026 (his iPhone and iPad: "Syncing…" for 40 minutes and his own "Hi" would not go): the daily
+        // self-check had queued about 1,500 attendance and finance records for other admins ("web: healed 313…"),
+        // and the queue went out oldest first, 25 seconds at a time, so a chat message waited behind all of it.
+        // Small things (messages, keys, receipts) now go first, in their own order; the big batches follow.
+        func small(_ i: OutboxItem) -> Bool { i.kind != "event" || i.payload.count <= 32_000 }
+        let ordered = items.filter(small) + items.filter { !small($0) }
+        for item in ordered where item.attempts < 5 && !inFlight.contains(item.id) {
             if Date.now.timeIntervalSince(started) > 25 { again = true; break }
             // A chat whose key never arrived (deleted/unknown chat): drop it after a day so it can't sit in the queue forever.
             if item.lastError == SyncError.noKey.errorDescription, item.createdAt < .now.addingTimeInterval(-86400), conversation(item.convID) == nil {

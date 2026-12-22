@@ -728,6 +728,26 @@ final class SyncEngine: ObservableObject {
         }
     }
 
+    /// 23 Dec 2026: a message that could not be opened in 14 days (tried at least 6 times) will not open later either:
+    /// the key it was locked with is gone (the sender reinstalled or changed phone). It is removed, and its chat gets
+    /// one line saying so, instead of being kept and tried for ever. Returns what is still waiting.
+    private func retireUnopenable(_ items: [PendingEnvelope]) -> [PendingEnvelope] {
+        let limit = Date.now.addingTimeInterval(-14 * 86_400)
+        let old = items.filter { $0.tries >= 6 && $0.receivedAt < limit }
+        guard !old.isEmpty else { return items }
+        for (convID, list) in Dictionary(grouping: old, by: \.conv) {
+            let n = list.filter { $0.kind != 1 }.count
+            if n > 0, let c = conversation(convID) {
+                EventApplier(engine: self).system(c, "🔒 \(n) older message\(n == 1 ? "" : "s") here could not be opened on this iPhone (the key changed) and \(n == 1 ? "was" : "were") removed after 14 days. Ask the sender to send again if you need \(n == 1 ? "it" : "them").", at: .now)
+            }
+            for p in list { context.delete(p) }
+        }
+        save()
+        CrashReporter.shared.crumb("retired \(old.count) messages that could not be opened in 14 days")
+        let gone = Set(old.map(\.recordName))
+        return items.filter { !gone.contains($0.recordName) }
+    }
+
     private func park(_ inc: CloudService.Incoming) {
         let name = inc.recordName
         let existing = (try? context.fetch(FetchDescriptor<PendingEnvelope>(predicate: #Predicate { $0.recordName == name }))) ?? []
@@ -752,7 +772,8 @@ final class SyncEngine: ObservableObject {
         // Long-stuck messages (6 tries or more) are tried again only when a key arrived, or once a day.
         let stuckDue = keyArrived || Date.now.timeIntervalSince1970 - UserDefaults.standard.double(forKey: "sync.lastStuckRetry") > 86_400
         if stuckDue { keyArrived = false; UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "sync.lastStuckRetry") }
-        let items = (try? context.fetch(FetchDescriptor<PendingEnvelope>(sortBy: [SortDescriptor(\.receivedAt)]))) ?? []
+        var items = (try? context.fetch(FetchDescriptor<PendingEnvelope>(sortBy: [SortDescriptor(\.receivedAt)]))) ?? []
+        if stuckDue { items = retireUnopenable(items) }
         // 22 Dec 2026: nothing to try this time (every waiting message is long-stuck and no key came): do nothing at all.
         let todo = items.filter { $0.tries < 6 || stuckDue }.count
         guard todo > 0 else { return }

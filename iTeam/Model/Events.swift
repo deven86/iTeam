@@ -59,6 +59,8 @@ struct Event: Codable {
         case facetime(handle: String)
         /// An assignee accepts or declines a task assigned to them.
         case taskAccept(taskID: String, accept: Bool, note: String)
+        /// A reason for a missed deadline, or the owner's decision on it (23 Dec 2026).
+        case taskLate(TaskLatePayload)
         /// My profile picture, sent only to contacts when my photo is set to "My contacts".
         case photo(Data?)
         /// Disappearing-messages timer for this chat (0 = off).

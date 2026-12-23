@@ -29,7 +29,8 @@ struct ProgressStats {
         for t in tasks {
             guard let c = t.completedAt else { continue }
             s.tasksAll += 1; if onTime(t) { s.onTimeAll += 1 }
-            if c >= today { s.tasksToday += 1; if onTime(t) { s.onTimeToday += 1 } }
+            // Finished after the deadline: counted as done, but it earns nothing towards today's score (23 Dec 2026).
+            if c >= today { if onTime(t) { s.tasksToday += 1; s.onTimeToday += 1 } }
             if c >= week { s.tasksWeek += 1; if onTime(t) { s.onTimeWeek += 1 } }
             if c >= lastWeek && c < week { s.tasksLastWeek += 1 }
             if cal.component(.hour, from: c) < 9 { s.earlyBird = true }

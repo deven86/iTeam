@@ -247,6 +247,7 @@ struct TaskDetailView: View {
             acceptanceSection(t)
             headerSection(t)
             statusSection(t)
+            TaskDeadlineSection(task: t)
             Section {
                 NavigationLink { TaskHistoryView(task: t) } label: { Label("History — everything that happened", systemImage: "clock.arrow.circlepath") }
             }.lookRows()
@@ -476,17 +477,17 @@ struct DueRow: View {
     @State private var date = Date.now
 
     var body: some View {
-        Toggle("Due date", isOn: Binding(get: { task.dueAt != nil }, set: { on in
+        Toggle("Deadline", isOn: Binding(get: { task.dueAt != nil }, set: { on in
             let new: Date? = on ? Date(timeIntervalSinceNow: 86400) : nil
-            engine.updateTask(task, fields: ["dueAt"], change: on ? "set a due date" : "removed the due date", loud: on) { $0.dueAt = new }
+            engine.updateTask(task, fields: ["dueAt"], change: on ? "set a deadline" : "removed the deadline", loud: on) { $0.dueAt = new }
         }))
         .disabled(!editable)
         if let due = task.dueAt {
-            DatePicker("Due", selection: Binding(get: { due }, set: { date = $0 }), displayedComponents: [.date, .hourAndMinute])
+            DatePicker("Deadline", selection: Binding(get: { due }, set: { date = $0 }), displayedComponents: [.date, .hourAndMinute])
                 .disabled(!editable)
                 .onChange(of: date) { _, d in
                     guard d != task.dueAt else { return }
-                    engine.updateTask(task, fields: ["dueAt"], change: "changed the due date to \(Fmt.due(d))", loud: true) { $0.dueAt = d }
+                    engine.updateTask(task, fields: ["dueAt"], change: "changed the deadline to \(Fmt.due(d))", loud: true) { $0.dueAt = d }
                 }
         }
     }

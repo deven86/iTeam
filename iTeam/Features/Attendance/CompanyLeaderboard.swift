@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 /// One company leaderboard: points for finished work by the company's people.
-/// Task done = 1 (3 when finished on or before its due time), roster duty done = 1, stock requirement stage = 1.
+/// Task done = 1 with no deadline, 3 within its deadline, 0 after it (23 Dec 2026); roster duty done = 1, stock requirement stage = 1.
 struct CompanyLeaderboardView: View {
     let companyID: String
     @EnvironmentObject var engine: SyncEngine
@@ -17,7 +17,7 @@ struct CompanyLeaderboardView: View {
             Section {
                 Picker("Period", selection: $monthOnly) { Text("This month").tag(true); Text("All time").tag(false) }.pickerStyle(.segmented)
             } footer: {
-                Text("Task done = 1 point, on time = 3. Roster duty done = 1. Stock requirement step = 1. Only people on iTeam are listed.")
+                Text("Task done within its deadline = 3 points, after the deadline = no point, no deadline = 1. Roster duty done = 1. Stock requirement step = 1. Only people on iTeam are listed.")
             }
             Section {
                 if rows.isEmpty { Text("No points yet — finish a task or a duty to appear here.").foregroundStyle(.secondary) }
@@ -71,7 +71,7 @@ struct CompanyLeaderboardView: View {
             for (u, at) in who where map[u] != nil {
                 if monthOnly && at < start { continue }
                 map[u]?.tasks += 1
-                map[u]?.points += (t.dueAt.map { at <= $0 } ?? false) ? 3 : 1
+                map[u]?.points += t.dueAt.map { at <= $0 ? 3 : 0 } ?? 1
             }
         }
         let reqs = (try? ctx.fetch(FetchDescriptor<BuildRecord>(predicate: #Predicate { $0.kind == "req" && !$0.deleted && $0.companyID == cid }))) ?? []

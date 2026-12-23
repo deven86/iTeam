@@ -622,6 +622,35 @@ struct EventApplier {
                                         convID: conv?.id, taskID: t.id, actorID: e.from, date: e.at))
             }
 
+        case .taskLate(let p):
+            guard let t = engine.task(p.taskID) else { return .ignored }
+            var l = t.late
+            if p.kind == "cause" {
+                guard t.answerable.contains(e.from), !p.text.isEmpty else { return .ignored }
+                if let old = l.causes[e.from], old.at > e.at { return .ignored }
+                l.causes[e.from] = .init(text: p.text, at: e.at)
+                t.late = l
+                if !local && e.from != me && !replaying && t.createdBy == me {
+                    ctx.insert(ActivityItem(kind: .taskUpdated, text: "🔴 \(engine.name(of: e.from)) gave the reason for the missed deadline of “\(t.title)”: \(p.text)",
+                                            convID: conv?.id, taskID: t.id, actorID: e.from, date: e.at))
+                }
+            } else {
+                // Only the owner of the task decides.
+                guard e.from == t.createdBy, let a = p.action, ["extended", "accepted", "rejected"].contains(a) else { return .ignored }
+                if let at = l.at, at > e.at { return .ignored }
+                l.action = a; l.note = p.text; l.by = e.from; l.at = e.at
+                t.late = l
+                if a == "extended", let d = p.newDue {
+                    var st = t.stamps
+                    if (st["dueAt"] ?? .distantPast) <= e.at { t.dueAt = d; st["dueAt"] = e.at; t.stamps = st }
+                }
+                if !local && e.from != me && !replaying && t.answerable.contains(me) {
+                    ctx.insert(ActivityItem(kind: .taskUpdated, text: "🔴 \(engine.name(of: e.from)): \(TaskItem.actionTitle(a).lowercased()) — “\(t.title)”\(p.text.isEmpty ? "" : ": " + p.text)",
+                                            convID: conv?.id, taskID: t.id, actorID: e.from, date: e.at))
+                }
+            }
+            t.updatedAt = .now
+
         case .facetime(let handle):
             if e.from != me, let c = engine.contact(e.from) { c.facetime = handle }
 
@@ -1180,6 +1209,15 @@ struct EventApplier {
         case .taskAccept(let taskID, let accept, let note):
             task = engine.task(taskID)
             if let t = task { line = "\(accept ? "🤝" : "✋") \(who) \(accept ? "accepted" : "declined") the task “\(t.title)”\(note.isEmpty ? "" : " — " + note)" }
+        case .taskLate(let p):
+            task = engine.task(p.taskID)
+            if let t = task {
+                if p.kind == "cause" { line = "🔴 \(who) gave the reason for the missed deadline of “\(t.title)”: \(p.text.prefix(200))" }
+                else if let a = p.action {
+                    let what = a == "extended" ? "extended the deadline\(p.newDue.map { " to " + Fmt.due($0) } ?? "")" : a == "accepted" ? "accepted the reason" : "did not accept the reason"
+                    line = "🔴 \(who) \(what) — “\(t.title)”\(p.text.isEmpty ? "" : ": " + p.text.prefix(200))"
+                }
+            }
         case .comment(let c):
             task = engine.task(c.taskID)
             if let t = task { line = "💬 \(who) on “\(t.title)”: \(c.body.prefix(140))" }

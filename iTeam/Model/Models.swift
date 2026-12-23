@@ -465,6 +465,9 @@ enum WorkPriority: Int, Codable, CaseIterable {
         set { stampsData = Packed.encode(newValue) }
     }
 
+    /// Missed-deadline reasons and the owner's review (JSON of TaskLate). "" = none.
+    var lateRaw: String = ""
+
     var isDone: Bool { status == .done }
     var isOverdue: Bool { !isDone && (dueAt.map { $0 < .now } ?? false) }
 

@@ -61,6 +61,13 @@ final class Reminders {
                 continue
             }
             if due > now { plans.append(Plan(id: prefix + t.id + ".due", fire: due, title: "⏰ Task due now", body: body, category: Self.categoryID, info: info)) }
+            // 23 Dec 2026: a minute after a missed deadline the owner is told to review it, and the people it was
+            // given to are asked for the reason. (Taken away again by the next refresh once the task is finished.)
+            let miss = due.addingTimeInterval(60)
+            if miss > now {
+                if t.createdBy == me { plans.append(Plan(id: prefix + t.id + ".missO", fire: miss, title: "🔴 Deadline missed", body: body + " — review it: extend the deadline or take action", category: Self.categoryID, info: info)) }
+                if t.answerable.contains(me) && t.createdBy != me { plans.append(Plan(id: prefix + t.id + ".missA", fire: miss, title: "🔴 Deadline missed", body: body + " — give the reason in the task", category: Self.categoryID, info: info)) }
+            }
             if t.reminderOffset > 0 {
                 let early = due.addingTimeInterval(-Double(t.reminderOffset) * 60)
                 if early > now { plans.append(Plan(id: prefix + t.id + ".early", fire: early, title: "⏰ Due \(Fmt.due(due))", body: body, category: Self.categoryID, info: info)) }

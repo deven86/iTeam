@@ -285,7 +285,7 @@ struct TeamAwardsSection: View {
     @EnvironmentObject var engine: SyncEngine
     @Environment(\.look) private var look
 
-    struct Score: Identifiable { let id: String; let onTime: Int; let late: Int; let overdue: Int; var points: Int { onTime * 3 + late - overdue * 2 } }
+    struct Score: Identifiable { let id: String; let onTime: Int; let late: Int; let overdue: Int; var points: Int { onTime * 3 - overdue * 2 } }   // finished after the deadline: no point (23 Dec 2026)
 
     /// Previous calendar month (decided on the 1st) and previous year (decided on 1 January).
     private var lastMonth: DateInterval {

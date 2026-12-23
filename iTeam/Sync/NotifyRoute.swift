@@ -42,6 +42,7 @@ enum NotifyRoute {
         case .decision: return ("tasks", nil)
         case .expense(let p): return ("tasks", "iteam://task/\(p.taskID)")
         case .taskAccept(let id, _, _): return ("tasks", "iteam://task/\(id)")
+        case .taskLate(let p): return ("tasks", "iteam://task/\(p.taskID)")
         case .poll, .vote: return ("polls", nil)
         case .care(let p): return ("care", "iteam://item/care/\(p.id)")
         case .medicine(let p): return ("care", "iteam://item/care/\(p.profileID)")

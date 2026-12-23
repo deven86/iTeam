@@ -354,7 +354,7 @@ struct TaskRow: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(task.title).font(.body.weight(.medium))
-                    .strikethrough(task.isDone).foregroundStyle(task.isDone ? look.textSecondary : Color.primary)
+                    .strikethrough(task.isDone).foregroundStyle(task.isDone ? look.textSecondary : (task.isOverdue ? look.danger : Color.primary))
                     .lineLimit(2)
                 FlowChips(task: task, checklistDone: checklist.filter(\.done).count, checklistTotal: checklist.count, comments: comments.count)
                 // 20 Dec 2026: the card also shows the state, files, expenses and the last change, and its progress.
@@ -409,8 +409,11 @@ struct FlowChips: View {
                 Chip(text: "Declined", icon: "xmark.circle", color: look.danger)
             }
             if let due = task.dueAt {
-                Chip(text: Fmt.due(due), icon: "calendar", color: task.isOverdue ? look.danger : (Calendar.current.isDateInToday(due) ? look.warning : look.textSecondary))
+                Chip(text: Fmt.due(due), icon: "calendar", color: task.missedDeadline ? look.danger : (Calendar.current.isDateInToday(due) ? look.warning : look.textSecondary))
             }
+            if task.owesCause(engine.me) { Chip(text: "Give reason", icon: "exclamationmark.bubble.fill", color: look.danger) }
+            else if task.createdBy == engine.me && task.awaitsReview { Chip(text: "Review deadline", icon: "checklist", color: look.danger) }
+            if task.noPoint { Chip(text: "No badge point", icon: "rosette", color: look.danger) }
             if task.priority.rawValue >= WorkPriority.high.rawValue {
                 Chip(text: task.priority.title, icon: task.priority.icon, color: task.priority == .urgent ? look.danger : look.warning)
             }

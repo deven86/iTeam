@@ -429,6 +429,9 @@ P.append(page("21k", "What's new: Today, task cards, Law calendar", "Added on 20
  + "<h3>Stock: partly delivered (22 December)</h3>" + bullets("At <b>Check &amp; add to stock</b>, type what came this time. If it is less than was ordered (5 of 10 computers), keep <b>More is still to come (partly delivered)</b> on: the 5 go into stock now and the requirement stays open, marked <b>Partly delivered · 5 of 10</b>.",
    "When the rest arrives, open it again and type what came now. It closes when the full quantity is in, or when you switch the choice off to close it short. Each delivery is listed on the requirement.",
    "Windows PC: <b>Deven's Web Network</b> is now in Settings, Storage &amp; backup (get my data back from my team, daily self-check).")
+ + "<h3>Punch photos as files (23 December, switched on per company)</h3>" + bullets("A punch photo can now travel as a file that is uploaded once, instead of inside the day's record. Records become tiny, so attendance syncs faster and backups are much smaller.",
+   "The owner switches it on per company on iPhone: Attendance, the company, Punch rules, <b>Send punch photos as files</b>. Do it only after everyone in that company has updated iTeam.",
+   "Photos are fetched when someone looks at them (owner and admin iPhones fetch them as they arrive) and are removed by the company's <b>Keep punch photos</b> limit, as before.")
  + "<h3>Lighter and tidier (23 December)</h3>" + bullets("iPhone: attachments on a fee, expense or any record open on tap, in the record's form and from the <b>attachments</b> line on its row.",
    "iPhone backup: leftovers of unfinished backups are removed from your iCloud by themselves, once a day and after each finished backup. The Backup screen shows how much was removed.",
    "Punch photos are smaller (clear, but about half the size), so attendance reaches other phones faster.",

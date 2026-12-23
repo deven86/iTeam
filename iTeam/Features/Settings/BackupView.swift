@@ -25,6 +25,10 @@ struct BackupView: View {
                             Text("Last backup \(d.formatted(.relative(presentation: .named)))").font(.headline)
                             Text("\(Fmt.bytes(Int(backup.lastSize))) · \(d.formatted(date: .abbreviated, time: .shortened))")
                                 .font(.caption).foregroundStyle(look.textSecondary)
+                            if backup.sweptBytes > 0 {
+                                Text("Leftovers of unfinished backups removed from iCloud: \(Fmt.bytes(Int(backup.sweptBytes)))")
+                                    .font(.caption).foregroundStyle(look.textSecondary)
+                            }
                         } else {
                             Text("Not backed up yet").font(.headline)
                             Text("If you delete iTeam now, everything on this device is lost.")

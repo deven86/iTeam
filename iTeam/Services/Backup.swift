@@ -81,6 +81,7 @@ final class Backup: ObservableObject {
     /// iTeam is open, after a short wait so that opening stays quick, and it carries on from where it stopped: a photo
     /// or file that is already in iCloud is never sent again.
     func runIfDue(afterOpening: Bool = false) {
+        Task { await sweepLeftovers() }
         guard due else { return }
         // An attempt that didn't finish waits 45 minutes before the next automatic try (it was 6 hours).
         let attemptKey = "backup.lastAttempt"
@@ -232,6 +233,8 @@ final class Backup: ObservableObject {
             }
             // Changes-only backup: files deleted on this phone since the last backup leave the cloud copy too.
             if include == "smart" { await forgetRemovedMedia(keeping: mediaList) }
+            UserDefaults.standard.removeObject(forKey: "backup.lastSweep")
+            await sweepLeftovers(afterBackup: true)
             fraction = nil
             lastDate = .now; lastSize = size
             PrivateServer.shared.afterBackup()      // a copy to the company's private server, once a day
@@ -244,6 +247,51 @@ final class Backup: ObservableObject {
             lastError = Self.describe(error)
             if (error as? CKError)?.code == .quotaExceeded { iCloudFull = true; Self.notifyFull() }
         }
+    }
+
+    /// How much the last clean-up freed in iCloud (shown on the Backup screen).
+    @Published var sweptBytes: Int64 = Int64(UserDefaults.standard.integer(forKey: "backup.sweptBytes"))
+
+    /// 23 Dec 2026 — his iCloud showed 23.7 GB for iTeam while one backup is 2.5 GB. Every backup run uploads its
+    /// parts under a new set name, and the parts of the previous set are removed only when a run FINISHES. A run that
+    /// was interrupted (21 in one day) left its parts in iCloud for ever. This lists the backup records (names and
+    /// sizes only, nothing is downloaded) and removes every part that belongs to no backup in use and is more than a
+    /// day old (so a backup still uploading on another device is not touched). At most once a day.
+    func sweepLeftovers(afterBackup: Bool = false) async {
+        let key = "backup.lastSweep"
+        if let t = UserDefaults.standard.object(forKey: key) as? Date, Date.now.timeIntervalSince(t) < 86_400 { return }
+        guard afterBackup || !busy else { return }
+        UserDefaults.standard.set(Date.now, forKey: key)
+        let db = self.db
+        var all: [(id: CKRecord.ID, device: String, version: String, size: Int64, made: Date)] = []
+        do {
+            let q = CKQuery(recordType: "Backup", predicate: NSPredicate(value: true))
+            var page = try await db.records(matching: q, desiredKeys: ["device", "version", "size"], resultsLimit: 200)
+            while true {
+                for (id, r) in page.matchResults {
+                    guard case .success(let rec) = r else { continue }
+                    all.append((id, rec["device"] as? String ?? "", rec["version"] as? String ?? "", rec["size"] as? Int64 ?? 0, rec.creationDate ?? .now))
+                }
+                guard let c = page.queryCursor, all.count < 20_000 else { break }
+                page = try await db.records(continuingMatchFrom: c, desiredKeys: ["device", "version", "size"], resultsLimit: 200)
+            }
+        } catch {
+            UserDefaults.standard.removeObject(forKey: key)      // try again next time
+            return
+        }
+        // Sets in use: the one each device's backup points to.
+        let inUse = Set(all.filter { $0.device != "part" && $0.device != "file" }.map { Self.index($0.version).set }.filter { !$0.isEmpty })
+        let dayAgo = Date.now.addingTimeInterval(-86_400)
+        let dead = all.filter { $0.device == "part" && !inUse.contains($0.version) && $0.made < dayAgo }
+        guard !dead.isEmpty, afterBackup || !busy else { return }
+        var freed: Int64 = 0
+        for i in stride(from: 0, to: dead.count, by: 100) {
+            let slice = Array(dead[i..<min(i + 100, dead.count)])
+            if (try? await db.modifyRecords(saving: [], deleting: slice.map(\.id))) != nil { freed += slice.reduce(0) { $0 + $1.size } }
+        }
+        sweptBytes = freed
+        UserDefaults.standard.set(Int(freed), forKey: "backup.sweptBytes")
+        CrashReporter.shared.crumb("backup clean-up: \(dead.count) leftover parts, \(Fmt.bytes(Int(freed))) freed in iCloud")
     }
 
     /// One part of the archive, in its own record.

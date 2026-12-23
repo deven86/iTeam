@@ -1322,23 +1322,3 @@ enum PunchPhotos {
         }
     }
 }
-
-/// A punch photo wherever it is: inside the record (older punches) or a file (new ones).
-struct PunchPhotoImage<Content: View>: View {
-    let data: Data?
-    let ref: AttachmentRef?
-    @ViewBuilder var content: (UIImage) -> Content
-    @State private var loaded: UIImage?
-
-    var body: some View {
-        Group {
-            if let data, let img = UIImage(data: data) { content(img) }
-            else if let loaded { content(loaded) }
-            else if ref != nil { ProgressView().controlSize(.small) }
-        }
-        .task(id: ref?.id) {
-            guard data == nil, let ref else { return }
-            if let d = await PunchPhotos.data(ref) { loaded = UIImage(data: d) }
-        }
-    }
-}

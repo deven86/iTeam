@@ -282,3 +282,8 @@ Built (branch `dec22`): Stock requirements can be **partly delivered** on iPhone
 - His words: "matter disposed off — means to close the matter. As there is no provision to close a case as of now." (It existed only as "Order passed — case closed" on a hearing and as the stage picker in the edit form.)
 - Built on all three: a "Matter disposed of" button on the matter (owner or case team). Asks the date, how it ended (Allowed, Partly allowed, Dismissed, Decreed, Withdrawn, Settled / compromise, Disposed with directions, Transferred, Abated, Other) and a note. Stage becomes Disposed; extras "Disposed on" (yyyy-MM-dd), "Disposal", "Disposal note". Dates still ahead are marked Done with "Not needed — matter disposed of."
 - A disposed matter shows a closed card with how and when, no "Next date awaited", and "Reopen the matter" (back to Pending, the earlier disposal is kept in the notes).
+
+### Released 24 Dec 2026 (he said "Upload everywhere")
+- iPhone build 208: internal testers + external group (Beta App Review pending). Android 1.0.577: website + Play closed-test draft. Windows 1.0.145.
+- Carries the task deadline review, Law "Matter disposed of", and the receiving side of punch photos as files (build 207 / 1.0.573 had been internal only). The per-company switch stays off; minimum versions not raised.
+- Not sent to the App Store (not asked).

@@ -353,7 +353,7 @@ private fun RecordDetail(sp: BizSpec, r: Rec, tick: Int, onClose: () -> Unit) {
             if (list.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) { CardTitle("${k.plural} (${list.size})"); Spacer(Modifier.weight(1f)); if (owner || k.clientCanAdd) SoftBtn("Add") { adding = k } }
-                list.take(if (k.id == "attendance") 20 else 200).forEach { c -> KindRow(k, c) { editing = c } }
+                list.take(if (k.id == "attendance") 20 else 200).forEach { c -> KindRow(k, c) { editing = c }; RecFilesPc(c) }
                 if (k.id == "attendance" && list.size > 20) Text("…and ${list.size - 20} older days (see the Report PDF).", color = Look.soft, fontSize = 12.sp)
             }
         }
@@ -548,5 +548,17 @@ private fun ClassSheet(sp: BizSpec, act: String, parents: List<Rec>, kids: List<
                     Toast.show("Saved for ${list.size} students") }
                 onClose()
             } }
+    }
+}
+
+
+/** 23 Dec 2026: a record's own attachments (a fee's receipt photos, a bill…), each opens on click. The PC did not
+ *  show them at all. */
+@Composable
+fun RecFilesPc(r: com.jondhale.iteam.Rec) {
+    val files = remember(r.id, r.p.optJSONArray("files")?.length() ?: 0) { com.jondhale.iteam.Att.list(r.p.optJSONArray("files")) }
+    if (files.isEmpty()) return
+    Column(Modifier.padding(start = 16.dp, bottom = 4.dp)) {
+        files.forEach { att -> Text("📎 " + att.name, Modifier.androidxClick { Files.open(att) }.padding(vertical = 3.dp), color = Look.accText, fontSize = 13.sp) }
     }
 }

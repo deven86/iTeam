@@ -396,6 +396,7 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
                     // 19 Dec 2026: "Write outcome" on every open hearing (what happened, the order, the next date).
                     val outcome = owner && k.id == "hearing" && !k.doneStatuses.contains(r.status)
                     KidRow(k, r, if (outcome) ({ closingHearing = r }) else null) { editing = r }
+                    RecFilesPc(r)
                 }
             }
         }

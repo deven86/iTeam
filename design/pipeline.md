@@ -259,3 +259,4 @@ Built (branch `dec22`): Stock requirements can be **partly delivered** on iPhone
 - 23 Dec, built: iPhone record form — attachments open on tap and can be shared; "n attachments" on a row opens them. Punch photos kept under ~55 KB on iPhone and Android (were ~95–110 KB; a day with IN and OUT was ~190 KB). Done from the 21 Dec to-do above.
 - Gap found, not built: Android and the PC do not list a record's own attachments (a fee's photos added on iPhone) in the record form; only order papers go to Documents there.
 - Not done yet from "do everything": punch photos as separate files (protocol change on three platforms, needs older apps to keep working), incoming data off the screen thread.
+- 23 Dec: server change deployed (unused device holds data 14 days). Android and PC now list a record's own attachments under its row (RecFiles / RecFilesPc), each opens on tap; adding attachments to a record there is still not built.

@@ -647,7 +647,7 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                 val canAdd = owner || k.clientCanAdd
                 if (list.isNotEmpty()) {
                     item(key = "h" + k.id) { SectionHeader(tr(k.plural) + " (${list.size})", if (canAdd) "Add" else null) { adding = k } }
-                    items(list, key = { it.id }) { r -> BizRow(spec, r, null) { editing = r } }
+                    items(list, key = { it.id }) { r -> BizRow(spec, r, null) { editing = r }; RecFiles(app, r) }
                 }
             }
             if (parent != null && module == "legal" && !parent.deleted) item(key = "legalmoney") {
@@ -1031,6 +1031,22 @@ fun SchoolCard(app: AppState, s: Rec, kids: List<Rec>) {
                 Text(tr("Fee statement (PDF)"), Modifier.weight(1f), fontSize = 13.sp)
                 PdfButton("Admissions", tr("Fee statement") + " — " + s.title) { SchoolPaper.fees(s, kids) }
             }
+        }
+    }
+}
+
+
+/** 23 Dec 2026: a record's own attachments (a fee's receipt photos, a bill…), each opens on tap. Android did not show
+ *  them at all: photos added on an iPhone could not be seen here. */
+@Composable
+fun RecFiles(app: AppState, r: Rec) {
+    val files = remember(r.id, r.p.optJSONArray("files")?.length() ?: 0) { Att.list(r.p.optJSONArray("files")) }
+    if (files.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Column(Modifier.padding(start = 20.dp, bottom = 4.dp)) {
+        files.forEach { att ->
+            Text("📎 " + att.name, Modifier.clickable { app.openFile(scope, ctx, att) }.padding(vertical = 3.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

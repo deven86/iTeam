@@ -113,6 +113,12 @@ object Reminders {
         // Tasks due.
         store.taskList().filter { it.status != "done" && (it.assignees.contains(me) || it.createdBy == me) && it.answer(me) != "declined" }.forEach { t -> t.due?.let { due ->
             if (due in now..horizon) out += Triple(due, "☑ Task due: ${t.title}", "")
+            // A minute after a missed deadline: the owner is told to review, the people it was given to are asked why.
+            val miss = due + 60_000L
+            if (miss in now..horizon) {
+                if (t.createdBy == me) out += Triple(miss, "🔴 Deadline missed: ${t.title}", "Review it: extend the deadline or take action")
+                else if (t.answerable.contains(me)) out += Triple(miss, "🔴 Deadline missed: ${t.title}", "Give the reason in the task")
+            }
             for (code in store.prefList("task.remind.${t.id}", emptyList())) {
                 if (code == "D") { for (k in 1..30) { val at = due + k * 86_400_000L; if (at in now..horizon) out += Triple(at, "🔁 Still pending: ${t.title}", "Due ${dateText(due)}") } }
                 else code.toLongOrNull()?.let { m -> val at = due - m * 60_000L; if (at in now..horizon) out += Triple(at, if (m > 0) "⏰ Coming up: ${t.title}" else "⚠️ Overdue: ${t.title}", "Due ${dateText(due)}") }

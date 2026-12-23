@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** One company leaderboard (same rules as iPhone): task done = 1 (on time = 3), roster duty done = 1, stock requirement step = 1. */
+/** One company leaderboard (same rules as iPhone): task done within its deadline = 3, after it = 0, no deadline = 1; roster duty done = 1, stock requirement step = 1. */
 data class LbRow(val id: String, val name: String, var tasks: Int = 0, var duties: Int = 0, var stock: Int = 0, var points: Int = 0)
 
 fun companyLeaderboard(app: AppState, comp: Rec, monthOnly: Boolean): List<LbRow> {
@@ -43,7 +43,7 @@ fun companyLeaderboard(app: AppState, comp: Rec, monthOnly: Boolean): List<LbRow
         for ((u, at) in who) {
             val r = map[u] ?: continue
             if (monthOnly && at < start) continue
-            r.tasks++; r.points += if (t.due != null && at <= t.due!!) 3 else 1
+            r.tasks++; r.points += if (t.due == null) 1 else if (at <= t.due!!) 3 else 0   // after the deadline: no point (23 Dec 2026)
         }
     }
     store.buildList().filter { it.s("kind") == "req" && !it.deleted && it.companyID == comp.id }.forEach { q ->
@@ -73,7 +73,7 @@ fun LeaderboardScreen(app: AppState, comp: Rec, onDone: () -> Unit) {
                 LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
                         Row { listOf(true to "This month", false to "All time").forEach { (k, n) -> FilterChip(monthOnly == k, { monthOnly = k }, { Text(tr(n)) }, Modifier.padding(end = 6.dp)) } }
-                        Text(tr("Task done = 1 point, on time = 3. Roster duty done = 1. Stock requirement step = 1. Only people on iTeam are listed."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Task done within its deadline = 3 points, after the deadline = no point, no deadline = 1. Roster duty done = 1. Stock requirement step = 1. Only people on iTeam are listed."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (rows.isEmpty()) item { Text(tr("No points yet — finish a task or a duty to appear here."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     itemsIndexed(rows) { i, r ->

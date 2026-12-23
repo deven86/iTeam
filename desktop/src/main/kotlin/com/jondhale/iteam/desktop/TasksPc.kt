@@ -49,7 +49,10 @@ private fun statusColor(s: String) = when (s) { "done" -> Look.greenText; "inPro
 private fun dueText(t: TaskRec, now: Long): String {
     val d = t.due ?: return "No due date"
     val days = Math.floorDiv(d - startOfDay(now), 86_400_000L).toInt()
-    return when { t.status == "done" -> "Due " + day(d); d < now -> "Overdue · " + day(d); days == 0 -> "Due today"; days == 1 -> "Due tomorrow"; else -> "Due " + day(d) + " · $days days left" }
+    return when { t.noPoint -> "No badge point — finished late · " + day(d); t.status == "done" -> "Due " + day(d)
+        t.owesCause(Engine.store.me) -> "Deadline missed — give the reason · " + day(d)
+        t.createdBy == Engine.store.me && t.awaitsReview -> "Deadline missed — review · " + day(d)
+        d < now -> "Overdue · " + day(d); days == 0 -> "Due today"; days == 1 -> "Due tomorrow"; else -> "Due " + day(d) + " · $days days left" }
 }
 fun startOfDay(ms: Long) = Calendar.getInstance().apply { timeInMillis = ms; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
 
@@ -259,6 +262,8 @@ private fun TaskDetail(t: TaskRec, tick: Int, onGone: () -> Unit) {
                 if (t.p.optString("notes").isNotBlank()) { Spacer(Modifier.height(8.dp)); Text(t.p.optString("notes"), color = Look.ink, fontSize = 14.sp) }
             }
         }
+
+        TaskDeadlinePc(t)
 
         if (t.needsAcceptance && me in t.assignees && t.answer(me) == null) {
             Spacer(Modifier.height(14.dp))

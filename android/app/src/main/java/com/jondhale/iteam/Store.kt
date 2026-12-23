@@ -112,7 +112,32 @@ data class TaskRec(
     var doneBy: MutableMap<String, Double> = mutableMapOf(),
     var comments: MutableList<JSONObject> = mutableListOf(),
     var deleted: Boolean = false, var updated: Long = 0,
+    /** Missed-deadline reasons and the owner's review (23 Dec 2026):
+     *  {"causes": {user: {"text", "at"}}, "action": extended|accepted|rejected, "note", "by", "at"} — times as on the iPhone. */
+    var late: JSONObject = JSONObject(),
 ) {
+    val completedMs: Long? get() = p.optDoubleOrNull("completedAt")?.let { SwiftDate.toMillis(it) }
+    /** Still open after its deadline, or finished after it. */
+    val missedDeadline: Boolean get() { val d = due ?: return false; return if (status == "done") (completedMs ?: updated) > d else d < System.currentTimeMillis() }
+    /** Finished, but after the deadline: no badge point. */
+    val noPoint get() = status == "done" && missedDeadline
+    /** The people who owe a reason: the assignees, or the creator of a task with nobody assigned. */
+    val answerable: List<String> get() = assignees.ifEmpty { listOf(createdBy) }
+    /** A reason counts for the deadline it was given after. Returns text and time. */
+    fun cause(user: String): Pair<String, Long>? {
+        val d = due ?: return null
+        val c = late.optJSONObject("causes")?.optJSONObject(user) ?: return null
+        val at = SwiftDate.toMillis(c.optDouble("at", 0.0))
+        return if (at >= d) c.optString("text") to at else null
+    }
+    fun owesCause(user: String) = missedDeadline && answerable.contains(user) && cause(user) == null
+    /** The owner's decision on this missed deadline: action, note, by, time. */
+    val review: JSONObject? get() {
+        val d = due ?: return null
+        if (late.optString("action").isEmpty()) return null
+        return if (SwiftDate.toMillis(late.optDouble("at", 0.0)) >= d) late else null
+    }
+    val awaitsReview get() = missedDeadline && review == null
     val title get() = p.optString("title")
     val status get() = p.optString("status", "open")
     val assignees: List<String> get() = p.optJSONArray("assignees")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
@@ -353,7 +378,7 @@ class Store private constructor(private val ctx: Context) {
                 val acc = mutableMapOf<String, String>(); t.optJSONObject("acc")?.let { x -> x.keys().forEach { acc[it] = x.getString(it) } }
                 val parts = mutableMapOf<String, Double>(); t.optJSONObject("parts")?.let { x -> x.keys().forEach { parts[it] = x.getDouble(it) } }
                 val com = mutableListOf<JSONObject>(); t.optJSONArray("com")?.forEachObj { com += it }
-                tasks[t.getString("id")] = TaskRec(t.getString("id"), t.optStringOrNull("conv"), t.getJSONObject("p"), acc, parts, com, t.optBoolean("del"), t.optLong("up"))
+                tasks[t.getString("id")] = TaskRec(t.getString("id"), t.optStringOrNull("conv"), t.getJSONObject("p"), acc, parts, com, t.optBoolean("del"), t.optLong("up"), t.optJSONObject("late") ?: JSONObject())
             }
             "games" -> {
                 val g = c
@@ -483,7 +508,7 @@ class Store private constructor(private val ctx: Context) {
         }
         arr("tasks", synchronized(this) { tasks.values.toList() }) { t ->
             JSONObject().put("id", t.id).put("conv", t.conv).put("p", t.p).put("acc", JSONObject(t.acceptance as Map<*, *>))
-                .put("parts", JSONObject(t.doneBy as Map<*, *>)).put("com", JSONArray(t.comments)).put("del", t.deleted).put("up", t.updated)
+                .put("parts", JSONObject(t.doneBy as Map<*, *>)).put("com", JSONArray(t.comments)).put("del", t.deleted).put("up", t.updated).put("late", t.late)
         }
         arr("games", synchronized(this) { games.values.toList() }) { g ->
             JSONObject().put("id", g.id).put("c", g.conv).put("x", g.x).put("o", g.o).put("b", g.board).put("s", g.status).put("w", g.winner).put("by", g.createdBy).put("up", g.updated)

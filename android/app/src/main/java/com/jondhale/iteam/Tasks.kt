@@ -57,7 +57,7 @@ fun TasksTab(app: AppState, open: (Page) -> Unit) {
     val badgeCounts = remember(app.tick) { TaskBadges.counts(app.store) }
     val cardInfo = remember(app.tick) { runCatching { app.sync.taskCardInfo() }.getOrDefault(emptyMap()) }
     fun leftText(t: TaskRec) = t.due?.let { d -> val days2 = ((d - now) / 86_400_000L).toInt()
-        when { d < now -> "Overdue"; days2 == 0 -> "Due today"; days2 == 1 -> "1 day remaining"; else -> "$days2 days remaining" } } ?: "No due date"
+        when { t.noPoint -> "No badge point — finished late"; t.owesCause(me) -> "Deadline missed — give the reason"; t.createdBy == me && t.awaitsReview -> "Deadline missed — review"; d < now -> "Overdue"; days2 == 0 -> "Due today"; days2 == 1 -> "1 day remaining"; else -> "$days2 days remaining" } } ?: "No due date"
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 100.dp)) {
             item {
@@ -220,6 +220,8 @@ fun TaskScreen(app: AppState, id: String, onBack: () -> Unit, open: (Page) -> Un
                     OutlinedButton({ declining = true }) { Text(tr("Decline")) }
                 }
             }
+
+            TaskDeadlineCard(app, t)
 
             TextButton({ history = true }) { Text("🕘 " + tr("History — everything that happened")) }
             TrailBlock(app, "task:$id", t.title, t.conv.orEmpty(), open)

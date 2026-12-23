@@ -548,6 +548,22 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
         }
     }
 
+    /** An assignee's reason for missing the deadline (23 Dec 2026). */
+    fun taskCause(id: String, text: String) {
+        val t = store.task(id) ?: return; val conv = t.conv ?: return
+        if (text.isBlank()) return
+        send(conv, ev("taskLate", JSONObject().put("taskID", id).put("kind", "cause").put("text", text.trim())), loud = true, hintText = "gave the reason for a missed deadline")
+    }
+
+    /** The owner's decision on a missed deadline: extended (with the new deadline), accepted or rejected. */
+    fun taskReview(id: String, action: String, note: String, newDue: Long? = null) {
+        val t = store.task(id) ?: return; val conv = t.conv ?: return
+        if (t.createdBy != me) return
+        val p = JSONObject().put("taskID", id).put("kind", "action").put("text", note.trim()).put("action", action)
+        if (action == "extended" && newDue != null) p.put("newDue", SwiftDate.from(newDue))
+        send(conv, ev("taskLate", p), loud = true, hintText = "reviewed a missed deadline")
+    }
+
     fun answerTask(id: String, accept: Boolean, note: String) {
         val conv = store.task(id)?.conv ?: return
         send(conv, evNamed("taskAccept", JSONObject().put("taskID", id).put("accept", accept).put("note", note)), loud = true,
@@ -875,6 +891,33 @@ class Sync(internal val store: Store, private val cloud: CloudKit = newCloud(sto
                 t.updated = System.currentTimeMillis()
                 line("${if (accept) "🤝" else "✋"} $who ${if (accept) "accepted" else "declined"} the task “${t.title}”${if (note.isEmpty()) "" else " — $note"}", true)
                 taskHist(t.id, "${if (accept) "🤝" else "✋"} $who ${if (accept) "accepted" else "declined"} the task${if (note.isEmpty()) "" else " — $note"}")
+            }
+            "taskLate" -> if (p != null) store.tasks[p.optString("taskID")]?.let { t ->
+                val text = p.optString("text")
+                if (p.optString("kind") == "cause") {
+                    if (!t.answerable.contains(from) || text.isEmpty()) return@let
+                    val causes = t.late.optJSONObject("causes") ?: JSONObject().also { t.late.put("causes", it) }
+                    if ((causes.optJSONObject(from)?.optDouble("at", 0.0) ?: 0.0) > atSwift) return@let
+                    causes.put(from, JSONObject().put("text", text).put("at", atSwift))
+                    t.updated = System.currentTimeMillis()
+                    line("🔴 $who gave the reason for the missed deadline of “${t.title}”: ${text.take(200)}", true)
+                    taskHist(t.id, "🔴 $who gave the reason for the missed deadline: $text")
+                } else {
+                    // Only the owner of the task decides.
+                    val a = p.optString("action")
+                    if (from != t.createdBy || a !in listOf("extended", "accepted", "rejected")) return@let
+                    if (t.late.optDouble("at", 0.0) > atSwift) return@let
+                    t.late.put("action", a).put("note", text).put("by", from).put("at", atSwift)
+                    val newDue = p.optDoubleOrNull("newDue")
+                    if (a == "extended" && newDue != null) {
+                        val stamps = t.p.optJSONObject("stamps") ?: JSONObject().also { t.p.put("stamps", it) }
+                        if (stamps.optDouble("dueAt", 0.0) <= atSwift) { t.p.put("dueAt", newDue); stamps.put("dueAt", atSwift) }
+                    }
+                    t.updated = System.currentTimeMillis()
+                    val what = when (a) { "extended" -> "extended the deadline" + (newDue?.let { " to " + java.text.SimpleDateFormat("d MMM yyyy, h:mm a", java.util.Locale.getDefault()).format(java.util.Date(SwiftDate.toMillis(it))) } ?: ""); "accepted" -> "accepted the reason"; else -> "did not accept the reason" }
+                    line("🔴 $who $what — “${t.title}”" + (if (text.isEmpty()) "" else ": ${text.take(200)}"), true)
+                    taskHist(t.id, "🔴 $who $what" + (if (text.isEmpty()) "" else ": $text"))
+                }
             }
             "taskPart" -> store.tasks[v.optString("taskID")]?.let { t ->
                 val done = v.optBoolean("done")

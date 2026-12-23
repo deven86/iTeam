@@ -1,3 +1,5 @@
+• Tasks: a missed deadline turns red; assignees give the reason, the owner reviews it; finished late earns no badge point
+• Law: "Matter disposed of" closes a matter with the date and result; it can be reopened
 • Attachments on a fee, expense or any record now open on tap
 • Backup: leftovers of unfinished backups are removed from iCloud
 • Stock: a requirement can be partly delivered and stay open for the rest

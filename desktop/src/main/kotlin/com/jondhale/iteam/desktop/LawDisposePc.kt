@@ -8,11 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jondhale.iteam.LawDispose
-import com.jondhale.iteam.Rec
-import com.jondhale.iteam.extra
-import com.jondhale.iteam.lawDispose
-import com.jondhale.iteam.lawReopen
+import com.jondhale.iteam.*
 
 /** Law on the PC: "Matter disposed of" closes the matter; a closed matter shows how it ended and can be reopened (24 Dec 2026). */
 @Composable

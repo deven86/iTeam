@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import CoreData
 import UIKit
+import CryptoKit
 
 // Simulator check run only (launch argument -probe, always together with -uiScreenshots sample data).
 // The app walks through screens by itself, pressing real buttons by their spoken label (simulator only); the build
@@ -114,7 +115,7 @@ enum Probe {
         }
     }
 
-    private static func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+    static func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
 
     static func mark(_ s: String) {
         step = s; label.text = "\(s) · \(beat)"
@@ -354,6 +355,8 @@ enum Probe {
             mark("wonder gap"); dismissTop(); await wait(2)
         case "selftest":
             await selfTest()
+        case "flood":
+            await flood()
         case "tour":
             mark("chats"); r.go(.chats); await wait(4)
             if let id = UserDefaults.standard.string(forKey: "shot.team") { mark("chat"); r.show(conversation: id); await wait(5) }
@@ -510,4 +513,91 @@ extension Probe {
 
 private extension Optional where Wrapped == String {
     var orEmptyText: String { self ?? "(nothing)" }
+}
+
+
+// MARK: - Flood: where does the time go when a pile of changes arrives? (23 Dec 2026)
+
+extension Probe {
+    /// Sample data only. Builds piles of changes like the ones that froze real phones (attendance days with two photos
+    /// inside, the same days with the photos as files, chat messages), then times each stage of taking them in
+    /// separately — unlocking, reading, applying, saving — and how long the screen thread was held at a stretch.
+    /// The figures go to the log as lines starting "FLOOD". Nothing is sent anywhere.
+    static func flood() async {
+        let eng = SyncEngine.shared
+        guard let ctx = eng.context else { probeLog("FLOOD no store"); return }
+        let me = eng.me
+        let recs = (try? ctx.fetch(FetchDescriptor<AttRecord>())) ?? []
+        guard let comp = recs.first(where: { $0.kind == "company" && !$0.deleted && $0.company.ownerID == me }) else { probeLog("FLOOD no sample company owned by me"); return }
+        let members = recs.filter { $0.kind == "member" && $0.companyID == comp.id && !$0.deleted }
+        guard !members.isEmpty else { probeLog("FLOOD no sample members"); return }
+        let team = UserDefaults.standard.string(forKey: "shot.team") ?? ""
+        probeLog("FLOOD start: company with \(members.count) people, chat \(team.isEmpty ? "none" : "ok")")
+
+        func photo(_ kb: Int) -> Data { Data((0..<(kb * 1024)).map { _ in UInt8.random(in: 0...255) }) }
+        func ref() -> AttachmentRef? {
+            let j = #"{"id":"\#(UUID().uuidString)","blob":"B\#(UUID().uuidString)","key":"a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2U=","name":"punch.jpg","mime":"image/jpeg","size":50000,"kind":"image"}"#
+            return try? JSONDecoder().decode(AttachmentRef.self, from: Data(j.utf8))
+        }
+        func days(_ n: Int, tag: String, inline: Bool) -> [Event] {
+            (0..<n).map { i in
+                let m = members[i % members.count]
+                let day = Calendar.current.date(byAdding: .day, value: -(400 + i / members.count), to: .now) ?? .now   // far in the past: never mixes with sample days
+                var d = AttEntryData()
+                d.inAt = day; d.outAt = day.addingTimeInterval(8 * 3600); d.method = "photo"; d.markedBy = me
+                if inline { d.photoIn = photo(50); d.photoOut = photo(50) } else { d.photoInRef = ref(); d.photoOutRef = ref() }
+                let item = AttItem(id: "flood_\(tag)_\(i)", kind: "entry", companyID: comp.id, memberID: m.id, day: Att.key(day), data: AttItem.enc(d), by: me)
+                return Event(id: UUID().uuidString, conv: comp.company.adminConvID, from: me, at: .now, body: .attendance(AttPayload(items: [item], bulk: true)))
+            }
+        }
+        func messages(_ n: Int) -> [Event] {
+            guard !team.isEmpty else { return [] }
+            return (0..<n).map { i in Event(id: UUID().uuidString, conv: team, from: me, at: Date.now.addingTimeInterval(Double(-n + i)), body: .message(MessagePayload(id: "flood_m_\(UUID().uuidString)", text: "Flood test message \(i)", replyTo: nil, attachments: []))) }
+        }
+
+        // The screen thread's longest hold, measured by a ticker that should fire every 20 ms.
+        final class Gap: @unchecked Sendable { var last = CFAbsoluteTimeGetCurrent(); var worst = 0.0; var over100 = 0 }
+        let gap = Gap()
+        let ticker = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
+            let now = CFAbsoluteTimeGetCurrent(); let g = now - gap.last; gap.last = now
+            if g > gap.worst { gap.worst = g }; if g > 0.1 { gap.over100 += 1 }
+        }
+        defer { ticker.invalidate() }
+        func ms(_ t: Double) -> String { String(format: "%.0f ms", t * 1000) }
+        func time(_ work: () -> Void) -> Double { let t = CFAbsoluteTimeGetCurrent(); work(); return CFAbsoluteTimeGetCurrent() - t }
+        let key = SymmetricKey(size: .bits256)
+
+        for (name, events) in [("300 attendance days, photos INSIDE (about 100 KB each)", days(300, tag: "a", inline: true)),
+                               ("300 attendance days, photos as FILES", days(300, tag: "b", inline: false)),
+                               ("600 chat messages", messages(600))] where !events.isEmpty {
+            mark("flood " + String(name.prefix(18)))
+            let plain = events.compactMap { try? JSONEncoder().encode($0) }
+            let bytes = plain.reduce(0) { $0 + $1.count }
+            let sealed = plain.compactMap { try? ChaChaPoly.seal($0, using: key).combined }
+            var opened: [Data] = []
+            let tOpen = time { opened = sealed.compactMap { try? ChaChaPoly.open(ChaChaPoly.SealedBox(combined: $0), using: key) } }
+            var decoded: [Event] = []
+            let tRead = time { decoded = opened.compactMap { try? JSONDecoder().decode(Event.self, from: $0) } }
+            // Applying, the way the app does it: 12 ms of work, then a 4 ms rest for the screen; one save at the end of each 50.
+            gap.worst = 0; gap.over100 = 0; gap.last = CFAbsoluteTimeGetCurrent()
+            var tApply = 0.0, tSave = 0.0, applied = 0
+            let wall = CFAbsoluteTimeGetCurrent()
+            var slice = CFAbsoluteTimeGetCurrent()
+            for (i, e) in decoded.enumerated() {
+                tApply += time { if case .applied = EventApplier(engine: eng).apply(e, local: false) { applied += 1 } }
+                if (i + 1) % 50 == 0 { tSave += time { eng.save() } }
+                if CFAbsoluteTimeGetCurrent() - slice > 0.012 { try? await Task.sleep(for: .milliseconds(4)); slice = CFAbsoluteTimeGetCurrent() }
+            }
+            tSave += time { eng.save() }
+            try? await Task.sleep(for: .milliseconds(300))      // let the lists redraw
+            let total = CFAbsoluteTimeGetCurrent() - wall
+            probeLog("FLOOD \(name): \(events.count) items, \(bytes / 1024) KB · unlock \(ms(tOpen)) · read \(ms(tRead)) · apply \(ms(tApply)) (\(applied) applied) · save \(ms(tSave)) · start to finish \(ms(total)) · longest screen hold \(ms(gap.worst)), held over 100 ms \(gap.over100) times")
+            await wait(2)
+        }
+        // Leave the sample data as it was.
+        for r in ((try? ctx.fetch(FetchDescriptor<AttRecord>())) ?? []) where r.id.hasPrefix("flood_") { ctx.delete(r) }
+        for m in ((try? ctx.fetch(FetchDescriptor<Message>())) ?? []) where m.id.hasPrefix("flood_m_") { ctx.delete(m) }
+        eng.save()
+        probeLog("FLOOD done")
+    }
 }

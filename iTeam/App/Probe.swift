@@ -574,6 +574,7 @@ extension Probe {
                                ("300 attendance days, photos as FILES", days(300, tag: "b", inline: false), false),
                                ("600 chat messages", messages(600, tag: "m"), false),
                                ("SIDE STORE 300 attendance days, photos INSIDE", days(300, tag: "c", inline: true), true),
+                               ("SIDE STORE 300 attendance days, photos as FILES", days(300, tag: "d", inline: false), true),
                                ("SIDE STORE 600 chat messages", messages(600, tag: "s"), true)] where !events.isEmpty {
             if aside { eng.sideBegin() }
             mark("flood " + String(name.prefix(18)))

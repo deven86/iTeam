@@ -421,7 +421,16 @@ extension EventApplier {
 final class AttChanges: ObservableObject {
     static let shared = AttChanges()
     @Published private(set) var stamp = 0
-    func bump() { stamp &+= 1 }
+    private var last = Date.distantPast, waiting = false
+    /// 23 Dec 2026: at most one refresh in a quarter of a second. Measured: 300 attendance changes arriving together
+    /// made the attendance screens and the approvals bell look everything up again 300 times; that redrawing, not the
+    /// changes themselves, was most of the time the screen stood still. A single change still shows at once.
+    func bump() {
+        if Date.now.timeIntervalSince(last) > 0.25 { last = .now; stamp &+= 1; return }
+        guard !waiting else { return }
+        waiting = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [self] in waiting = false; last = .now; stamp &+= 1 }
+    }
 }
 
 @MainActor

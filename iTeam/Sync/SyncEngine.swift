@@ -307,8 +307,9 @@ final class SyncEngine: ObservableObject {
         defer { context = main; clearReadCache() }
         return work()
     }
-    func sideSave() { try? sideContext?.save() }
-    func sideEnd() { try? sideContext?.save(); sideContext = nil }
+    /// Screens that refresh on a signal looked at the screen's store before the side store was saved: signal again.
+    func sideSave() { try? sideContext?.save(); clearReadCache(); AttChanges.shared.bump(); objectWillChange.send() }
+    func sideEnd() { sideSave(); sideContext = nil }
 
     func clearReadCache() {
         if !contactCache.isEmpty { contactCache.removeAll(keepingCapacity: true) }

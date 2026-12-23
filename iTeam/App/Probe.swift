@@ -534,7 +534,10 @@ extension Probe {
         let team = UserDefaults.standard.string(forKey: "shot.team") ?? ""
         probeLog("FLOOD start: company with \(members.count) people, chat \(team.isEmpty ? "none" : "ok")")
 
-        func photo(_ kb: Int) -> Data { Data((0..<(kb * 1024)).map { _ in UInt8.random(in: 0...255) }) }
+        // One block of noise made once, off the screen thread; each "photo" is a different cut of it.
+        let noise: Data = await Task.detached { var g = SystemRandomNumberGenerator(); var d = Data(count: 1 << 20); d.withUnsafeMutableBytes { p in for i in stride(from: 0, to: p.count, by: 8) { p.storeBytes(of: g.next(), toByteOffset: i, as: UInt64.self) } }; return d }.value
+        func photo(_ kb: Int) -> Data { let at = Int.random(in: 0..<(noise.count - kb * 1024)); return noise.subdata(in: at..<(at + kb * 1024)) }
+        let attConv = team.isEmpty ? comp.company.adminConvID : team
         func ref() -> AttachmentRef? {
             let j = #"{"id":"\#(UUID().uuidString)","blob":"B\#(UUID().uuidString)","key":"a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2U=","name":"punch.jpg","mime":"image/jpeg","size":50000,"kind":"image"}"#
             return try? JSONDecoder().decode(AttachmentRef.self, from: Data(j.utf8))
@@ -547,12 +550,12 @@ extension Probe {
                 d.inAt = day; d.outAt = day.addingTimeInterval(8 * 3600); d.method = "photo"; d.markedBy = me
                 if inline { d.photoIn = photo(50); d.photoOut = photo(50) } else { d.photoInRef = ref(); d.photoOutRef = ref() }
                 let item = AttItem(id: "flood_\(tag)_\(i)", kind: "entry", companyID: comp.id, memberID: m.id, day: Att.key(day), data: AttItem.enc(d), by: me)
-                return Event(id: UUID().uuidString, conv: comp.company.adminConvID, from: me, at: .now, body: .attendance(AttPayload(items: [item], bulk: true)))
+                return Event(id: UUID().uuidString, conv: attConv, from: me, at: .now, body: .attendance(AttPayload(items: [item], bulk: true)))
             }
         }
-        func messages(_ n: Int) -> [Event] {
+        func messages(_ n: Int, tag: String) -> [Event] {
             guard !team.isEmpty else { return [] }
-            return (0..<n).map { i in Event(id: UUID().uuidString, conv: team, from: me, at: Date.now.addingTimeInterval(Double(-n + i)), body: .message(MessagePayload(id: "flood_m_\(UUID().uuidString)", text: "Flood test message \(i)", replyTo: nil, attachments: []))) }
+            return (0..<n).map { i in Event(id: UUID().uuidString, conv: team, from: me, at: Date.now.addingTimeInterval(Double(-n + i)), body: .message(MessagePayload(id: "flood_\(tag)_\(UUID().uuidString)", text: "Flood test message \(i)", replyTo: nil, attachments: []))) }
         }
 
         // The screen thread's longest hold, measured by a ticker that should fire every 20 ms.
@@ -567,9 +570,12 @@ extension Probe {
         func time(_ work: () -> Void) -> Double { let t = CFAbsoluteTimeGetCurrent(); work(); return CFAbsoluteTimeGetCurrent() - t }
         let key = SymmetricKey(size: .bits256)
 
-        for (name, events) in [("300 attendance days, photos INSIDE (about 100 KB each)", days(300, tag: "a", inline: true)),
-                               ("300 attendance days, photos as FILES", days(300, tag: "b", inline: false)),
-                               ("600 chat messages", messages(600))] where !events.isEmpty {
+        for (name, events, aside) in [("300 attendance days, photos INSIDE (about 100 KB each)", days(300, tag: "a", inline: true), false),
+                               ("300 attendance days, photos as FILES", days(300, tag: "b", inline: false), false),
+                               ("600 chat messages", messages(600, tag: "m"), false),
+                               ("SIDE STORE 300 attendance days, photos INSIDE", days(300, tag: "c", inline: true), true),
+                               ("SIDE STORE 600 chat messages", messages(600, tag: "s"), true)] where !events.isEmpty {
+            if aside { eng.sideBegin() }
             mark("flood " + String(name.prefix(18)))
             let plain = events.compactMap { try? JSONEncoder().encode($0) }
             let bytes = plain.reduce(0) { $0 + $1.count }
@@ -580,23 +586,40 @@ extension Probe {
             let tRead = time { decoded = opened.compactMap { try? JSONDecoder().decode(Event.self, from: $0) } }
             // Applying, the way the app does it: 12 ms of work, then a 4 ms rest for the screen; one save at the end of each 50.
             gap.worst = 0; gap.over100 = 0; gap.last = CFAbsoluteTimeGetCurrent()
-            var tApply = 0.0, tSave = 0.0, applied = 0
+            var tApply = 0.0, tSave = 0.0, applied = 0, ignored = 0, noChat = 0, pauses = 0, next = 0, sinceSave = 0
             let wall = CFAbsoluteTimeGetCurrent()
-            var slice = CFAbsoluteTimeGetCurrent()
-            for (i, e) in decoded.enumerated() {
-                tApply += time { if case .applied = EventApplier(engine: eng).apply(e, local: false) { applied += 1 } }
-                if (i + 1) % 50 == 0 { tSave += time { eng.save() } }
-                if CFAbsoluteTimeGetCurrent() - slice > 0.012 { try? await Task.sleep(for: .milliseconds(4)); slice = CFAbsoluteTimeGetCurrent() }
+            while next < decoded.count {
+                // One stretch of about 12 ms of work, then a 4 ms rest for the screen.
+                let stretch = {
+                    let t0 = CFAbsoluteTimeGetCurrent()
+                    while next < decoded.count, CFAbsoluteTimeGetCurrent() - t0 < 0.012 {
+                        switch EventApplier(engine: eng).apply(decoded[next], local: false) {
+                        case .applied: applied += 1
+                        case .ignored: ignored += 1
+                        case .needsConversation: noChat += 1
+                        }
+                        next += 1; sinceSave += 1
+                    }
+                }
+                tApply += time { if aside { eng.side(stretch) } else { stretch() } }
+                if sinceSave >= 50 { sinceSave = 0; tSave += time { if aside { eng.sideSave() } else { eng.save() } } }
+                pauses += 1
+                try? await Task.sleep(for: .milliseconds(4))
             }
-            tSave += time { eng.save() }
+            tSave += time { if aside { eng.sideEnd() } else { eng.save() } }
             try? await Task.sleep(for: .milliseconds(300))      // let the lists redraw
             let total = CFAbsoluteTimeGetCurrent() - wall
-            probeLog("FLOOD \(name): \(events.count) items, \(bytes / 1024) KB · unlock \(ms(tOpen)) · read \(ms(tRead)) · apply \(ms(tApply)) (\(applied) applied) · save \(ms(tSave)) · start to finish \(ms(total)) · longest screen hold \(ms(gap.worst)), held over 100 ms \(gap.over100) times")
+            // What the screen's own store can see afterwards (the side store must have handed everything over).
+            let seen: Int = {
+                if name.contains("chat") { return ((try? eng.context.fetch(FetchDescriptor<Message>())) ?? []).filter { $0.id.hasPrefix("flood_") }.count }
+                return ((try? eng.context.fetch(FetchDescriptor<AttRecord>())) ?? []).filter { $0.id.hasPrefix("flood_") }.count
+            }()
+            probeLog("FLOOD \(name): \(events.count) items, \(bytes / 1024) KB · unlock \(ms(tOpen)) · read \(ms(tRead)) · apply \(ms(tApply)) (\(applied) applied, \(ignored) ignored, \(noChat) no chat) · save \(ms(tSave)) · \(pauses) pauses · start to finish \(ms(total)) · longest screen hold \(ms(gap.worst)), held over 100 ms \(gap.over100) times · on screen store now \(seen)")
             await wait(2)
         }
         // Leave the sample data as it was.
         for r in ((try? ctx.fetch(FetchDescriptor<AttRecord>())) ?? []) where r.id.hasPrefix("flood_") { ctx.delete(r) }
-        for m in ((try? ctx.fetch(FetchDescriptor<Message>())) ?? []) where m.id.hasPrefix("flood_m_") { ctx.delete(m) }
+        for m in ((try? ctx.fetch(FetchDescriptor<Message>())) ?? []) where m.id.hasPrefix("flood_") { ctx.delete(m) }
         eng.save()
         probeLog("FLOOD done")
     }

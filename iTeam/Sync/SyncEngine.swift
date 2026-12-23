@@ -291,6 +291,25 @@ final class SyncEngine: ObservableObject {
     var companiesCache: [(id: String, name: String)]?
 
     /// Forget every kept answer (after a save, an insert or a delete).
+    // MARK: Side store for piles (trial, 23 Dec 2026 — used only by the simulator check so far)
+    // A pile applied in the screen's own store makes every list on screen look everything up again after each small
+    // step. Applied in a second store, the screen hears of it once, when that store is saved.
+    private var sideContext: ModelContext?
+    func sideBegin() {
+        guard let c = context?.container else { return }
+        let s = ModelContext(c); s.autosaveEnabled = false; sideContext = s
+    }
+    /// Runs one short stretch of work against the side store. Never spans a pause: the screen's own code must
+    /// always find the screen's store.
+    func side<T>(_ work: () -> T) -> T {
+        guard let s = sideContext, let main = context else { return work() }
+        clearReadCache(); context = s
+        defer { context = main; clearReadCache() }
+        return work()
+    }
+    func sideSave() { try? sideContext?.save() }
+    func sideEnd() { try? sideContext?.save(); sideContext = nil }
+
     func clearReadCache() {
         if !contactCache.isEmpty { contactCache.removeAll(keepingCapacity: true) }
         if !conversationCache.isEmpty { conversationCache.removeAll(keepingCapacity: true) }

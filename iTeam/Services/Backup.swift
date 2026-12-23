@@ -39,7 +39,9 @@ final class Backup: ObservableObject {
         get { UserDefaults.standard.string(forKey: "backup.include") ?? "all" }
         set { UserDefaults.standard.set(newValue, forKey: "backup.include") }
     }
-    nonisolated private static let mediaFolders: Set<String> = ["CaseFiles", "Media", "Voice", "Wallpapers", "Downloads"]
+    // 23 Dec 2026: "Attachments" (photos and files received in chats) and "PunchPhotos" added. They used to ride in
+    // the data archive, so every "changes only" backup uploaded all of them again; now each goes up once.
+    nonisolated private static let mediaFolders: Set<String> = ["CaseFiles", "Media", "Voice", "Wallpapers", "Downloads", "Attachments", "PunchPhotos"]
 
     static var deviceKind: String { UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone" }
     private static func recordID(_ kind: String) -> CKRecord.ID { CKRecord.ID(recordName: "backup-\(kind)") }

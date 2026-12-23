@@ -229,6 +229,8 @@ extension EventApplier {
         r.companyID = it.kind == "company" ? it.id : it.companyID
         r.memberID = it.memberID; r.day = it.day; r.status = status; r.data = data
         r.updatedAt = it.at; r.by = it.by ?? from
+        // Punch photos that came as files: fetch them in the background while the server still has them.
+        if it.kind == "entry", !deleted, let d = try? JSONDecoder().decode(AttEntryData.self, from: data), d.photoInRef != nil || d.photoOutRef != nil || d.more != nil { PunchPhotos.want(d) }
         if deleted && !r.deleted { r.deleted = true; r.deletedBy = from }
         // A removed person added again by the owner or an admin: the old record (and all its history) comes back.
         else if !deleted && r.deleted && it.kind == "member", let c, c.isStaff(from) { r.deleted = false; r.deletedBy = "" }
@@ -898,31 +900,39 @@ extension SyncEngine {
         var d = existing?.entry ?? AttEntryData()
         var what: String
         // A day's record carries the in-photo and the out-photo: keep each under ~110 KB so the record always fits one message.
-        let photo = photo.map(Self.punchSized)
+        var photo = photo.map(Self.punchSized)
+        // Photos as files (the company's owner switched it on): the photo is uploaded once and the record carries only
+        // its reference. If preparing the file fails, the photo travels inside the record as before.
+        var ref: AttachmentRef? = nil
+        var uploads: [String: String] = [:]
+        if c.photoFiles == true, let p = photo, let prep = try? Attachments.prepare(p, name: "punch.jpg", mime: "image/jpeg", kind: "image") {
+            ref = prep.ref; uploads[prep.upload.0] = prep.upload.1; photo = nil
+            PunchPhotos.keep(p, for: prep.ref)
+        }
         if d.inAt == nil {
-            d.inAt = .now; d.method = method; d.photoIn = photo; d.qrIn = qr; d.markedBy = me
+            d.inAt = .now; d.method = method; d.photoIn = photo; d.photoInRef = ref; d.qrIn = qr; d.markedBy = me
             what = "in"
         } else if d.outAt == nil {
             // Out within a minute of in is a second tap, or a second try made while the first was still finding the
             // place: it closed the day at once ("In 08:44 · Out 08:44", 10 Dec 2026) and the Punch out button was gone.
             if let i = d.inAt, Date.now.timeIntervalSince(i) < 60 { return "soon" }
-            d.outAt = .now; d.photoOut = photo; d.qrOut = qr
+            d.outAt = .now; d.photoOut = photo; d.photoOutRef = ref; d.qrOut = qr
             what = "out"
         } else if member.member.isVisiting {
             // Visiting staff: a new in–out pair, or closing the open one.
             var more = d.more ?? []
             if let last = more.indices.last, more[last].outAt == nil {
                 if Date.now.timeIntervalSince(more[last].inAt) < 60 { return "soon" }
-                more[last].outAt = .now; more[last].photoOut = photo; what = "out"
+                more[last].outAt = .now; more[last].photoOut = photo; more[last].photoOutRef = ref; what = "out"
             }
-            else { more.append(AttSession(inAt: .now, photoIn: photo)); what = "in" }
+            else { more.append(AttSession(inAt: .now, photoIn: photo, photoInRef: ref)); what = "in" }
             d.more = more
         } else { return "done" }
         if let lat, let lon { d.lat = lat; d.lon = lon; d.distance = distance }
         let id = existing?.id ?? "atte_\(member.id)_\(day)_\(UUID().uuidString.prefix(6))"
         let item = AttItem(id: id, kind: "entry", companyID: company.id, memberID: member.id, day: day,
                            status: existing?.status ?? "", data: AttItem.enc(d), by: me)
-        attSend([item], company: c, about: member.member.userID)
+        attSend([item], company: c, about: member.member.userID, uploads: uploads)
         return what
     }
 
@@ -1203,8 +1213,12 @@ extension SyncEngine {
             let days = limit[e.companyID] ?? 60
             guard Date.now.timeIntervalSince(d) > Double(days) * 86_400 else { continue }
             var x = e.entry
-            guard x.photoIn != nil || x.photoOut != nil else { continue }
-            x.photoIn = nil; x.photoOut = nil; e.entry = x; changed = true
+            let refs = [x.photoInRef, x.photoOutRef].compactMap { $0 } + (x.more ?? []).flatMap { [$0.photoInRef, $0.photoOutRef].compactMap { $0 } }
+            guard x.photoIn != nil || x.photoOut != nil || !refs.isEmpty else { continue }
+            refs.forEach(PunchPhotos.forget)
+            x.photoIn = nil; x.photoOut = nil; x.photoInRef = nil; x.photoOutRef = nil
+            if var more = x.more { for i in more.indices { more[i].photoIn = nil; more[i].photoOut = nil; more[i].photoInRef = nil; more[i].photoOutRef = nil }; x.more = more }
+            e.entry = x; changed = true
         }
         if changed { try? context.save() }
     }
@@ -1257,5 +1271,74 @@ extension EventApplier {
         var d = FetchDescriptor<Message>(predicate: #Predicate { $0.convID == convID && $0.createdAt > since }, sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
         d.fetchLimit = 40
         return ((try? ctx.fetch(d)) ?? []).contains { $0.isSystem && $0.text == text }
+    }
+}
+
+
+// MARK: - Punch photos as files (23 Dec 2026)
+
+/// Where punch photos that arrived as files are kept on this phone: their own folder, which "Clear downloaded files"
+/// does not empty (the server keeps a file 45 days; the company may keep punch photos longer). They are removed by
+/// the company's "Keep punch photos" limit.
+enum PunchPhotos {
+    nonisolated static let dir: URL = {
+        let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PunchPhotos", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }()
+    nonisolated static func url(_ ref: AttachmentRef) -> URL { dir.appendingPathComponent(ref.id + ".jpg") }
+    nonisolated static func keep(_ data: Data, for ref: AttachmentRef) {
+        try? data.write(to: url(ref), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+    nonisolated static func forget(_ ref: AttachmentRef) {
+        try? FileManager.default.removeItem(at: url(ref)); try? FileManager.default.removeItem(at: Attachments.cacheURL(ref))
+    }
+    /// The photo, from this phone if it is here, otherwise downloaded once and kept.
+    static func data(_ ref: AttachmentRef) async -> Data? {
+        if let d = try? Data(contentsOf: url(ref)) { return d }
+        guard let u = try? await Attachments.load(ref), let d = try? Data(contentsOf: u) else { return nil }
+        keep(d, for: ref)
+        try? FileManager.default.removeItem(at: u)      // one copy is enough
+        return d
+    }
+
+    /// Fetches, a few at a time and never twice at once, the photos of entries that just arrived, so they are on
+    /// this phone before the server drops the file.
+    @MainActor private static var queue: [AttachmentRef] = []
+    @MainActor private static var running = false
+    @MainActor static func want(_ d: AttEntryData) {
+        let refs = [d.photoInRef, d.photoOutRef].compactMap { $0 } + (d.more ?? []).flatMap { [$0.photoInRef, $0.photoOutRef].compactMap { $0 } }
+        let missing = refs.filter { !FileManager.default.fileExists(atPath: url($0).path) && !queue.contains($0) }
+        guard !missing.isEmpty else { return }
+        queue.append(contentsOf: missing)
+        guard !running else { return }
+        running = true
+        Task(priority: .utility) {
+            while let next = await MainActor.run(body: { queue.isEmpty ? nil : queue.removeFirst() }) {
+                _ = await data(next)
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            await MainActor.run { running = false }
+        }
+    }
+}
+
+/// A punch photo wherever it is: inside the record (older punches) or a file (new ones).
+struct PunchPhotoImage<Content: View>: View {
+    let data: Data?
+    let ref: AttachmentRef?
+    @ViewBuilder var content: (UIImage) -> Content
+    @State private var loaded: UIImage?
+
+    var body: some View {
+        Group {
+            if let data, let img = UIImage(data: data) { content(img) }
+            else if let loaded { content(loaded) }
+            else if ref != nil { ProgressView().controlSize(.small) }
+        }
+        .task(id: ref?.id) {
+            guard data == nil, let ref else { return }
+            if let d = await PunchPhotos.data(ref) { loaded = UIImage(data: d) }
+        }
     }
 }

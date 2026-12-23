@@ -704,10 +704,9 @@ struct AttDayRow: View {
                 if let e = entry?.entry { detail(e) }
             }
             Spacer(minLength: 0)
-            ForEach([entry?.entry.photoIn, entry?.entry.photoOut].compactMap { $0 }, id: \.self) { p in
-                if let img = UIImage(data: p) {
-                    Image(uiImage: img).resizable().scaledToFill().frame(width: 30, height: 30).clipShape(Circle())
-                }
+            if let e = entry?.entry {
+                if e.photoIn != nil || e.photoInRef != nil { PunchPhotoImage(data: e.photoIn, ref: e.photoInRef) { img in Image(uiImage: img).resizable().scaledToFill().frame(width: 30, height: 30).clipShape(Circle()) } }
+                if e.photoOut != nil || e.photoOutRef != nil { PunchPhotoImage(data: e.photoOut, ref: e.photoOutRef) { img in Image(uiImage: img).resizable().scaledToFill().frame(width: 30, height: 30).clipShape(Circle()) } }
             }
             AttStatusChip(status: status)
         }
@@ -1147,12 +1146,14 @@ struct AttEntryEditor: View {
     private var isOwner: Bool { company.company.ownerID == engine.me }
     private var needsApproval: Bool { !isOwner && existing != nil }
 
-    @ViewBuilder private func punchPhoto(_ title: String, _ data: Data?) -> some View {
+    @ViewBuilder private func punchPhoto(_ title: String, _ data: Data?, _ ref: AttachmentRef? = nil) -> some View {
         VStack(spacing: 4) {
-            if let data, let img = UIImage(data: data) {
-                Button { bigPhoto = AttPunchPhoto(image: img, title: "Punch \(title.lowercased())") } label: {
-                    Image(uiImage: img).resizable().scaledToFill().frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 14))
-                }.buttonStyle(.borderless)
+            if data != nil || ref != nil {
+                PunchPhotoImage(data: data, ref: ref) { img in
+                    Button { bigPhoto = AttPunchPhoto(image: img, title: "Punch \(title.lowercased())") } label: {
+                        Image(uiImage: img).resizable().scaledToFill().frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 14))
+                    }.buttonStyle(.borderless)
+                }.frame(width: 84, height: 84)
             } else {
                 RoundedRectangle(cornerRadius: 14).fill(.gray.opacity(0.15)).frame(width: 84, height: 84)
                     .overlay { Image(systemName: "person.crop.square").foregroundStyle(.secondary) }
@@ -1174,11 +1175,11 @@ struct AttEntryEditor: View {
                 }
                 TextField("Note", text: $note)
             }
-            if let e = existing?.entry, e.photoIn != nil || e.photoOut != nil || !e.method.isEmpty {
+            if let e = existing?.entry, e.photoIn != nil || e.photoOut != nil || e.photoInRef != nil || e.photoOutRef != nil || !e.method.isEmpty {
                 Section("Punch details") {
                     HStack(spacing: 16) {
-                        punchPhoto("In", e.photoIn)
-                        punchPhoto("Out", e.photoOut)
+                        punchPhoto("In", e.photoIn, e.photoInRef)
+                        punchPhoto("Out", e.photoOut, e.photoOutRef)
                         Spacer()
                     }
                     if !e.method.isEmpty { LabeledContent("Method", value: e.method == "qr" ? "QR scan" : e.method == "photo" ? "Selfie" : e.method.capitalized) }

@@ -92,7 +92,10 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             val dist = if (loc != null && (oLat != 0.0 || oLon != 0.0)) FloatArray(1).also { android.location.Location.distanceBetween(loc.latitude, loc.longitude, oLat, oLon, it) }[0].toDouble() else null
             val radius = c.optDouble("radius", 200.0).takeIf { it > 0 } ?: 200.0
             if (c.optBoolean("needGeo") && dist != null && dist > radius) { app.toast = "You're ${dist.toInt()} m from the office (allowed ${radius.toInt()} m). Move closer and try again."; return@run }
-            val w = app.sync.attPunch(m, comp, qr, photo, loc?.latitude, loc?.longitude, dist)
+            // 23 Dec 2026: the company sends punch photos as files — the selfie is uploaded once, not carried in the record.
+            val pr = if (comp.d.optBoolean("photoFiles") && photo.isNotEmpty()) runCatching { Media.punch(ctxP.applicationContext, android.util.Base64.decode(photo, android.util.Base64.DEFAULT)) }.getOrNull() else null
+            val w = if (pr != null) app.sync.attPunch(m, comp, qr, "", loc?.latitude, loc?.longitude, dist, photoRef = pr.att.json(), files = mapOf(pr.blob))
+                else app.sync.attPunch(m, comp, qr, photo, loc?.latitude, loc?.longitude, dist)
             app.toast = if (w == "in") "✅ Punched in" else if (w == "out") "✅ Punched out" else if (w == "soon") tr("You punched in just now. Punch out is possible after a minute.") else "Already punched out today"
         } finally { punching = false } }
         pending = null; scanned = ""
@@ -1091,6 +1094,7 @@ private fun MemberDetail(app: AppState, comp: Rec, m: Rec, onMark: () -> Unit, o
                                     style = MaterialTheme.typography.bodySmall)
                                 d.optString("note").takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                             }
+                            listOf("photoInRef", "photoOutRef").forEach { k -> d.optJSONObject(k)?.let { j -> PunchRefImage(app, j) { photo = it } } }
                             listOf("photoIn", "photoOut").forEach { k ->
                                 d.optString(k).takeIf { it.isNotEmpty() }?.let { b ->
                                     val img = remember(b) { bmp(b) }
@@ -1168,4 +1172,22 @@ private fun VisitDialog(app: AppState, comp: Rec, onDone: () -> Unit) {
 private fun finAttachName(ctx: android.content.Context, u: android.net.Uri, n: Int): String {
     val name = runCatching { ctx.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull().orEmpty()
     return if (name.isEmpty() || name.startsWith("fin-")) "Photo ${n + 1}.jpg" else name
+}
+
+
+/** 23 Dec 2026: a punch photo that came as a file. It is fetched once and kept on this phone; tap shows it large. */
+@Composable
+fun PunchRefImage(app: AppState, ref: JSONObject, onOpen: (android.graphics.Bitmap) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val att = remember(ref.optString("id")) { runCatching { Att.from(ref) }.getOrNull() } ?: return
+    var img by remember(att.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(att.id) {
+        img = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { android.graphics.BitmapFactory.decodeFile(Media.load(ctx, app.sync.cloudKit, att).path) }.getOrNull()
+        }
+    }
+    val b = img
+    if (b != null) androidx.compose.foundation.Image(b.asImageBitmap(), "punch photo", contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        modifier = Modifier.padding(start = 6.dp).size(40.dp).clip(CircleShape).clickable { onOpen(b) })
+    else Box(Modifier.padding(start = 6.dp).size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
 }

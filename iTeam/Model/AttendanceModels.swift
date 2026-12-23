@@ -136,6 +136,8 @@ struct AttCompanyData: Codable, Equatable {
     /// A25 (13 Dec 2026): set only by the owner or an admin. Roster works need a photo at the start and the end
     /// (default off); visiting staff punch with a selfie (default on, as before; the owner can turn it off).
     var rosterPhotos: Bool? = nil
+    /// 23 Dec 2026: punch photos go as files (set by the owner once everyone is on a version that can show them).
+    var photoFiles: Bool? = nil
     var visitingSelfie: Bool? = nil
     var needsRosterPhotos: Bool { rosterPhotos == true }
     var needsVisitingSelfie: Bool { visitingSelfie != false }
@@ -286,6 +288,10 @@ struct AttEntryData: Codable, Equatable {
     var distance: Double? = nil
     var photoIn: Data? = nil
     var photoOut: Data? = nil
+    /// 23 Dec 2026: the punch photo as a FILE (uploaded once, fetched when someone looks at it) instead of bytes
+    /// inside the record. A day with two photos was ~190 KB and travelled whole on every change, catch-up and backup.
+    var photoInRef: AttachmentRef? = nil
+    var photoOutRef: AttachmentRef? = nil
     var qrIn = ""
     var qrOut = ""
     /// Visiting staff: more in–out pairs after the first (inAt / outAt) on the same day.
@@ -300,6 +306,8 @@ struct AttSession: Codable, Equatable {
     var outAt: Date? = nil
     var photoIn: Data? = nil
     var photoOut: Data? = nil
+    var photoInRef: AttachmentRef? = nil
+    var photoOutRef: AttachmentRef? = nil
 }
 
 extension AttEntryData {

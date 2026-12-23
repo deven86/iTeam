@@ -260,3 +260,10 @@ Built (branch `dec22`): Stock requirements can be **partly delivered** on iPhone
 - Gap found, not built: Android and the PC do not list a record's own attachments (a fee's photos added on iPhone) in the record form; only order papers go to Documents there.
 - Not done yet from "do everything": punch photos as separate files (protocol change on three platforms, needs older apps to keep working), incoming data off the screen thread.
 - 23 Dec: server change deployed (unused device holds data 14 days). Android and PC now list a record's own attachments under its row (RecFiles / RecFilesPc), each opens on tap; adding attachments to a record there is still not built.
+
+## 23 Dec 2026 — punch photos as files (option A, in two steps)
+
+- Step 1 (this build, safe for everyone): all three apps can READ a punch photo that is a file (`photoInRef` / `photoOutRef`, an AttachmentRef as roster photos use), show it, fetch it in the background (iPhone: `PunchPhotos`, own folder; Android: Media cache in filesDir) and remove it by the company's "Keep punch photos" limit. Sending is behind the company setting `photoFiles` (Attendance → Punch rules → "Send punch photos as files"), off by default.
+- Step 2 (after everyone has updated; enforce the minimum version first): the owner switches it on per company. Then a day's record is a few hundred bytes instead of ~110–190 KB.
+- Known limits: an iPhone on an older build that re-saves a day (punch out, owner edit) drops the photo reference; the server keeps a file 45 days, so a device that never fetched a photo in that time cannot get it later (owner/admin iPhones fetch on arrival; Android fetches when the person's day list is opened); old records keep their inline photos until the keep-limit removes them; the Android and PC company screens have no switch yet (set it on iPhone).
+- Backup: "Attachments" and "PunchPhotos" folders now count as media (uploaded once in "changes only" mode) instead of riding in the data archive every time.

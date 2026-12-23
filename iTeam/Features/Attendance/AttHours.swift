@@ -208,8 +208,10 @@ struct AttVisitingTodayView: View {
                                 if let o = p.1 { Text(AttHours.hm(Int(o.timeIntervalSince(p.0) / 60))).foregroundStyle(.secondary) }
                             }
                         }
-                        if let ph = e.photoIn, let img = UIImage(data: ph) {
-                            Image(uiImage: img).resizable().scaledToFit().frame(height: 120).clipShape(RoundedRectangle(cornerRadius: 10))
+                        if e.photoIn != nil || e.photoInRef != nil {
+                            PunchPhotoImage(data: e.photoIn, ref: e.photoInRef) { img in
+                                Image(uiImage: img).resizable().scaledToFit().frame(height: 120).clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
                         }
                     } else {
                         Text("Not punched in today").foregroundStyle(.secondary)

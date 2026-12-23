@@ -141,17 +141,17 @@ private fun Sync.sendLocal(items: List<JSONObject>) = synchronized(store) {
 }
 
 /** Staff → the admins' group (+ the employee's direct chat); employee → direct chats with the owner and admins. */
-fun Sync.attSend(items: List<JSONObject>, c: JSONObject, about: String = "", loud: Boolean = false, preview: String? = null) {
+fun Sync.attSend(items: List<JSONObject>, c: JSONObject, about: String = "", loud: Boolean = false, preview: String? = null, files: Map<String, ByteArray> = emptyMap()) {
     val body = { list: List<JSONObject> -> ev("attendance", JSONObject().put("items", JSONArray(list))) }
     if (isStaff(c, me)) {
         val g = store.conv(c.optString("adminConvID"))
         var viaGroup = false
-        if (g != null && !g.left) viaGroup = runCatching { send(g.id, body(items), loud, preview) }.isSuccess
+        if (g != null && !g.left) viaGroup = runCatching { send(g.id, body(items), loud, preview, files = files) }.isSuccess
         if (!viaGroup) {
             // No admins' group on this phone (or it failed): send straight to the owner, so it isn't kept only here.
             sendLocal(items)
             val owner = c.optString("ownerID")
-            if (owner.isNotEmpty() && owner != me) send(ensureDirect(owner), body(items), loud, preview)
+            if (owner.isNotEmpty() && owner != me) send(ensureDirect(owner), body(items), loud, preview, files = files)
         }
         if (about.isNotEmpty() && about != me && !isStaff(c, about) && store.contacts[about] != null)
             runCatching { send(ensureDirect(about), body(forEmployee(items)), loud, preview) }
@@ -160,7 +160,7 @@ fun Sync.attSend(items: List<JSONObject>, c: JSONObject, about: String = "", lou
         var why: Throwable? = null
         for (staff in listOf(c.optString("ownerID")) + (c.optJSONArray("admins")?.strings() ?: emptyList())) {
             if (staff == me || staff.isEmpty()) continue
-            runCatching { send(ensureDirect(staff), body(items), loud, preview); sent = true }.onFailure { why = it }
+            runCatching { send(ensureDirect(staff), body(items), loud, preview, files = if (sent) emptyMap() else files); sent = true }.onFailure { why = it }
         }
         if (!sent) {
             sendLocal(items)
@@ -347,26 +347,31 @@ object AttQR {
     fun secondsLeft(ms: Long = System.currentTimeMillis()) = 30 - (ms / 1000 % 30).toInt()
 }
 
-/** Punch in, or out if already in. qr = scanned office code, photo = selfie (base64 JPEG). */
-fun Sync.attPunch(member: Rec, company: Rec, qr: String = "", photo: String = "", lat: Double? = null, lon: Double? = null, distance: Double? = null): String {
+/** Punch in, or out if already in. qr = scanned office code, photo = selfie (base64 JPEG).
+ *  23 Dec 2026: [photoRef] + [files] = the selfie as a FILE (uploaded once; the record carries only its reference),
+ *  used when the company's owner switched "punch photos as files" on. Then [photo] is "has a photo" only. */
+fun Sync.attPunch(member: Rec, company: Rec, qr: String = "", photo: String = "", lat: Double? = null, lon: Double? = null, distance: Double? = null,
+                  photoRef: JSONObject? = null, files: Map<String, ByteArray> = emptyMap()): String {
+    fun JSONObject.photo(side: String) { if (photoRef != null) put("photo${side}Ref", photoRef) else if (photo.isNotEmpty()) put("photo$side", photo) }
+    val hasPhoto = photo.isNotEmpty() || photoRef != null
     val day = AttData.key(System.currentTimeMillis())
     val existing = attTodayEntry(member)
     val d = existing?.d?.let { JSONObject(it.toString()) } ?: AttData.entry()
     val what = when {
-        !d.has("inAt") -> { d.put("inAt", SwiftDate.now()).put("method", if (qr.isNotEmpty()) "qr" else if (photo.isNotEmpty()) "photo" else if (lat != null) "geo" else "self").put("markedBy", me)
-            if (qr.isNotEmpty()) d.put("qrIn", qr); if (photo.isNotEmpty()) d.put("photoIn", photo); "in" }
+        !d.has("inAt") -> { d.put("inAt", SwiftDate.now()).put("method", if (qr.isNotEmpty()) "qr" else if (hasPhoto) "photo" else if (lat != null) "geo" else "self").put("markedBy", me)
+            if (qr.isNotEmpty()) d.put("qrIn", qr); d.photo("In"); "in" }
         !d.has("outAt") -> {
             // Out within a minute of in is a second tap, or a second try made while the first was still finding the
             // place: it closed the day at once ("In 08:44 · Out 08:44", a user's phone, 10 Dec 2026) and Punch out was gone.
             if (SwiftDate.now() - d.optDouble("inAt") < 60) return "soon"
-            d.put("outAt", SwiftDate.now()); if (qr.isNotEmpty()) d.put("qrOut", qr); if (photo.isNotEmpty()) d.put("photoOut", photo); "out" }
+            d.put("outAt", SwiftDate.now()); if (qr.isNotEmpty()) d.put("qrOut", qr); d.photo("Out"); "out" }
         member.isVisiting -> {
             // Visiting staff: a new in–out pair, or closing the open one (same as the iPhone).
             val more = d.optJSONArray("more") ?: JSONArray()
             val last = if (more.length() > 0) more.getJSONObject(more.length() - 1) else null
             if (last != null && !last.has("outAt") && SwiftDate.now() - last.optDouble("inAt") < 60) return "soon"
-            val w = if (last != null && !last.has("outAt")) { last.put("outAt", SwiftDate.now()); if (photo.isNotEmpty()) last.put("photoOut", photo); "out" }
-                else { more.put(JSONObject().put("inAt", SwiftDate.now()).also { if (photo.isNotEmpty()) it.put("photoIn", photo) }); "in" }
+            val w = if (last != null && !last.has("outAt")) { last.put("outAt", SwiftDate.now()); last.photo("Out"); "out" }
+                else { more.put(JSONObject().put("inAt", SwiftDate.now()).also { it.photo("In") }); "in" }
             d.put("more", more); w
         }
         else -> return "done"
@@ -374,7 +379,7 @@ fun Sync.attPunch(member: Rec, company: Rec, qr: String = "", photo: String = ""
         if (lat != null && lon != null) { d.put("lat", lat).put("lon", lon); if (distance != null) d.put("distance", distance) }
     }
     val id = existing?.id ?: "atte_${member.id}_${day}_${newID().take(6)}"
-    attSend(listOf(attItem(id, "entry", company.id, member.id, day, existing?.status ?: "", data = d, by = me)), company.d, about = member.d.optString("userID"))
+    attSend(listOf(attItem(id, "entry", company.id, member.id, day, existing?.status ?: "", data = d, by = me)), company.d, about = member.d.optString("userID"), files = files)
     return what
 }
 
@@ -993,9 +998,9 @@ fun Store.pruneAttPhotos() {
         for (r in att.values) {
             if (r.ak != "entry") continue
             val dd = r.p.optJSONObject("d") ?: continue
-            if (!dd.has("photoIn") && !dd.has("photoOut")) continue
+            if (!dd.has("photoIn") && !dd.has("photoOut") && !dd.has("photoInRef") && !dd.has("photoOutRef")) continue
             val day = runCatching { fmt.parse(r.s("day"))?.time }.getOrNull() ?: continue
-            if (System.currentTimeMillis() - day > (limits[r.s("companyID")] ?: 60) * 86_400_000L) { dd.remove("photoIn"); dd.remove("photoOut"); changed = true }
+            if (System.currentTimeMillis() - day > (limits[r.s("companyID")] ?: 60) * 86_400_000L) { dd.remove("photoIn"); dd.remove("photoOut"); dd.remove("photoInRef"); dd.remove("photoOutRef"); changed = true }
         }
     }
     if (changed) save()

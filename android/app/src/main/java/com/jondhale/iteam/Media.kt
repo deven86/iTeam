@@ -38,6 +38,9 @@ object Media {
         return if (s >= 1f) b else Bitmap.createScaledBitmap(b, (b.width * s).toInt().coerceAtLeast(1), (b.height * s).toInt().coerceAtLeast(1), true)
     }
 
+    /** 23 Dec 2026: a punch photo (already a small JPEG) as a file to send, also kept on this phone. */
+    fun punch(ctx: Context, jpeg: ByteArray): Prepared = prepare(jpeg, "punch.jpg", "image/jpeg", "image", cache = cacheDir(ctx))
+
     fun image(ctx: Context, uri: Uri): Prepared {
         // ImageDecoder applies the photo's rotation (EXIF) for us.
         val bmp = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->

@@ -158,7 +158,7 @@ struct AttPunchModifier: ViewModifier {
                 let loc = await AttLocator.shared.current()
                 if let loc { flow.lat = loc.coordinate.latitude; flow.lon = loc.coordinate.longitude }
                 let stamped = await GeoStamp.make(img, location: loc, label: punchLabel + Presenter.blinkNote(live))
-                flow.photo = stamped.jpegData(compressionQuality: 0.55)
+                flow.photo = PunchPhoto.data(stamped)
                 stepGeo()
             }
         }
@@ -298,7 +298,7 @@ struct AttKioskView: View {
                     if data.c.faceCheck != "off", let why = await PhotoCheck.problem(img) { Haptics.warning(); Presenter.alert("Retake the selfie", why); return }
                     let loc = await AttLocator.shared.current()
                     let stamped = await GeoStamp.make(img, location: loc, label: "Kiosk punch" + Presenter.blinkNote(live))
-                    punch(m, comp, data, photo: stamped.jpegData(compressionQuality: 0.55))
+                    punch(m, comp, data, photo: PunchPhoto.data(stamped))
                 }
             }
         } else {
@@ -1382,5 +1382,22 @@ struct AttPunctualitySection: View {
                 Text("From punches this month (duty start + grace, duty end). Facts, not a judgement of anyone's loyalty.")
             }
         }
+    }
+}
+
+
+/// 23 Dec 2026: a punch photo travels inside the day's record, and a day carries the IN and the OUT photo. At about
+/// 95 KB each a day was ~190 KB; thousands of them waiting made phones slow to catch up and the backup 2.7 GB.
+/// A punch photo is now kept under ~55 KB (still clear enough to see the face and read the place and time strip).
+enum PunchPhoto {
+    static func data(_ image: UIImage, limit: Int = 55_000) -> Data? {
+        var img = image
+        let side = max(img.size.width, img.size.height) * img.scale
+        if side > 800 { img = img.scaled(maxSide: 800) }
+        var q: CGFloat = 0.5
+        var out = img.jpegData(compressionQuality: q)
+        while let d = out, d.count > limit, q > 0.25 { q -= 0.08; out = img.jpegData(compressionQuality: q) }
+        if let d = out, d.count > limit { out = img.scaled(maxSide: 640).jpegData(compressionQuality: 0.35) ?? d }
+        return out
     }
 }

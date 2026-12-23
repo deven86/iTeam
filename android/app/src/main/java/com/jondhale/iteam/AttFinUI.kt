@@ -119,10 +119,11 @@ fun AttendanceHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             // 14 Dec 2026: a day's record carries the in-photo AND the out-photo. Two full-size selfies went over the
             // server's size limit for one message, so the punch OUT could not be sent. Each photo is now kept under ~110 KB.
             val side = maxOf(stamped.width, stamped.height)
-            val small = if (side > 1100) android.graphics.Bitmap.createScaledBitmap(stamped, stamped.width * 1100 / side, stamped.height * 1100 / side, true) else stamped
-            var out = java.io.ByteArrayOutputStream(); var q = 60
+            // 23 Dec 2026: 800 px and ~55 KB (it was 1100 px and 110 KB): days with two photos were ~190 KB each.
+            val small = if (side > 800) android.graphics.Bitmap.createScaledBitmap(stamped, stamped.width * 800 / side, stamped.height * 800 / side, true) else stamped
+            var out = java.io.ByteArrayOutputStream(); var q = 55
             small.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, out)
-            while (out.size() > 110_000 && q > 30) { q -= 10; out = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, out) }
+            while (out.size() > 55_000 && q > 25) { q -= 10; out = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, out) }
             selfieFile.delete()
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { finish(E2E.b64(out.toByteArray()), loc) }
         }

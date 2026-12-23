@@ -884,7 +884,14 @@ struct BizParentView: View {
         VStack(alignment: .leading, spacing: 6) {
             Button { if mine || c.ownerID == engine.me { editing = c } else { viewing = c } } label: { BizRow(record: c, spec: spec, showParent: false) }
                 .buttonStyle(.plain)
-            if !c.files.isEmpty { Label("\(c.files.count) attachment\(c.files.count == 1 ? "" : "s")", systemImage: "paperclip").font(.caption2).foregroundStyle(.secondary) }
+            // 23 Dec 2026: tapping "3 attachments" opens them (it was a plain label; only the Edit form listed them, untappable).
+            if !c.files.isEmpty {
+                Menu {
+                    ForEach(c.files) { f in Button(f.name, systemImage: f.kind == "image" ? "photo" : f.kind == "video" ? "video" : "doc") { DocOpen.open(f) } }
+                } label: {
+                    Label("\(c.files.count) attachment\(c.files.count == 1 ? "" : "s")", systemImage: "paperclip").font(.caption.weight(.semibold))
+                }
+            }
             // Law (15 Dec 2026): a bill while it is due, a receipt once paid; the client's side gets a payment voucher.
             if spec.module == "legal", ["fee", "expense"].contains(c.kind), c.amount > 0, c.status != "Not recoverable" {
                 let paper = LegalPaper.name(c, isClient: isClient)
@@ -1251,8 +1258,16 @@ struct BizEditor: View {
                 Section { EmptyView() } footer: { Text("Attach the order paper below. On Save it is also filed under Documents → Orders & judgments, and everyone on the case is told.") }
             }
             Section("Attachments (receipt, bill, order, draft, agreement, photos)") {
-                ForEach(files) { f in Label(f.name, systemImage: f.kind == "image" ? "photo" : f.kind == "video" ? "video" : "doc") }
-                    .onDelete { files.remove(atOffsets: $0) }
+                // 23 Dec 2026: an attachment opens on tap and can be shared (the rows were plain labels). Swipe still removes it.
+                ForEach(files) { f in
+                    HStack {
+                        Button { DocOpen.open(f) } label: { Label(f.name, systemImage: f.kind == "image" ? "photo" : f.kind == "video" ? "video" : "doc") }
+                            .buttonStyle(.borderless)
+                        Spacer()
+                        Button { DocOpen.share(f) } label: { Image(systemName: "square.and.arrow.up") }.buttonStyle(.borderless)
+                    }
+                }
+                .onDelete { files.remove(atOffsets: $0) }
                 PhotosPicker(selection: $photoPicks, maxSelectionCount: 10, matching: .any(of: [.images, .videos])) {
                     Label("Add photos or videos", systemImage: "photo.on.rectangle")
                 }

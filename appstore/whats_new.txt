@@ -1,3 +1,5 @@
+• Attachments on a fee, expense or any record now open on tap
+• Backup: leftovers of unfinished backups are removed from iCloud
 • Stock: a requirement can be partly delivered and stay open for the rest
 • Messages are sent before large background data
 • Law: when you are the client, a fee receipt is in your advocate's name

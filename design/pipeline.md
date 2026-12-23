@@ -276,3 +276,9 @@ Built (branch `dec22`): Stock requirements can be **partly delivered** on iPhone
 - Notice a minute after the deadline: owner "review it", assignees "give the reason" (local notifications; the phone must have opened the app since the task was made).
 - Extending the deadline is the only action that gives the point back (finished within the new deadline). A new deadline missed again asks for new reasons.
 - Limits: older apps do not understand `taskLate` (they show nothing, lose nothing). Reasons are not part of the task re-send used when a phone gets its data back from others; they come back with a backup only. A task with no chat (personal) keeps its reasons on the own devices only.
+
+## 24 Dec 2026 — Law: matter disposed of (branch `deadline`, not released)
+
+- His words: "matter disposed off — means to close the matter. As there is no provision to close a case as of now." (It existed only as "Order passed — case closed" on a hearing and as the stage picker in the edit form.)
+- Built on all three: a "Matter disposed of" button on the matter (owner or case team). Asks the date, how it ended (Allowed, Partly allowed, Dismissed, Decreed, Withdrawn, Settled / compromise, Disposed with directions, Transferred, Abated, Other) and a note. Stage becomes Disposed; extras "Disposed on" (yyyy-MM-dd), "Disposal", "Disposal note". Dates still ahead are marked Done with "Not needed — matter disposed of."
+- A disposed matter shows a closed card with how and when, no "Next date awaited", and "Reopen the matter" (back to Pending, the earlier disposal is kept in the notes).

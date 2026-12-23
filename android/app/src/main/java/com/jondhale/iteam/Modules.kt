@@ -602,7 +602,10 @@ fun BizParentScreen(app: AppState, module: String, id: String, onBack: () -> Uni
                 }
             }
             // Law: the next date in court, or a clear nudge when there is none (13 Dec 2026 redesign).
-            if (parent != null && module == "legal" && !parent.deleted) item(key = "nextdate") {
+            if (parent != null && module == "legal" && !parent.deleted) item(key = "disposed") {
+                LawDisposeCard(app, parent, kids.filter { it.kind == "hearing" }, owner)
+            }
+            if (parent != null && module == "legal" && !parent.deleted && parent.status != "Disposed") item(key = "nextdate") {
                 val hearings = kids.filter { it.kind == "hearing" && !it.deleted }
                 val next = hearings.filter { (it.whenMs() ?: 0L) >= System.currentTimeMillis() - 86_400_000L && dayDiff(it.whenMs() ?: 0L) >= 0 }.minByOrNull { it.whenMs() ?: Long.MAX_VALUE }
                 val last = hearings.filter { (it.whenMs() ?: 0L) > 0 && dayDiff(it.whenMs()!!) < 0 }.maxByOrNull { it.whenMs() ?: 0L }

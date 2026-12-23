@@ -763,6 +763,7 @@ struct BizParentView: View {
             header(r, mine: mine, balance: bal)
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted && r.status != "Disposed" { nextDateCard(children.filter { $0.kind == "hearing" }, canAdd: mine || engine.conversation(r.convID)?.isGroup == true, matter: r) }
             if spec.module == "admissions" && r.parentID.isEmpty && !r.deleted { StudentPortalHeader(student: r, kids: Array(children)); SchoolSection(student: r, kids: Array(children)).lookRows() }
+            if spec.module == "legal" && r.parentID.isEmpty && !r.deleted && !isClient { LawDisposeSection(matter: r, hearings: children.filter { $0.kind == "hearing" }, canClose: mine) }
             if spec.module == "procurement" { QuoteCompareSection(quotes: children.filter { $0.kind == "quote" }, canPick: mine).lookRows() }
             if spec.module == "legal" && r.parentID.isEmpty && !r.deleted { LawShareSection(matter: r, children: children).lookRows() }
             if spec.module == "legal" && LawPro.on && !isClient { LawSheetSection(matter: r).lookRows() }

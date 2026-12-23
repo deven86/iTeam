@@ -373,6 +373,7 @@ private fun MatterDetail(m: Rec, tick: Int, onClose: () -> Unit) {
             if (next == null && !isDone(m) && !m.deleted) { Btn(if (last != null) "Add next date" else "Add first hearing") { adding = sp.kind("hearing") }; Spacer(Modifier.width(8.dp)) }
             if (hearings.isNotEmpty()) SoftBtn("Hearing history PDF") { hearingHistory(m, hearings) }
         }
+        LawDisposePc(m, hearings, owner)
         passedOpen.forEach { h ->
             Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Look.orange.copy(alpha = 0.12f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text("Date passed: " + dateText(h.date!!) + " — " + h.title.ifEmpty { "Hearing" }, color = Look.orangeText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)

@@ -571,3 +571,39 @@ object SchoolPaper {
     }
     fun fmtMarks(v: Double) = if (v % 1.0 == 0.0) "%.0f".format(v) else "%.1f".format(v)
 }
+
+
+// MARK: Law — matter disposed of = the matter is closed (24 Dec 2026), same as the iPhone.
+
+object LawDispose {
+    val results = listOf("Allowed", "Partly allowed", "Dismissed", "Decreed", "Withdrawn", "Settled / compromise", "Disposed with directions", "Transferred", "Abated", "Other")
+    const val ON = "Disposed on"; const val HOW = "Disposal"; const val NOTE = "Disposal note"
+    private fun iso() = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+    fun isoDay(ms: Long): String = iso().format(java.util.Date(ms))
+    fun day(s: String): String = runCatching { java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault()).format(iso().parse(s)!!) }.getOrDefault(s)
+    /** "Allowed · 24 Dec 2026" */
+    fun line(m: Rec): String = listOf(m.extra(HOW), m.extra(ON).let { if (it.isEmpty()) "" else day(it) }).filter { it.isNotEmpty() }.joinToString(" · ")
+}
+
+/** Closes the matter: stage Disposed with the date, how it ended and a note; dates still ahead are marked not needed. */
+fun Sync.lawDispose(m: Rec, hearings: List<Rec>, onMs: Long, how: String, note: String) {
+    val p = JSONObject(m.p.toString()).put("status", "Disposed")
+    val x = p.optJSONObject("extra") ?: JSONObject().also { p.put("extra", it) }
+    x.put(LawDispose.ON, LawDispose.isoDay(onMs)).put(LawDispose.HOW, how)
+    if (note.isBlank()) x.remove(LawDispose.NOTE) else x.put(LawDispose.NOTE, note.trim())
+    saveBiz(p, m.conv)
+    val today = System.currentTimeMillis() - System.currentTimeMillis() % 86_400_000L - 86_400_000L
+    hearings.filter { it.status == "Upcoming" && !it.deleted && ((it.due ?: it.date) ?: 0L) >= today }.forEach { h ->
+        val n = h.s("notes")
+        saveBiz(JSONObject(h.p.toString()).put("status", "Done").put("notes", (if (n.isEmpty()) "" else n + "\n") + "Not needed — matter disposed of."), h.conv)
+    }
+}
+
+/** A matter that is restored, remanded or taken up again: back to Pending; the earlier disposal stays in the notes. */
+fun Sync.lawReopen(m: Rec) {
+    val p = JSONObject(m.p.toString()).put("status", "Pending")
+    val was = LawDispose.line(m)
+    if (was.isNotEmpty()) { val n = m.s("notes"); p.put("notes", (if (n.isEmpty()) "" else n + "\n") + "Earlier disposed of: $was. Reopened " + LawDispose.day(LawDispose.isoDay(System.currentTimeMillis())) + ".") }
+    p.optJSONObject("extra")?.let { it.remove(LawDispose.ON); it.remove(LawDispose.HOW); it.remove(LawDispose.NOTE) }
+    saveBiz(p, m.conv)
+}

@@ -267,3 +267,12 @@ Built (branch `dec22`): Stock requirements can be **partly delivered** on iPhone
 - Step 2 (after everyone has updated; enforce the minimum version first): the owner switches it on per company. Then a day's record is a few hundred bytes instead of ~110–190 KB.
 - Known limits: an iPhone on an older build that re-saves a day (punch out, owner edit) drops the photo reference; the server keeps a file 45 days, so a device that never fetched a photo in that time cannot get it later (owner/admin iPhones fetch on arrival; Android fetches when the person's day list is opened); old records keep their inline photos until the keep-limit removes them; the Android and PC company screens have no switch yet (set it on iPhone).
 - Backup: "Attachments" and "PunchPhotos" folders now count as media (uploaded once in "changes only" mode) instead of riding in the data archive every time.
+
+## 23 Dec 2026 — task deadline, reasons and review (branch `deadline`, not released)
+
+- His words: a task not completed before the deadline turns red and the owner is told to update or take action; completed after the deadline = no badge point, shown as such; the owner gets a Review button; the assignee(s) must give the cause; the owner acts on the cause.
+- Built on all three: the due date is the deadline (label changed on iPhone). Missed → red card, labels "Give reason" / "Review deadline" / "No badge point". New event `taskLate` (kind `cause` with text, or kind `action` with action extended|accepted|rejected, note, newDue). Reasons and the decision are kept per task (`lateRaw` on iPhone, `late` on Android/PC), written into the chat and the task history.
+- Points: within deadline 3, after deadline 0 (was 1), no deadline 1 — company leaderboard on iPhone and Android, Pro score on iPhone, today's score on iPhone.
+- Notice a minute after the deadline: owner "review it", assignees "give the reason" (local notifications; the phone must have opened the app since the task was made).
+- Extending the deadline is the only action that gives the point back (finished within the new deadline). A new deadline missed again asks for new reasons.
+- Limits: older apps do not understand `taskLate` (they show nothing, lose nothing). Reasons are not part of the task re-send used when a phone gets its data back from others; they come back with a backup only. A task with no chat (personal) keeps its reasons on the own devices only.

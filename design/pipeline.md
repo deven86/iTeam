@@ -287,3 +287,30 @@ Built (branch `dec22`): Stock requirements can be **partly delivered** on iPhone
 - iPhone build 208: internal testers + external group (Beta App Review pending). Android 1.0.577: website + Play closed-test draft. Windows 1.0.145.
 - Carries the task deadline review, Law "Matter disposed of", and the receiving side of punch photos as files (build 207 / 1.0.573 had been internal only). The per-company switch stays off; minimum versions not raised.
 - Not sent to the App Store (not asked).
+
+## 24 Dec 2026 — Watch: sender's picture on notifications, and a chat-first watch app (pipeline, not built)
+
+His words: "when a notification is sent or shown by Apple Watch or android watch it should show the display picture of the user not iTeam logo. Also when the app is opened it should show the chats and when clicked we should be able to chat from there like WhatsApp has. Check WhatsApp first and interface we have to create something similar not same."
+
+What WhatsApp does (checked 24 Dec 2026, for reference only — ours must look like iTeam, not like WhatsApp):
+- Apple Watch app (Nov 2025, watchOS 10+): opens on the chat list; read full messages and more history; write, dictate or send a voice message; emoji reactions; clear pictures and stickers; call notifications.
+- Wear OS app (2023, Wear OS 3+): a separate app linked with a code; last chats with a preview line; start a chat, reply by text, voice message, emoji and quick replies; works without the phone nearby.
+
+What iTeam has today:
+- Apple Watch app exists (iTeamWatch): opens on a tile board (punch, approvals, today, chats…); Chats is one tile; the chat screen has quick replies. It gets its data from the iPhone (snapshot), not on its own.
+- iPhone notification extension (iTeamNotify) already unlocks the preview ("Rahul: Draft is ready") but does not attach the sender's picture, so the watch shows the iTeam icon.
+- Android: no Wear OS app; notifications are plain (no person/picture), so a paired watch shows the app icon.
+
+To build:
+1. Sender's picture on notifications
+   - iPhone + Apple Watch: turn message notifications into "communication notifications" (sender name + display picture; group picture for groups; the fluffy cat when there is none). Needs Apple's Communication Notifications capability on the app id and the picture cached where the extension can read it (shared app group).
+   - Android + Wear OS: message-style notifications with the sender as a person with their picture, grouped per chat, with a Reply action that works from the watch.
+   - Limit to tell him: Apple decides the final layout; the small app badge on the picture cannot be removed.
+2. Apple Watch opens on Chats
+   - First screen = chat list: display picture, name, last line, time, unread count; pinned first. The tile board (punch, approvals, today) moves one swipe away so nothing is lost.
+   - Chat screen: full messages, more history on scroll, pictures; reply by dictation, scribble/keyboard, quick replies, emoji reaction, voice note.
+   - Own look: iTeam glass style and chat-box themes, not WhatsApp's green list.
+   - Stays a companion of the iPhone (the phone holds the keys); say so honestly — no chatting when the phone is unreachable, unless a later phase gives the watch its own link to the relay.
+3. Wear OS app (new, Android)
+   - Same two screens. Phase 1 as a companion of the phone (data layer), so no second login or key hand-over. Needs a new Play listing form factor and testing on a real watch (emulator only in CI).
+4. Order: notification pictures first (small, helps every watch at once), then Apple Watch chat-first screen, then Wear OS app.

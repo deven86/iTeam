@@ -314,3 +314,12 @@ To build:
 3. Wear OS app (new, Android)
    - Same two screens. Phase 1 as a companion of the phone (data layer), so no second login or key hand-over. Needs a new Play listing form factor and testing on a real watch (emulator only in CI).
 4. Order: notification pictures first (small, helps every watch at once), then Apple Watch chat-first screen, then Wear OS app.
+
+## 24 Dec 2026 (evening) — Christmas and New Year Home theme; casual leave limit
+
+- His words: Christmas and New Year theme free for everyone till 15 January, then the regular theme; on by default; energetic, following the time of day; at night Santa flying and throwing gifts; at New Year fireworks and the countdown; from 1 January a motivational message on a banner behind a plane.
+- One drawing source: `tools/festive/scene.js`; `gen.py` writes `FestiveScene.swift` and `FestiveScene.kt` (shared by Android and the PC); `preview.js` draws it on this machine. Dates, countdown and the 15 daily messages: `Festive.swift` / `Festive.kt`. Ends by itself at the start of 16 January 2027 on each device's clock; the person's own Home theme was never touched and comes back.
+- Shown behind the chat list on phones, behind the whole app on the PC. In front of the chats once per app start (taps go through): Santa at night until 30 December, the plane from 1 January. On 31 December at midnight: the last ten seconds and fireworks over the screen if the app is open.
+- Off switch: iPhone Home screen theme; Android Settings → Appearance; PC Settings → Home screen themes (choosing any other theme also turns it off).
+- Attendance: "Attendance to have limited casual leave to be fixed in rules and regulations." Company rule `casualPerYear` (days, January–December, nil = no limit) and `casualBlock` (more = not allowed; else unpaid). The person sees the days left when applying; owner/admin sees used/limit when deciding and can make an exception. Counted: paid leave whose type contains "casual". A leave is counted in the year it starts. Limit is off until the owner sets it.
+- Limit of the rule: an older iPhone app that saves the company rules drops the new fields (known behaviour of new company fields).

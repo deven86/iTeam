@@ -55,7 +55,7 @@ struct FestiveBackdrop: View {
             Canvas(rendersAsynchronously: true) { g, size in Festive.paint(g, size, t, d) }
                 .overlay(alignment: .top) {
                     // Only a light touch behind the title, gone before the scene begins.
-                    if scheme == .light && tone < 0.42 { veil(.white, 0.42) } else if scheme == .dark && tone > 0.55 { veil(.black, 0.42) }
+                    if scheme == .light && tone < 0.42 { veil(.white, 0.66) } else if scheme == .dark && tone > 0.55 { veil(.black, 0.42) }
                 }
         }
         .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
@@ -116,5 +116,25 @@ struct FestiveFront: View {
         pass = nil; midnight = true
         try? await Task.sleep(for: .seconds(max(0, now + 24)))
         midnight = false
+    }
+}
+
+/// At night the scene is dark: in a light look the chat list takes the dark look over it, or its titles could not be read.
+struct FestiveNight: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.look) private var look
+    @Environment(\.accessibilityReduceTransparency) private var plain
+    @State private var night = Festive.tone(Festive.at()) < 0.42
+    private let tick = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
+    func body(content: Content) -> some View {
+        // A look that is light by design keeps its light cards, so it keeps its dark text too (a stronger veil helps the title).
+        let other = LookManager.shared.resolve(systemScheme: .dark, reduceTransparency: plain)
+        let dark = night && scheme == .light && other.colorScheme != .light
+        let l = dark ? other : look
+        content
+            .environment(\.look, l)
+            .environment(\.colorScheme, dark ? .dark : scheme)
+            .toolbarColorScheme(dark ? .dark : nil, for: .navigationBar)
+            .onReceive(tick) { _ in let n = Festive.tone(Festive.at()) < 0.42; if n != night { night = n } }
     }
 }

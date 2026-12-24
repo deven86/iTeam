@@ -600,7 +600,7 @@ struct SkyBackground: ViewModifier {
     /// A premium Home screen theme, when one is chosen and owned.
     var scene = ""
     func body(content: Content) -> some View {
-        if scene == Festive.slug { content.scrollContentBackground(.hidden).background { FestiveBackdrop() }.overlay { FestiveFront() } }
+        if scene == Festive.slug { content.scrollContentBackground(.hidden).background { FestiveBackdrop() }.overlay { FestiveFront() }.modifier(FestiveNight()) }
         else if !scene.isEmpty { content.scrollContentBackground(.hidden).background { SceneHomeBackdrop(key: scene) } }
         else if on { content.scrollContentBackground(.hidden).background { TimeOfDayBackdrop() } } else { content }
     }

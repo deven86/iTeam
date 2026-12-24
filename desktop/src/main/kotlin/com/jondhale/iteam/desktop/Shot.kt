@@ -35,6 +35,13 @@ fun main(args: Array<String>) {
     shot(out, "21-home-india-dark", "tasks", Triple("midnight", "violet", "aurora")) { Look.chooseScene("india"); Look.chooseChatScene("") }
     shot(out, "22-chat-wonders2", "chats", Triple("glass", "teal", "aurora")) { Look.chooseScene(""); Look.chooseChatScene("wall:wonders2") }
     Look.chooseScene(""); Look.chooseChatScene("")
+    // Christmas and New Year (Festive.kt): day, Santa's night, the plane, in the light and the dark look.
+    fun clock(s: String) { com.jondhale.iteam.Festive.shift = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).parse(s)!!.time - System.currentTimeMillis() }
+    shot(out, "60-festive-day", "chats", Triple("glass", "blue", "aurora")) { clock("2026-12-25 11:00"); Look.chooseScene("festive"); Look.chooseChatScene("") }
+    shot(out, "61-festive-night-light", "tasks", Triple("glass", "blue", "aurora")) { clock("2026-12-25 21:30") }
+    shot(out, "62-festive-night-dark", "chats", Triple("midnight", "violet", "aurora")) { clock("2026-12-25 21:30") }
+    shot(out, "63-festive-newyear", "today", Triple("glass", "blue", "aurora")) { clock("2027-01-02 11:00") }
+    com.jondhale.iteam.Festive.shift = 0; Look.chooseScene("")
     shot(out, "23-modules", "modules", Triple("glass", "blue", "aurora")) {}
     shot(out, "24-school", "modules", Triple("glass", "blue", "aurora")) { ShotStart.module = "admissions" }
     shot(out, "25-student", "modules", Triple("glass", "blue", "aurora")) { ShotStart.module = "admissions"; ShotStart.record = "st1" }

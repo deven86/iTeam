@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -500,7 +501,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         // One screen asked for by name: open it and stay, the script outside presses its buttons.
         Probe.pageToOpen()?.let { stack.clear(); push(it); Probe.mark(0, "page " + Probe.page); return@LaunchedEffect }
         if (Probe.page == "tips") { Probe.mark(0, "page tips"); return@LaunchedEffect }      // stays on the chat list
-        if (Probe.page.startsWith("wonder")) {                // Wonders of the World: Home with it on, or one scene / the preview on top
+        if (Probe.page.startsWith("wonder") || Probe.page.startsWith("festive")) {                // Wonders of the World: Home with it on, or one scene / the preview on top
             app.tick++
             Probe.mark(0, "page " + Probe.page); return@LaunchedEffect
         }
@@ -660,7 +661,12 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         Box(Modifier.padding(pad)) {
             val go: (Page) -> Unit = { push(it) }
             when (val id = tabs[tab].id) {
-                "chats" -> ChatList(app, status, pastedInvite, open = go)
+                // The festive theme's night sky is dark: the chat list takes the dark look over it, or its titles could not be read.
+                "chats" -> if (Festive.active() && app.store.prefBool(Festive.PREF, true) && Festive.tone() < 0.42 && MaterialTheme.colorScheme.background.luminance() >= 0.3f)
+                    MaterialTheme(colorScheme = LookState.scheme(true)) {
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { ChatList(app, status, pastedInvite, open = go) }
+                    }
+                    else ChatList(app, status, pastedInvite, open = go)
                 "tasks" -> TasksTab(app, open = go)
                 "approvals" -> ApprovalsScreen(app, onBack = null, open = go)
                 "dashboard" -> DashboardScreen(app, onBack = null)

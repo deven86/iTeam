@@ -85,9 +85,10 @@ private fun Sync.inboxAttendance(forMe: MutableList<InboxItem>, mine: MutableLis
                 val theirs = member?.d?.optString("userID").orEmpty()
                 if (isStaff(c, me) && theirs != me) {
                     val swapWaiting = leaveSwapCover(r)?.status == "waiting"
-                    val paid = if (l.optBoolean("late")) false else l.optBoolean("paid", true)
+                    val overCasual = casualState(company, r)?.over == true
+                    val paid = if (l.optBoolean("late") || overCasual) false else l.optBoolean("paid", true)
                     forMe += InboxItem("att:" + r.id, "Leave", 0xFF5856D6, "$who — ${l.optString("type")} leave",
-                        span + if (swapWaiting) " · colleague hasn't agreed to the duty swap yet" else l.optString("reason").let { if (it.isEmpty()) "" else " · $it" },
+                        span + if (swapWaiting) " · colleague hasn't agreed to the duty swap yet" else l.optString("reason").let { if (it.isEmpty()) "" else " · $it" } + (if (overCasual) " · over the casual leave limit, will be unpaid" else ""),
                         since = r.created, company = cname, quick = !swapWaiting,
                         approve = if (swapWaiting) null else ({ attDecideLeave(r, true, paid) }),
                         reject = { _ -> attDecideLeave(r, false, l.optBoolean("paid", true)) }, open = open)

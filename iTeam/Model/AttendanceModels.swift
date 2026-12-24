@@ -124,6 +124,10 @@ struct AttCompanyData: Codable, Equatable {
     var leaveNoticeDays: Int? = nil
     /// Leave asked later than the notice rule: true = not allowed at all; nil/false = allowed but unpaid (15 Dec 2026).
     var leaveLateBlock: Bool? = nil
+    /// Paid casual leave each person has in a calendar year, in days (nil / 0 = no limit) (24 Dec 2026).
+    var casualPerYear: Int? = nil
+    /// Casual leave beyond that: true = cannot be asked for at all; nil/false = allowed but unpaid.
+    var casualBlock: Bool? = nil
     var currency: String? = nil
     /// Punch photos are kept this many days, then deleted from every phone (nil = 60).
     var photoDays: Int? = nil
@@ -196,6 +200,25 @@ enum LeaveRule {
         guard let n = c.leaveNoticeDays, n > 0 else { return nil }
         let late = c.leaveLateBlock == true ? "Leave asked later is not accepted." : "Leave applied later is unpaid, even if it is approved."
         return "Company rule: apply for leave at least \(n) day\(n == 1 ? "" : "s") before it starts. \(late) Sick leave is exempt, with a medical certificate attached."
+    }
+    // MARK: Casual leave limit (24 Dec 2026)
+    struct Casual { let limit: Double, used: Double, asks: Double; var left: Double { max(0, limit - used) }; var over: Bool { asks > left } }
+    static func isCasual(_ type: String) -> Bool { let t = type.lowercased().trimmingCharacters(in: .whitespaces); return t.contains("casual") || t == "cl" }
+    /// Where this leave stands against the yearly limit; nil when there is no limit or it is not casual leave.
+    /// Counted: this person's paid casual leave starting in the same calendar year — approved, and (for the person asking) still waiting.
+    static func casual(_ c: AttCompanyData, _ d: AttLeaveData, member: String, leaves: [AttRecord], except: String = "", waiting: Bool) -> Casual? {
+        guard let n = c.casualPerYear, n > 0, isCasual(d.type) else { return nil }
+        let cal = Calendar.current, year = cal.component(.year, from: d.from)
+        var used = 0.0
+        for r in leaves where r.kind == "leave" && r.memberID == member && r.id != except && !r.deleted && (r.status == "approved" || (waiting && r.status == "pending")) {
+            let l = r.leave
+            if l.paid && l.late != true && isCasual(l.type) && cal.component(.year, from: l.from) == year { used += l.days }
+        }
+        return Casual(limit: Double(n), used: used, asks: d.days)
+    }
+    static func casualText(_ c: AttCompanyData) -> String? {
+        guard let n = c.casualPerYear, n > 0 else { return nil }
+        return "Company rule: \(n) day\(n == 1 ? "" : "s") of paid casual leave a year (January to December). " + (c.casualBlock == true ? "More than that is not accepted." : "More than that is unpaid.")
     }
     /// Sick leave cannot be planned: it is exempt from the notice rule, but needs the medical certificate attached.
     static func isSick(_ type: String) -> Bool {

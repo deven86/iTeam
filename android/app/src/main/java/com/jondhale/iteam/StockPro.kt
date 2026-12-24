@@ -423,6 +423,28 @@ fun CompanyProfileScreen(app: AppState, id: String, onBack: () -> Unit, open: (P
                 }, Modifier.padding(vertical = 8.dp)) { Text(tr("Share company report")) }
             }
             if (canEdit) item {
+                SectionTitle(tr("Casual leave limit"))
+                val lim = c.optInt("casualPerYear", 0)
+                fun setLim(n: Int) { val nd = JSONObject(c.toString()); if (n <= 0) { nd.remove("casualPerYear"); nd.remove("casualBlock") } else nd.put("casualPerYear", n); app.bg { app.sync.attSaveCompany(rec, nd) } }
+                Row(Modifier.horizontalScrollSafe()) {
+                    (listOf(0, 6, 8, 10, 12, 15) + lim).distinct().sorted().forEach { n ->
+                        FilterChip(lim == n, { setLim(n) }, { Text(if (n == 0) tr("No limit") else "$n " + tr("days a year")) }, Modifier.padding(end = 6.dp))
+                    }
+                }
+                if (lim > 0) {
+                    Row(Modifier.horizontalScrollSafe().padding(top = 4.dp)) {
+                        FilterChip(false, { setLim(maxOf(1, lim - 1)) }, { Text("− 1 " + tr("day")) }, Modifier.padding(end = 6.dp))
+                        FilterChip(false, { setLim(minOf(60, lim + 1)) }, { Text("+ 1 " + tr("day")) }, Modifier.padding(end = 6.dp))
+                    }
+                    val stop = c.optBoolean("casualBlock")
+                    Row(Modifier.horizontalScrollSafe().padding(top = 4.dp)) {
+                        FilterChip(!stop, { val nd = JSONObject(c.toString()); nd.remove("casualBlock"); app.bg { app.sync.attSaveCompany(rec, nd) } }, { Text(tr("More: allowed, but unpaid")) }, Modifier.padding(end = 6.dp))
+                        FilterChip(stop, { val nd = JSONObject(c.toString()).put("casualBlock", true); app.bg { app.sync.attSaveCompany(rec, nd) } }, { Text(tr("More: not allowed")) })
+                    }
+                }
+                Text(tr("Paid casual leave for each person, January to December. Everyone sees the days left when they apply. The owner and admins can still make an exception."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (canEdit) item {
                 SectionTitle(tr("Leave notice"))
                 val cur = c.optInt("leaveNoticeDays", 0)
                 Row(Modifier.horizontalScrollSafe()) {

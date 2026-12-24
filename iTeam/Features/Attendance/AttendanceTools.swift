@@ -500,6 +500,10 @@ struct AttLeaveDetail: View {
         }
     }
 
+    private func casual(_ data: AttData, _ l: AttRecord) -> LeaveRule.Casual? {
+        LeaveRule.casual(data.c, l.leave, member: l.memberID, leaves: recs, except: l.id, waiting: false)
+    }
+
     private func form(_ data: AttData, _ l: AttRecord) -> some View {
         let d = l.leave
         let staff = data.c.isStaff(engine.me)
@@ -556,6 +560,11 @@ struct AttLeaveDetail: View {
                     } else {
                         Toggle("Paid leave", isOn: $paid)
                     }
+                    if let q = casual(data, l) {
+                        Label("Casual leave this year: \(q.used.formatted()) of \(q.limit.formatted()) days used, this asks for \(q.asks.formatted())." + (q.over ? " Over the limit — unpaid unless you switch Paid on as an exception." : ""),
+                              systemImage: q.over ? "exclamationmark.triangle.fill" : "calendar.badge.checkmark")
+                            .font(.footnote.bold()).foregroundStyle(q.over ? .orange : .secondary)
+                    }
                     if LeaveRule.isSick(d.type) && d.files.isEmpty {
                         Label("Sick leave with no medical certificate attached. Ask for it before approving.", systemImage: "cross.case.fill")
                             .font(.footnote.bold()).foregroundStyle(.red)
@@ -584,7 +593,7 @@ let swapWaiting = recs.first(where: { $0.kind == "roster" && !$0.deleted && $0.r
                 ShareMenu(title: "Leave — \(data.name(l.memberID, engine))", text: { AttExport.leaveText(data, l, engine: engine) }, module: "Attendance", icon: "person.badge.clock.fill", colors: [0x11998E, 0x38EF7D])
             }
         }
-        .onAppear { if !loaded { loaded = true; paid = LeaveRule.lateForStaff(data.c, d, asked: l.createdAt) ? false : d.paid } }
+        .onAppear { if !loaded { loaded = true; paid = LeaveRule.lateForStaff(data.c, d, asked: l.createdAt) || casual(data, l)?.over == true ? false : d.paid } }
         .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) { Button("OK") {} }
     }
 
@@ -657,13 +666,26 @@ struct AttLeaveEditor: View {
                 DatePicker("To", selection: $d.to, in: d.from..., displayedComponents: .date)
                 if Calendar.current.isDate(d.from, inSameDayAs: d.to) { Toggle("Half day", isOn: $d.halfDay) }
                 Picker("Type", selection: $d.type) { ForEach(company.company.leaveTypes, id: \.self) { Text($0).tag($0) } }
+                if let q = casual {
+                    LabeledContent("Casual leave left this year", value: "\(q.left.formatted()) of \(q.limit.formatted()) days")
+                    if casualBlocked {
+                        Label("This asks for \(q.asks.formatted()) days, more than the casual leave left. Make it shorter, choose another type, or speak to your admin.", systemImage: "xmark.octagon.fill")
+                            .font(.footnote.bold()).foregroundStyle(.red)
+                    } else if q.over && !staff {
+                        Label("More than the casual leave left — this leave will be unpaid. To keep the days you have paid, ask for them separately.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote.bold()).foregroundStyle(.orange)
+                    } else if q.over {
+                        Label("More than the casual leave left. Switch Paid leave off, or keep it on as an exception.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote.bold()).foregroundStyle(.orange)
+                    }
+                }
                 if lateBlocked {
                     Label("Too late to apply: the company needs \(company.company.leaveNoticeDays ?? 0) days' notice. Pick a later date, or speak to your admin.", systemImage: "xmark.octagon.fill")
                         .font(.footnote.bold()).foregroundStyle(.red)
                 } else if lateLeave {
                     Label("Applied late — this leave will be unpaid, unless the owner or an admin makes an exception.", systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote.bold()).foregroundStyle(.orange)
-                } else {
+                } else if !casualUnpaid {
                     Toggle(staff ? "Paid leave" : "Request as paid leave", isOn: $d.paid)
                 }
                 TextField("Reason", text: $d.reason, axis: .vertical)
@@ -671,6 +693,7 @@ struct AttLeaveEditor: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(d.days.formatted()) day\(d.days == 1 ? "" : "s")")
                     if let rule = LeaveRule.ruleText(company.company) { Text(rule) }
+                    if let rule = LeaveRule.casualText(company.company) { Text(rule) }
                 }
             }
             Section {
@@ -715,7 +738,7 @@ struct AttLeaveEditor: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) { Button(staff ? "Save" : "Send") { save() }.disabled((member == nil && who.isEmpty) || (swapOn && swapTo.isEmpty) || lateBlocked || needsCertificate) }
+            ToolbarItem(placement: .confirmationAction) { Button(staff ? "Save" : "Send") { save() }.disabled((member == nil && who.isEmpty) || (swapOn && swapTo.isEmpty) || lateBlocked || casualBlocked || needsCertificate) }
         }
         .onAppear { if let t = company.company.leaveTypes.first, !company.company.leaveTypes.contains(d.type) { d.type = t } }
         .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) { Button("OK") {} }
@@ -725,11 +748,21 @@ struct AttLeaveEditor: View {
     private var lateLeave: Bool { !staff && !LeaveRule.isSick(d.type) && LeaveRule.isLate(company.company, from: d.from) }
     /// The company does not accept late requests at all.
     private var lateBlocked: Bool { lateLeave && company.company.leaveLateBlock == true }
+    /// Where this request stands against the yearly casual leave.
+    private var casual: LeaveRule.Casual? {
+        let mid = member?.id ?? who
+        guard !mid.isEmpty, (company.company.casualPerYear ?? 0) > 0 else { return nil }
+        return LeaveRule.casual(company.company, d, member: mid, leaves: engine.attAll("leave", company: company.id), waiting: true)
+    }
+    private var casualBlocked: Bool { !staff && company.company.casualBlock == true && casual?.over == true }
+    private var casualUnpaid: Bool { !staff && casual?.over == true }
     /// Sick leave is exempt from the notice rule, but the employee must attach the medical certificate.
     private var needsCertificate: Bool { !staff && LeaveRule.isSick(d.type) && d.files.isEmpty }
 
     private func save() {
         guard let m = member ?? recs.first(where: { $0.id == who }) else { return }
+        if !Calendar.current.isDate(d.from, inSameDayAs: d.to) { d.halfDay = false }
+        if casualUnpaid { d.paid = false }
         if lateLeave { d.paid = false; d.late = true }
         if !Calendar.current.isDate(d.from, inSameDayAs: d.to) { d.halfDay = false }
         if d.to < d.from { d.to = d.from }
@@ -1041,6 +1074,18 @@ struct AttSettingsView: View {
                 Stepper("Allowed distance: \(Int(d.radius)) m", value: $d.radius, in: 50...2000, step: 50)
             } header: { Text("Office location") } footer: { Text("Punches farther than this are allowed but flagged ⚠️.") }
             Section("Leave types (comma separated)") { TextField("Casual, Sick, Earned", text: $types) }
+            Section {
+                Toggle("Limit casual leave", isOn: Binding(get: { (d.casualPerYear ?? 0) > 0 }, set: { d.casualPerYear = $0 ? 12 : nil }))
+                if let n = d.casualPerYear, n > 0 {
+                    Stepper("\(n) paid day\(n == 1 ? "" : "s") a year", value: Binding(get: { d.casualPerYear ?? 12 }, set: { d.casualPerYear = $0 }), in: 1...60)
+                    Picker("More than this", selection: Binding(get: { d.casualBlock == true }, set: { d.casualBlock = $0 ? true : nil })) {
+                        Text("Allowed, but unpaid").tag(false)
+                        Text("Not allowed").tag(true)
+                    }
+                }
+            } header: { Text("Casual leave limit") } footer: {
+                Text("For each person, January to December. Everyone sees how many days they have left when they apply. The owner and admins can still make an exception. Needs a leave type with the word “Casual”.")
+            }
             Section {
                 Picker("Apply before", selection: Binding(get: { [0, 1, 3, 7, 15, 30].contains(d.leaveNoticeDays ?? 0) ? (d.leaveNoticeDays ?? 0) : -1 },
                                                          set: { d.leaveNoticeDays = $0 == -1 ? 2 : ($0 == 0 ? nil : $0) })) {

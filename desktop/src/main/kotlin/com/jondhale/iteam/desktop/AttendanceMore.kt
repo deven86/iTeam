@@ -73,7 +73,8 @@ fun AttLeaves(company: Rec, staff: Boolean, tick: Int) {
             val sub = "${l.d.optString("type")} · ${from?.let { dmy(it) } ?: ""}" + (if (to != null && from != null && AttData.key(to) != AttData.key(from)) " → ${dmy(to)}" else "") +
                 (if (l.d.optBoolean("halfDay")) " · half day" else " · $days day${if (days == 1L) "" else "s"}") + (if (l.status == "approved") (if (l.d.optBoolean("paid", true)) " · paid" else " · unpaid") else "") +
                 l.d.optString("reason").takeIf { it.isNotEmpty() }?.let { " — $it" }.orEmpty()
-            LineRow(memberName(l.s("memberID")), sub, statusPill(l.status)) {
+            val q = if (staff && l.status == "pending") Engine.sync.casualState(company, l) else null
+            LineRow(memberName(l.s("memberID")), sub + (q?.let { " · " + it.staffText + (if (it.over) " Over the limit." else "") } ?: ""), statusPill(l.status)) {
                 if (staff && l.status == "pending") {
                     SoftBtn("Approve paid", color = Look.greenText) { bg { Engine.sync.attDecideLeave(l, true, true) }; Toast.show("Leave approved") }; Spacer(Modifier.width(4.dp))
                     SoftBtn("Unpaid") { bg { Engine.sync.attDecideLeave(l, true, false) } }; Spacer(Modifier.width(4.dp))
@@ -108,6 +109,14 @@ private fun LeaveSheet(company: Rec, staff: Boolean, mine: Rec?, onClose: () -> 
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { Checkbox(half, { half = it }); Text("Half day", color = Look.ink)
                 if (staff && forOther) { Spacer(Modifier.width(16.dp)); Checkbox(paid, { paid = it }); Text("Paid leave", color = Look.ink) } }
         }
+        val fMs = parseDay(from); val tMs = if (to.isBlank()) fMs else parseDay(to)
+        val casual = if (fMs != null && tMs != null && who.isNotEmpty()) Engine.sync.casualState(company, who, type, fMs, tMs, half, waiting = true) else null
+        if (casual != null) {
+            Text("Casual leave left this year: " + casual.leftText, color = Look.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            if (casual.over) Text(if (staff && forOther) "More than the casual leave left. Untick Paid leave, or keep it as an exception."
+                else if (company.d.optBoolean("casualBlock")) "More than the casual leave left. Make it shorter, choose another type, or speak to your admin."
+                else "More than the casual leave left — this leave will be unpaid. To keep the days you have paid, ask for them separately.", color = Look.redText, fontSize = 13.sp)
+        }
         FormSection("3  Reason") { Field(reason, { reason = it }, "", Modifier.fillMaxWidth(), singleLine = false, minHeight = 70, label = "Reason") }
         Text(if (staff && forOther) "Recorded by you, so it's approved at once." else "Goes to the owner and admins for approval.", color = Look.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         if (err.isNotEmpty()) Text(err, color = Look.redText, fontSize = 13.sp)
@@ -118,7 +127,9 @@ private fun LeaveSheet(company: Rec, staff: Boolean, mine: Rec?, onClose: () -> 
                 if (t < f) { err = "The end date is before the start date."; return@Btn }
                 val member = Engine.store.attRec(who) ?: return@Btn
                 val direct = staff && forOther
-                val d = AttData.leave(f, t, half, type, if (direct) paid else true, reason.trim())
+                val over = !direct && casual?.over == true
+                if (over && company.d.optBoolean("casualBlock")) { err = "Not enough casual leave left this year."; return@Btn }
+                val d = AttData.leave(f, t, half, type, if (direct) paid else !over, reason.trim())
                 bg { Engine.sync.attSaveLeave(company, member, null, d, if (direct) "approved" else "pending") }
                 Toast.show(if (direct) "Leave saved" else "Leave request sent"); onClose()
             } }

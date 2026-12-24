@@ -563,6 +563,31 @@ fun leaveLateForStaff(comp: JSONObject, r: Rec): Boolean {
     return r.d.optBoolean("late") || leaveIsLate(comp, SwiftDate.toMillis(r.d.optDouble("from")), r.created)
 }
 
+/** Casual leave limit (24 Dec 2026), same as the iPhone: paid casual days a person has in a calendar year. */
+class CasualState(val limit: Double, val used: Double, val asks: Double) {
+    val left get() = (limit - used).coerceAtLeast(0.0)
+    val over get() = asks > left
+    private fun n(v: Double) = if (v % 1.0 == 0.0) v.toInt().toString() else v.toString()
+    val leftText get() = "${n(left)} of ${n(limit)} days"
+    val staffText get() = "Casual leave this year: ${n(used)} of ${n(limit)} days used, this asks for ${n(asks)}."
+}
+fun leaveIsCasual(type: String): Boolean = type.lowercase().trim().let { "casual" in it || it == "cl" }
+
+/** Null when the company has no limit or this is not casual leave. [waiting]: count requests not decided yet (for the person asking). */
+fun Sync.casualState(comp: Rec, memberID: String, type: String, fromMs: Long, toMs: Long, half: Boolean, except: String = "", waiting: Boolean): CasualState? {
+    val n = comp.d.optInt("casualPerYear", 0)
+    if (n <= 0 || !leaveIsCasual(type)) return null
+    val z = java.time.ZoneId.systemDefault()
+    fun year(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(z).year
+    fun days(a: Long, b: Long, h: Boolean): Double = if (h) 0.5 else (dayGap(a, b) + 1).coerceAtLeast(1).toDouble()
+    val used = attAll("leave", comp.id).filter { it.s("memberID") == memberID && it.id != except && !it.deleted && (it.status == "approved" || (waiting && it.status == "pending")) }
+        .filter { leaveIsCasual(it.d.optString("type")) && it.d.optBoolean("paid", true) && !it.d.optBoolean("late") }
+        .sumOf { val f = SwiftDate.toMillis(it.d.optDouble("from")); if (year(f) != year(fromMs)) 0.0 else days(f, SwiftDate.toMillis(it.d.optDouble("to")), it.d.optBoolean("halfDay")) }
+    return CasualState(n.toDouble(), used, days(fromMs, toMs, half))
+}
+/** For the owner / admin deciding on a request. */
+fun Sync.casualState(comp: Rec, r: Rec): CasualState? = casualState(comp, r.s("memberID"), r.d.optString("type"), SwiftDate.toMillis(r.d.optDouble("from")), SwiftDate.toMillis(r.d.optDouble("to")), r.d.optBoolean("halfDay"), r.id, false)
+
 fun Sync.attDecideLeave(l: Rec, approve: Boolean, paid: Boolean) {
     val company = store.attRec(l.s("companyID")) ?: return
     val member = store.attRec(l.s("memberID")) ?: return

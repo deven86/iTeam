@@ -100,8 +100,9 @@ enum Inbox {
                 let theirs = e.attRecord(r.memberID)?.member.userID ?? ""
                 if cd.isStaff(me) && theirs != me {
                     let swapWaiting = e.leaveSwapCover(r)?.status == "waiting"
-                    let paid: Bool = l.late == true ? false : l.paid
-                    let note: String = swapWaiting ? " · colleague hasn't agreed to the duty swap yet" : (l.reason.isEmpty ? "" : " · " + l.reason)
+                    let overCasual = (cd.casualPerYear ?? 0) > 0 && LeaveRule.casual(cd, l, member: r.memberID, leaves: e.attAll("leave", company: r.companyID), except: r.id, waiting: false)?.over == true
+                    let paid: Bool = l.late == true || overCasual ? false : l.paid
+                    let note: String = swapWaiting ? " · colleague hasn't agreed to the duty swap yet" : (l.reason.isEmpty ? "" : " · " + l.reason) + (overCasual ? " · over the casual leave limit, will be unpaid" : "")
                     var it = InboxItem(id: "att:" + r.id, module: "Leave", icon: "beach.umbrella.fill", color: 0x5856D6,
                                        title: "\(who) — \(l.type) leave", detail: span + note, since: r.createdAt)
                     it.company = cname; it.quick = !swapWaiting

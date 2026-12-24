@@ -125,6 +125,18 @@ fun CompanyProfileSheet(companyID: String, onClose: () -> Unit) {
                 Text("Admissions linked", color = Look.ink, fontSize = 13.sp)
             }
         }
+        if (staff) Group("Casual leave limit", "Paid casual leave for each person, January to December. Everyone sees the days left when they apply. You can still approve more as an exception.") {
+            val lim = c.optInt("casualPerYear", 0)
+            fun setLim(n: Int) { val nd = JSONObject(c.toString()); if (n <= 0) { nd.remove("casualPerYear"); nd.remove("casualBlock") } else nd.put("casualPerYear", n); save(nd) }
+            Choice((listOf(0, 6, 8, 10, 12, 15) + lim).distinct().sorted().map { it to (if (it == 0) "No limit" else "$it days") }, lim) { n -> setLim(n) }
+            if (lim > 0) {
+                Spacer(Modifier.height(8.dp))
+                Row { SoftBtn("− 1 day") { setLim(maxOf(1, lim - 1)) }; Spacer(Modifier.width(8.dp)); SoftBtn("+ 1 day") { setLim(minOf(60, lim + 1)) } }
+                Spacer(Modifier.height(8.dp))
+                Choice(listOf(false to "More: allowed, but unpaid", true to "More: not allowed"), c.optBoolean("casualBlock")) { b ->
+                    val nd = JSONObject(c.toString()); if (b) nd.put("casualBlock", true) else nd.remove("casualBlock"); save(nd) }
+            }
+        }
         if (staff) Group("Leave notice", "How many days ahead people must ask for leave. Sick leave is exempt but needs the medical certificate.") {
             val cur = c.optInt("leaveNoticeDays", 0)
             Choice(listOf(0 to "No rule", 1 to "1 day", 3 to "3 days", 7 to "7 days", 15 to "15 days", 30 to "30 days"), cur) { n ->

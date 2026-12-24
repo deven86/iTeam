@@ -123,7 +123,10 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     // Time-of-day sky (Settings → Appearance). Night sky only in dark mode.
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     val homeScene = app.store.pref("homeScene", "")
-    if (homeScene.isNotEmpty() && Rewards.allUnlocked(app.store)) SceneHomeBackdrop(homeScene, Modifier.fillMaxSize())
+    // Christmas and New Year, free and on for everyone until 15 January; Settings → Appearance switches it off.
+    val festive = Festive.active() && app.store.prefBool(Festive.PREF, true)
+    if (festive) FestiveBackdrop(Modifier.fillMaxSize(), isDark)
+    else if (homeScene.isNotEmpty() && Rewards.allUnlocked(app.store)) SceneHomeBackdrop(homeScene, Modifier.fillMaxSize())
     else if (app.store.prefBool("sky", true) && (dayPart() != 3 || isDark)) SkyBackdrop(Modifier.fillMaxSize())
     // The emulator check only: one scene of Wonders of the World, or its preview, over the whole screen.
     if (Probe.on && Probe.page.startsWith("wonder") && Probe.page != "wonderhome") WonderProbe(Probe.page)
@@ -419,6 +422,7 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
             }
         }
     }
+        if (festive) FestiveFront(Modifier.fillMaxSize())      // Santa or the banner plane, once when the app is opened
     }
     actions?.let { c ->
         val isPinned = c.id in pinned

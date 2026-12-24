@@ -32,6 +32,9 @@ object Probe {
         if (store.me.isEmpty()) { store.me = "probe_me"; store.myName = "Asha Probe" }
         if (store.identity == null) store.identity = E2E.newIdentity()
         store.setPref("onboard.done", "1")
+        if (page.startsWith("festive:")) runCatching {                               // "festive:2026-12-25T21:30:00": the theme on that clock
+            Festive.shift = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).parse(page.removePrefix("festive:"))!!.time - System.currentTimeMillis()
+        }
         if (page.startsWith("wonder")) store.setPref("homeScene", Wonders.SLUG)      // the chat list with the new theme behind it
         note("start from $from")
         note("store at start: " + counts(store))

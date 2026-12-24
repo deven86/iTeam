@@ -252,6 +252,20 @@ if [ "$JUST" = "reqattach" ]; then
   exit 0
 fi
 
+# ---- JUST=festive: the Christmas and New Year Home theme on several clocks (quick) --------------------------------
+if [ "$JUST" = "festive" ]; then
+  echo "--- festive ---" >> "$OUT/result.txt"
+  open_page plain; sleep 25
+  for d in 2026-12-25T08:30:00 2026-12-25T21:30:00 2026-12-31T23:59:30 2027-01-01T11:00:00 2027-01-05T21:00:00 2027-01-16T09:00:00; do
+    n=$(echo "$d" | tr -c 'A-Za-z0-9\n' '_'); open_page "festive:$d"; sleep 3; shot "f_${n}_a"; sleep 8; shot "f_${n}_b"; check "festive $d"
+    if [ "$d" = "2026-12-31T23:59:30" ]; then sleep 4; shot "f_${n}_c"; sleep 8; shot "f_${n}_d"; sleep 5; shot "f_${n}_e"; check "midnight"; fi
+  done
+  adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
+  grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
+  echo "--- festive done ---" | tee -a "$OUT/result.txt"
+  exit 0
+fi
+
 # ---- JUST=wonders: the "Wonders of the World" Home screen theme (quick) ------------------------------------------
 # Each of the ten scenes held on its own, the whole-day preview (two pictures, six seconds apart), and the chat list
 # with the theme behind it (the scene for the emulator's clock).

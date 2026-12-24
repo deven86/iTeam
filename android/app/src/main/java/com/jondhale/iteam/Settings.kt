@@ -464,12 +464,20 @@ fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
         // Home screen theme: on sale on iPhone; here "Coming soon" until Play billing (owner's people can use it).
         val themesOpen = Rewards.allUnlocked(app.store)
         var homeScene by remember { mutableStateOf(app.store.pref("homeScene", "")) }
+        var festive by remember { mutableStateOf(app.store.prefBool(Festive.PREF, true)) }
+        val season = Festive.active()
+        fun pickHome(v: String) { homeScene = v; app.store.setPref("homeScene", v); if (season) { festive = false; app.store.setPref(Festive.PREF, false) }; app.changed() }
+        if (season) Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text("🎄 " + tr("Christmas and New Year theme"), fontWeight = FontWeight.SemiBold)
+                Text(tr("Free for everyone until 15 January. Then your own Home screen comes back."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Switch(festive, { festive = it; app.store.setPref(Festive.PREF, it); app.changed() })
+        }
         Text(tr("Home screen theme") + (if (themesOpen) "" else " · " + tr("Coming soon")), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
         Text(tr("Wonders of the World, Mumbai skyline and more — changing through the day."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp)) {
-            if (themesOpen) FilterChip(homeScene.isEmpty(), { homeScene = ""; app.store.setPref("homeScene", ""); app.changed() }, label = { Text(tr("Sky (free)")) }, modifier = Modifier.padding(end = 6.dp))
+            if (themesOpen) FilterChip(homeScene.isEmpty() && !(season && festive), { pickHome("") }, label = { Text(tr("Sky (free)")) }, modifier = Modifier.padding(end = 6.dp))
             SceneSpecs.walls.forEach { wl ->
-                FilterChip(homeScene == wl.slug, { homeScene = wl.slug; app.store.setPref("homeScene", wl.slug); app.changed() }, label = { Text(tr(wl.name)) }, enabled = themesOpen, modifier = Modifier.padding(end = 6.dp))
+                FilterChip(homeScene == wl.slug && !(season && festive), { pickHome(wl.slug) }, label = { Text(tr(wl.name)) }, enabled = themesOpen, modifier = Modifier.padding(end = 6.dp))
             }
         }
         // Wonders of the World: ten scenes from dawn to night. The whole day can be played before choosing it.

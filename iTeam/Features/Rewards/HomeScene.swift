@@ -57,6 +57,7 @@ struct SceneHomeBackdrop: View {
 /// Settings → Appearance → Home screen theme.
 struct HomeScenePicker: View {
     @AppStorage(HomeScene.key) private var chosen = ""
+    @AppStorage(Festive.onKey) private var festive = true
     @ObservedObject private var store = Store.shared
     @Environment(\.look) private var look
     @State private var buying: String?
@@ -67,7 +68,7 @@ struct HomeScenePicker: View {
         let owned = store.ownsHome(wl.slug), id = SceneSpecs.wallID(wl.slug), product = store.products[id]
         let selected = SceneSpecs.slug(chosen) == wl.slug
         return Button {
-            if owned { chosen = wl.slug; Haptics.success() }
+            if owned { chosen = wl.slug; festive = false; Haptics.success() }
             else if product != nil {
                 buying = id
                 Task { await store.purchase(id); if store.ownsWall(wl.slug) { chosen = wl.slug; Haptics.big() }; buying = nil }
@@ -89,8 +90,17 @@ struct HomeScenePicker: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Button { chosen = ""; Haptics.tap() } label: {
-                    Label("Time-of-day sky (free)", systemImage: chosen.isEmpty ? "checkmark.circle.fill" : "circle")
+                if Festive.active {
+                    Toggle(isOn: $festive) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("🎄 Christmas and New Year theme").font(.headline)
+                            Text("Free for everyone until 15 January. Then your own Home screen comes back.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .lookCard()
+                }
+                Button { chosen = ""; festive = false; Haptics.tap() } label: {
+                    Label("Time-of-day sky (free)", systemImage: chosen.isEmpty && !(festive && Festive.active) ? "checkmark.circle.fill" : "circle")
                 }
                 .lookCard()
                 Text("Premium themes").font(.headline)
@@ -125,6 +135,7 @@ struct HomeScenePicker: View {
         }
         .lookScreen()
         .task { await store.loadProducts() }
+        .onChange(of: chosen) { festive = false }      // a theme picked here is shown at once
         .navigationTitle("Home screen theme").navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -548,7 +548,8 @@ internal fun Appearance() {
     Spacer(Modifier.height(16.dp))
     SceneGallery("Home screen themes — free on the PC",
         "Behind the whole app, every module. Wonders of the World, Wonders II, Incredible India, Festivals and more — the scene follows your clock from dawn to night.",
-        listOf("" to "Colour lights") + com.jondhale.iteam.SceneSpecs.walls.map { it.slug to it.name }, Look.scene, 140) { v -> Look.chooseScene(v); Toast.show(if (v.isEmpty()) "Home theme off" else "Home theme on") }
+        (if (com.jondhale.iteam.Festive.active()) listOf(com.jondhale.iteam.Festive.SLUG to "Christmas and New Year (until 15 January)") else emptyList()) +
+            listOf("" to "Colour lights") + com.jondhale.iteam.SceneSpecs.walls.map { it.slug to it.name }, Look.shownScene, 140) { v -> Look.chooseScene(v); Toast.show(if (v.isEmpty()) "Home theme off" else "Home theme on") }
     var tour by remember { mutableStateOf(false) }
     val pack = if (com.jondhale.iteam.Wonders.isPack(Look.scene)) Look.scene else com.jondhale.iteam.Wonders.SLUG
     Row(Modifier.padding(top = 8.dp)) { SoftBtn("▶ " + com.jondhale.iteam.Wonders.pack(pack).name + " · play the whole day") { tour = true } }
@@ -755,11 +756,12 @@ private fun SceneGallery(title: String, about: String, items: List<Pair<String, 
                         Box(Modifier.size(96.dp, 120.dp).clip(RoundedCornerShape(12.dp)).border(if (on) 3.dp else 1.dp, if (on) Look.acc else Look.line, RoundedCornerShape(12.dp))
                             .background(Look.t.pane)) {
                             val layers = when {
-                                key.isEmpty() || key == "home" -> null
+                                key.isEmpty() || key == "home" || key == com.jondhale.iteam.Festive.SLUG -> null
                                 key.startsWith("box:") -> com.jondhale.iteam.SceneSpecs.box[key.removePrefix("box:")]
                                 else -> com.jondhale.iteam.SceneSpecs.wallLayers(key.removePrefix("wall:"))
                             }
                             if (layers != null) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { paintScene(layers, size.width.toDouble(), size.height.toDouble(), 3.0) }
+                            else if (key == com.jondhale.iteam.Festive.SLUG) com.jondhale.iteam.FestiveBackdrop(Modifier.fillMaxSize(), Look.dark, still = true)
                             else Text(if (key == "home") "🏠" else "◌", Modifier.align(Alignment.Center), fontSize = 26.sp, color = Look.soft)
                         }
                         Spacer(Modifier.height(4.dp))

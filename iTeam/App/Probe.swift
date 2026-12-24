@@ -352,6 +352,17 @@ enum Probe {
             show(NavigationStack { HomeScenePicker() }); await wait(1.5)
             mark("wonders picker"); await wait(6)
             mark("wonder gap"); dismissTop(); await wait(2)
+        case "festive":
+            // Christmas and New Year (24 Dec 2026): the chat list on several clocks, and the picker.
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH:mm:ss"
+            for (name, at) in [("christmas day", "2026-12-25 11:00:00"), ("christmas night", "2026-12-25 21:30:00"), ("countdown", "2026-12-31 23:59:36"),
+                               ("new year day", "2027-01-01 11:00:00"), ("new year night", "2027-01-05 21:00:00"), ("after", "2027-01-16 10:00:00")] {
+                Festive.shift = (f.date(from: at) ?? .now).timeIntervalSinceNow; Festive.frontShown = false
+                UserDefaults.standard.set(false, forKey: Festive.onKey); await wait(0.6); UserDefaults.standard.set(true, forKey: Festive.onKey)
+                mark("festive \(name)"); await wait(name == "countdown" ? 38 : 13)
+            }
+            Festive.shift = 0
+            show(NavigationStack { HomeScenePicker() }); await wait(1.5); mark("festive picker"); await wait(4); dismissTop(); await wait(1)
         case "selftest":
             await selfTest()
         case "tour":

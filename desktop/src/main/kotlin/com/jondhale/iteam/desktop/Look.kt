@@ -78,20 +78,28 @@ object Look {
     var calm by mutableStateOf(saved("calm", "no") == "yes"); private set
     /** Home screen theme behind the whole app ("" = the colour lights above): a slug from SceneSpecs.walls (Wonders…). Free on the PC. */
     var scene by mutableStateOf(saved("scene", "")); private set
+    /** Christmas and New Year theme (Festive.kt): on for everyone until 15 January unless switched off. */
+    var festive by mutableStateOf(saved("festive", "yes") == "yes"); private set
+    val festiveNow: Boolean get() = festive && com.jondhale.iteam.Festive.active()
+    /** What is behind the app now: the festive theme, or the chosen one. */
+    val shownScene: String get() = if (festiveNow) com.jondhale.iteam.Festive.SLUG else scene
     /** Chat box theme: "" = the pattern above, "home" = same as the app background, "box:slug" / "wall:slug" = a scene. Free on the PC. */
     var chatScene by mutableStateOf(saved("chatscene", "")); private set
 
     /** Loads the saved choice once the store is open (the store opens after the data folder is chosen). */
     fun reload() { themeId = saved("theme", "glass"); accentId = saved("accent", "blue"); wallId = saved("wall", "aurora")
         bubble = saved("bubble", "round"); chatBg = saved("chatbg", "clear"); calm = saved("calm", "no") == "yes"
-        scene = saved("scene", ""); chatScene = saved("chatscene", "") }
+        festive = saved("festive", "yes") == "yes"; scene = saved("scene", ""); chatScene = saved("chatscene", "") }
     private fun keep(k: String, v: String) { Pc.setSetting("look.$k", v) }
     fun setTheme(v: String) { themeId = v; keep("theme", v) }
     fun setAccent(v: String) { accentId = v; keep("accent", v) }
     fun setWall(v: String) { wallId = v; keep("wall", v) }
     fun chooseBubble(v: String) { bubble = v; keep("bubble", v) }
     fun chooseChatBg(v: String) { chatBg = v; keep("chatbg", v) }
-    fun chooseScene(v: String) { scene = v; keep("scene", v) }
+    fun chooseScene(v: String) {
+        festive = v == com.jondhale.iteam.Festive.SLUG; keep("festive", if (festive) "yes" else "no")
+        if (!festive) { scene = v; keep("scene", v) }
+    }
     fun chooseChatScene(v: String) { chatScene = v; keep("chatscene", v) }
     fun chooseCalm(v: Boolean) { calm = v; keep("calm", if (v) "yes" else "no") }
 
@@ -136,9 +144,10 @@ fun GlassBackground(content: @Composable () -> Unit) {
     val move = if (Look.calm) 0f else k
     val alpha = if (w.id == "plain") 0f else if (dark) 0.85f else 0.9f
     Box(Modifier.fillMaxSize().background(base)) {
-        if (Look.scene.isNotEmpty()) {
+        if (Look.shownScene.isNotEmpty()) {
             // A home screen theme (Wonders of the World, Mumbai skyline…) behind every module, following the clock.
-            ThemeScene(Look.scene, Modifier.fillMaxSize())
+            if (Look.festiveNow) com.jondhale.iteam.FestiveBackdrop(Modifier.fillMaxSize().clipToBounds(), dark, still = Look.calm)
+            else ThemeScene(Look.scene, Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(if (dark) Color.Black.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.18f)))
         } else listOf(Triple(-160, -220, 0), Triple(760, 360, 1), Triple(480, -280, 2)).forEachIndexed { i, (x, y, _) ->
             val dx = (if (i == 1) -60 else 70) * move; val dy = (if (i == 2) 50 else -50) * move
@@ -147,6 +156,7 @@ fun GlassBackground(content: @Composable () -> Unit) {
                 .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(cols[i], cols[i].copy(alpha = 0.55f), cols[i].copy(alpha = 0f)))))
         }
         content()
+        if (Look.festiveNow && !Look.calm) com.jondhale.iteam.FestiveFront(Modifier.fillMaxSize().clipToBounds())   // Santa or the banner plane, once when the app is opened
     }
 }
 

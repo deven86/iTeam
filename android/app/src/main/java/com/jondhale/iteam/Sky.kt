@@ -76,6 +76,7 @@ private fun DrawScope.sky(part: Int, w: Double, h: Double, t: Double, d: Float) 
 @androidx.compose.runtime.Composable
 fun SceneHomeBackdrop(key: String, modifier: Modifier = Modifier) {
     val themeSlug = key.split("#")[0]
+    if (themeSlug == Festive.SLUG) { FestiveBackdrop(modifier, androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.3f); return }
     if (Wonders.isPack(themeSlug)) {                         // scenes by the clock, moving smoothly
         val clock = rememberWonderClock()
         val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.3f

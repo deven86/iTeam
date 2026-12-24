@@ -16,6 +16,7 @@ struct ChatListView: View {
     @ObservedObject private var rewards = Rewards.shared
     @AppStorage(SkySettings.backgroundKey) private var skyOn = true
     @AppStorage(HomeScene.key) private var homeScene = ""
+    @AppStorage(Festive.onKey) private var festiveOn = true
     @ObservedObject private var themeStore = Store.shared
     @Environment(\.colorScheme) private var scheme
 
@@ -239,7 +240,8 @@ struct ChatListView: View {
         .environment(\.defaultMinListRowHeight, 0)
         // A chosen, owned Home screen theme shows in every look (A24, 13 Dec 2026): the look's own wallpaper steps aside
         // on this screen only. Without a theme each look keeps its wallpaper (Pastel Breeze: the time-of-day sky).
-        .modifier(HomeScreenBackground(scene: !homeScene.isEmpty && themeStore.ownsHome(SceneSpecs.slug(homeScene)) ? homeScene : "",
+        // Christmas and New Year: free and on for everyone until 15 January (Settings → Home screen theme switches it off).
+        .modifier(HomeScreenBackground(scene: festiveOn && Festive.active ? Festive.slug : !homeScene.isEmpty && themeStore.ownsHome(SceneSpecs.slug(homeScene)) ? homeScene : "",
                                        sky: skyOn && look.style == .classic && !(DayPart.now() == .night && scheme == .light)))
         .searchable(text: $search, prompt: "Search chats")
         .refreshable { await engine.sync(); await engine.refreshPresence(force: true) }
@@ -598,7 +600,8 @@ struct SkyBackground: ViewModifier {
     /// A premium Home screen theme, when one is chosen and owned.
     var scene = ""
     func body(content: Content) -> some View {
-        if !scene.isEmpty { content.scrollContentBackground(.hidden).background { SceneHomeBackdrop(key: scene) } }
+        if scene == Festive.slug { content.scrollContentBackground(.hidden).background { FestiveBackdrop() }.overlay { FestiveFront() } }
+        else if !scene.isEmpty { content.scrollContentBackground(.hidden).background { SceneHomeBackdrop(key: scene) } }
         else if on { content.scrollContentBackground(.hidden).background { TimeOfDayBackdrop() } } else { content }
     }
 }

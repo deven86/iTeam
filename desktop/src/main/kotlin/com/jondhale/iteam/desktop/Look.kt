@@ -148,7 +148,7 @@ fun GlassBackground(content: @Composable () -> Unit) {
             // A home screen theme (Wonders of the World, Mumbai skyline…) behind every module, following the clock.
             if (Look.festiveNow) com.jondhale.iteam.FestiveBackdrop(Modifier.fillMaxSize().clipToBounds(), dark, still = Look.calm)
             else ThemeScene(Look.scene, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(if (dark) Color.Black.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.18f)))
+            Box(Modifier.fillMaxSize().background(if (dark) Color.Black.copy(alpha = 0.30f) else Color.White.copy(alpha = if (Look.festiveNow && com.jondhale.iteam.Festive.tone() < 0.42) 0.45f else 0.18f)))
         } else listOf(Triple(-160, -220, 0), Triple(760, 360, 1), Triple(480, -280, 2)).forEachIndexed { i, (x, y, _) ->
             val dx = (if (i == 1) -60 else 70) * move; val dy = (if (i == 2) 50 else -50) * move
             // A soft round light: a radial gradient (cheap on any PC, no square edges like a blurred layer).

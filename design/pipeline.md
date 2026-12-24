@@ -323,3 +323,6 @@ To build:
 - Off switch: iPhone Home screen theme; Android Settings → Appearance; PC Settings → Home screen themes (choosing any other theme also turns it off).
 - Attendance: "Attendance to have limited casual leave to be fixed in rules and regulations." Company rule `casualPerYear` (days, January–December, nil = no limit) and `casualBlock` (more = not allowed; else unpaid). The person sees the days left when applying; owner/admin sees used/limit when deciding and can make an exception. Counted: paid leave whose type contains "casual". A leave is counted in the year it starts. Limit is off until the owner sets it.
 - Limit of the rule: an older iPhone app that saves the company rules drops the new fields (known behaviour of new company fields).
+
+### Released 24 Dec 2026, night (he said "upload everywhere")
+- iPhone build 209 (internal; external group, beta review), Android 1.0.580 (website + Play closed-test draft), Windows 1.0.149: Christmas and New Year theme, casual leave limit. Not sent to the App Store.

@@ -326,3 +326,23 @@ To build:
 
 ### Released 24 Dec 2026, night (he said "upload everywhere")
 - iPhone build 209 (internal; external group, beta review), Android 1.0.580 (website + Play closed-test draft), Windows 1.0.149: Christmas and New Year theme, casual leave limit. Not sent to the App Store.
+
+## 25 Dec 2026 — Red counter for new minis and posts (pipeline, not built)
+
+His words: "when a mini or a post is uploaded then it should show small mark as 1 or 2 and so on and when user opens and sees then the count disappears. Like notification counter in red on every app has."
+
+Today:
+- iPhone: the Views tab has a counter, but only when Views is in the bottom bar (his bar has Attendance, Tasks, Stock, so he never sees it). It counts everything since the last visit, so opening the screen clears all of it, seen or not. A mini only has a coloured ring; whether it was opened is kept per mini (`views.seen.<id>`). Posts have no such mark.
+- Android and PC: no counter for minis or posts.
+
+To build, on iPhone, Android and PC:
+1. A red number on the ▶ button beside Chats / Rooms (always visible), on the Views tab when it is in the bar, and on the Views tile in Modules.
+2. On each person in the minis row: a red number of their minis not opened yet, together with the coloured ring.
+3. The number goes down one by one: a mini when it is opened, a post when it has been on screen for about a second. Not all at once by opening the page.
+4. Never counted: own posts, deleted ones, minis past their 24 hours. More than 99 shows "99+".
+5. Seen marks shared between a person's own devices, so a mini seen on the phone is not counted on the PC.
+6. First start after the update: everything already there counts as seen, so nobody opens the app to a counter of hundreds.
+- To ask him before building: should minis and posts also add to the number on the app's icon? Suggested: no, that number stays for messages and work.
+
+## 25 Dec 2026 — Festive theme on a real iPhone (his screenshot, 22:57): fix needed
+- The Scan button and the activity cards above the chat list have a nearly clear background (accent at 10%), so their text cannot be read over the houses and the tree. Give them the same solid card as the chat rows while a Home scene is shown. Check the other Home themes for the same thing.

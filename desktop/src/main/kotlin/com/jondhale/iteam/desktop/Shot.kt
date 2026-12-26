@@ -146,9 +146,10 @@ private fun shot(out: File, name: String, tab: String, look: Triple<String, Stri
     prep()
     Look.setTheme(look.first); Look.setAccent(look.second); Look.setWall(look.third); Look.chooseCalm(!moving)
     val scene = ImageComposeScene(size.first, size.second, Density(1f)) { MaterialTheme(colorScheme = Look.colors, typography = Look.type) { GlassBackground { Shell(tab, "g_acc") } } }
-    if (moving) repeat(100) { scene.render(it * 40_000_000L); Thread.sleep(12) } else repeat(6) { scene.render(it * 200_000_000L) }
-    File(out, "$name.png").writeBytes(scene.render(if (moving) 4_040_000_000L else 2_000_000_000L).encodeToData()!!.bytes)
-    scene.close(); println("shot $name")
+    val began = System.currentTimeMillis()
+    if (moving) repeat(28) { scene.render(it * 100_000_000L); if (it < 6) Thread.sleep(60) } else repeat(6) { scene.render(it * 200_000_000L) }
+    File(out, "$name.png").writeBytes(scene.render(if (moving) 2_800_000_000L else 2_000_000_000L).encodeToData()!!.bytes)
+    scene.close(); println("shot $name ${System.currentTimeMillis() - began} ms")
 }
 
 /** Where the screen pictures start (only the picture maker changes these). */

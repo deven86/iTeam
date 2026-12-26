@@ -352,6 +352,16 @@ enum Probe {
             show(NavigationStack { AppearanceView() }.modifier(ProbeLook())); await wait(1); mark("d appearance"); await wait(6); mark("gap"); dismissTop(); await wait(3)
             Store.shared.setOwner(false); LookManager.shared.checkLoom()
             show(LoomBuySheet().modifier(ProbeLook())); await wait(1); mark("d buy"); await wait(5); mark("gap"); dismissTop()
+        case "looksnight":
+            // Today opened with the real button, at night, in each of the four looks; then the page that sells Loom.
+            Store.shared.setOwner(true); LookManager.shared.checkLoom(); UserDefaults.standard.set(false, forKey: Festive.onKey)
+            for s in [UIStyle.loom, .living, .shape, .serene] {
+                LookManager.shared.designNight = 2; LookManager.shared.style = s; Router.shared.go(.chats); await wait(2)
+                mark("n \(s.rawValue) list"); await wait(4); mark("gap")
+                await tap("to look at"); await wait(2.5); mark("n \(s.rawValue) today"); await wait(5); mark("gap"); dismissTop(); await wait(1.5)
+            }
+            LookManager.shared.designNight = 1; Store.shared.setOwner(false); LookManager.shared.checkLoom(); LoomBuySheet.sample = true
+            show(LoomBuySheet().modifier(ProbeLook())); await wait(2); mark("n buy"); await wait(7); mark("gap"); dismissTop()
         case "wonders":
             // Wonders of the World (10 Dec 2026): Home with the theme on, each of the ten scenes held on its own,
             // the whole-day preview, and the picker.

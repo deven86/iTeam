@@ -104,6 +104,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); val n = dayPart() == 3; if (n != night) night = n } }
             val nightDark = night && Store.get(this).prefBool("nightDark", true)
             val dark = nightDark || when (LookState.mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+            SideEffect { if (LookState.darkNow != dark) LookState.darkNow = dark }
             MaterialTheme(colorScheme = LookState.scheme(dark), shapes = LookState.shapes, typography = LookState.type) {
                 Surface(Modifier.fillMaxSize()) {
                     // SheetRoot: the forms ("sheets") are drawn in this window, above the page (see Premium.kt).
@@ -641,7 +642,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         // Floating rounded bar, like the reference designs.
         // Apple-style tab bar: plain white (black in dark mode), hairline on top, no extra space above or below.
         val darkBar = MaterialTheme.colorScheme.background.let { (it.red + it.green + it.blue) / 3f < 0.5f }
-        Surface(Modifier.fillMaxWidth(), color = if (darkBar) Color(0xFF0B0B0D) else Color.White, shadowElevation = 0.dp) {
+        Surface(Modifier.fillMaxWidth(), color = if (LookState.design.isNotEmpty()) MaterialTheme.colorScheme.surfaceContainer else if (darkBar) Color(0xFF0B0B0D) else Color.White, shadowElevation = 0.dp) {
           Column {
             HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
             NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp, modifier = Modifier.navigationBarsPadding().height(58.dp),

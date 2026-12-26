@@ -99,7 +99,7 @@ jobs:
                 [ "$STEP" = "END" ] && break
                 P=$(pgrep -x iTeam | head -1)
                 if [ -z "$P" ]; then echo "::error title=$N $S::the app stopped at step '$STEP'"; break; fi
-                if [ $((i % 3)) -eq 0 ] || [ "$S" = "designs" ]; then xcrun simctl io "$U" screenshot --type=jpeg "$D/$(printf %03d $i)_${STEP:-none}.jpg" >/dev/null 2>&1 || true; fi
+                if [ $((i % 3)) -eq 0 ] || [ "$S" = "designs" ] || [ "$S" = "looksnight" ]; then [ "$STEP" = "n_buy" ] && xcrun simctl io "$U" screenshot --type=png "$D/buy_full.png" >/dev/null 2>&1; xcrun simctl io "$U" screenshot --type=jpeg "$D/$(printf %03d $i)_${STEP:-none}.jpg" >/dev/null 2>&1 || true; fi
                 # Profile run: a one-second note of the screen thread every few seconds, whatever the step.
                 if [ "${{ github.event.inputs.profile }}" = "yes" ] && [ $((NOW - SAMP)) -gt 5 ]; then
                   SAMP=$NOW

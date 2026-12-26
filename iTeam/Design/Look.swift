@@ -249,9 +249,15 @@ struct LookHost<Content: View>: View {
     @State private var isNight = DayPart.now() == .night
     private let tick = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
+    private func shown(_ night: Bool) -> Look {
+        var l = manager.resolve(systemScheme: night ? .dark : systemScheme, reduceTransparency: reduceTransparency)
+        if night, l.style.isDesign, l.colorScheme == nil { l.colorScheme = .dark }
+        return l
+    }
+
     var body: some View {
         let night = nightDark && isNight
-        let look = manager.resolve(systemScheme: night ? .dark : systemScheme, reduceTransparency: reduceTransparency)
+        let look = shown(night)
         content
             .environment(\.look, look)
             .tint(look.accent)

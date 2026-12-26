@@ -370,8 +370,10 @@ struct LoomBuySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @State private var busy = false
-    private var ready: Bool { store.ownsLoom || store.loomOnSale }
-    private var word: String { store.ownsLoom ? "Use Loom" : store.loomOnSale ? "Buy for \(store.loomPrice)" : "Coming soon · \(store.loomPrice)" }
+    /// The simulator has no App Store: its picture shows the button as a buyer sees it.
+    static var sample = false
+    private var ready: Bool { store.ownsLoom || store.loomOnSale || Self.sample }
+    private var word: String { store.ownsLoom ? "Use Loom" : store.loomOnSale || Self.sample ? "Buy for \(store.loomPrice)" : "Coming soon · \(store.loomPrice)" }
     var body: some View {
         let c = LoomColors.of(scheme)
         ScrollView {

@@ -253,6 +253,7 @@ struct TodayView: View {
     @EnvironmentObject var router: Router
     @Environment(\.dismiss) private var dismiss
     @Environment(\.look) private var look
+    @Environment(\.colorScheme) private var scheme
     @State private var data = TodayData()
     @State private var loaded = false
     @State private var showProfile = false
@@ -264,10 +265,14 @@ struct TodayView: View {
         Group {
             if own {
                 DesignToday(data: data, loaded: loaded, open: open, openChat: openChat, asList: { withAnimation { asList = true } }, reload: reload)
+                    // A sheet can keep the phone's own day or night: the look's choice is passed on by hand.
+                    .environment(\.colorScheme, look.colorScheme ?? scheme)
             } else { list }
         }
         .navigationTitle(own ? "" : "Today")
         .navigationBarTitleDisplayMode(own ? .inline : .large)
+        .toolbarColorScheme(look.style.isDesign ? look.colorScheme : nil, for: .navigationBar)
+        .preferredColorScheme(look.style.isDesign ? look.colorScheme : nil)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button(look.style.isDesign && asList ? "Back" : "Close") { if look.style.isDesign && asList { withAnimation { asList = false } } else { dismiss() } }

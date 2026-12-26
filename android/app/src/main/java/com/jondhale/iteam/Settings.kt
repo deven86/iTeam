@@ -61,7 +61,10 @@ object LookState {
 
     var look by mutableStateOf(looks[0])
     var mode by mutableStateOf("light")
-    val primary get() = look.primary
+    /** Day or night on the screen now (set where the colours are made). */
+    var darkNow by mutableStateOf(false)
+    private fun shade(dark: Boolean) = if (dark) when (design) { "loom" -> Color(0xFF6E82F0); "living" -> Color(0xFF4A94D8); "shape" -> Color(0xFF8A6BFF); "calm" -> Color(0xFFE8457C); else -> look.primary } else look.primary
+    val primary get() = shade(darkNow)
     val secondary get() = look.secondary
 
     fun load(store: Store) {
@@ -88,11 +91,11 @@ object LookState {
         val card = if (design == "living") Color(if (dark) 0xFF1E2A58 else 0xFFFFFFFF) else d?.card ?: l.card
         val hi = if (design == "living") Color(if (dark) 0xFF2A3870 else 0xFFD3E8F4) else d?.hi ?: Color(if (dark) 0xFF262A63 else 0xFFEEEFF3)
         val line = if (design == "living") Color(if (dark) 0xFF3A4A85 else 0xFFBFD8E6) else d?.line ?: l.line
-        val p = if (dark) when (design) { "loom" -> Color(0xFF7D90F5); "living" -> Color(0xFF5AA6E6); "shape" -> Color(0xFF8F72FF); else -> Color(0xFFF0568A) } else look.primary
+        val p = shade(dark)
         return if (dark) darkColorScheme(primary = p, onPrimary = Color.White, secondary = look.secondary, background = bg, surface = bg, onBackground = ink, onSurface = ink, surfaceVariant = hi, onSurfaceVariant = soft, primaryContainer = p.copy(alpha = 0.28f),
-            surfaceContainerLowest = bg, surfaceContainerLow = card, surfaceContainer = card, surfaceContainerHigh = card, surfaceContainerHighest = hi, outline = soft, outlineVariant = line)
+            secondaryContainer = hi, onSecondaryContainer = ink, tertiaryContainer = hi, onTertiaryContainer = ink, surfaceContainerLowest = bg, surfaceContainerLow = card, surfaceContainer = card, surfaceContainerHigh = card, surfaceContainerHighest = hi, outline = soft, outlineVariant = line)
         else lightColorScheme(primary = p, onPrimary = Color.White, secondary = look.secondary, background = bg, surface = bg, onBackground = ink, onSurface = ink, surfaceVariant = hi, onSurfaceVariant = soft, primaryContainer = p.copy(alpha = 0.12f),
-            surfaceContainerLowest = Color.White, surfaceContainerLow = card, surfaceContainer = card, surfaceContainerHigh = card, surfaceContainerHighest = card, outline = soft, outlineVariant = line)
+            secondaryContainer = p.copy(alpha = 0.14f), onSecondaryContainer = ink, tertiaryContainer = hi, onTertiaryContainer = ink, surfaceContainerLowest = Color.White, surfaceContainerLow = card, surfaceContainer = card, surfaceContainerHigh = card, surfaceContainerHighest = card, outline = soft, outlineVariant = line)
     }
     /** The letters of the look in use. */
     val type: androidx.compose.material3.Typography get() = if (design.isEmpty()) typography else typed.getOrPut(design) {

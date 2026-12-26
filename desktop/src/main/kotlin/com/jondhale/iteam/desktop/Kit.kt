@@ -119,9 +119,10 @@ fun Pill(text: String, color: Color) {
 fun Btn(text: String, modifier: Modifier = Modifier, color: Color = Look.acc, enabled: Boolean = true, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(if (Look.themeId == "fluent") 6.dp else 50.dp)
-    Box(modifier.springy(src).clip(shape).background(if (enabled) color else Look.soft.copy(alpha = 0.35f))
+    val ownInk = Look.loom && color == Look.acc     // Loom's main button is ink on cloth
+    Box(modifier.springy(src).clip(shape).background(if (!enabled) Look.soft.copy(alpha = 0.35f) else if (ownInk) Look.ink else color)
         .clickable(src, null, enabled = enabled) { onClick() }.padding(horizontal = 22.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, maxLines = 1)
+        Text(text, color = if (ownInk) Look.loomColors.bg else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, maxLines = 1)
     }
 }
 
@@ -179,7 +180,7 @@ private fun FieldBox(value: String, onChange: (String) -> Unit, placeholder: Str
             androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
                     if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, color = Look.soft.copy(alpha = 0.75f), fontSize = 15.sp, maxLines = if (singleLine) 1 else 3, overflow = TextOverflow.Ellipsis)
-                    BasicTextField(value, onChange, singleLine = singleLine, textStyle = TextStyle(color = Look.ink, fontSize = 15.sp), cursorBrush = SolidColor(Look.acc),
+                    BasicTextField(value, onChange, singleLine = singleLine, textStyle = TextStyle(color = Look.ink, fontSize = 15.sp, fontFamily = Look.font), cursorBrush = SolidColor(Look.acc),
                         interactionSource = src, modifier = Modifier.fillMaxWidth())
                 }
                 if (pick != 0) androidx.compose.material3.Icon(

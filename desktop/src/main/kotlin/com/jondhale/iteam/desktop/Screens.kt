@@ -170,7 +170,7 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
             .sortedByDescending { it.updated }
     }
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(330.dp).fillMaxHeight().background(t.list)) {
+        Column(Modifier.width(if (Look.loom) 372.dp else 330.dp).fillMaxHeight().background(t.list)) {
             Row(Modifier.padding(16.dp, 16.dp, 16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Title(if (PcLock.open) "Locked chats" else "Chats", Modifier.weight(1f))
                 Btn("+ New") { newChat = true }
@@ -190,6 +190,11 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
                 items(convs, key = { it.id }) { c ->
                     val last = remember(tick, c.id) { Engine.store.messages(c.id).lastOrNull() }
                     val sel = c.id == open
+                    if (Look.loom) {
+                        LoomChatRow(chatTitle(c), last?.let { (if (c.members.size > 2 && !it.system && it.from != Engine.store.me) Engine.store.name(it.from).substringBefore(' ') + ": " else if (it.from == Engine.store.me) "You: " else "") + preview(it) } ?: "",
+                            last?.let { clock(it.at) } ?: "", c.unread, com.jondhale.iteam.LoomColors.pick(c.id), sel, if (c.isGroup) null else Engine.sync.peerOf(c.id)) { open = c.id }
+                        return@items
+                    }
                     val white = sel && Look.themeId == "glass"
                     val bgc by animateColorAsState(if (!sel) Color.Transparent else if (Look.themeId == "glass") Look.acc else Look.acc.copy(alpha = if (Look.dark) 0.28f else 0.14f), tween(250))
                     val src = remember { MutableInteractionSource() }
@@ -357,26 +362,34 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             // Chat box theme (same scenes as the phones' chat themes; free on the PC).
             val cs = if (Look.chatScene == "home") Look.scene.ifEmpty { "" } else Look.chatScene
-            if (cs.isNotEmpty()) {
+            if (Look.loom) LoomSpine(id, Modifier.fillMaxSize().padding(horizontal = 24.dp))
+            else if (cs.isNotEmpty()) {
                 ThemeScene(cs, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(if (Look.dark) Color.Black.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.12f)))
             }
-            LazyColumn(Modifier.fillMaxSize().chatBackground().padding(horizontal = 24.dp), state = list, verticalArrangement = Arrangement.spacedBy(8.dp),
+            LazyColumn(Modifier.fillMaxSize().then(if (Look.loom) Modifier else Modifier.chatBackground()).padding(horizontal = 24.dp), state = list, verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(vertical = 16.dp)) {
                 items(msgs, key = { it.id }) { m ->
                     val fresh = m.id !in seen
                     if (m.system) {
-                        Text(m.text, Modifier.fillMaxWidth().padding(vertical = 2.dp).then(if (fresh) Modifier.enter() else Modifier), textAlign = TextAlign.Center, color = Look.soft, fontSize = 12.sp)
+                        Text(m.text, Modifier.fillMaxWidth().then(if (Look.loom) Modifier.wrapContentWidth().background(Look.loomColors.bg) else Modifier).padding(vertical = 2.dp, horizontal = 8.dp).then(if (fresh) Modifier.enter() else Modifier), textAlign = TextAlign.Center, color = Look.soft, fontSize = 12.sp)
+                    } else if (Look.loom && !m.deleted && m.card?.startsWith("task:") == true) {
+                        LoomKnotCard(m.text.ifBlank { "This became a task" } + "  See the thread", com.jondhale.iteam.LoomColors.pick(m.card!!.removePrefix("task:")), openTasks)
                     } else {
                         val mine = m.from == Engine.store.me
                         val soft = Look.bubble == "soft"
-                        val bubbleBg = if (mine) (if (soft) Look.acc.copy(alpha = if (Look.dark) 0.32f else 0.16f) else Look.acc) else Look.t.theirs
-                        val ink = if (mine) (if (soft) (if (Look.dark) Color.White else Look.acc) else Color.White) else Look.t.theirsInk
-                        Column(Modifier.fillMaxWidth().then(if (fresh) Modifier.enter() else Modifier), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                        val loom = Look.loom
+                        val bubbleBg = if (loom) Color.Transparent else if (mine) (if (soft) Look.acc.copy(alpha = if (Look.dark) 0.32f else 0.16f) else Look.acc) else Look.t.theirs
+                        val ink = if (loom) Look.ink else if (mine) (if (soft) (if (Look.dark) Color.White else Look.acc) else Color.White) else Look.t.theirsInk
+                        // In Loom the words hang on the thread in the middle: theirs to its left, mine to its right.
+                        Row(Modifier.fillMaxWidth().then(if (loom) Modifier.padding(vertical = 5.dp).loomStitch(mine, fresh, if (mine) Look.ink else Look.loomColors.thread[com.jondhale.iteam.LoomColors.pick(id)]) else Modifier)) {
+                        if (loom && mine) Spacer(Modifier.weight(1f))
+                        Column(Modifier.weight(1f).then(if (loom) (if (mine) Modifier.padding(start = 40.dp) else Modifier.padding(end = 40.dp)) else Modifier).then(if (fresh) Modifier.enter() else Modifier),
+                            horizontalAlignment = if (mine != loom) Alignment.End else Alignment.Start) {
                             androidx.compose.foundation.ContextMenuArea(items = { messageMenu(m, mine, { replyTo = m }, { forwarding = m }, { editing = m }, { taskFrom = m }) }) {
                             Column(Modifier.widthIn(max = 520.dp).clip(bubbleShape(mine)).background(bubbleBg)
                                 .pointerInput(m.id) { detectTapGestures(onDoubleTap = { replyTo = m }) }.padding(14.dp, 9.dp)) {
-                                if (!mine && group) Text(Engine.store.name(m.from), color = Look.accText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                if (!mine && group) Text(Engine.store.name(m.from), color = if (loom) Look.loomColors.text[com.jondhale.iteam.LoomColors.pick(m.from)] else Look.accText, fontSize = if (loom) 13.5.sp else 12.sp, fontWeight = FontWeight.SemiBold, modifier = if (loom) Modifier.align(Alignment.End) else Modifier)
                                 m.replyTo?.let { rid -> msgs.firstOrNull { it.id == rid } }?.let { q ->
                                     Column(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.08f)).padding(8.dp, 4.dp)) {
                                         Text(Engine.store.name(q.from), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = ink)
@@ -384,20 +397,22 @@ private fun ChatPane(id: String, tick: Int, openTasks: () -> Unit) {
                                     }
                                 }
                                 m.atts.forEach { att -> AttachmentView(att, ink) }
-                                if (m.text.isNotBlank() || m.atts.isEmpty()) Text(if (m.deleted) "Message deleted" else m.text, color = ink, fontSize = 14.sp, lineHeight = 20.sp)
-                                Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(clock(m.at) + if (m.edited) " · edited" else "", color = if (mine && !soft) Color.White.copy(alpha = 0.8f) else Look.soft, fontSize = 10.sp)
+                                if (m.text.isNotBlank() || m.atts.isEmpty()) Text(if (m.deleted) "Message deleted" else m.text, color = ink, fontSize = if (loom) 17.sp else 14.sp, lineHeight = if (loom) 23.sp else 20.sp, textAlign = if (loom && !mine) TextAlign.End else TextAlign.Start, modifier = if (loom && !mine) Modifier.align(Alignment.End) else Modifier)
+                                Row(Modifier.align(if (loom && mine) Alignment.Start else Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(clock(m.at) + if (m.edited) " · edited" else "", color = if (mine && !soft && !loom) Color.White.copy(alpha = 0.8f) else Look.soft, fontSize = if (loom) 12.5.sp else 10.sp)
                                     // 20 Dec 2026: delivered / read ticks like the phones (✓ sent, ✓✓ delivered, blue ✓✓ read by everyone).
                                     if (mine && conv != null && !m.deleted) {
                                         val (read, delivered) = ticksOf(conv, m)
                                         Text(if (read || delivered) " ✓✓" else " ✓", fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                                            color = if (read) (if (soft) Color(0xFF1E88E5) else Color(0xFF7DF9FF)) else if (!soft) Color.White.copy(alpha = 0.8f) else Look.soft)
+                                            color = if (read) (if (soft || (loom && !Look.dark)) Color(0xFF1E88E5) else Color(0xFF7DF9FF)) else if (!soft && !loom) Color.White.copy(alpha = 0.8f) else Look.soft)
                                     }
                                 }
                             }
                             }
                             if (m.reactions.isNotEmpty()) Text(m.reactions.values.groupingBy { it }.eachCount().entries.joinToString("  ") { (e, n) -> if (n > 1) "$e $n" else e },
                                 Modifier.padding(top = 2.dp).clip(RoundedCornerShape(12.dp)).background(Look.t.card).padding(8.dp, 3.dp), fontSize = 13.sp, color = Look.ink)
+                        }
+                        if (loom && !mine) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
@@ -472,6 +487,17 @@ internal fun RestoreButton() {
 @Composable
 internal fun Appearance() {
     val ring: @Composable (Boolean) -> Modifier = { on -> if (on) Modifier.border(3.dp, Look.acc, RoundedCornerShape(12.dp)) else Modifier.border(1.dp, Look.line, RoundedCornerShape(12.dp)) }
+    LoomCard()
+    Spacer(Modifier.height(16.dp))
+    if (Look.loom) {
+        GlassCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Loom brings its own colours, letters, background and chat look, so the choices below wait until you turn it off.", color = Look.soft, fontSize = 14.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(Look.calm, { Look.chooseCalm(it) }); Text("Calm motion (fewer animations, for slow PCs)", color = Look.ink, fontSize = 13.sp) }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
     Row {
         GlassCard(Modifier.weight(1f).enter()) {
             Column(Modifier.padding(16.dp)) {
@@ -633,6 +659,15 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
     val idx = tabs.indexOfFirst { it.first.first == tab }.coerceAtLeast(0)
     val pillY by animateDpAsState((66 + idx * 64).dp, spring(dampingRatio = 0.6f, stiffness = 380f))
     val winBg by animateColorAsState(t.win, tween(600))
+    if (Look.loom) {
+        Box(Modifier.fillMaxSize()) {
+            LoomShell(tabs.map { Triple(it.first.first, it.first.second, it.second) }, tab, loomHeading(tab), { tab = it }) {
+                androidx.compose.animation.Crossfade(tab, animationSpec = tween(if (Look.calm) 1 else 320)) { ShellPage(it, startChat) }
+            }
+            ToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
+        }
+        return
+    }
     Box(Modifier.fillMaxSize().padding(14.dp)) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape((t.r + 6).dp)).background(winBg).border(1.dp, t.winLine, RoundedCornerShape((t.r + 6).dp))) {
             Row(Modifier.fillMaxSize()) {
@@ -664,23 +699,28 @@ fun Shell(startTab: String = "chats", startChat: String? = null) {
                     else (androidx.compose.animation.fadeIn(tween(320, 80)) + androidx.compose.animation.slideInVertically(tween(420, easing = Look.springOut)) { it / 14 } +
                         androidx.compose.animation.scaleIn(tween(420, easing = Look.springOut), 0.97f)) togetherWith androidx.compose.animation.fadeOut(tween(160))
                 }, label = "page") { tab ->
-                Box(Modifier.fillMaxSize()) {
-                    when (tab) {
-                        "today" -> TodayTab()
-                        "tasks" -> WithConnected("tasks") { TasksTab() }
-                        "attendance" -> WithConnected("attendance") { AttendanceTab() }
-                        "finance" -> WithConnected("finance") { FinanceTab() }
-                        "law" -> WithConnected("legal") { LawTab() }
-                        "roster" -> RosterTab()
-                        "modules" -> ModulesTab()
-                        "settings" -> SettingsHome()
-                        else -> key(Nav.chatKey) { ChatsHome(Nav.chat ?: startChat) { Nav.goTab("tasks") } }
-                    }
-                }
+                ShellPage(tab, startChat)
                 }
             }
         }
         ToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
+    }
+}
+
+@Composable
+private fun ShellPage(tab: String, startChat: String?) {
+    Box(Modifier.fillMaxSize()) {
+        when (tab) {
+            "today" -> TodayTab()
+            "tasks" -> WithConnected("tasks") { TasksTab() }
+            "attendance" -> WithConnected("attendance") { AttendanceTab() }
+            "finance" -> WithConnected("finance") { FinanceTab() }
+            "law" -> WithConnected("legal") { LawTab() }
+            "roster" -> RosterTab()
+            "modules" -> ModulesTab()
+            "settings" -> SettingsHome()
+            else -> key(Nav.chatKey) { ChatsHome(Nav.chat ?: startChat) { Nav.goTab("tasks") } }
+        }
     }
 }
 

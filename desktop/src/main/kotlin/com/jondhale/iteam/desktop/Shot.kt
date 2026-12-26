@@ -13,11 +13,35 @@ import java.io.File
  * installer goes out: gradle shots (pictures in build/shots). Never runs in the installed app.
  */
 fun main(args: Array<String>) {
+    // The pictures are of a working afternoon wherever the machine is: its clock is moved to about half past one.
+    val off = 13 - java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).get(java.util.Calendar.HOUR_OF_DAY)
+    java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("GMT" + (if (off < 0) "-" else "+") + kotlin.math.abs(off)))
     val out = File(args.firstOrNull() ?: "build/shots").apply { mkdirs() }
     val tmp = kotlin.io.path.createTempDirectory("iteam-shot").toFile()
     Pc.chooseDataDir(tmp)
     seed()
     Toast.text.value = ""
+    // Loom: the owner has it. Moving pictures, taken a few seconds in, day and night.
+    com.jondhale.iteam.Chairman.id = "me"; LoomPass.check()
+    for ((n, th) in listOf("day" to "loom", "night" to "loomnight")) {
+        shot(out, "70-loom-today-$n", "today", Triple(th, "blue", "aurora"), moving = true) {}
+        shot(out, "71-loom-chats-$n", "chats", Triple(th, "blue", "aurora"), moving = true) {}
+        shot(out, "72-loom-tasks-$n", "tasks", Triple(th, "blue", "aurora"), moving = true) {}
+        shot(out, "73-loom-settings-$n", "settings", Triple(th, "blue", "aurora"), moving = true) { ShotStart.sub = "look" }
+        ShotStart.sub = null
+        shot(out, "74-loom-finance-$n", "finance", Triple(th, "blue", "aurora"), moving = true) {}
+        shot(out, "75-loom-law-$n", "law", Triple(th, "blue", "aurora"), moving = true) {}
+        shot(out, "76-loom-modules-$n", "modules", Triple(th, "blue", "aurora"), moving = true) {}
+        shot(out, "77-loom-attendance-$n", "attendance", Triple(th, "blue", "aurora"), moving = true) {}
+    }
+    shot(out, "78-loom-task-open", "tasks", Triple("loom", "blue", "aurora"), moving = true) { ShotStart.task = "t2" }
+    ShotStart.task = null
+    shot(out, "79-loom-calm", "today", Triple("loom", "blue", "aurora")) {}
+    shot(out, "80-loom-small-window", "today", Triple("loom", "blue", "aurora"), moving = true, size = 1100 to 740) {}
+    com.jondhale.iteam.Chairman.id = "someone"; LoomPass.check()
+    shot(out, "81-loom-price", "settings", Triple("glass", "blue", "aurora")) { ShotStart.sub = "look" }
+    ShotStart.sub = null; com.jondhale.iteam.Chairman.id = ""
+    if (System.getenv("ONLY_LOOM") == "yes") kotlin.system.exitProcess(0)
     val shots = listOf(
         Triple("1-chats-glass", "chats", Triple("glass", "blue", "aurora")),
         Triple("2-tasks-glass", "tasks", Triple("glass", "blue", "aurora")),
@@ -118,12 +142,12 @@ fun main(args: Array<String>) {
     kotlin.system.exitProcess(0)
 }
 
-private fun shot(out: File, name: String, tab: String, look: Triple<String, String, String>, prep: () -> Unit) {
+private fun shot(out: File, name: String, tab: String, look: Triple<String, String, String>, moving: Boolean = false, size: Pair<Int, Int> = 1440 to 900, prep: () -> Unit) {
     prep()
-    Look.setTheme(look.first); Look.setAccent(look.second); Look.setWall(look.third); Look.chooseCalm(true)
-    val scene = ImageComposeScene(1440, 900, Density(1f)) { MaterialTheme(colorScheme = Look.colors) { GlassBackground { Shell(tab, "g_acc") } } }
-    repeat(6) { scene.render(it * 200_000_000L) }
-    File(out, "$name.png").writeBytes(scene.render(2_000_000_000L).encodeToData()!!.bytes)
+    Look.setTheme(look.first); Look.setAccent(look.second); Look.setWall(look.third); Look.chooseCalm(!moving)
+    val scene = ImageComposeScene(size.first, size.second, Density(1f)) { MaterialTheme(colorScheme = Look.colors, typography = Look.type) { GlassBackground { Shell(tab, "g_acc") } } }
+    if (moving) repeat(100) { scene.render(it * 40_000_000L); Thread.sleep(12) } else repeat(6) { scene.render(it * 200_000_000L) }
+    File(out, "$name.png").writeBytes(scene.render(if (moving) 4_040_000_000L else 2_000_000_000L).encodeToData()!!.bytes)
     scene.close(); println("shot $name")
 }
 

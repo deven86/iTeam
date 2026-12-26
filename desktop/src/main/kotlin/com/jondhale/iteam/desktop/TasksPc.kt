@@ -110,10 +110,22 @@ fun TasksTab() {
     }.filter { query.isBlank() || it.title.contains(query, true) || chatOf(it).contains(query, true) }
         .sortedWith(compareBy<TaskRec> { if (it.status == "done") 1 else 0 }.thenBy { it.due ?: Long.MAX_VALUE }.thenByDescending { it.p.optInt("priority", 1) })
 
-    Row(Modifier.fillMaxSize()) {
+    if (Look.loom && open == null) LoomTasks(shown, {
+        Column {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field(query, { query = it }, "Search tasks or chats", Modifier.weight(1f))
+                LoomQuiet("Badges") { badges = true }; LoomQuiet("Reports") { reports = true }; LoomQuiet("Export PDF") { exportTasks(names[filter], shown, all) }
+                Btn("New task") { creating = true }
+            }
+            Spacer(Modifier.height(10.dp))
+            Choice(names.indices.map { it to names[it] + when (it) { 0 -> "  ${mine.size}"; 2 -> if (overdue.isEmpty()) "" else "  ${overdue.size}"; 3 -> if (toAccept.isEmpty()) "" else "  ${toAccept.size}"; else -> "" } }, filter) { filter = it }
+            Spacer(Modifier.height(8.dp))
+        }
+    }) { open = it }
+    else Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(500.dp).fillMaxHeight().background(Look.t.list).padding(18.dp)) {
             // The title has a line of its own: beside four buttons it was squeezed into one letter per line.
-            Title("Tasks")
+            if (Look.loom) LoomQuiet("All threads") { open = null } else Title("Tasks")
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))

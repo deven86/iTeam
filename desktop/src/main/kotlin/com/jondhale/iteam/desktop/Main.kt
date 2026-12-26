@@ -66,10 +66,11 @@ fun main() = application {
                 override fun windowLostFocus(e: java.awt.event.WindowEvent?) { Engine.focused = false }
             })
         }
-        MaterialTheme(colorScheme = Look.colors) {
+        MaterialTheme(colorScheme = Look.colors, typography = Look.type) {
             var signedIn by remember { mutableStateOf(runCatching { Engine.signedIn }.getOrDefault(false)) }
             LaunchedEffect(signedIn) {
                 if (signedIn) {
+                    LoomPass.check(); LoomPass.refresh()
                     Engine.startSync()
                     Engine.store.pref("pc.kiosk").takeIf { it.isNotEmpty() }?.let { Engine.kiosk.value = it }
                 }

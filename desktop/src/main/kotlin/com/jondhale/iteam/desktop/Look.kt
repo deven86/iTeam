@@ -51,6 +51,16 @@ object Look {
             Color(0f, 0f, 0f, 0.15f), Color(1f, 1f, 1f, 0.07f), Color(1f, 1f, 1f, 0.09f), Color(1f, 1f, 1f, 0.08f), c(0xFFF2F2F7), c(0xFFA1A1AA),
             Color(1f, 1f, 1f, 0.08f), Color(1f, 1f, 1f, 0.08f), Color(1f, 1f, 1f, 0.12f), Color(1f, 1f, 1f, 0.11f), c(0xFFF2F2F7)),
     )
+    // Loom (26 Dec 2026): a paid theme with screens of its own (LoomPc.kt). Without the right to it the first theme shows.
+    private fun loomTheme(id: String, l: com.jondhale.iteam.LoomColors) = Theme(id, "Loom", l.night, 16, Color.Transparent, Color.Transparent, Color.Transparent, Color.Transparent, Color.Transparent,
+        l.card, l.line.copy(alpha = 0.6f), l.line, l.ink, l.soft, if (l.night) l.card else c(0xFFEEEFF3), Color.Transparent, l.card, l.card, l.ink)
+    private val looms = listOf(loomTheme("loom", com.jondhale.iteam.LoomColors.day), loomTheme("loomnight", com.jondhale.iteam.LoomColors.dark))
+    private val loomAccent = Accent("loom", "Loom", c(0xFFC4213F), c(0xFFFF7C90))
+    val loom: Boolean get() = themeId.startsWith("loom") && LoomPass.ok
+    val loomColors get() = com.jondhale.iteam.LoomColors.of(themeId == "loomnight")
+    val type: androidx.compose.material3.Typography get() = if (loom) LoomType.type else plainType
+    private val plainType = androidx.compose.material3.Typography()
+    val font: androidx.compose.ui.text.font.FontFamily? get() = if (loom) LoomType.family else null
     val accents = listOf(
         Accent("blue", "Blue", c(0xFF0A7AFF), c(0xFF7DB8FF)), Accent("violet", "Violet", c(0xFF6E56F8), c(0xFFB3A6FF)),
         Accent("teal", "Teal", c(0xFF0B8F8E), c(0xFF6FD6D4)), Accent("green", "Green", c(0xFF1F8F4E), c(0xFF7BD9A0)),
@@ -103,8 +113,8 @@ object Look {
     fun chooseChatScene(v: String) { chatScene = v; keep("chatscene", v) }
     fun chooseCalm(v: Boolean) { calm = v; keep("calm", if (v) "yes" else "no") }
 
-    val t: Theme get() = themes.firstOrNull { it.id == themeId } ?: themes[0]
-    val a: Accent get() = accents.firstOrNull { it.id == accentId } ?: accents[0]
+    val t: Theme get() = if (loom) (if (themeId == "loomnight") looms[1] else looms[0]) else themes.firstOrNull { it.id == themeId } ?: themes[0]
+    val a: Accent get() = if (loom) loomAccent else accents.firstOrNull { it.id == accentId } ?: accents[0]
     val w: Wall get() = walls.firstOrNull { it.id == wallId } ?: walls[0]
     val dark get() = t.dark
     val acc get() = a.hex
@@ -119,7 +129,7 @@ object Look {
     val greenText get() = if (dark) c(0xFF6EE7A8) else c(0xFF17804A)
     val redText get() = if (dark) c(0xFFFCA5A5) else c(0xFFC2272D)
     val orangeText get() = if (dark) c(0xFFFDBA74) else c(0xFFB45309)
-    val colors get() = if (dark) darkColorScheme(primary = acc, secondary = a.light, surface = c(0xFF1C1C22), onSurface = ink, background = c(0xFF101116))
+    val colors get() = if (dark) darkColorScheme(primary = acc, secondary = a.light, surface = if (loom) t.card else c(0xFF1C1C22), onSurface = ink, background = c(0xFF101116))
                        else lightColorScheme(primary = acc, secondary = a.light, surface = Color.White, onSurface = ink)
 }
 
@@ -136,6 +146,11 @@ private fun spec(ms: Int) = tween<Color>(ms, easing = FastOutSlowInEasing)
 /** The app background behind everything: soft lights that drift slowly and change colour smoothly with the chosen background. */
 @Composable
 fun GlassBackground(content: @Composable () -> Unit) {
+    if (Look.loom) {
+        val bg by animateColorAsState(Look.loomColors.bg, spec(900))
+        Box(Modifier.fillMaxSize().background(bg)) { content() }
+        return
+    }
     val dark = Look.dark; val w = Look.w
     val base by animateColorAsState(if (dark) w.baseDark else w.base, spec(900))
     val cols = (if (dark) w.cd else w.c).map { animateColorAsState(it, spec(1200)).value }

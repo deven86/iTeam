@@ -11,7 +11,7 @@ on:
         description: "Build the installer? yes/no (no = compile check only)"
         default: "yes"
       shots:
-        description: "Make pictures of the screens? yes/no"
+        description: "Make pictures of the screens? yes/no/loom (only the Loom theme)"
         default: "no"
 
 permissions:
@@ -38,13 +38,14 @@ jobs:
           set -o pipefail
           gradle --no-daemon -q mirrorCheck 2>&1 | grep -v "^w: " | tail -20
       - name: Pictures of the screens
-        if: github.event.inputs.shots == 'yes'
+        if: github.event.inputs.shots == 'yes' || github.event.inputs.shots == 'loom'
         working-directory: desktop
+        env: { ONLY_LOOM: "${{ github.event.inputs.shots == 'loom' && 'yes' || 'no' }}" }
         run: |
           sudo apt-get install -y -q xvfb > /dev/null
           xvfb-run -a gradle --no-daemon -q shots 2>&1 | grep -v "^w: " | tail -40
       - name: Keep the pictures (release pc-shots)
-        if: github.event.inputs.shots == 'yes'
+        if: github.event.inputs.shots == 'yes' || github.event.inputs.shots == 'loom'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view pc-shots >/dev/null 2>&1 || gh release create pc-shots --title "PC screen pictures" --notes "Sample data only." --prerelease --latest=false

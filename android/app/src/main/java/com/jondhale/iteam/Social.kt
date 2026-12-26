@@ -114,6 +114,7 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
     var agreed by remember { mutableStateOf(app.store.prefBool("rooms.adult", false)) }
     if (minor || !agreed) { RoomRules(app, room.name, minor, onBack) { app.store.setPref("rooms.adult", true); agreed = true }; return }
     var acting by remember { mutableStateOf<Rooms.RMsg?>(null) }
+    val shown = remember(msgs, app.tick) { msgs.filter { !app.rooms.isBlocked(it.sndr, it.creator) } }
     acting?.let { m -> RoomSafetyDialog(app, m, room.name) { _ -> acting = null } }
     var askName by remember { mutableStateOf(true) }
     var newAlias by remember { mutableStateOf(persona?.optString("alias") ?: "") }
@@ -193,7 +194,7 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
                     }
                 }, enabled = !loadingOlder, modifier = Modifier.fillMaxWidth()) { Text(tr(if (loadingOlder) "Loading…" else "Load earlier messages")) }
             }
-            items(remember(msgs, app.tick) { msgs.filter { !app.rooms.isBlocked(it.sndr, it.creator) } }, key = { it.id }) { m ->
+            items(shown, key = { it.id }) { m ->
                 val mine = m.sndr == persona.optString("id")
                 val who = app.rooms.member(m.sndr)
                 Column(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {

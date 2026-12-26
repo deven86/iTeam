@@ -266,7 +266,7 @@ object Probe {
         listOf("rp_kiran" to "River Song", "rp_dev" to "Morning Tea", "rp_me" to "Blue Kite").forEach { (id, n) ->
             o("members").put(id, JSONObject().put("room", r).put("alias", n).put("gender", if (id == "rp_dev") "Male" else "Female").put("key", E2E.publicKey(E2E.newIdentity()))) }
         val now = System.currentTimeMillis()
-        o("dms").put("$r|rp_kiran", JSONArray().put(JSONObject().put("id", "rd1").put("s", "rp_kiran").put("r", "rp_me").put("k", 0).put("t", "Hello! Which city are you from?").put("at", now - 60_000)))
+        o("dms").put("$r|rp_kiran", org.json.JSONArray().put(JSONObject().put("id", "rd1").put("s", "rp_kiran").put("r", "rp_me").put("k", 0).put("t", "Hello! Which city are you from?").put("at", now - 60_000)))
         s.save()
     }
     val roomSample: List<Rooms.RMsg> get() { val now = System.currentTimeMillis()

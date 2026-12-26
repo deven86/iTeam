@@ -83,15 +83,13 @@ fun LawTab() {
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(520.dp).fillMaxHeight().background(Look.t.list).padding(18.dp)) {
-            Title(if (pro) "Law Pro" else "Legal Matters")
+            Row(verticalAlignment = Alignment.CenterVertically) { Title(if (pro) "Law Pro" else "Legal Matters", Modifier.weight(1f)); Btn("New matter") { newMatter = true } }
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SoftBtn("Cause list") { diary = true; open = null }
                 Spacer(Modifier.width(8.dp))
                 SoftBtn("Report PDF") { lawReport(matters, kids) }
                 Spacer(Modifier.width(8.dp))
                 SoftBtn("💰 Fee ledger") { ledger = true }
-                Spacer(Modifier.weight(1f))
-                Btn("New matter") { newMatter = true }
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

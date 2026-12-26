@@ -126,10 +126,10 @@ fun main(args: Array<String>) {
     ShotStart.task = null
     for ((name, tab, look) in shots) {
         Look.setTheme(look.first); Look.setAccent(look.second); Look.setWall(look.third); Look.chooseCalm(true)
-        val scene = ImageComposeScene(1440, 900, Density(1f)) {
+        val scene = ImageComposeScene(1440, 900, Density(1f), ShotLoop) {
             MaterialTheme(colorScheme = Look.colors) { GlassBackground { Shell(tab, "g_acc") } }
         }
-        repeat(6) { scene.render(it * 200_000_000L) }
+        repeat(6) { ShotLoop.drain(); scene.render(it * 200_000_000L) }
         val img = scene.render(2_000_000_000L)
         File(out, "$name.png").writeBytes(img.encodeToData()!!.bytes)
         scene.close()
@@ -162,13 +162,19 @@ fun main(args: Array<String>) {
     kotlin.system.exitProcess(0)
 }
 
+/** The pictures' own small event loop: everything a screen starts runs on this one thread, between two frames. */
+private object ShotLoop : kotlinx.coroutines.CoroutineDispatcher() {
+    private val work = java.util.concurrent.ConcurrentLinkedQueue<Runnable>()
+    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { work.add(block) }
+    fun drain() { var n = 0; while (n++ < 5000) (work.poll() ?: break).run() }
+}
 private var shotAlive: () -> Unit = {}
 private fun shot(out: File, name: String, tab: String, look: Triple<String, String, String>, moving: Boolean = false, frames: Int = 28, size: Pair<Int, Int> = 1440 to 900, prep: () -> Unit) {
     prep()
     Look.setTheme(look.first); Look.setAccent(look.second); Look.setWall(look.third); Look.chooseCalm(!moving)
-    val scene = ImageComposeScene(size.first, size.second, Density(1f)) { MaterialTheme(colorScheme = Look.colors, typography = Look.type) { GlassBackground { Shell(tab, "g_acc") } } }
+    val scene = ImageComposeScene(size.first, size.second, Density(1f), ShotLoop) { MaterialTheme(colorScheme = Look.colors, typography = Look.type) { GlassBackground { Shell(tab, "g_acc") } } }
     val began = System.currentTimeMillis()
-    if (moving) repeat(frames) { shotAlive(); scene.render(it * 100_000_000L); if (it < 6) Thread.sleep(250) } else repeat(6) { scene.render(it * 200_000_000L) }
+    if (moving) repeat(frames) { shotAlive(); ShotLoop.drain(); scene.render(it * 100_000_000L); if (it < 6) Thread.sleep(250) } else repeat(6) { ShotLoop.drain(); scene.render(it * 200_000_000L) }
     File(out, "$name.png").writeBytes(scene.render(if (moving) frames * 100_000_000L else 2_000_000_000L).encodeToData()!!.bytes)
     scene.close(); println("shot $name ${System.currentTimeMillis() - began} ms")
 }

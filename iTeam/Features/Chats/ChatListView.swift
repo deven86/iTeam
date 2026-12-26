@@ -202,7 +202,12 @@ struct ChatListView: View {
                 }
                 ForEach(Array(rows.enumerated()), id: \.element.id) { i, c in
                     let theme = c.isGroup ? 0 : (c.peerID.map { rewards.theme(for: $0) } ?? 0)
-                    NavigationLink(value: c.id) { ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { rings[$0] }, peer: c.peerID.flatMap { people[$0] }, me: myID, theme: theme) }
+                    NavigationLink(value: c.id) {
+                        VStack(spacing: 0) {
+                            ConversationRow(conv: c, ring: c.isGroup ? nil : c.peerID.flatMap { rings[$0] }, peer: c.peerID.flatMap { people[$0] }, me: myID, theme: theme)
+                            if look.style == .loom { LoomChatThread(id: c.id, unread: c.unread) }
+                        }
+                    }
                         .tag(c.id)
                         .modifier(ThemedRow(theme: theme))
                         .appear(i)
@@ -241,7 +246,7 @@ struct ChatListView: View {
         // A chosen, owned Home screen theme shows in every look (A24, 13 Dec 2026): the look's own wallpaper steps aside
         // on this screen only. Without a theme each look keeps its wallpaper (Pastel Breeze: the time-of-day sky).
         // Christmas and New Year: free and on for everyone until 15 January (Settings → Home screen theme switches it off).
-        .modifier(HomeScreenBackground(scene: festiveOn && Festive.active ? Festive.slug : !homeScene.isEmpty && themeStore.ownsHome(SceneSpecs.slug(homeScene)) ? homeScene : "",
+        .modifier(HomeScreenBackground(scene: look.style.isDesign ? "" : festiveOn && Festive.active ? Festive.slug : !homeScene.isEmpty && themeStore.ownsHome(SceneSpecs.slug(homeScene)) ? homeScene : "",
                                        sky: skyOn && look.style == .classic && !(DayPart.now() == .night && scheme == .light)))
         .searchable(text: $search, prompt: "Search chats")
         .refreshable { await engine.sync(); await engine.refreshPresence(force: true) }

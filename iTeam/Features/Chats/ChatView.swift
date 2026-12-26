@@ -156,7 +156,7 @@ struct ChatViewBody: View {
                         .id(m.id)
                 }
             }
-            .padding(.horizontal, 10)
+            .padding(.leading, look.style == .loom && conv.wallpaper == nil ? 22 : 10).padding(.trailing, 10)
             .padding(.vertical, 8)
         }
         .defaultScrollAnchor(.bottom)
@@ -677,6 +677,8 @@ struct ChatWallpaper: View {
                 }
             } else if look.style == .classic {
                 Color(.systemBackground)
+            } else if look.style == .loom {
+                ZStack { LookBackdrop(); LoomSpine(id: conv.id) }
             } else {
                 LookBackdrop()
             }

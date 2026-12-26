@@ -234,7 +234,8 @@ struct TaskDashboardView: View {
     private func taskSection(_ title: String, _ items: [TaskItem], tint: Color? = nil) -> some View {
         Section {
             ForEach(items) { t in
-                NavigationLink(value: t.id) { TaskRow(task: t) }
+                NavigationLink(value: t.id) { if look.style == .loom || look.style == .shape { DesignTaskRow(task: t) } else { TaskRow(task: t) } }
+                    .modifier(ShapeRow(task: t))
                     .swipeActions(edge: .leading) {
                         if !t.isDone {
                             Button { complete(t) } label: { Label("Done", systemImage: "checkmark") }.tint(.green)
@@ -424,5 +425,17 @@ struct FlowChips: View {
             if comments > 0 { Chip(text: "\(comments)", icon: "text.bubble", color: look.textSecondary) }
         }
         .lineLimit(1)
+    }
+}
+
+/// In Shape a task's row is a tile in the colour of its day.
+private struct ShapeRow: ViewModifier {
+    let task: TaskItem
+    @Environment(\.look) private var look
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        if look.style == .shape {
+            content.listRowBackground(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(ShapeInk.of(task, scheme == .dark).fill).padding(.vertical, 4)).listRowSeparator(.hidden)
+        } else { content }
     }
 }

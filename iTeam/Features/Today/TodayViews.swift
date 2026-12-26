@@ -256,8 +256,38 @@ struct TodayView: View {
     @State private var data = TodayData()
     @State private var loaded = false
     @State private var showProfile = false
+    /// The four looks show the day in their own way; "As a list" shows it as before.
+    @State private var asList = false
+    private var own: Bool { look.style.isDesign && !asList }
 
     var body: some View {
+        Group {
+            if own {
+                DesignToday(data: data, loaded: loaded, open: open, openChat: openChat, asList: { withAnimation { asList = true } }, reload: reload)
+            } else { list }
+        }
+        .navigationTitle(own ? "" : "Today")
+        .navigationBarTitleDisplayMode(own ? .inline : .large)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(look.style.isDesign && asList ? "Back" : "Close") { if look.style.isDesign && asList { withAnimation { asList = false } } else { dismiss() } }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showProfile = true } label: { AvatarView(name: engine.myName, imageData: engine.myAvatar, size: 30) }
+                    .buttonStyle(.plain).accessibilityLabel("My profile")
+            }
+        }
+        .sheet(isPresented: $showProfile) { NavigationStack { EditProfileView() } }
+        .task { reload() }
+    }
+
+    private func openChat(_ id: String) {
+        let r = router
+        dismiss()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { r.show(conversation: id) }
+    }
+
+    private var list: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
@@ -270,17 +300,6 @@ struct TodayView: View {
             .padding(16)
         }
         .lookScreen()
-        .navigationTitle("Today")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { Button("Close") { dismiss() } }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showProfile = true } label: { AvatarView(name: engine.myName, imageData: engine.myAvatar, size: 30) }
-                    .buttonStyle(.plain).accessibilityLabel("My profile")
-            }
-        }
-        .sheet(isPresented: $showProfile) { NavigationStack { EditProfileView() } }
-        .task { reload() }
         .refreshable { await engine.sync(); reload() }
     }
 

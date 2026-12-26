@@ -9,6 +9,11 @@ enum UIStyle: String, CaseIterable, Identifiable {
     case calm
     /// Plain iOS look with a soft pastel accent.
     case classic
+    /// The four looks of 26 Dec 2026 (Designs.swift, LoomCore.swift). Loom is a paid theme; the others are free.
+    case loom, living, shape, serene
+
+    /// The order in Settings.
+    static let shown: [UIStyle] = [.loom, .living, .shape, .serene, .vivid, .calm, .classic]
 
     var id: String { rawValue }
 
@@ -17,6 +22,10 @@ enum UIStyle: String, CaseIterable, Identifiable {
         case .vivid: "Prism Glass"
         case .calm: "Zen Calm"
         case .classic: "Pastel Breeze"
+        case .loom: "Loom"
+        case .living: "Living Glass"
+        case .shape: "Shape"
+        case .serene: "Calm"
         }
     }
 
@@ -25,6 +34,10 @@ enum UIStyle: String, CaseIterable, Identifiable {
         case .vivid: "Animated wallpapers, glass cards, colourful"
         case .calm: "Quiet colours, low glare, skins"
         case .classic: "Regular iOS look, soft pastel colours"
+        case .loom: "Your day as cloth: what is done is woven, what is to come is loose thread, and things that depend on each other are tied"
+        case .living: "Glass over hills that move. The sun sets when you go to night"
+        case .shape: "Big colour and soft shapes. The first thing to do is the largest"
+        case .serene: "Quiet and quick. One list, one thing open"
         }
     }
 
@@ -33,6 +46,10 @@ enum UIStyle: String, CaseIterable, Identifiable {
         case .vivid: "sparkles"
         case .calm: "eye"
         case .classic: "paintpalette"
+        case .loom: "point.3.filled.connected.trianglepath.dotted"
+        case .living: "sun.haze"
+        case .shape: "seal"
+        case .serene: "leaf"
         }
     }
 }
@@ -78,6 +95,14 @@ final class LookManager: ObservableObject {
 
     @Published var style: UIStyle { didSet { d.set(style.rawValue, forKey: "look.style") } }
 
+    /// Loom, Living Glass, Shape and Calm: 0 = follow the phone, 1 = day, 2 = night.
+    @Published var designNight: Int { didSet { d.set(designNight, forKey: "look.designNight") } }
+    /// Loom is a paid theme: without the right to it the look falls back to Prism Glass (kept, so it is there at once when the app opens).
+    @Published private(set) var loomOK: Bool
+    func checkLoom() { let ok = Store.shared.ownsLoom; if ok != loomOK { loomOK = ok; d.set(ok, forKey: "look.loomOK") } }
+    /// The look on screen now.
+    var shownStyle: UIStyle { style == .loom && !loomOK ? .vivid : style }
+
     // iLife look
     @Published var vivid: VividTheme { didSet { d.set(vivid.rawValue, forKey: "look.vivid") } }
     @Published var vividAuto: Bool { didSet { d.set(vividAuto, forKey: "look.vividAuto") } }
@@ -98,6 +123,8 @@ final class LookManager: ObservableObject {
     @Published var photoVersion = 0
 
     private init() {
+        designNight = d.integer(forKey: "look.designNight")
+        loomOK = d.bool(forKey: "look.loomOK")
         style = UIStyle(rawValue: d.string(forKey: "look.style") ?? "") ?? .vivid
         vivid = VividTheme(rawValue: d.string(forKey: "look.vivid") ?? "") ?? .natureGlass
         vividAuto = d.bool(forKey: "look.vividAuto")
@@ -115,8 +142,27 @@ final class LookManager: ObservableObject {
 
     func resolve(systemScheme: ColorScheme, reduceTransparency: Bool) -> Look {
         var l = Look()
-        l.style = style
-        switch style {
+        l.style = shownStyle
+        switch shownStyle {
+        case .loom, .living, .shape, .serene:
+            let scheme: ColorScheme? = designNight == 1 ? .light : designNight == 2 ? .dark : nil
+            let c = DesignColors.of(shownStyle, night: (scheme ?? systemScheme) == .dark)
+            l.accent = c.acc
+            l.accent2 = c.acc.opacity(0.75)
+            l.colorScheme = scheme
+            l.glassCards = shownStyle == .living && !reduceTransparency
+            l.hasWallpaper = shownStyle == .living
+            l.surface = c.card
+            l.separator = c.line
+            l.textSecondary = c.soft
+            l.success = Color(hex: c.night ? 0x6EE7A8 : 0x17804A)
+            l.warning = Color(hex: c.night ? 0xFDBA74 : 0xB45309)
+            l.danger = Color(hex: c.night ? 0xFF8F8F : 0xC2272D)
+            l.bubbleOut = AnyShapeStyle(c.mine)
+            l.bubbleOutText = c.mineInk
+            l.bubbleIn = c.theirs
+            l.bubbleInText = c.theirsInk
+
         case .vivid:
             let t = currentVivid
             l.accent = t.accent
@@ -175,6 +221,7 @@ final class LookManager: ObservableObject {
             l.bubbleInText = .primary
         }
         // Settings → Appearance → Chat bubble: my own bubble colour and text colour.
+        if shownStyle.isDesign { return l }
         if let hex = d.object(forKey: "bubble.color") as? Int, hex >= 0 {
             l.bubbleOut = AnyShapeStyle(Color(hex: UInt32(hex)))
             switch d.string(forKey: "bubble.text") ?? "auto" {
@@ -209,6 +256,8 @@ struct LookHost<Content: View>: View {
             .environment(\.look, look)
             .tint(look.accent)
             .preferredColorScheme(look.colorScheme ?? (night ? .dark : nil))
+            .onReceive(Store.shared.objectWillChange) { _ in DispatchQueue.main.async { manager.checkLoom() } }
+            .onAppear { manager.checkLoom() }
             .onReceive(tick) { _ in
                 let n = DayPart.now() == .night
                 if n != isNight { isNight = n }   // only changes twice a day — no redraws otherwise
@@ -268,7 +317,9 @@ struct LookBackdrop: View {
 
     var body: some View {
         Group {
-            switch manager.style {
+            switch manager.shownStyle {
+            case .living: LivingBackdrop(night: scheme == .dark)
+            case .loom, .shape, .serene: DesignColors.of(manager.shownStyle, night: scheme == .dark).bg
             case .vivid:
                 if manager.vividPhoto, let img = WallpaperStore.image("app", version: manager.photoVersion) {
                     PhotoWallpaper(image: img, dim: manager.currentVivid.colorScheme == .dark ? 0.35 : 0.05)
@@ -475,7 +526,7 @@ struct LookRowFill: View {
         if look.glassCards {
             Rectangle().fill(.ultraThinMaterial).opacity(look.glassClear ? 0.7 : 1)
                 .overlay(readabilityTint(scheme, clear: look.glassClear))
-        } else if look.style == .calm {
+        } else if look.style == .calm || look.style.isDesign {
             look.surface
         } else {
             Color(.secondarySystemGroupedBackground)
@@ -492,7 +543,7 @@ private struct LookRowsModifier: ViewModifier {
                 Rectangle().fill(.ultraThinMaterial).opacity(look.glassClear ? 0.7 : 1)
                     .overlay(readabilityTint(scheme, clear: look.glassClear))
             )
-        } else if look.style == .calm {
+        } else if look.style == .calm || look.style.isDesign {
             content.listRowBackground(look.surface)
         } else {
             content

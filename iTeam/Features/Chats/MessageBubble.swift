@@ -19,6 +19,8 @@ struct MessageBubble: View {
     @EnvironmentObject var router: Router
     @Environment(\.look) private var look
 
+    @Environment(\.colorScheme) private var scheme
+
     private var mine: Bool { message.senderID == engine.me }
     private static let quickReactions = ["👍", "❤️", "😂", "😮", "🙏", "✅"]
 
@@ -44,7 +46,10 @@ struct MessageBubble: View {
                 .frame(maxWidth: .infinity)
         } else {
             HStack(alignment: .bottom) {
-                if mine { Spacer(minLength: 50) }
+                // Loom: every message is stitched to the thread on the left.
+                if look.style == .loom {
+                    if mine { LoomStitch(color: look.bubbleOutText) } else { LoomStitch(color: LoomColors.of(scheme).thread[LoomColors.pick(conv.id)], width: 16) }
+                } else if mine { Spacer(minLength: 50) }
                 VStack(alignment: mine ? .trailing : .leading, spacing: 2) {
                     if showSender {
                         Text(engine.name(of: message.senderID)).font(.caption.bold())
@@ -151,7 +156,13 @@ struct MessageBubble: View {
     private var background: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: mine ? 18 : 6,
                                            bottomTrailingRadius: mine ? 6 : 18, topTrailingRadius: 18, style: .continuous)
-        if mine {
+        if look.style == .loom {
+            Color.clear     // words on the thread, no bubble
+        } else if look.style == .shape {
+            UnevenRoundedRectangle(topLeadingRadius: mine ? 24 : 7, bottomLeadingRadius: 24, bottomTrailingRadius: 24, topTrailingRadius: mine ? 7 : 24, style: .continuous).fill(mine ? look.bubbleOut : AnyShapeStyle(look.bubbleIn))
+        } else if look.style == .living && !mine {
+            shape.fill(look.bubbleIn)
+        } else if mine {
             shape.fill(look.bubbleOut)
         } else if look.glassCards && UserDefaults.standard.object(forKey: "bubble.inColor") == nil {
             Color.clear.glassEffect(look.glassClear ? .clear : .regular, in: shape)
@@ -337,5 +348,21 @@ private struct MessageTaskChip: View {
             }
             .buttonStyle(.plain)
         }
+    }
+}
+
+/// The stitch from a message to the thread it hangs on (Loom).
+struct LoomStitch: View {
+    let color: Color
+    /// Fixed for their messages; mine reach across to the right.
+    var width: CGFloat? = nil
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var on = false
+    var body: some View {
+        Group {
+            if let width { Capsule().fill(color).frame(width: width, height: 3) } else { Capsule().fill(color).frame(minWidth: 34, maxWidth: .infinity).frame(height: 3) }
+        }
+        .scaleEffect(x: on || still ? 1 : 0, anchor: .leading).padding(.leading, -13).padding(.bottom, 24)
+        .onAppear { withAnimation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.6)) { on = true } }.accessibilityHidden(true)
     }
 }

@@ -668,7 +668,7 @@ fun MyDayScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
     Scr(tr("My Day"), onBack) {
         item { Text("${if (hour < 12) "Good morning" else if (hour < 17) "Good afternoon" else "Good evening"}, ${app.store.myName.substringBefore(" ")}", Modifier.padding(16.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            StatTiles("${rows.count { it.second.startsWith("☑") }}" to "Tasks", "${rows.count { it.second.startsWith("📅") || it.second.startsWith("🎉") }}" to "Meetings & events", "${rows.count { it.second.startsWith("💊") }}" to "Medicines") }
+            StatTiles("${rows.count { it.second.startsWith("☑") }}" to "Tasks", "${rows.count { it.second.startsWith("📅") || it.second.startsWith("🎉") }}" to "Meetings & events", if (PlayCut.medical) "${rows.size}" to "In all" else "${rows.count { it.second.startsWith("💊") }}" to "Medicines") }
         if (rows.isEmpty()) item { Empty(tr("Nothing due today. 🎉")) }
         items(rows) { (t, text, page) -> ListItem(modifier = Modifier.clickable(enabled = page != null) { page?.let(open) }, leadingContent = { Text(time(t), style = MaterialTheme.typography.labelMedium) }, headlineContent = { Text(text) }) }
     }

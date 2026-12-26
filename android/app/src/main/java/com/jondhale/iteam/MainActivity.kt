@@ -500,6 +500,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         app.tick++
         // One screen asked for by name: open it and stay, the script outside presses its buttons.
         Probe.pageToOpen()?.let { stack.clear(); push(it); Probe.mark(0, "page " + Probe.page); return@LaunchedEffect }
+        if (Probe.page == "hub") { tab = 3; Probe.mark(0, "page hub"); return@LaunchedEffect }                              // the Modules tab
         if (Probe.page == "tips") { Probe.mark(0, "page tips"); return@LaunchedEffect }      // stays on the chat list
         if (Probe.page.startsWith("wonder") || Probe.page.startsWith("festive")) {                // Wonders of the World: Home with it on, or one scene / the preview on top
             app.tick++
@@ -598,7 +599,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
             Page.Approvals -> ApprovalsScreen(app, onBack = { pop() }, open = { push(it) })
             Page.MyDash -> DashboardScreen(app, onBack = { pop() })
             Page.Modules -> ModulesHub(app, onBack = { pop() }, open = { push(it) })
-            is Page.BizModule -> BizModuleScreen(app, top.module, onBack = { pop() }, open = { push(it) })
+            is Page.BizModule -> if (PlayCut.hides(top.module)) LaunchedEffect(Unit) { pop() } else BizModuleScreen(app, top.module, onBack = { pop() }, open = { push(it) })
             is Page.BizParent -> BizParentScreen(app, top.module, top.id, onBack = { pop() }, open = { push(it) })
             Page.Builder -> BuilderHome(app, onBack = { pop() }, open = { push(it) })
             Page.Stock -> StockHome(app, onBack = { pop() }, open = { push(it) })

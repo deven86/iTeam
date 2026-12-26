@@ -263,9 +263,9 @@ if [ "$JUST" = "playcut" ]; then
     sort -u -o "$OUT/words_$1.txt" "$OUT/words_$1.txt"; n=$(wc -l < "$OUT/words_$1.txt")
     bad=$(grep -iE 'clinic|doctor|patient|medicine|prescri|vaccin|diagnos|"care"|ilife|💊|🩺' "$OUT/words_$1.txt" | tr '\n' ' ')
     if [ -n "$bad" ]; then echo "MEDICAL on $1: $bad" | tee -a "$OUT/result.txt"; else echo "clean    $1 ($n texts read)" | tee -a "$OUT/result.txt"; fi; check "$1"; }
-  open_page plain; sleep 25; clear_box; press "Not needed"; press "Modules"; look hub
+  open_page plain; sleep 25; clear_box; open_page hub; clear_box; look hub
   for p in store myday kids gym care doctor clinic; do open_page $p; clear_box; look $p; done
-  open_page plain; clear_box; press "Settings"; look settings
+  open_page hub; clear_box; press "Settings"; look settings
   adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
   grep -E "FATAL EXCEPTION" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
   echo "--- playcut done ---" | tee -a "$OUT/result.txt"

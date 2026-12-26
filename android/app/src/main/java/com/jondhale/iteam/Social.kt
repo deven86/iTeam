@@ -141,7 +141,7 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
             if (older.size >= 60) break
         }
         while (true) {
-            val recent = withContext(Dispatchers.IO) { runCatching { app.rooms.roomChat(room) }.getOrNull() }
+            val recent = withContext(Dispatchers.IO) { if (Probe.on) Probe.roomSample else runCatching { app.rooms.roomChat(room) }.getOrNull() }
             if (recent != null) { val ids = recent.map { it.id }.toHashSet(); msgs = older.filter { it.id !in ids } + recent }
             delay(6000)
         }

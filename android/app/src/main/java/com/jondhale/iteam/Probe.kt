@@ -247,10 +247,31 @@ object Probe {
         "gym" -> Page.Gym; "meetings" -> Page.Meetings; "events" -> Page.Events; "care" -> Page.Care; "hr" -> Page.HR; "roster" -> Page.Roster
         "procurement" -> Page.BizModule("procurement"); "vendors" -> Page.BizModule("vendors"); "profile" -> Page.Profile; "chats" -> null
         "company" -> app?.store?.attList()?.firstOrNull { it.ak == "company" && !it.deleted }?.let { Page.AttCompany(it.id) }
+        // Rooms with a sample person (26 Dec 2026): the rules, report and block, and the Play Store pictures.
+        "room" -> { app?.let { seedRoom(it.store) }; Page.Room(Rooms.countryRooms.first()) }
+        "roomdm" -> { app?.let { seedRoom(it.store) }; Page.RoomDM("country-in", "rp_kiran") }
+        "roomlist" -> { app?.let { seedRoom(it.store) }; Page.RoomsPage }
+        "team" -> Page.Chat("g_probe_team")
         "chat" -> app?.store?.let { st -> st.convs[app!!.sync.directID(st.me, "probe_rahul")]?.let { Page.Chat(it.id) } }
         else -> null
     }
     private var app: AppState? = null
+
+    /** Sample people for one room, made on this phone only. */
+    private fun seedRoom(s: Store) = synchronized(s) {
+        fun o(k: String) = s.rooms.optJSONObject(k) ?: JSONObject().also { s.rooms.put(k, it) }
+        val r = "country-in"
+        if (!o("joined").has(r)) o("joined").put(r, JSONObject().put("id", "rp_me").put("alias", "Blue Kite").put("gender", "Female"))
+        Rooms.countryRooms.first().let { o("rooms").put(r, JSONObject().put("name", it.name).put("about", it.about).put("owner", "")) }
+        listOf("rp_kiran" to "River Song", "rp_dev" to "Morning Tea", "rp_me" to "Blue Kite").forEach { (id, n) ->
+            o("members").put(id, JSONObject().put("room", r).put("alias", n).put("gender", if (id == "rp_dev") "Male" else "Female").put("key", E2E.publicKey(E2E.newIdentity()))) }
+        val now = System.currentTimeMillis()
+        o("dms").put("$r|rp_kiran", JSONArray().put(JSONObject().put("id", "rd1").put("s", "rp_kiran").put("r", "rp_me").put("k", 0).put("t", "Hello! Which city are you from?").put("at", now - 60_000)))
+        s.save()
+    }
+    val roomSample: List<Rooms.RMsg> get() { val now = System.currentTimeMillis()
+        return listOf("rp_dev" to "Good morning everyone ☀️", "rp_kiran" to "Morning! Has anyone tried the new metro line?", "rp_me" to "Yes, it saves me 40 minutes every day.", "rp_dev" to "Same here, very clean too.")
+            .mapIndexed { i, (who, t) -> Rooms.RMsg("rs$i", "country-in", who, "all", 0, t, now - (5 - i) * 60_000L, if (who == "rp_me") "probe_me" else "u_$who") } }
 
     /** Every screen that can be opened without a second person: name → screen (null = the tabs). */
     fun steps(app: AppState): List<Pair<String, Page?>> {

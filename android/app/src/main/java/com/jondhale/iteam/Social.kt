@@ -483,7 +483,7 @@ private fun RoomSafetyDialog(app: AppState, m: Rooms.RMsg, roomName: String, clo
         }
     }, confirmButton = {
         TextButton({ val r = reason; app.run(scope) { withContext(Dispatchers.IO) { app.rooms.report(m, roomName, r) }; app.toast = tr("Reported and blocked. Thank you."); app.changed(); close(true) } },
-            enabled = reason.isNotEmpty()) { Text(tr("Report"), color = MaterialTheme.colorScheme.error) }
+            enabled = reason.isNotEmpty()) { Text(tr("Report")) }
     }, dismissButton = {
         Row {
             TextButton({ app.rooms.block(m.sndr, m.creator); app.toast = tr("Blocked"); app.changed(); close(true) }) { Text(tr("Only block")) }

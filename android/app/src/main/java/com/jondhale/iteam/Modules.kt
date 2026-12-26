@@ -999,6 +999,8 @@ fun HearingSwipe(onNext: () -> Unit, onOrder: () -> Unit, content: @Composable (
         false
     })
     SwipeToDismissBox(st, backgroundContent = {
+        // Only while a finger is moving the row: at rest the purple showed around every card (26 Dec 2026).
+        if (st.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
         val right = st.dismissDirection == SwipeToDismissBoxValue.StartToEnd
         Row(Modifier.fillMaxSize().background(if (right) androidx.compose.ui.graphics.Color(0xFF2563EB) else androidx.compose.ui.graphics.Color(0xFF7C3AED)).padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (right) Arrangement.Start else Arrangement.End) {

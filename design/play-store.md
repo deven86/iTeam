@@ -35,7 +35,7 @@
    - Data safety
    - Government apps (no)
    - Financial features (no)
-   - Health (no)
+   - Health apps form: NOT "no" — see below
 7. **Testing:**
    - **Testing → Closed testing:** create a release, upload the `.aab` and add testers by email list.
    - With a personal account, keep 12+ testers opted in for 14 days.
@@ -55,6 +55,8 @@ iTeam Chat brings your chats, tasks and team work together in one simple app.
 • Hindi and Marathi, plus English.
 • Rewards and themes: share iTeam with your reference code and unlock animated themes for your chat card.
 • No ads. No tracking.
+
+iTeam Chat is not a medical device and does not diagnose, treat, cure or prevent any condition. Care and gym records are for your own record keeping; ask a doctor for medical advice.
 
 **Category:** Communication. **Tags:** chat, tasks, team, productivity.
 **Contact email:** deven86@me.com. **Website:** https://iteamchat.in. **Privacy policy:** https://iteamchat.in/privacy.html
@@ -107,3 +109,6 @@ Sign-in uses Google or Apple, so reviewers need working steps. Two options:
 - Report, Block, the word filter, 18+ and the room rules were missing on Android; built before the first review.
 - Health Connect is left out of the Play build. Adding it needs the Health apps declaration and a line in the privacy policy.
 - `android/play/README.md` is from the time before the relay server: do not use its texts.
+- **Health apps form (every app must fill it, closed testing too):** the app has Gym & Training, a food diary, Care (medicines, prescriptions) and Clinic Desk. Tick: Activity and fitness; Nutrition and weight management; Medication and treatment management; Healthcare services and management. "No health features" would be false.
+- **Account type:** Google asks medical apps to be under an **Organization** account. Decide before review: change the account to Organization (D-U-N-S number needed), or leave Clinic Desk and the medical part of Care out of the Play version.
+- The listing must say the app is not a medical device (added to the description above).

@@ -35,6 +35,10 @@ object Probe {
         if (page.startsWith("festive:")) runCatching {                               // "festive:2026-12-25T21:30:00": the theme on that clock
             Festive.shift = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).parse(page.removePrefix("festive:"))!!.time - System.currentTimeMillis()
         }
+        if (a.intent.getBooleanExtra("pretty", false)) {                             // pictures for the store listing
+            store.myName = "Asha"; Currency.set(store, Currency.places.first()); store.setPref("restore.banner.done", true)
+            runCatching { Festive.shift = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).parse("2027-01-20T10:00:00")!!.time - System.currentTimeMillis() }
+        }
         if (page.startsWith("wonder")) store.setPref("homeScene", Wonders.SLUG)      // the chat list with the new theme behind it
         note("start from $from")
         note("store at start: " + counts(store))

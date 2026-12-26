@@ -259,8 +259,10 @@ if [ "$JUST" = "play" ]; then
   adb shell settings put global sysui_demo_allowed 1 >/dev/null 2>&1
   demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null 2>&1; }
   demo enter; demo clock -e hhmm 1000; demo network -e airplane hide; demo network -e wifi show -e level 4 -e fully true; demo battery -e level 100 -e plugged false; demo notifications -e visible false
-  open_page plain; sleep 25
-  for p in chats chat team tasks attendance company finance legal societies events meetings crm; do open_page $p; sleep 3; shot "s_$p"; check "page $p"; done
+  open_page() { adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/$ACT" --ez probe true --ez pretty true --es page "$1" >/dev/null 2>&1; sleep 7; clear_box; }
+  clear_box() { for k in 1 2 3; do ui; grep -q "isn.*t responding" "$OUT/ui.xml" || return 0; w=$(python3 ci/ui_find.py "$OUT/ui.xml" "Close app"); [ -n "$w" ] && adb shell input tap $w; sleep 2; done; }
+  open_page plain; sleep 25; clear_box
+  for p in chats chat team tasks attendance company finance legal societies events meetings crm; do open_page $p; sleep 2; shot "s_$p"; check "page $p"; done
   open_page room; sleep 1; shot r1_rules; press "I am 18 or older and I agree to these rules"; press "Continue"; sleep 2; shot r2_after_rules
   press "Continue"; sleep 7; shot r3_room; check "the room"
   press "⋮" 2; shot r4_menu; press "Spam or scam"; shot r5_reason

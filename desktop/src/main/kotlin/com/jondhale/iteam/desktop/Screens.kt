@@ -172,12 +172,12 @@ fun ChatsHome(startChat: String? = null, openTasks: () -> Unit) {
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(if (Look.loom) 372.dp else 330.dp).fillMaxHeight().background(t.list)) {
             Row(Modifier.padding(16.dp, 16.dp, 16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Title(if (PcLock.open) "Locked chats" else "Chats", Modifier.weight(1f))
+                if (Look.loom && !PcLock.open) Field(query, { query = it }, "Search", Modifier.weight(1f).padding(end = 8.dp)) else Title(if (PcLock.open) "Locked chats" else "Chats", Modifier.weight(1f))
                 Btn("+ New") { newChat = true }
                 Spacer(Modifier.width(8.dp))
                 SoftBtn("↻") { Engine.refreshNow() }
             }
-            Field(query, { query = it }, "Search", Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+            if (!Look.loom || PcLock.open) Field(query, { query = it }, "Search", Modifier.padding(horizontal = 16.dp).fillMaxWidth())
             if (inboxN > 0 && !PcLock.open) SoftBtn("✅ Approvals: $inboxN waiting", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { Nav.module = "approvals"; Nav.moduleKey++; Nav.goTab("modules") }
             if (PcLock.open) SoftBtn("‹ Back to chats (lock again)", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { PcLock.open = false; if (open?.let { o -> o in lockedSet } == true) open = null }
             else if (lockedSet.isNotEmpty()) SoftBtn("🔒 Locked chats (${lockedSet.size})", Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)) { askPin = {} }
@@ -492,7 +492,7 @@ internal fun Appearance() {
     if (Look.loom) {
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                Text("Loom brings its own colours, letters, background and chat look, so the choices below wait until you turn it off.", color = Look.soft, fontSize = 14.sp)
+                Text("Loom brings its own colours, letters, background and chat look, so those choices are not shown. Pick a theme below to go back to them.", color = Look.soft, fontSize = 14.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(Look.calm, { Look.chooseCalm(it) }); Text("Calm motion (fewer animations, for slow PCs)", color = Look.ink, fontSize = 13.sp) }
             }
         }
@@ -523,8 +523,8 @@ internal fun Appearance() {
                 }
             }
         }
-        Spacer(Modifier.width(16.dp))
-        GlassCard(Modifier.weight(1f).enter(60)) {
+        if (!Look.loom) Spacer(Modifier.width(16.dp))
+        if (!Look.loom) GlassCard(Modifier.weight(1f).enter(60)) {
             Column(Modifier.padding(16.dp)) {
                 CardTitle("Colour scheme"); Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -547,6 +547,7 @@ internal fun Appearance() {
             }
         }
     }
+    if (Look.loom) return
     Spacer(Modifier.height(16.dp))
     GlassCard(Modifier.fillMaxWidth().enter(120)) {
         Column(Modifier.padding(16.dp)) {

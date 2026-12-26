@@ -24,7 +24,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -251,8 +250,8 @@ fun LoomToday(asList: () -> Unit) {
             }
         }
         // What the chosen knot is, what it hangs together with, and what can be done.
-        Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, bottom = 22.dp, top = 8.dp).heightIn(min = 112.dp).shadow(14.dp, RoundedCornerShape(20.dp), ambientColor = Color(0x4014163A), spotColor = Color(0x4014163A))
-            .clip(RoundedCornerShape(20.dp)).background(c.card).padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, bottom = 22.dp, top = 8.dp).heightIn(min = 112.dp)
+            .clip(RoundedCornerShape(20.dp)).background(c.card).border(1.dp, c.line, RoundedCornerShape(20.dp)).padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             if (sel == null) Column(Modifier.weight(1f)) {
                 Text("Nothing is hanging loose", color = c.ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text("Everything for today is woven in. New messages, tasks and approvals show up here by themselves.", Modifier.padding(top = 5.dp), color = c.soft, fontSize = 15.5.sp)

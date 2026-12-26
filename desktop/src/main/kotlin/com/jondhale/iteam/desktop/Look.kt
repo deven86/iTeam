@@ -55,7 +55,7 @@ object Look {
     private fun loomTheme(id: String, l: com.jondhale.iteam.LoomColors) = Theme(id, "Loom", l.night, 16, Color.Transparent, Color.Transparent, Color.Transparent, Color.Transparent, Color.Transparent,
         l.card, l.line.copy(alpha = 0.6f), l.line, l.ink, l.soft, if (l.night) l.card else c(0xFFEEEFF3), Color.Transparent, l.card, l.card, l.ink)
     private val looms = listOf(loomTheme("loom", com.jondhale.iteam.LoomColors.day), loomTheme("loomnight", com.jondhale.iteam.LoomColors.dark))
-    private val loomAccent = Accent("loom", "Loom", c(0xFFC4213F), c(0xFFFF7C90))
+    private val loomAccent = Accent("loom", "Loom", c(0xFF2A3FA8), c(0xFF9AACFF))
     val loom: Boolean get() = themeId.startsWith("loom") && LoomPass.ok
     val loomColors get() = com.jondhale.iteam.LoomColors.of(themeId == "loomnight")
     val type: androidx.compose.material3.Typography get() = if (loom) LoomType.type else plainType

@@ -100,10 +100,11 @@ fun StatTile(label: String, value: String, color: Color, modifier: Modifier = Mo
 @Composable
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
-    val bgc by animateColorAsState(if (selected) Look.acc else Look.accTint, tween(250))
-    Box(Modifier.padding(end = 8.dp).springy(src).clip(RoundedCornerShape(50)).background(bgc).clickable(src, null) { onClick() }
+    val loom = Look.loom
+    val bgc by animateColorAsState(if (loom) (if (selected) Look.ink else Color.Transparent) else if (selected) Look.acc else Look.accTint, tween(250))
+    Box(Modifier.padding(end = 8.dp).springy(src).clip(RoundedCornerShape(50)).background(bgc).then(if (loom && !selected) Modifier.border(1.dp, Look.line, RoundedCornerShape(50)) else Modifier).clickable(src, null) { onClick() }
         .padding(horizontal = 16.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = if (selected) Color.White else Look.accText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        Text(text, color = if (loom) (if (selected) Look.loomColors.bg else Look.ink) else if (selected) Color.White else Look.accText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -131,9 +132,10 @@ fun Btn(text: String, modifier: Modifier = Modifier, color: Color = Look.acc, en
 fun SoftBtn(text: String, modifier: Modifier = Modifier, color: Color = Look.accText, enabled: Boolean = true, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(if (Look.themeId == "fluent") 6.dp else 50.dp)
-    Box(modifier.springy(src).clip(shape).background(color.copy(alpha = if (Look.dark) 0.20f else 0.11f))
+    val plain = Look.loom && color == Look.accText     // Loom's quiet buttons are outlined, not tinted
+    Box(modifier.springy(src).clip(shape).background(if (plain) Color.Transparent else color.copy(alpha = if (Look.dark) 0.20f else 0.11f)).then(if (plain) Modifier.border(1.5.dp, Look.line, shape) else Modifier)
         .clickable(src, null, enabled = enabled) { onClick() }.padding(horizontal = 18.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = if (enabled) color else Look.soft, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+        Text(text, color = if (!enabled) Look.soft else if (plain) Look.ink else color, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
     }
 }
 

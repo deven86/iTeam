@@ -218,7 +218,7 @@ fun loomLeft(t: TaskRec, now: Long): String {
     if (t.status == "done") return "Kept"
     val due = t.due ?: return "No end tied yet"
     val left = loomDaysLeft(t, now)!!
-    val timed = due % 60_000L == 0L && due != AttData.date(AttData.key(due))
+    val minute = ((due - AttData.date(AttData.key(due))) / 60_000L).toInt(); val timed = minute in 1..1438     // midnight and 11:59 pm mean "that day"
     val at = if (timed) ", " + java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(due)) else ""
     return when {
         left < -1 -> "${-left} days late"

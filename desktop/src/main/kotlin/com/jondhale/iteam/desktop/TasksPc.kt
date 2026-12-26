@@ -89,7 +89,7 @@ fun TasksTab() {
     val tick by Engine.tick
     val me = Engine.store.me
     val now = System.currentTimeMillis()
-    var filter by remember { mutableIntStateOf(0) }
+    var filter by remember { mutableIntStateOf(if (Look.loom) 7 else 0) }     // Loom opens on every open promise
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf(ShotStart.task) }
     var creating by remember { mutableStateOf(ShotStart.form == "task") }
@@ -103,10 +103,10 @@ fun TasksTab() {
     val overdue = active.filter { (it.due ?: Long.MAX_VALUE) < now }
     val toAccept = active.filter { it.needsAcceptance && me in it.assignees && it.answer(me) == null }
     val doneWeek = all.count { it.status == "done" && it.updated >= now - 7 * 86_400_000L }
-    val names = listOf("For me", "I assigned", "Overdue", "To accept", "Group tasks", "Done", "All")
+    val names = listOf("For me", "I assigned", "Overdue", "To accept", "Group tasks", "Done", "All", "Open")
     val shown = when (filter) {
         0 -> mine; 1 -> active.filter { it.createdBy == me }; 2 -> overdue; 3 -> toAccept
-        4 -> active.filter { it.conv?.startsWith("g_") == true }; 5 -> all.filter { it.status == "done" }; else -> all
+        4 -> active.filter { it.conv?.startsWith("g_") == true }; 5 -> all.filter { it.status == "done" }; 7 -> active; else -> all
     }.filter { query.isBlank() || it.title.contains(query, true) || chatOf(it).contains(query, true) }
         .sortedWith(compareBy<TaskRec> { if (it.status == "done") 1 else 0 }.thenBy { it.due ?: Long.MAX_VALUE }.thenByDescending { it.p.optInt("priority", 1) })
 
@@ -118,7 +118,7 @@ fun TasksTab() {
                 Btn("New task") { creating = true }
             }
             Spacer(Modifier.height(10.dp))
-            Choice(names.indices.map { it to names[it] + when (it) { 0 -> "  ${mine.size}"; 2 -> if (overdue.isEmpty()) "" else "  ${overdue.size}"; 3 -> if (toAccept.isEmpty()) "" else "  ${toAccept.size}"; else -> "" } }, filter) { filter = it }
+            Choice(listOf(7, 0, 1, 2, 3, 4, 5, 6).map { it to names[it] + when (it) { 7 -> "  ${active.size}"; 0 -> "  ${mine.size}"; 2 -> if (overdue.isEmpty()) "" else "  ${overdue.size}"; 3 -> if (toAccept.isEmpty()) "" else "  ${toAccept.size}"; else -> "" } }, filter) { filter = it }
             Spacer(Modifier.height(8.dp))
         }
     }) { open = it }
@@ -147,7 +147,7 @@ fun TasksTab() {
             Spacer(Modifier.height(12.dp))
             Field(query, { query = it }, "Search tasks or chats", Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
-            Choice(names.indices.map { it to names[it] }, filter) { filter = it }
+            Choice(names.indices.filter { it != 7 || Look.loom }.map { it to names[it] }, filter) { filter = it }
             Spacer(Modifier.height(8.dp))
             if (shown.isEmpty()) Text("Nothing here.", Modifier.padding(8.dp), color = Look.soft)
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {

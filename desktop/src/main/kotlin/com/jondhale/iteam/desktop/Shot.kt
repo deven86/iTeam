@@ -23,6 +23,9 @@ fun main(args: Array<String>) {
     Toast.text.value = ""
     // Loom: the owner has it. Moving pictures, taken a few seconds in, day and night.
     com.jondhale.iteam.Chairman.id = "me"; LoomPass.check()
+    // A stuck picture says where it is stuck.
+    val painterThread = Thread.currentThread(); val alive = java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis()); shotAlive = { alive.set(System.currentTimeMillis()) }
+    Thread { while (true) { Thread.sleep(5000); if (System.currentTimeMillis() - alive.get() > 60_000) { println("STUCK\n" + painterThread.stackTrace.take(40).joinToString("\n") { "  at $it" }); Runtime.getRuntime().halt(3) } } }.apply { isDaemon = true; start() }
     for ((n, th) in listOf("day" to "loom", "night" to "loomnight")) {
         shot(out, "70-loom-today-$n", "today", Triple(th, "blue", "aurora"), moving = true) {}
         shot(out, "71-loom-chats-$n", "chats", Triple(th, "blue", "aurora"), moving = true) {}
@@ -36,11 +39,14 @@ fun main(args: Array<String>) {
     }
     shot(out, "78-loom-task-open", "tasks", Triple("loom", "blue", "aurora"), moving = true) { ShotStart.task = "t2" }
     ShotStart.task = null
+    for (tab in listOf("today", "chats", "tasks", "settings")) shot(out, "82-loom-long-$tab", tab, Triple("loom", "blue", "aurora"), moving = true, frames = 160) { ShotStart.sub = if (tab == "settings") "look" else null }
+    ShotStart.sub = null
     shot(out, "79-loom-calm", "today", Triple("loom", "blue", "aurora")) {}
     shot(out, "80-loom-small-window", "today", Triple("loom", "blue", "aurora"), moving = true, size = 1100 to 740) {}
     com.jondhale.iteam.Chairman.id = "someone"; LoomPass.check()
     shot(out, "81-loom-price", "settings", Triple("glass", "blue", "aurora")) { ShotStart.sub = "look" }
     ShotStart.sub = null; com.jondhale.iteam.Chairman.id = ""
+    shotAlive = {}; alive.set(Long.MAX_VALUE)
     if (System.getenv("ONLY_LOOM") == "yes") kotlin.system.exitProcess(0)
     val shots = listOf(
         Triple("1-chats-glass", "chats", Triple("glass", "blue", "aurora")),
@@ -142,13 +148,14 @@ fun main(args: Array<String>) {
     kotlin.system.exitProcess(0)
 }
 
-private fun shot(out: File, name: String, tab: String, look: Triple<String, String, String>, moving: Boolean = false, size: Pair<Int, Int> = 1440 to 900, prep: () -> Unit) {
+private var shotAlive: () -> Unit = {}
+private fun shot(out: File, name: String, tab: String, look: Triple<String, String, String>, moving: Boolean = false, frames: Int = 28, size: Pair<Int, Int> = 1440 to 900, prep: () -> Unit) {
     prep()
     Look.setTheme(look.first); Look.setAccent(look.second); Look.setWall(look.third); Look.chooseCalm(!moving)
     val scene = ImageComposeScene(size.first, size.second, Density(1f)) { MaterialTheme(colorScheme = Look.colors, typography = Look.type) { GlassBackground { Shell(tab, "g_acc") } } }
     val began = System.currentTimeMillis()
-    if (moving) repeat(28) { scene.render(it * 100_000_000L); if (it < 6) Thread.sleep(60) } else repeat(6) { scene.render(it * 200_000_000L) }
-    File(out, "$name.png").writeBytes(scene.render(if (moving) 2_800_000_000L else 2_000_000_000L).encodeToData()!!.bytes)
+    if (moving) repeat(frames) { shotAlive(); scene.render(it * 100_000_000L); if (it < 6) Thread.sleep(250) } else repeat(6) { scene.render(it * 200_000_000L) }
+    File(out, "$name.png").writeBytes(scene.render(if (moving) frames * 100_000_000L else 2_000_000_000L).encodeToData()!!.bytes)
     scene.close(); println("shot $name ${System.currentTimeMillis() - began} ms")
 }
 

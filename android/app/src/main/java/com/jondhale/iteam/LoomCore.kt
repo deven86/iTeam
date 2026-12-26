@@ -102,7 +102,7 @@ fun Sync.loomDay(now: Long = System.currentTimeMillis()): LoomDay {
     val start = min(dayStart + 8 * hour, now - hour)
     val end = maxOf(dayStart + 20 * hour, now + 3 * hour)
     val hidden = (store.prefList("chats.muted", emptyList()) + store.prefList("chats.locked", emptyList())).toSet()
-    val people = synchronized(store) { store.contacts.values.map { it.id to it.name } }.filter { it.first != me && it.second.length >= 4 }
+    val people = store.contactList().map { it.userID to it.name }.filter { it.first != me && it.second.length >= 4 }
     val att = store.attList().filter { !it.deleted }
     val companies = att.filter { it.ak == "company" }.map { it.id to it.d.optString("name") }.filter { it.second.length >= 4 }
     val matters = store.bizList("legal").filter { !it.deleted && it.parentID.isEmpty() && it.title.length >= 6 }.map { it.id to it.title }

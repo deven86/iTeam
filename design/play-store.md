@@ -84,7 +84,7 @@ Sign-in uses Google or Apple, so reviewers need working steps. Two options:
 | User IDs | Yes | No | App functionality | Your iTeam ID |
 | Photos (profile) | Yes | No | App functionality | Optional |
 | Messages (texts, photos, voice, files) | Yes | No | App functionality | End-to-end encrypted; the relay can't read them and deletes them after delivery |
-| Approximate location | Yes | No | App functionality | Only Nearby (opt-in) and SOS |
+| Approximate and precise location | Yes | No | App functionality | Nearby (opt-in, about 1 km), SOS, and attendance punches when the company asks for it (end-to-end encrypted) |
 | Crash logs and diagnostics | Yes | No | Analytics (app stability) | Can be turned off: Settings → Send crash reports |
 | Contacts, calendar, health, financial info, web history | **No** | — | — | — |
 
@@ -93,7 +93,8 @@ Sign-in uses Google or Apple, so reviewers need working steps. Two options:
 ## Permissions to declare
 - **Camera:** scan QR codes and take photos.
 - **Microphone:** voice notes.
-- **Approximate location:** Nearby and SOS.
+- **Location (approximate and precise):** Nearby, SOS and attendance punches at the office.
+- **Foreground service, data sync:** saving and restoring the user's own backup while the screen is off.
 - **Notifications:** messages and reminders.
 - **Exact alarms:** not used.
 - **"All files access":** not used.
@@ -101,3 +102,8 @@ Sign-in uses Google or Apple, so reviewers need working steps. Two options:
 ## Before going live
 - **Privacy policy:** the page on iteamchat.in must also mention the relay server, Google sign-in and crash reports. A draft is in `design/privacy-draft.html`; publish it after Devendra approves.
 - **Store artwork:** make screenshots from the latest build (light and dark).
+
+## Checked against the code, 26 Dec 2026
+- Report, Block, the word filter, 18+ and the room rules were missing on Android; built before the first review.
+- Health Connect is left out of the Play build. Adding it needs the Health apps declaration and a line in the privacy policy.
+- `android/play/README.md` is from the time before the relay server: do not use its texts.

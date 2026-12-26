@@ -50,6 +50,13 @@ fun RoomsTab(app: AppState, open: (Page) -> Unit) {
         LazyColumn(Modifier.padding(pad)) {
             item { Text(tr("Meet people under a room name. Private chats are end-to-end encrypted; real contacts are shared only when both tap Reveal."),
                 Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            val blockedPeople = app.rooms.blockedPeople()
+            if (blockedPeople.isNotEmpty()) {
+                item { Text(tr("Blocked in Rooms"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.titleSmall) }
+                blockedPeople.forEach { (name, ids) ->
+                    item(key = "b$name") { ListItem(headlineContent = { Text(name) }, trailingContent = { TextButton({ app.rooms.unblock(ids); app.changed() }) { Text(tr("Unblock")) } }) }
+                }
+            }
             if (threads.isNotEmpty()) {
                 item { Text(tr("Private chats"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.titleSmall) }
                 items(threads, key = { it.first + it.second }) { (room, other) ->
@@ -101,6 +108,13 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
     var menu by remember { mutableStateOf(false) }
     val persona = remember(app.tick) { app.rooms.persona(room.id) }
     val list = rememberLazyListState()
+    // 18+ and the room rules, agreed to once (26 Dec 2026). A birthday under 18 closes Rooms.
+    val year = app.store.pref("birthday.year", "").toIntOrNull()
+    val minor = year != null && java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) - year < 18
+    var agreed by remember { mutableStateOf(app.store.prefBool("rooms.adult", false)) }
+    if (minor || !agreed) { RoomRules(app, room.name, minor, onBack) { app.store.setPref("rooms.adult", true); agreed = true }; return }
+    var acting by remember { mutableStateOf<Rooms.RMsg?>(null) }
+    acting?.let { m -> RoomSafetyDialog(app, m, room.name) { _ -> acting = null } }
     var askName by remember { mutableStateOf(true) }
     var newAlias by remember { mutableStateOf(persona?.optString("alias") ?: "") }
     if (askName && persona != null) AlertDialog(onDismissRequest = { askName = false }, title = { Text("Enter ${room.name} as") },
@@ -179,13 +193,14 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
                     }
                 }, enabled = !loadingOlder, modifier = Modifier.fillMaxWidth()) { Text(tr(if (loadingOlder) "Loading…" else "Load earlier messages")) }
             }
-            items(msgs, key = { it.id }) { m ->
+            items(remember(msgs, app.tick) { msgs.filter { !app.rooms.isBlocked(it.sndr, it.creator) } }, key = { it.id }) { m ->
                 val mine = m.sndr == persona.optString("id")
                 val who = app.rooms.member(m.sndr)
                 Column(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
                     if (!mine) Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${who?.alias ?: "Guest"} ${Rooms.symbol(who?.gender ?: "")}", style = MaterialTheme.typography.labelSmall,
                             color = Teal, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { open(Page.RoomDM(room.id, m.sndr)) })
+                        Text("⋮", Modifier.clickable { acting = m }.padding(horizontal = 10.dp, vertical = 2.dp), fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         // Crush (18+): a secret heart to the person behind this room name.
                         if (m.creator.isNotEmpty() && m.creator != app.store.me) {
                             val had = Crush.hasHeart(m.creator)
@@ -209,7 +224,7 @@ fun RoomScreen(app: AppState, room: Rooms.Room, onBack: () -> Unit, open: (Page)
                     Text(time(m.at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            item { Text(tr("Tap someone's name to chat privately."), Modifier.fillMaxWidth().padding(12.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall) }
+            item { Text(tr("Tap someone's name to chat privately. Tap ⋮ beside a name to report or block."), Modifier.fillMaxWidth().padding(12.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall) }
         }
     }
 }
@@ -222,13 +237,17 @@ fun RoomDMScreen(app: AppState, room: String, other: String, onBack: () -> Unit)
     val msgs = remember(app.tick) { app.rooms.dms(room, other) }
     val m = app.rooms.member(other)
     val persona = app.rooms.persona(room)
+    var safety by remember { mutableStateOf(false) }
+    if (safety) RoomSafetyDialog(app, msgs.lastOrNull { it.sndr == other } ?: Rooms.RMsg("", room, other, "", 0, "", 0),
+        app.rooms.joinedRooms().firstOrNull { it.id == room }?.name.orEmpty() + " (private chat)") { done -> safety = false; if (done) onBack() }
     val revealed = remember(app.tick) { app.rooms.iRevealed(room, other) }
     val theirs = remember(app.tick) { app.rooms.theirReveal(room, other) }
     LaunchedEffect(Unit) { app.rooms.markRead(room, other) }
     LaunchedEffect(Unit) { while (true) { if (withContext(Dispatchers.IO) { runCatching { app.rooms.pollDMs() }.getOrDefault(0) } > 0) app.changed(); delay(5000) } }
     Scaffold(topBar = {
         TopAppBar(title = { Column { Text("${m?.alias ?: "Someone"} ${Rooms.symbol(m?.gender ?: "")}"); Text(tr("🔒 Private · end-to-end encrypted"), style = MaterialTheme.typography.labelSmall) } },
-            navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
+            navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            actions = { TextButton({ safety = true }) { Text(tr("Report / Block"), color = MaterialTheme.colorScheme.error) } })
     }, bottomBar = {
         if (persona != null) Row(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(text, { text = it }, placeholder = { Text(tr("Message")) }, modifier = Modifier.weight(1f), maxLines = 4)
@@ -426,4 +445,48 @@ fun ProfileScreen(app: AppState, onBack: () -> Unit) {
             Text("App version ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelSmall)
         }
     }
+}
+
+
+/** Before the first room: 18 or older, and the rules. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RoomRules(app: AppState, title: String, minor: Boolean, onBack: () -> Unit, onAgree: () -> Unit) {
+    var ok by remember { mutableStateOf(false) }
+    Scaffold(topBar = { TopAppBar(title = { Text(title, maxLines = 1) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { pad ->
+        Column(Modifier.padding(pad).padding(24.dp)) {
+            if (minor) { Text(tr("Your birthday says you're under 18, so Rooms aren't available."), fontWeight = FontWeight.Bold); return@Column }
+            Text(tr("Room rules"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            listOf("Be kind: no abuse, hate, threats or sexual content.", "Never share your address, money details or codes with strangers.",
+                "Report or block anyone from the ⋮ beside their name. Reports go to the iTeam team.", "Breaking the rules gets an account banned from all rooms.").forEach {
+                Text("• " + tr(it), Modifier.padding(top = 10.dp)) }
+            Row(Modifier.padding(top = 18.dp).clickable { ok = !ok }, verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(ok, { ok = it }); Text(tr("I am 18 or older and I agree to these rules")) }
+            Button(onAgree, Modifier.padding(top = 12.dp), enabled = ok) { Text(tr("Continue")) }
+        }
+    }
+}
+
+/** Report (which also blocks) or block a person in Rooms. [close] gets true when something was done. */
+@Composable
+private fun RoomSafetyDialog(app: AppState, m: Rooms.RMsg, roomName: String, close: (Boolean) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val who = app.rooms.member(m.sndr)?.alias ?: "Someone"
+    var reason by remember { mutableStateOf("") }
+    AlertDialog(onDismissRequest = { close(false) }, title = { Text(who) }, text = {
+        Column {
+            Text(tr("Report and block"), fontWeight = FontWeight.Bold)
+            listOf("Abuse or hate", "Sexual content", "Spam or scam", "Under 18", "Something else").forEach { r ->
+                Row(Modifier.fillMaxWidth().clickable { reason = r }, verticalAlignment = Alignment.CenterVertically) { RadioButton(reason == r, { reason = r }); Text(tr(r)) } }
+            Text(tr("The report and this message go to the iTeam team. They are not told who reported them."), style = MaterialTheme.typography.bodySmall)
+        }
+    }, confirmButton = {
+        TextButton({ val r = reason; app.run(scope) { withContext(Dispatchers.IO) { app.rooms.report(m, roomName, r) }; app.toast = tr("Reported and blocked. Thank you."); app.changed(); close(true) } },
+            enabled = reason.isNotEmpty()) { Text(tr("Report"), color = MaterialTheme.colorScheme.error) }
+    }, dismissButton = {
+        Row {
+            TextButton({ app.rooms.block(m.sndr, m.creator); app.toast = tr("Blocked"); app.changed(); close(true) }) { Text(tr("Only block")) }
+            TextButton({ close(false) }) { Text(tr("Cancel")) }
+        }
+    })
 }

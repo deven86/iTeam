@@ -29,6 +29,27 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
     private val s: JSONObject get() = store.rooms
     private fun obj(k: String): JSONObject = s.optJSONObject(k) ?: JSONObject().also { s.put(k, it) }
 
+    // MARK: Safety (26 Dec 2026, same as the iPhone): block, report, a word filter, 18+ and the room rules.
+
+    /** Blocked room names, and the accounts behind them (so a new room name does not get round a block). */
+    fun isBlocked(persona: String, creator: String = ""): Boolean = obj("blocked").let { it.has(persona) || (creator.isNotEmpty() && it.has(creator)) }
+    fun block(persona: String, creator: String = "") = synchronized(store) {
+        val b = obj("blocked"); val name = member(persona)?.alias ?: "Someone"
+        b.put(persona, name); if (creator.isNotEmpty()) b.put(creator, name)
+        obj("unread").let { u -> u.keys().asSequence().filter { it.endsWith("|$persona") }.toList().forEach { u.remove(it) } }
+        store.save()
+    }
+    /** Blocked people as name → ids, for the list where they can be unblocked. */
+    fun blockedPeople(): Map<String, List<String>> = synchronized(store) { val b = obj("blocked"); b.keys().asSequence().toList().groupBy { b.optString(it) } }
+    fun unblock(ids: List<String>) = synchronized(store) { ids.forEach { obj("blocked").remove(it) }; store.save() }
+
+    /** Goes to the owner's Admin panel → Grievances, who is alerted. The person is blocked at once. */
+    fun report(m: RMsg, roomName: String, reason: String) {
+        block(m.sndr, m.creator)
+        cloud.modify(listOf(cloud.create("Complaint", null, JSONObject().put("user", cloud.v(store.me)).put("name", cloud.v(store.myName)).put("cat", cloud.v("Abuse / safety"))
+            .put("text", cloud.v("Room report — $reason. Room: $roomName. Person: ${member(m.sndr)?.alias ?: "?"} (${m.creator.ifEmpty { m.sndr }}). Message ${m.id}: “${m.text.take(500)}”")))))
+    }
+
     fun persona(room: String): JSONObject? = obj("joined").optJSONObject(room)
     fun joinedRooms(): List<Room> = synchronized(store) {
         val j = obj("joined"); val r = obj("rooms")
@@ -66,6 +87,7 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
     }
 
     fun join(room: Room, alias: String, gender: String) {
+        @Suppress("NAME_SHADOWING") val alias = Moderation.clean(alias)
         if (room.id.startsWith("country-")) runCatching {
             cloud.modify(listOf(cloud.create("Room", room.id, JSONObject().put("name", cloud.v(room.name)).put("about", cloud.v(room.about)).put("owner", cloud.v("")))))
         }
@@ -85,6 +107,7 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
 
     /** Changes my room name in this room; my threads and messages stay. */
     fun rename(room: String, alias: String) {
+        @Suppress("NAME_SHADOWING") val alias = Moderation.clean(alias)
         val p = persona(room) ?: return
         val a = alias.trim().take(30)
         if (a.isEmpty() || a == p.optString("alias")) return
@@ -149,7 +172,7 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
     fun sendRoom(room: Room, text: String) {
         val p = persona(room.id) ?: return
         cloud.modify(listOf(cloud.create("RoomMsg", null, JSONObject().put("room", cloud.v(room.id)).put("rcpt", cloud.v("all"))
-            .put("sndr", cloud.v(p.getString("id"))).put("kind", cloud.v(0)).put("body", cloud.bytes(text.trim().toByteArray())))))
+            .put("sndr", cloud.v(p.getString("id"))).put("kind", cloud.v(0)).put("body", cloud.bytes(Moderation.clean(text.trim()).toByteArray())))))
     }
 
     // MARK: Private chats
@@ -164,7 +187,7 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
 
     fun threads(): List<Pair<String, String>> = synchronized(store) {
         val d = obj("dms")
-        d.keys().asSequence().map { it.split("|") }.filter { it.size == 2 }.map { it[0] to it[1] }
+        d.keys().asSequence().map { it.split("|") }.filter { it.size == 2 }.map { it[0] to it[1] }.filter { !isBlocked(it.second) }
             .sortedByDescending { (r, o) -> d.optJSONArray("$r|$o")?.let { a -> a.optJSONObject(a.length() - 1)?.optLong("at") } ?: 0 }.toList()
     }
 
@@ -189,7 +212,8 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
         val p = persona(room) ?: return
         val mine = p.getString("id")
         loadMembers(listOf(other))
-        val body = E2E.seal(text.toByteArray(), threadKey(room, mine, other))
+        if (isBlocked(other)) throw CloudError(tr("You blocked this person"))
+        val body = E2E.seal((if (kind == 0) Moderation.clean(text) else text).toByteArray(), threadKey(room, mine, other))
         val id = "rmsg-" + newID()
         cloud.modify(listOf(cloud.create("RoomMsg", id, JSONObject().put("room", cloud.v(room)).put("rcpt", cloud.v(other))
             .put("sndr", cloud.v(mine)).put("kind", cloud.v(kind)).put("body", cloud.bytes(body)))))
@@ -217,6 +241,7 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
                 val at = r.optJSONObject("created")?.optLong("timestamp") ?: 0
                 newest = maxOf(newest, at)
                 val other = r.fstr("sndr")
+                if (isBlocked(other, r.optJSONObject("created")?.optString("userRecordName").orEmpty())) continue
                 val body = (r.field("body") as? String)?.let { E2E.unb64(it) } ?: continue
                 val plain = runCatching { String(E2E.open(body, threadKey(room, pid, other))) }.getOrNull() ?: continue
                 val kind = (r.field("kind") as? Number)?.toInt() ?: 0
@@ -237,6 +262,12 @@ class Rooms(private val store: Store, private val cloud: CloudKit) {
     }
 }
 
+
+/** Basic word filter for public rooms, the same words as on the iPhone. */
+object Moderation {
+    private val words = listOf("fuck", "fucker", "motherfucker", "bitch", "bastard", "cunt", "dick", "pussy", "slut", "whore", "nigger", "faggot", "retard", "chutiya", "madarchod", "behenchod", "bhenchod", "bhosdi", "randi", "gandu", "lund").map { Regex("\\b$it\\b", RegexOption.IGNORE_CASE) to "*".repeat(it.length) }
+    fun clean(text: String): String = words.fold(text) { t, (r, stars) -> r.replace(t, stars) }
+}
 
 /** The owner (from the app config): shown with a blue tick and his title next to his name. */
 object Chairman {

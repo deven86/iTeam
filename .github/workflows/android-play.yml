@@ -51,8 +51,23 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           [ -n "$GOOGLE_SERVICES_JSON" ] && printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          # 26 Dec 2026: the Play version does not ask for health data (Google wants a separate health declaration first).
+          python3 - <<'PY'
+          import re
+          p = "android/app/src/main/AndroidManifest.xml"; s = open(p).read()
+          s = re.sub(r'\s*<uses-permission android:name="android\.permission\.health\.[A-Z_]+" />', "", s)
+          s = re.sub(r'\s*<queries><package android:name="com\.google\.android\.apps\.healthdata" /></queries>', "", s)
+          s = re.sub(r'\s*<!-- Health Connect.*?-->', "", s, flags=re.S)
+          s = re.sub(r'\s*<activity android:name="\.HealthPrivacyActivity".*?</activity>', "", s, flags=re.S)
+          s = re.sub(r'\s*<activity-alias android:name="ViewPermissionUsageActivity".*?</activity-alias>', "", s, flags=re.S)
+          assert "ealth" not in s, "health is still in the manifest"
+          open(p, "w").write(s)
+          PY
           export VERSION_CODE=$(( ($(date +%s) - 1735689600) / 60 ))
           gradle -p android bundleRelease --no-daemon
+          M=$(find android/app/build/intermediates -name AndroidManifest.xml -path '*merged_manifest*' | head -1)
+          if grep -q 'permission.health' "$M"; then echo "::error::health permissions are still in the Play build"; exit 1; fi
+          echo "::notice title=Permissions in the Play build::$(grep -o 'uses-permission android:name="[^"]*"' "$M" | sed 's/.*="//; s/"//; s/android.permission.//' | sort -u | tr '\n' ' ')"
           mkdir -p out && cp android/app/build/outputs/bundle/release/*.aab "out/iTeam-play-${GITHUB_RUN_NUMBER}.aab"
           echo "::notice title=Play bundle::versionCode $VERSION_CODE · upload out/iTeam-play-${GITHUB_RUN_NUMBER}.aab in Play Console"
       - name: Export signing key for Play App Signing (encrypted with Google's public key — only Google can open it)

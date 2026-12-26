@@ -497,7 +497,13 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
         AlertDialog(onDismissRequest = { blocking = null }, title = { Text(tr(if (isB) "Unblock %s?" else "Block %s?").replace("%s", c.title)) },
             text = { Text(tr(if (isB) "They can message you again." else "You won't get their messages, calls or notifications. They aren't told.")) },
             confirmButton = { DangerButton({ app.store.setPref("blocked", if (isB) bl - other else bl + other); blocking = null; app.changed() }) { Text(tr(if (isB) "Unblock" else "Block")) } },
-            dismissButton = { TextButton({ blocking = null }) { Text(tr("Cancel")) } })
+            dismissButton = { Row {
+                // Report a person (26 Dec 2026): blocks them and tells the iTeam team who, never what was written in the chat.
+                if (!isB) TextButton({ blocking = null; app.store.setPref("blocked", bl + other); app.changed(); val cl = app.sync.cloudKit
+                    app.bg { cl.modify(listOf(cl.create("Complaint", null, org.json.JSONObject().put("user", cl.v(app.store.me)).put("name", cl.v(app.store.myName)).put("cat", cl.v("Abuse / safety"))
+                        .put("text", cl.v("Person reported from a private chat: ${c.title} ($other). No messages are included."))))) }
+                    app.toast = "Reported and blocked. Thank you." }) { Text(tr("Report and block"), color = MaterialTheme.colorScheme.error) }
+                TextButton({ blocking = null }) { Text(tr("Cancel")) } } })
     }
     if (pinLimit) AlertDialog(onDismissRequest = { pinLimit = false }, title = { Text(tr("You can pin up to 3 chats")) },
         text = { Text(tr("Unpin one to pin this chat.")) }, confirmButton = { TextButton({ pinLimit = false }) { Text(tr("OK")) } })

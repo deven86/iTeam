@@ -366,7 +366,7 @@ fun GymHome(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
             StatTiles("${members.size}" to "People", "${sessions.count { SwiftDate.toMillis(it.p.optDouble("date")) >= month }}" to "Sessions this month",
                 money(miscList(app, "gympay").filter { !it.deleted && SwiftDate.toMillis(it.p.optDouble("date")) >= month }.sumOf { it.amount }) to "Paid this month")
         }
-        item { HealthConnectCard(app) }
+        if (!BuildConfig.PLAY) item { HealthConnectCard(app) }      // not in the Play version yet: needs Google's health declaration
         item {
             // My own food diary (same as Nutrition & Diet on the iPhone): private, on this phone only.
             val today = Nutrition.dayStart(System.currentTimeMillis())
@@ -444,7 +444,7 @@ fun GymMemberScreen(app: AppState, id: String, onBack: () -> Unit) {
             Form(tr("Training session (today)"), onDone = { dialog = "" }, onOk = { val wk = w.trim(); app.run(scope) {
                 app.sync.gymSession(m, System.currentTimeMillis(), wk, n.trim())
                 // 20 Dec 2026: my own session also goes to Health Connect as a workout, when I switched that on.
-                if (m.s("relation") == "Self" && app.store.prefBool("hc.write", true) &&
+                if (!BuildConfig.PLAY && m.s("relation") == "Self" && app.store.prefBool("hc.write", true) &&
                     androidx.health.connect.client.permission.HealthPermission.getWritePermission(androidx.health.connect.client.records.ExerciseSessionRecord::class) in HealthLink.granted(hcCtx))
                     runCatching { HealthLink.saveWorkout(hcCtx, System.currentTimeMillis(), 60, wk) }
             } }) { Field(w, "Workout (e.g. Legs, cardio)") { w = it }; Field(n, "Notes") { n = it } } }

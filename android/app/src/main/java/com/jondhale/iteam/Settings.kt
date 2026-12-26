@@ -46,17 +46,30 @@ object LookState {
         Look("zen", "Zen Calm", Color(0xFF4F7A68), Color(0xFFB59A72), Color(0xFFF5F3EE), Color(0xFF151816)),
         Look("pastel", "Pastel Breeze", Color(0xFF9C7CF4), Color(0xFFF28DB2), Color(0xFFFBF6FF), Color(0xFF1A1520)),
     )
+    /** The four looks of 26 Dec 2026 (DesignsUI.kt), each with a Today, a chat look and letters of its own. */
+    val designs = listOf(
+        Look("loom", "Loom", Color(0xFF4A5FD0), Color(0xFF8A2F8F), Color(0xFFF8F9F8), Color(0xFF14163A)),
+        Look("living", "Living Glass", Color(0xFF2A7FBF), Color(0xFF3F7F7A), Color(0xFFE2F2FB), Color(0xFF16204A)),
+        Look("shape", "Shape", Color(0xFF6E4DF5), Color(0xFFFF7A5C), Color(0xFFEFEBFC), Color(0xFF150F2B)),
+        Look("calm", "Calm", Color(0xFFD6336C), Color(0xFF5E6069), Color(0xFFF4F4F6), Color(0xFF141518)),
+    )
+    /** "loom", "living", "shape", "calm", or "" for the older looks. */
+    val design: String get() = if (designs.any { it.id == look.id }) look.id else ""
+    fun choose(store: Store, id: String) { look = (looks + designs).firstOrNull { it.id == id } ?: looks[0]; store.setPref("look", id) }
+    /** Loom needs the right to it; asked again whenever the owner's list arrives. */
+    fun checkLoom(store: Store) { if (store.pref("look") == "loom") { val ok = LoomTheme.owns(store); if (!ok && look.id == "loom") look = looks[0] else if (ok && look.id != "loom") look = designs[0] } }
+
     var look by mutableStateOf(looks[0])
     var mode by mutableStateOf("light")
     val primary get() = look.primary
     val secondary get() = look.secondary
 
     fun load(store: Store) {
-        look = looks.firstOrNull { it.id == store.pref("look", "violet") } ?: looks[0]
+        look = (looks + designs).firstOrNull { it.id == store.pref("look", "violet") && (it.id != "loom" || LoomTheme.owns(store)) } ?: looks[0]
         mode = store.pref("mode", "light")
     }
     /** Premium, Apple-like palette: grouped grey background, white cards, quiet greys; true black + graphite in dark. */
-    fun scheme(dark: Boolean) = if (dark) darkColorScheme(primary = look.primary, secondary = look.secondary,
+    fun scheme(dark: Boolean): ColorScheme = if (design.isNotEmpty()) designScheme(dark) else if (dark) darkColorScheme(primary = look.primary, secondary = look.secondary,
             background = Color(0xFF000000), surface = Color(0xFF000000), onBackground = Color(0xFFF5F5F7), onSurface = Color(0xFFF5F5F7),
             surfaceVariant = Color(0xFF2C2C2E), onSurfaceVariant = Color(0xFF98989F), primaryContainer = look.primary.copy(alpha = 0.28f),
             surfaceContainerLowest = Color(0xFF0A0A0B), surfaceContainerLow = Color(0xFF141416), surfaceContainer = Color(0xFF1C1C1E),
@@ -68,6 +81,25 @@ object LookState {
             surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF7F7FA), surfaceContainer = Color.White,
             surfaceContainerHigh = Color.White, surfaceContainerHighest = Color.White,
             outline = Color(0xFFC7C7CC), outlineVariant = Color(0xFFE5E5EA))
+
+    private fun designScheme(dark: Boolean): ColorScheme {
+        val l = LoomColors.of(dark); val d = Designs.of(if (dark) design + "night" else design)
+        val bg = if (dark) look.darkBg else look.lightBg; val ink = d?.ink ?: l.ink; val soft = d?.soft ?: l.soft
+        val card = if (design == "living") Color(if (dark) 0xFF1E2A58 else 0xFFFFFFFF) else d?.card ?: l.card
+        val hi = if (design == "living") Color(if (dark) 0xFF2A3870 else 0xFFD3E8F4) else d?.hi ?: Color(if (dark) 0xFF262A63 else 0xFFEEEFF3)
+        val line = if (design == "living") Color(if (dark) 0xFF3A4A85 else 0xFFBFD8E6) else d?.line ?: l.line
+        val p = if (dark) when (design) { "loom" -> Color(0xFF7D90F5); "living" -> Color(0xFF5AA6E6); "shape" -> Color(0xFF8F72FF); else -> Color(0xFFF0568A) } else look.primary
+        return if (dark) darkColorScheme(primary = p, onPrimary = Color.White, secondary = look.secondary, background = bg, surface = bg, onBackground = ink, onSurface = ink, surfaceVariant = hi, onSurfaceVariant = soft, primaryContainer = p.copy(alpha = 0.28f),
+            surfaceContainerLowest = bg, surfaceContainerLow = card, surfaceContainer = card, surfaceContainerHigh = card, surfaceContainerHighest = hi, outline = soft, outlineVariant = line)
+        else lightColorScheme(primary = p, onPrimary = Color.White, secondary = look.secondary, background = bg, surface = bg, onBackground = ink, onSurface = ink, surfaceVariant = hi, onSurfaceVariant = soft, primaryContainer = p.copy(alpha = 0.12f),
+            surfaceContainerLowest = Color.White, surfaceContainerLow = card, surfaceContainer = card, surfaceContainerHigh = card, surfaceContainerHighest = card, outline = soft, outlineVariant = line)
+    }
+    /** The letters of the look in use. */
+    val type: androidx.compose.material3.Typography get() = if (design.isEmpty()) typography else typed.getOrPut(design) {
+        val f = DesignFonts.of(design); fun androidx.compose.ui.text.TextStyle.f() = copy(fontFamily = f); val t = typography
+        t.copy(t.displayLarge.f(), t.displayMedium.f(), t.displaySmall.f(), t.headlineLarge.f(), t.headlineMedium.f(), t.headlineSmall.f(), t.titleLarge.f(), t.titleMedium.f(), t.titleSmall.f(),
+            t.bodyLarge.f(), t.bodyMedium.f(), t.bodySmall.f(), t.labelLarge.f(), t.labelMedium.f(), t.labelSmall.f()) }
+    private val typed = HashMap<String, androidx.compose.material3.Typography>()
 
     /** Crisper type: bolder titles with tight spacing, comfortable body text. */
     val typography: androidx.compose.material3.Typography = androidx.compose.material3.Typography().let { t ->
@@ -436,6 +468,7 @@ private fun Toggle(title: String, sub: String?, value: Boolean, onChange: (Boole
 fun AppearanceScreen(app: AppState, onBack: () -> Unit) {
     Back(tr("Appearance"), onBack) {
         Text(tr("Look"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        DesignLooks(app)
         LookState.looks.forEach { l ->
             val sel = LookState.look.id == l.id
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).border(if (sel) 2.dp else 1.dp, if (sel) l.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))

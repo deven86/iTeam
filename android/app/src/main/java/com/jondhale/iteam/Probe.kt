@@ -40,6 +40,7 @@ object Probe {
             runCatching { Festive.shift = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).parse("2027-01-20T10:00:00")!!.time - System.currentTimeMillis() }
         }
         if (page.startsWith("wonder")) store.setPref("homeScene", Wonders.SLUG)      // the chat list with the new theme behind it
+        a.intent.getStringExtra("look")?.let { l -> if (l == "loom") Chairman.id = store.me; store.setPref("look", l) }     // the looks' check: --es look shape
         note("start from $from")
         note("store at start: " + counts(store))
         note("store opened in ${store.loadMs} ms, entries left out: ${store.loadSkipped}")
@@ -256,7 +257,7 @@ object Probe {
         "roomdm" -> { app?.let { seedRoom(it.store) }; Page.RoomDM("country-in", "rp_kiran") }
         "roomlist" -> { app?.let { seedRoom(it.store) }; Page.RoomsPage }
         "store" -> Page.ModuleStore; "myday" -> Page.MyDay; "hub" -> null; "kids" -> Page.BizModule("kids"); "clinic" -> Page.BizModule("clinic"); "doctor" -> Page.Doctor
-        "team" -> Page.Chat("g_probe_team")
+        "team" -> Page.Chat("g_probe_team"); "today" -> Page.Today; "appearance" -> Page.Appearance
         "chat" -> app?.store?.let { st -> st.convs[app!!.sync.directID(st.me, "probe_rahul")]?.let { Page.Chat(it.id) } }
         else -> null
     }

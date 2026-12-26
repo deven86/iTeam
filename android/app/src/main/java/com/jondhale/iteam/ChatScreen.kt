@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -397,9 +398,11 @@ fun SystemLine(text: String, onTap: (() -> Unit)?) {
 fun Bubble(app: AppState, m: Msg, conv: Conv, all: List<Msg>, onLong: () -> Unit, onView: (File) -> Unit) {
     val me = app.store.me
     val mine = m.from == me
-    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-        Column(Modifier.widthIn(max = 300.dp)
-            .clip(if (mine) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp))
+    // Loom: no bubble, the words are stitched to the thread on the left (unless the chat has a wallpaper of its own).
+    val loom = LookState.design == "loom"; val lc = loomNow; val shaped = LookState.design == "shape"
+    Column(Modifier.fillMaxWidth().padding(vertical = if (loom) 6.dp else 3.dp).then(if (loom) Modifier.padding(start = 16.dp).loomStitchPhone(mine, lc.ink, lc.thread[LoomColors.pick(conv.id)]) else Modifier), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+        Column(Modifier.widthIn(max = if (loom && mine) 270.dp else 300.dp)
+            .clip(if (shaped) (if (mine) RoundedCornerShape(24.dp, 7.dp, 24.dp, 24.dp) else RoundedCornerShape(7.dp, 24.dp, 24.dp, 24.dp)) else if (mine) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp))
             .background(bubbleBrush(app, mine))
             .combinedClickable(onClick = {}, onLongClick = onLong)
             .padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -436,7 +439,7 @@ fun Bubble(app: AppState, m: Msg, conv: Conv, all: List<Msg>, onLong: () -> Unit
                     val read = others.isNotEmpty() && others.all { (conv.receipts[it]?.get(1) ?: 0.0) >= t }
                     val delivered = others.isNotEmpty() && others.all { (conv.receipts[it]?.get(0) ?: 0.0) >= t }
                     Text(if (read || delivered) " ✓✓" else " ✓", style = MaterialTheme.typography.labelSmall,
-                        color = if (read) Color(0xFF7DF9FF) else fg.copy(alpha = 0.8f), fontWeight = FontWeight.Bold)
+                        color = if (read) (if (fg.luminance() < 0.4f) Color(0xFF0B6BC2) else Color(0xFF7DF9FF)) else fg.copy(alpha = 0.8f), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -595,6 +598,9 @@ fun PhotoSwiper(app: AppState, images: List<Att>, start: Int, onClose: () -> Uni
 /** Chat bubble colours from Settings (the iPhone's palette); default = the look's gradient. */
 @Composable
 fun bubbleBrush(app: AppState, mine: Boolean): Brush {
+    val d = designNow
+    if (LookState.design == "loom") return androidx.compose.ui.graphics.SolidColor(Color.Transparent)
+    if (d != null) return androidx.compose.ui.graphics.SolidColor(if (mine) d.mine else d.theirs)
     val c = app.store.pref(if (mine) "bubbleOut" else "bubbleIn").toLongOrNull()
     return when {
         c != null -> Brush.linearGradient(listOf(Color(c), Color(c)))
@@ -605,6 +611,9 @@ fun bubbleBrush(app: AppState, mine: Boolean): Brush {
 
 @Composable
 fun bubbleText(app: AppState, mine: Boolean): Color {
+    val d = designNow
+    if (LookState.design == "loom") return loomNow.ink
+    if (d != null) return if (mine) d.mineInk else d.theirsInk
     val c = app.store.pref(if (mine) "bubbleOut" else "bubbleIn").toLongOrNull()
     return when {
         c != null -> if (isLightColor(c)) Color.Black else Color.White
@@ -649,6 +658,7 @@ private fun wallValue(app: AppState, conv: String) = app.store.pref("wall.$conv"
 @Composable
 fun ChatWallpaper(app: AppState, conv: String, modifier: Modifier) {
     val v = remember(app.tick, conv) { wallValue(app, conv) }
+    if (v.isEmpty() && LookState.design.isNotEmpty()) { DesignBackdrop(modifier); if (LookState.design == "loom") LoomSpinePhone(conv, modifier); return }
     when {
         v.startsWith("color:") -> Box(modifier.background(Color(v.removePrefix("color:").toLong())))
         v.startsWith("grad:") -> v.removePrefix("grad:").toIntOrNull()?.let { wallGradients.getOrNull(it) }?.let { g ->

@@ -96,7 +96,7 @@ private fun loomRow(module: String, go: Go?): Int = when {
 private val paperNo = Regex("[A-Z]{2,}[-/]\\d{2,4}[-/]\\d+")
 
 /** Today as threads. It reads the same things as Today and the chat list; nothing new is stored or sent. */
-fun Sync.loomDay(now: Long = System.currentTimeMillis()): LoomDay {
+fun Sync.loomDay(now: Long = System.currentTimeMillis(), room: Int = 0): LoomDay {
     val d = today()
     val dayStart = AttData.date(AttData.key(now)); val dayEnd = dayStart + 86_400_000L; val hour = 3_600_000L
     val start = min(dayStart + 8 * hour, now - hour)
@@ -169,10 +169,10 @@ fun Sync.loomDay(now: Long = System.currentTimeMillis()): LoomDay {
     val shown = ArrayList<LoomKnot>()
     for (row in 0..7) {
         val mine = all.filter { it.row == row }
-        val timed = mine.filter { it.at != null }.sortedBy { it.at }.take(5)
+        val timed = mine.filter { it.at != null }.sortedBy { it.at }.take(if (room > 0) room else 5)
         val waiting = mine.filter { it.at == null }.sortedWith(compareByDescending<LoomKnot> { it.item != null }.thenByDescending { it.late })
-        val room = if (timed.size >= 2) 2 else 3
-        val keep = if (waiting.size > room) waiting.take(room - 1) else waiting
+        val space = if (room > 0) (room - timed.size).coerceAtLeast(1) else if (timed.size >= 2) 2 else 3
+        val keep = if (waiting.size > space) waiting.take(space - 1) else waiting
         (timed + keep).forEach { k -> shown += LoomKnot(k.id, k.row, k.at, k.title, k.detail, k.late, k.item, k.go, k.keys - common) }
         val rest = waiting.size - keep.size
         if (rest > 0) shown += LoomKnot("more$row", row, null, "$rest more", waiting.drop(keep.size).take(4).joinToString(", ") { it.title } + (if (rest > 4) " and others" else ""),
@@ -253,9 +253,11 @@ class LoomStrings(rows: Int = 8) {
 }
 
 /** Where things are, in pixels: threads run from [x0] to [x1]; [dp] is one dp. */
-class LoomGeo(val day: LoomDay, val x0: Float, val x1: Float, val y0: Float, val rh: Float, val dp: Float) {
-    fun tx(ms: Long) = x0 + (ms - day.start).toFloat() / (day.end - day.start) * (x1 - x0)
-    val nx = tx(day.now)
+class LoomGeo(val day: LoomDay, val x0: Float, val x1: Float, val y0: Float, val rh: Float, val dp: Float, private val most: Float = 1f) {
+    /** Where "now" is. On a phone the finished part takes at most [most] of the width, so there is room for what is to come. */
+    val nx = x0 + (x1 - x0) * min(most, day.woven.coerceAtLeast(if (most < 1f) 0.12f else 0f))
+    fun tx(ms: Long) = if (ms <= day.now) x0 + (nx - x0) * (ms - day.start).toFloat() / (day.now - day.start).coerceAtLeast(1)
+        else nx + (x1 - nx) * (ms - day.now).toFloat() / (day.end - day.now).coerceAtLeast(1)
     fun ry(row: Int) = y0 + rh * row + rh / 2
     /** Every knot's place: a set time sits at that time; a waiting one takes the first free place after now. */
     val knotX: Map<String, Float> = HashMap<String, Float>().also { out ->

@@ -307,6 +307,22 @@ if [ "$JUST" = "festive" ]; then
   exit 0
 fi
 
+# ---- JUST=designs: Loom, Living Glass, Shape and Calm, by day and by night (26 Dec 2026) ----------------------------
+if [ "$JUST" = "designs" ]; then
+  echo "--- designs ---" >> "$OUT/result.txt"
+  clear_box() { for k in 1 2 3; do ui; grep -q "isn.*t responding" "$OUT/ui.xml" || return 0; w=$(python3 ci/ui_find.py "$OUT/ui.xml" "Close app"); [ -n "$w" ] && adb shell input tap $w; sleep 2; done; }
+  open_page plain; sleep 25; clear_box
+  for l in loom living shape calm; do for n in false true; do
+    open_look() { adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/$ACT" --ez probe true --ez pretty true --es look $l --ez dark $n --es page "$1" >/dev/null 2>&1; sleep 7; clear_box; }
+    k=day; [ $n = true ] && k=night
+    for p in today chats team tasks appearance finance; do [ $n = true ] && [ $p = finance ] && continue; [ $n = true ] && [ $p = appearance ] && continue; open_look $p; sleep 2; shot "d_${l}_${k}_$p"; check "$l $k $p"; done
+  done; done
+  adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
+  grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
+  echo "--- designs done ---" | tee -a "$OUT/result.txt"
+  exit 0
+fi
+
 # ---- JUST=wonders: the "Wonders of the World" Home screen theme (quick) ------------------------------------------
 # Each of the ten scenes held on its own, the whole-day preview (two pictures, six seconds apart), and the chat list
 # with the theme behind it (the scene for the emulator's clock).

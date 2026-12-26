@@ -29,7 +29,8 @@ fun Modifier.frostedBackdrop(): Modifier = composed {
 
 fun Modifier.frostedCard(corner: Int, shape: Shape = RoundedCornerShape(corner.dp), border: Boolean = true): Modifier = composed {
     val dark = darkNow
-    val fill = if (dark) Color(0xFF1C1C1E).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.94f)
+    val design = designNow
+    val fill = if (LookState.design == "loom") loomNow.card else if (design != null) design.card else if (dark) Color(0xFF1C1C1E).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.94f)
     val edge = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
     var m = this.clip(shape).background(fill, shape)
     if (border) m = m.border(0.75.dp, edge, shape)

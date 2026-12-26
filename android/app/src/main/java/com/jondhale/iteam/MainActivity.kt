@@ -104,7 +104,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); val n = dayPart() == 3; if (n != night) night = n } }
             val nightDark = night && Store.get(this).prefBool("nightDark", true)
             val dark = nightDark || when (LookState.mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
-            MaterialTheme(colorScheme = LookState.scheme(dark), shapes = LookState.shapes, typography = LookState.typography) {
+            MaterialTheme(colorScheme = LookState.scheme(dark), shapes = LookState.shapes, typography = LookState.type) {
                 Surface(Modifier.fillMaxSize()) {
                     // SheetRoot: the forms ("sheets") are drawn in this window, above the page (see Premium.kt).
                     SheetRoot {
@@ -319,7 +319,7 @@ fun App(store: Store, openConv: MutableState<String?>, pastedInvite: MutableStat
         var roomsAt = 0L
         var lastTick = 0L
         var shownError: String? = null
-        withContext(Dispatchers.IO) { app.rooms.loadBans(); runCatching { store.pruneAttPhotos() } }
+        withContext(Dispatchers.IO) { app.rooms.loadBans(); runCatching { LookState.checkLoom(store) }; runCatching { store.pruneAttPhotos() } }
         while (true) {
             val active = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
             val now = System.currentTimeMillis()

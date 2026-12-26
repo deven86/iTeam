@@ -130,6 +130,24 @@ fun DrawScope.livingScene(night: Float, t: Float, mx: Float = 0f, my: Float = 0f
     } }
 }
 
+/** The hills on a tall phone: smaller, on the lower half, with the sun in the open sky above them. */
+fun DrawScope.livingPhone(night: Float, t: Float, lean: Float) {
+    val w = size.width; val h = size.height
+    if (w > h) { livingScene(night, t, lean); return }
+    drawRect(Brush.verticalGradient(listOf(lerp(Color(0xFF6DB6EA), Color(0xFF081029), night), lerp(Color(0xFFE2F2FB), Color(0xFF33467F), night)), 0f, h))
+    val s = w / 760f; val up = (h - 800 * s) / s
+    translate(w / 2 - 670 * s, h - 800 * s) { scale(s, s, Offset.Zero) {
+        if (night > 0.02f) stars.forEachIndexed { i, (x, y) -> drawCircle(Color.White, 1.6f + i % 3 * 0.5f, Offset(300f + x * 0.6f, y - up * (0.25f + i % 4 * 0.2f)), alpha = night * (0.62f + 0.38f * sin(t * 1.05f + i * 1.9f))) }
+        val low = 1f - abs(night * 2 - 1f); val orb = Offset(if (night < 0.5f) 890f else 830f, 118f - up * 0.72f + low * 520f); val col = if (night < 0.5f) Color(0xFFFFE9A8) else Color(0xFFF4F1DC)
+        drawCircle(col, 118f, orb, alpha = 0.18f); drawCircle(col, 58f, orb)
+        if (night < 0.5f) { val b = (t / 26f) % 1f; val x = 300f + b * 800f; val y = 60f - up * 0.4f - b * 80f; val flap = sin(t * 7f) * 3f
+            val bird = Path().apply { fun one(x0: Float, y0: Float, k: Float) { moveTo(x0, y0 - flap * k); quadraticBezierTo(x0 + 9 * k, y0 - 10 * k, x0 + 18 * k, y0); quadraticBezierTo(x0 + 27 * k, y0 - 10 * k, x0 + 36 * k, y0 - flap * k) }
+                one(x, y + 100f, 1f); one(x + 44f, y + 118f, 0.78f) }
+            drawPath(bird, Color(0xFF24536F), alpha = (b * 12f).coerceIn(0f, 1f) * (1 - night * 2), style = Stroke(2.4f, cap = StrokeCap.Round)) }
+        hills.forEachIndexed { i, p -> translate(-lean * (i + 1) * 7f, 0f) { drawPath(p, lerp(hillDay[i], hillNight[i], night)) } }
+    } }
+}
+
 /** The same hills out of focus, small and once: glass panes stretch it, which costs almost nothing on a slow machine. */
 fun livingBlur(w: Int, h: Int, night: Float): androidx.compose.ui.graphics.ImageBitmap {
     val k = 14f; val sw = (w / k).toInt().coerceAtLeast(8); val sh = (h / k).toInt().coerceAtLeast(8)

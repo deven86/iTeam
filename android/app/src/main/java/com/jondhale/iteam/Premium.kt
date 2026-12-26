@@ -87,7 +87,7 @@ object ModuleLook {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PremiumTopBar(title: String, onBack: (() -> Unit)?, colors: List<Color>? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    val c = colors ?: ModuleLook.colors(title)
+    val c = if (LookState.design.isNotEmpty()) listOf(LookState.primary, LookState.primary) else colors ?: ModuleLook.colors(title)
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).background(Brush.linearGradient(c))) {
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             // One line always: with many buttons a long name used to break into "Sunris / e / Trader".

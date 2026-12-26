@@ -83,6 +83,9 @@ private fun TodayCard(title: String, count: Int?, color: Color = Brand, content:
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
+    // The four looks show the day in their own way; "As a list" shows it as before.
+    var asList by remember { mutableStateOf(false) }
+    if (LookState.design.isNotEmpty() && !asList) { DesignTodayScreen(app, onBack, open) { asList = true }; return }
     val data by produceState<TodayData?>(null, app.tick) { value = withContext(Dispatchers.Default) { runCatching { app.sync.today() }.getOrNull() } }
     Scaffold(topBar = { PremiumTopBar(tr("Today"), onBack) {
         IconButton({ open(Page.Profile) }) { Avatar(app.store.myName, 30, photo = app.store.photoOf(app.store.me)) }
@@ -236,6 +239,7 @@ private fun LinkBubble(icon: String, label: String, value: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskGlanceCard(app: AppState, t: TaskRec, info: TaskCardInfo?, onClick: () -> Unit) {
+    if (LookState.design == "loom" || LookState.design == "shape") { DesignTaskCard(app, t, info, onClick); return }
     val now = System.currentTimeMillis()
     val pr = t.p.optInt("priority", 1)
     val done = t.status == "done"

@@ -125,7 +125,8 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
     val homeScene = app.store.pref("homeScene", "")
     // Christmas and New Year, free and on for everyone until 15 January; Settings → Appearance switches it off.
     val festive = Festive.active() && app.store.prefBool(Festive.PREF, true)
-    if (festive) FestiveBackdrop(Modifier.fillMaxSize(), isDark)
+    if (LookState.design.isNotEmpty()) DesignBackdrop(Modifier.fillMaxSize())
+    else if (festive) FestiveBackdrop(Modifier.fillMaxSize(), isDark)
     else if (homeScene.isNotEmpty() && Rewards.allUnlocked(app.store)) SceneHomeBackdrop(homeScene, Modifier.fillMaxSize())
     else if (app.store.prefBool("sky", true) && (dayPart() != 3 || isDark)) SkyBackdrop(Modifier.fillMaxSize())
     // The emulator check only: one scene of Wonders of the World, or its preview, over the whole screen.
@@ -390,7 +391,8 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                 val last = lastMsgs[c.id]
                 val top = if (i == 0) 20.dp else 0.dp; val bot = if (i == shownQ.lastIndex) 20.dp else 0.dp
                 val peerTheme = if (c.isGroup) 0 else app.sync.peerOf(c.id)?.let { Rewards.themeFor(it) } ?: 0
-                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).frostedCard(0, RoundedCornerShape(top, top, bot, bot), border = false)) {
+                val apart = LookState.design == "shape" || LookState.design == "living"
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (apart) 4.dp else 0.dp).frostedCard(0, if (apart) RoundedCornerShape(24.dp) else RoundedCornerShape(top, top, bot, bot), border = false)) {
                 Box {
                 if (peerTheme > 0) ThemeCardBackdrop(peerTheme, Modifier.matchParentSize())
                 Row(Modifier.fillMaxWidth().combinedClickable(onClick = { open(Page.Chat(c.id)) }, onLongClick = { actions = c }).padding(horizontal = 14.dp, vertical = 10.dp),
@@ -417,12 +419,13 @@ fun ChatList(app: AppState, status: StatusInfo, pastedInvite: MutableState<Strin
                     }
                 }
                 }
-                if (i != shownQ.lastIndex) HorizontalDivider(Modifier.padding(start = 76.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                if (LookState.design == "loom") LoomChatThreadPhone(c.id, c.unread)
+                else if (i != shownQ.lastIndex && !apart) HorizontalDivider(Modifier.padding(start = 76.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 }
             }
         }
     }
-        if (festive) FestiveFront(Modifier.fillMaxSize())      // Santa or the banner plane, once when the app is opened
+        if (festive && LookState.design.isEmpty()) FestiveFront(Modifier.fillMaxSize())      // Santa or the banner plane, once when the app is opened
     }
     actions?.let { c ->
         val isPinned = c.id in pinned

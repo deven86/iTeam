@@ -25,7 +25,7 @@ fun main(args: Array<String>) {
     com.jondhale.iteam.Chairman.id = "me"; LoomPass.check()
     // A stuck picture says where it is stuck.
     val painterThread = Thread.currentThread(); val alive = java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis()); shotAlive = { alive.set(System.currentTimeMillis()) }
-    Thread { while (true) { Thread.sleep(5000); if (System.currentTimeMillis() - alive.get() > 60_000) { println("STUCK\n" + painterThread.stackTrace.take(40).joinToString("\n") { "  at $it" }); Runtime.getRuntime().halt(3) } } }.apply { isDaemon = true; start() }
+    Thread { while (true) { Thread.sleep(5000); if (System.currentTimeMillis() - alive.get() > 60_000) { println("STUCK"); Thread.getAllStackTraces().forEach { (t, st) -> if (st.any { "jondhale" in it.className }) println("  at THREAD ${t.name} ${t.state}\n" + st.take(30).joinToString("\n") { "  at $it" }) }; Runtime.getRuntime().halt(3) } } }.apply { isDaemon = true; start() }
     for ((n, th) in listOf("day" to "loom", "night" to "loomnight")) {
         shot(out, "70-loom-today-$n", "today", Triple(th, "blue", "aurora"), moving = true) {}
         shot(out, "71-loom-chats-$n", "chats", Triple(th, "blue", "aurora"), moving = true) {}
@@ -40,6 +40,15 @@ fun main(args: Array<String>) {
     shot(out, "78-loom-task-open", "tasks", Triple("loom", "blue", "aurora"), moving = true) { ShotStart.task = "t2" }
     ShotStart.task = null
     for (tab in listOf("today", "chats", "tasks", "settings")) shot(out, "82-loom-long-$tab", tab, Triple("loom", "blue", "aurora"), moving = true, frames = 160) { ShotStart.sub = if (tab == "settings") "look" else null }
+    ShotStart.sub = null
+    // The pace of the first trial, which once stopped half way: many quick frames while the data is still being read.
+    repeat(3) { n -> for (tab in listOf("today", "chats", "tasks", "settings", "finance", "law", "modules", "attendance")) for (th in listOf("loom", "loomnight")) {
+        ShotStart.sub = if (tab == "settings") "look" else null
+        Look.setTheme(th); Look.chooseCalm(false)
+        val sc = ImageComposeScene(1440, 900, Density(1f)) { MaterialTheme(colorScheme = Look.colors, typography = Look.type) { GlassBackground { Shell(tab, "g_acc") } } }
+        println("shot soak $n $tab $th"); repeat(101) { shotAlive(); sc.render(it * 40_000_000L); Thread.sleep(12) }
+        sc.close()
+    } }
     ShotStart.sub = null
     shot(out, "79-loom-calm", "today", Triple("loom", "blue", "aurora")) {}
     shot(out, "80-loom-small-window", "today", Triple("loom", "blue", "aurora"), moving = true, size = 1100 to 740) {}

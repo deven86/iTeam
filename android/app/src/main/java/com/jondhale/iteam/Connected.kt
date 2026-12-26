@@ -52,7 +52,7 @@ object ModuleLinks {
         "marketing" -> listOf("finance", "crm")
         else -> emptyList()
     }
-    fun page(id: String): Page? = when (id) {
+    fun page(id: String): Page? = if (PlayCut.hides(id)) null else when (id) {
         "tasks" -> Page.TasksPage; "attendance" -> Page.Attendance; "finance" -> Page.Finance; "crm" -> Page.CRM; "society" -> Page.Societies
         "gym" -> Page.Gym; "care" -> Page.Care; "doctor" -> Page.Doctor; "events" -> Page.Events; "meetings" -> Page.Meetings; "build" -> Page.Builder
         "survey" -> Page.Survey; "stock" -> Page.Stock

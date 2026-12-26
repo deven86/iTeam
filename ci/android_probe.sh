@@ -253,6 +253,25 @@ if [ "$JUST" = "reqattach" ]; then
 fi
 
 # ---- JUST=festive: the Christmas and New Year Home theme on several clocks (quick) --------------------------------
+# ---- JUST=playcut: the Play version (built with ITEAM_PLAY=1) must show nothing medical -----------------------------
+if [ "$JUST" = "playcut" ]; then
+  echo "--- playcut ---" >> "$OUT/result.txt"
+  clear_box() { for k in 1 2 3; do ui; grep -q "isn.*t responding" "$OUT/ui.xml" || return 0; w=$(python3 ci/ui_find.py "$OUT/ui.xml" "Close app"); [ -n "$w" ] && adb shell input tap $w; sleep 2; done; }
+  look() {   # look <name>: reads the whole page while scrolling down and writes any medical word it finds
+    : > "$OUT/words_$1.txt"
+    for k in 0 1 2 3 4 5 6 7; do ui; [ $k -lt 4 ] && shot "c_$1_$k"; grep -o 'text="[^"]*"' "$OUT/ui.xml" | grep -v 'text=""' >> "$OUT/words_$1.txt"; adb shell input swipe 540 1600 540 600 300; sleep 0.8; done
+    sort -u -o "$OUT/words_$1.txt" "$OUT/words_$1.txt"; n=$(wc -l < "$OUT/words_$1.txt")
+    bad=$(grep -iE 'clinic|doctor|patient|medicine|prescri|vaccin|diagnos|"care"|ilife|💊|🩺' "$OUT/words_$1.txt" | tr '\n' ' ')
+    if [ -n "$bad" ]; then echo "MEDICAL on $1: $bad" | tee -a "$OUT/result.txt"; else echo "clean    $1 ($n texts read)" | tee -a "$OUT/result.txt"; fi; check "$1"; }
+  open_page plain; sleep 25; clear_box; press "Not needed"; press "Modules"; look hub
+  for p in store myday kids gym care doctor clinic; do open_page $p; clear_box; look $p; done
+  open_page plain; clear_box; press "Settings"; look settings
+  adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
+  grep -E "FATAL EXCEPTION" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true
+  echo "--- playcut done ---" | tee -a "$OUT/result.txt"
+  exit 0
+fi
+
 # ---- JUST=play: pictures for the Play Store listing, and Rooms: rules, report, block, unblock ---------------------
 if [ "$JUST" = "play" ]; then
   echo "--- play ---" >> "$OUT/result.txt"

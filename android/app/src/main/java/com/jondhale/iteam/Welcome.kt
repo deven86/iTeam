@@ -62,7 +62,7 @@ object Welcome {
         Job("pets", "Pet parent / vet", "🐾", listOf("petcare"), emptyList()),
         Job("family", "Family / personal use", "🏡", emptyList(), emptyList()),
         Job("student", "Student", "📚", emptyList(), emptyList()),
-    )
+    ).filter { it.id != "doctor" || !PlayCut.medical }
 
     val businessBasics = listOf(
         Card("✅", "Turn talk into work", "Long-press any message → Create Business Task. Assign people, set deadlines and follow up — open tasks show at the top of the chat.",
@@ -81,7 +81,7 @@ object Welcome {
         Card("🎮", "Games: X and O, Fluffy Fight", "Play X and O or Fluffy Fight right inside your chats — turn by turn, with friends and family.", colors = listOf(0xFFBB6BD9, 0xFF6C3EF4)),
         Card("🚪", "Rooms", "Rooms are open spaces for a topic — a trip, a hobby, a family plan — that people can drop into.", colors = listOf(0xFF56CCF2, 0xFF2F80ED)),
         Card("🌀", "Minis and Views", "Share short moments with Minis, and post your news and achievements on Views for the people you choose.", colors = listOf(0xFFFD79A8, 0xFFE84393)),
-        Card("❤️", "Gym & health", "iLife Care keeps medicines, doctor visits and family health in one place. Gym & Training tracks workouts, your trainer and progress photos.", colors = listOf(0xFFFF6B6B, 0xFFD63031)),
+        Card("❤️", if (PlayCut.medical) "Gym & Training" else "Gym & health", (if (PlayCut.medical) "" else "iLife Care keeps medicines, doctor visits and family health in one place. ") + "Gym & Training tracks workouts, your trainer and progress photos.", colors = listOf(0xFFFF6B6B, 0xFFD63031)),
     )
 
     val showcase = listOf("marble", "jetsunset", "champagne", "yacht", "ruby", "goldbars", "marinedrive", "moonlake")

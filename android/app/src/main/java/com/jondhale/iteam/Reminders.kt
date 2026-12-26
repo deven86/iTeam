@@ -42,7 +42,7 @@ object Reminders {
         val day0 = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
         // Medicines: today and the next two days.
         val profiles = store.miscList("care").filter { !it.deleted }.associateBy { it.id }
-        for (m in store.miscList("med").filter { !it.deleted && it.p.optBoolean("active", true) }) {
+        if (!PlayCut.medical) for (m in store.miscList("med").filter { !it.deleted && it.p.optBoolean("active", true) }) {
             val prof = profiles[m.s("profileID")] ?: continue
             val end = m.p.optDoubleOrNull("endDate")?.let { SwiftDate.toMillis(it) } ?: Long.MAX_VALUE
             val times = m.p.optJSONArray("times")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: emptyList()

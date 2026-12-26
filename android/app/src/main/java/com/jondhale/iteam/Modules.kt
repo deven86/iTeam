@@ -103,19 +103,19 @@ fun ModulesHub(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
                 // Shortcuts first; then every module in alphabetical order (15 Dec 2026). Approvals, mini and Rooms
                 // have no tile here: they are on the Chats screen already.
                 ModuleTile(tr("My Dashboard"), "Your own numbers, lists and charts in one place", listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)), Icons.Default.Dashboard) { open(Page.MyDash) }
-                ModuleTile(tr("Module Store"), "Add Builder, Khata, Tuition, Rent, Legal, Clinic and more — free", listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)), Icons.Default.Storefront) { open(Page.ModuleStore) }
+                ModuleTile(tr("Module Store"), if (PlayCut.medical) "Add Builder, Khata, Tuition, Rent, Legal and more — free" else "Add Builder, Khata, Tuition, Rent, Legal, Clinic and more — free", listOf(Color(0xFF5B5BF7), Color(0xFF00B4D8)), Icons.Default.Storefront) { open(Page.ModuleStore) }
                 ModuleTile(tr("My Day"), "Everything due today in one list", listOf(Color(0xFFF7971E), Color(0xFFFFD200)), Icons.Default.WbSunny) { open(Page.MyDay) }
             }
             item {
                 val tiles = ArrayList<HubTile>()
                 tiles += HubTile(tr("Meetings"), "Agenda, attendance, polls, minutes", listOf(Color(0xFF3D6AE0), Color(0xFF00B4D8)), Icons.Default.Groups) { open(Page.Meetings) }
-                tiles += HubTile(tr("Doctor & Patient"), "Prescriptions the patient accepts into Care", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.LocalHospital) { open(Page.Doctor) }
+                if (!PlayCut.medical) tiles += HubTile(tr("Doctor & Patient"), "Prescriptions the patient accepts into Care", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.LocalHospital) { open(Page.Doctor) }
                 tiles += HubTile(tr("Survey"), "Land, building, online and poll surveys", listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)), Icons.Default.Assignment) { open(Page.Survey) }
                 tiles += HubTile(tr("Wallet"), "Your documents, only on this phone", listOf(Color(0xFF232526), Color(0xFF414345)), Icons.Default.Wallet) { open(Page.Wallet) }
                 tiles += HubTile(tr("Mindfulness"), "Breathing timer and mindful minutes", listOf(Color(0xFF9C7CF4), Color(0xFF4F7A68)), Icons.Default.SelfImprovement) { open(Page.Mind) }
                 tiles += HubTile(tr("Events"), "Invite, RSVP Going / Maybe / Can't", listOf(Color(0xFFFDC830), Color(0xFFF37335)), Icons.Default.Celebration) { open(Page.Events) }
                 tiles += HubTile(tr("Family Safety"), "SOS with location, I'm safe, Check In", listOf(Color(0xFFFF416C), Color(0xFFB31217)), Icons.Default.Sos) { open(Page.Safety) }
-                tiles += HubTile(tr("Care"), "Family medicines, Taken / Skip", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.MedicalServices) { open(Page.Care) }
+                if (!PlayCut.medical) tiles += HubTile(tr("Care"), "Family medicines, Taken / Skip", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.MedicalServices) { open(Page.Care) }
                 tiles += HubTile(tr("Fluffy Fight"), "Practice against the computer", listOf(Color(0xFF8E2DE2), Color(0xFFE0507F)), Icons.Default.SportsMma) { open(Page.Fight) }
                 tiles += HubTile(tr("Business Tasks"), "Assign, accept, track", listOf(Color(0xFF11998E), Color(0xFF38EF7D)), Icons.Default.Checklist) { open(Page.TasksPage) }
                 tiles += HubTile(tr("Nearby"), "People & businesses near you", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED)), Icons.Default.NearMe) { open(Page.Nearby) }

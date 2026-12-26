@@ -33,6 +33,7 @@ jobs:
       - name: Build the test app (iTeam Next, sample mode available, no secrets)
         env:
           ITEAM_RELAY: "1"
+          ITEAM_PLAY: ${{ github.event.inputs.just == 'playcut' && '1' || '0' }}
         run: gradle -p android assembleDebug --no-daemon -q
       - name: Let the emulator use hardware acceleration
         run: |

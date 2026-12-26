@@ -51,6 +51,15 @@ class BizSpec(val module: String, val tab: String, title: String, val icon: Stri
 
 private fun longListOf(vararg v: Long) = v.toList()
 
+/** Google Play version only (26 Dec 2026): Google wants medical apps under an Organization account, so this version has
+ *  no Clinic Desk, Care, Doctor & Patient, medicines, prescriptions or children's vaccinations. The website version,
+ *  iPhone and PC keep all of them. Records that arrive or are already on the phone stay saved, only not shown. */
+object PlayCut {
+    val medical: Boolean get() = BuildConfig.PLAY
+    val ids = setOf("care", "doctor", "clinic")
+    fun hides(id: String) = medical && id in ids
+}
+
 object BizSpecs {
     val khata = BizSpec(
         module = "khata", tab = "khata", title = "Shop & Khata", icon = "indianrupeesign.circle.fill", colors = longListOf(0xFFF7971E, 0xFFFFD200),
@@ -562,7 +571,11 @@ object BizSpecs {
         balanceLabel = "Fines due", clientWord = "member", paid = false)
 
     private val allBase by lazy { listOf(khata, tuition, rent, legalBase, clinic, bills, kids, travel, petcare,
-        admissions, vendors, procurement, home, research, farm, lostfound, grievance, marketing, library) }
+        admissions, vendors, procurement, home, research, farm, lostfound, grievance, marketing, library)
+        .filter { !PlayCut.hides(it.module) }.map { if (PlayCut.medical && it.module == "kids") kidsNoMedical else it } }
+    private val kidsNoMedical by lazy { kids.copy(
+        parent = kids.parent?.let { p -> p.copy(fields = p.fields.map { if (it.key == BK.notes) it.copy(label = "Notes") else it }) },
+        children = kids.children.filter { it.id != "vaccine" }) }
     private val allPro by lazy { allBase.map { if (it.module == "legal") legalPro else it } }
     val all: List<BizSpec> get() = if (LawPro.on) allPro else allBase
     fun spec(module: String) = all.firstOrNull { it.module == module }

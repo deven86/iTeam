@@ -422,7 +422,7 @@ fun MoreTab(app: AppState, open: (Page) -> Unit) {
                 ListItem(modifier = Modifier.clickable { open(Page.NewGroup) }, leadingContent = { Icon(Icons.Default.GroupAdd, null) }, headlineContent = { Text(tr("New group")) })
                 HorizontalDivider()
                 ListItem(modifier = Modifier.clickable { open(Page.Modules) }, leadingContent = { Icon(Icons.Default.Apps, null) },
-                    headlineContent = { Text(tr("Modules"), fontWeight = FontWeight.SemiBold) }, supportingContent = { Text(tr("Builder & Infra, Khata, Tuition, Rent, Legal, Clinic, Bills, Kids, Travel, Pet Care")) })
+                    headlineContent = { Text(tr("Modules"), fontWeight = FontWeight.SemiBold) }, supportingContent = { Text(tr(if (PlayCut.medical) "Builder & Infra, Khata, Tuition, Rent, Legal, Bills, Kids, Travel, Pet Care" else "Builder & Infra, Khata, Tuition, Rent, Legal, Clinic, Bills, Kids, Travel, Pet Care")) })
                 ListItem(modifier = Modifier.clickable { open(Page.Builder) }, leadingContent = { Icon(Icons.Default.Apartment, null) }, headlineContent = { Text(tr("Builder & Infra")) })
                 Text(tr("Everything is free on Android. Attendance, Finance, CRM, Society and Gym are next."),
                     Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

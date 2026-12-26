@@ -93,7 +93,7 @@ object LookState {
 
 /** Tabs that can sit in the bottom bar between Chats and Modules. */
 data class TabOption(val id: String, val title: String, val icon: ImageVector)
-val tabOptions: List<TabOption> get() = listOf(
+val tabOptions: List<TabOption> get() = (listOf(
     TabOption("approvals", "Approvals", Icons.Default.Verified),
     TabOption("dashboard", "Dashboard", Icons.Default.Dashboard),
     TabOption("myday", "My Day", Icons.Default.WbSunny),
@@ -113,7 +113,7 @@ val tabOptions: List<TabOption> get() = listOf(
     TabOption("society", "Society", Icons.Default.Apartment),
     TabOption("gym", "Gym", Icons.Default.FitnessCenter),
     TabOption("nearby", "Nearby", Icons.Default.NearMe),
-) + BizSpecs.all.map { TabOption(it.module, it.title.substringBefore(" &").substringBefore(" Planner").substringBefore(" Desk").substringBefore(" Matters"), moduleIcon(it.module)) }
+) + BizSpecs.all.map { TabOption(it.module, it.title.substringBefore(" &").substringBefore(" Planner").substringBefore(" Desk").substringBefore(" Matters"), moduleIcon(it.module)) }).filter { !PlayCut.hides(it.id) }
 
 /** Modules the user added from the Module Store (opt-in, like the iPhone). Shared data always shows its module. */
 fun visibleModules(store: Store): List<String> {
@@ -420,7 +420,7 @@ fun PrivacyScreen(app: AppState, onBack: () -> Unit) {
         val ctx = androidx.compose.ui.platform.LocalContext.current
         var digest by remember { mutableStateOf(s.prefBool("digest", true)) }
         Toggle(tr("Daily digest at 8 am"), "One morning alert: what is stuck, due, pending or waiting for you.", digest) { digest = it; s.setPref("digest", it); runCatching { Reminders.reschedule(ctx) } }
-        Toggle(tr("Reminders on this phone"), "Medicines, punch-in, bills, events, meetings, tasks", rem) { rem = it; s.setPref("reminders", it); Reminders.reschedule(ctx) }
+        Toggle(tr("Reminders on this phone"), if (PlayCut.medical) "Punch-in, bills, events, meetings, tasks" else "Medicines, punch-in, bills, events, meetings, tasks", rem) { rem = it; s.setPref("reminders", it); Reminders.reschedule(ctx) }
         var lock by remember { mutableStateOf(s.prefBool("appLock", false)) }
         Toggle(tr("Lock with fingerprint / face / PIN"), "Asks when you open iTeam after 30 seconds away", lock) { lock = it; s.setPref("appLock", it) }
     }
@@ -541,7 +541,7 @@ fun ModuleStoreScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit) {
             StoreRow(s.title, (listOfNotNull(s.parent?.plural) + s.children.map { it.plural }).joinToString(", "), specColors(s), moduleIcon(s.module),
                 s.module in shown, s.module in added, { toggle(s.module) }) { open(Page.BizModule(s.module)) }
         }
-        Text(tr("Free on every phone: chat, Tasks, mini, Events, Family Safety, Care, Rooms and Fluffy Fight practice (Modules tab)."), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelMedium)
+        Text(tr(if (PlayCut.medical) "Free on every phone: chat, Tasks, mini, Events, Family Safety, Rooms and Fluffy Fight practice (Modules tab)." else "Free on every phone: chat, Tasks, mini, Events, Family Safety, Care, Rooms and Fluffy Fight practice (Modules tab)."), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelMedium)
     }
 }
 

@@ -6,6 +6,7 @@ import android.content.Context
 
 object BuildConfig {
     const val RELAY = true
+    const val PLAY = false
     const val RELAY_URL = "https://relay.iteamchat.in"
     const val CK_ENV = "production"
     const val CK_TOKEN = ""

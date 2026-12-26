@@ -255,6 +255,7 @@ object Probe {
         "room" -> { app?.let { seedRoom(it.store) }; Page.Room(Rooms.countryRooms.first()) }
         "roomdm" -> { app?.let { seedRoom(it.store) }; Page.RoomDM("country-in", "rp_kiran") }
         "roomlist" -> { app?.let { seedRoom(it.store) }; Page.RoomsPage }
+        "store" -> Page.ModuleStore; "myday" -> Page.MyDay; "hub" -> null; "kids" -> Page.BizModule("kids"); "clinic" -> Page.BizModule("clinic"); "doctor" -> Page.Doctor
         "team" -> Page.Chat("g_probe_team")
         "chat" -> app?.store?.let { st -> st.convs[app!!.sync.directID(st.me, "probe_rahul")]?.let { Page.Chat(it.id) } }
         else -> null

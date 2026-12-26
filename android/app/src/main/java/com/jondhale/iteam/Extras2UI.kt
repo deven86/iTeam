@@ -220,6 +220,7 @@ fun ChatCard(app: AppState, m: Msg, open: (Page) -> Unit) {
                 TextButton({ open(Page.MeetingPage(id)) }) { Text(tr("Open meeting")) }
             }
             "rx" -> { val rx = remember(app.tick) { app.sync.x("rx", id) } ?: return@Column
+                if (PlayCut.medical) { Text(tr("This kind of record can't be opened in this version of iTeam."), style = MaterialTheme.typography.bodySmall); return@Column }
                 Text("🩺 Prescription — Dr. ${app.store.name(rx.owner)}", fontWeight = FontWeight.Bold)
                 if (rx.s("diagnosis").isNotEmpty()) Text("Diagnosis: ${rx.s("diagnosis")}")
                 rx.p.optJSONArray("items")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }?.forEach { i ->
@@ -658,8 +659,8 @@ fun MyDayScreen(app: AppState, onBack: (() -> Unit)?, open: (Page) -> Unit) {
         app.store.miscList("event").filter { !it.deleted && SwiftDate.toMillis(it.p.optDouble("start")) in now..dayEnd }.forEach { out += Triple(SwiftDate.toMillis(it.p.optDouble("start")), "🎉 ${it.s("title")}", Page.Events) }
         app.store.miscList("meet").filter { !it.deleted && SwiftDate.toMillis(it.p.optDouble("start")) in (now - 3_600_000)..dayEnd }.forEach { out += Triple(SwiftDate.toMillis(it.p.optDouble("start")), "📅 ${it.s("title")}", Page.MeetingPage(it.id)) }
         val day0 = AttData.date(AttData.key(now))
-        app.store.miscList("med").filter { !it.deleted && it.p.optBoolean("active", true) }.forEach { m -> (m.p.optJSONArray("times")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: emptyList()).forEach { t -> out += Triple(day0 + t * 60_000L, "💊 ${m.s("name")} ${m.s("dose")}", Page.Care) } }
-        app.store.bizList().filter { !it.deleted && it.owner == me && it.status in listOf("Due", "Upcoming", "Booked") && (it.due ?: it.date ?: Long.MAX_VALUE) < dayEnd }.forEach { out += Triple(it.due ?: it.date ?: now, "📒 ${BizSpecs.spec(it.module)?.title}: ${it.title} ${if (it.amount != 0.0) money(it.amount) else ""}", Page.BizModule(it.module)) }
+        if (!PlayCut.medical) app.store.miscList("med").filter { !it.deleted && it.p.optBoolean("active", true) }.forEach { m -> (m.p.optJSONArray("times")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: emptyList()).forEach { t -> out += Triple(day0 + t * 60_000L, "💊 ${m.s("name")} ${m.s("dose")}", Page.Care) } }
+        app.store.bizList().filter { !it.deleted && !PlayCut.hides(it.module) && !(PlayCut.medical && it.kind == "vaccine" && it.module == "kids") && it.owner == me && it.status in listOf("Due", "Upcoming", "Booked") && (it.due ?: it.date ?: Long.MAX_VALUE) < dayEnd }.forEach { out += Triple(it.due ?: it.date ?: now, "📒 ${BizSpecs.spec(it.module)?.title}: ${it.title} ${if (it.amount != 0.0) money(it.amount) else ""}", Page.BizModule(it.module)) }
         app.store.miscList("crml").filter { !it.deleted && it.s("stage") !in listOf("won", "lost") && (it.p.optDoubleOrNull("nextFollowUp")?.let { f -> SwiftDate.toMillis(f) } ?: Long.MAX_VALUE) < dayEnd }.forEach { out += Triple(now, "💼 Follow up: ${it.s("name")}", Page.Lead(it.id)) }
         app.store.finList().filter { !it.deleted && it.status == "due" && it.finDate < dayEnd }.forEach { out += Triple(it.finDate, "💸 ${if (it.isIn) "Receive" else "Pay"} ${money(it.amount)} — ${it.d.optString("title")}", Page.Finance) }
         out.sortedBy { it.first }

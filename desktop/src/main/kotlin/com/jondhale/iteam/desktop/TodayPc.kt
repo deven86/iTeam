@@ -64,7 +64,7 @@ private fun DashLine(r: TodayRow) {
 @Composable
 fun TodayTab() {
     var asList by remember { mutableStateOf(false) }
-    if (Look.loom && !asList) { LoomToday { asList = true }; return }
+    if (Look.skin != null && !asList) { when (Look.design) { "loom" -> LoomToday { asList = true }; "living" -> LivingToday { asList = true }; "shape" -> ShapeToday { asList = true }; else -> CalmToday { asList = true } }; return }
     val tick by Engine.tick
     var beat by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); beat++ } }      // live: looked at again every minute
@@ -75,7 +75,7 @@ fun TodayTab() {
                 Title("Today")
                 Text(SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(java.util.Date()) + "  ·  live", color = Look.soft, fontSize = 13.sp)
             }
-            if (Look.loom) { SoftBtn("Back to the loom") { asList = false }; Spacer(Modifier.width(8.dp)) }
+            if (Look.skin != null) { SoftBtn(if (Look.loom) "Back to the loom" else "Back to ${Look.t.name}") { asList = false }; Spacer(Modifier.width(8.dp)) }
             SoftBtn("Approvals") { Nav.goTab("chats") }
         }
         val d = data

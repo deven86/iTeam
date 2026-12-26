@@ -89,7 +89,7 @@ fun TasksTab() {
     val tick by Engine.tick
     val me = Engine.store.me
     val now = System.currentTimeMillis()
-    var filter by remember { mutableIntStateOf(if (Look.loom) 7 else 0) }     // Loom opens on every open promise
+    var filter by remember { mutableIntStateOf(if (Look.skin != null && Look.design != "calm") 7 else 0) }     // Loom opens on every open promise
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf(ShotStart.task) }
     var creating by remember { mutableStateOf(ShotStart.form == "task") }
@@ -110,11 +110,12 @@ fun TasksTab() {
     }.filter { query.isBlank() || it.title.contains(query, true) || chatOf(it).contains(query, true) }
         .sortedWith(compareBy<TaskRec> { if (it.status == "done") 1 else 0 }.thenBy { it.due ?: Long.MAX_VALUE }.thenByDescending { it.p.optInt("priority", 1) })
 
-    if (Look.loom && open == null) LoomTasks(shown, {
+    val board = Look.skin != null && Look.design != "calm"
+    if (board && open == null) TaskBoard(shown, all, cardInfo, {
         Column {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(query, { query = it }, "Search tasks or chats", Modifier.weight(1f))
-                LoomQuiet("Badges") { badges = true }; LoomQuiet("Reports") { reports = true }; LoomQuiet("Export PDF") { exportTasks(names[filter], shown, all) }
+                SoftBtn("Badges") { badges = true }; SoftBtn("Reports") { reports = true }; SoftBtn("Export PDF") { exportTasks(names[filter], shown, all) }
                 Btn("New task") { creating = true }
             }
             Spacer(Modifier.height(10.dp))
@@ -125,7 +126,7 @@ fun TasksTab() {
     else Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(500.dp).fillMaxHeight().background(Look.t.list).padding(18.dp)) {
             // The title has a line of its own: beside four buttons it was squeezed into one letter per line.
-            if (Look.loom) LoomQuiet("All threads") { open = null } else Title("Tasks")
+            if (board) SoftBtn(if (Look.loom) "All threads" else "All tasks") { open = null } else Title("Tasks")
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
@@ -147,7 +148,7 @@ fun TasksTab() {
             Spacer(Modifier.height(12.dp))
             Field(query, { query = it }, "Search tasks or chats", Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
-            Choice(names.indices.filter { it != 7 || Look.loom }.map { it to names[it] }, filter) { filter = it }
+            Choice(names.indices.filter { it != 7 || board }.map { it to names[it] }, filter) { filter = it }
             Spacer(Modifier.height(8.dp))
             if (shown.isEmpty()) Text("Nothing here.", Modifier.padding(8.dp), color = Look.soft)
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {

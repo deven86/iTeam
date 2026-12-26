@@ -41,15 +41,20 @@ fun main(args: Array<String>) {
     ShotStart.task = null
     for (tab in listOf("today", "chats", "tasks", "settings")) shot(out, "82-loom-long-$tab", tab, Triple("loom", "blue", "aurora"), moving = true, frames = 160) { ShotStart.sub = if (tab == "settings") "look" else null }
     ShotStart.sub = null
-    // The pace of the first trial, which once stopped half way: many quick frames while the data is still being read.
-    repeat(3) { n -> for (tab in listOf("today", "chats", "tasks", "settings", "finance", "law", "modules", "attendance")) for (th in listOf("loom", "loomnight")) {
-        ShotStart.sub = if (tab == "settings") "look" else null
-        Look.setTheme(th); Look.chooseCalm(false)
-        val sc = ImageComposeScene(1440, 900, Density(1f)) { MaterialTheme(colorScheme = Look.colors, typography = Look.type) { GlassBackground { Shell(tab, "g_acc") } } }
-        println("shot soak $n $tab $th"); repeat(101) { shotAlive(); sc.render(it * 40_000_000L); Thread.sleep(12) }
-        sc.close()
-    } }
+    for (id in listOf("living", "shape", "calm")) for (nt in listOf("", "night")) {
+        val th = Triple(id + nt, "blue", "aurora"); val k = id + (if (nt.isEmpty()) "-day" else "-night")
+        shot(out, "90-$k-today", "today", th, moving = true) {}
+        shot(out, "91-$k-chats", "chats", th, moving = true) {}
+        shot(out, "92-$k-tasks", "tasks", th, moving = true) {}
+        shot(out, "93-$k-finance", "finance", th, moving = true) {}
+        shot(out, "94-$k-settings", "settings", th, moving = true) { ShotStart.sub = "look" }
+        ShotStart.sub = null
+        shot(out, "95-$k-law", "law", th, moving = true) {}
+    }
+    shot(out, "96-calm-find", "today", Triple("calm", "blue", "aurora"), moving = true) { ShotStart.sub = "find" }
     ShotStart.sub = null
+    shot(out, "97-living-small", "today", Triple("living", "blue", "aurora"), moving = true, size = 1100 to 740) {}
+    shot(out, "97-shape-small", "today", Triple("shape", "blue", "aurora"), moving = true, size = 1100 to 740) {}
     shot(out, "79-loom-calm", "today", Triple("loom", "blue", "aurora")) {}
     shot(out, "80-loom-small-window", "today", Triple("loom", "blue", "aurora"), moving = true, size = 1100 to 740) {}
     com.jondhale.iteam.Chairman.id = "someone"; LoomPass.check()

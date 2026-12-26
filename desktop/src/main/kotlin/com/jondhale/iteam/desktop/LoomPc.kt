@@ -67,13 +67,14 @@ object LoomPass {
     fun refresh() { Thread { runCatching { PcRooms.r.loadBans() }; check() }.start() }
 }
 
-object LoomType {
-    val family: FontFamily by lazy {
-        FontFamily(androidx.compose.ui.text.platform.Font("fonts/anek_regular.ttf", FontWeight.Normal), androidx.compose.ui.text.platform.Font("fonts/anek_medium.ttf", FontWeight.Medium),
-            androidx.compose.ui.text.platform.Font("fonts/anek_semibold.ttf", FontWeight.SemiBold), androidx.compose.ui.text.platform.Font("fonts/anek_bold.ttf", FontWeight.Bold))
+/** The letters of each look (open-licence fonts inside the app). */
+object DesignType {
+    private val fams = HashMap<String, FontFamily>(); private val types = HashMap<String, Typography>()
+    fun family(n: String): FontFamily = fams.getOrPut(n) {
+        FontFamily(listOf("regular" to FontWeight.Normal, "medium" to FontWeight.Medium, "semibold" to FontWeight.SemiBold, "bold" to FontWeight.Bold).map { (f, w) -> androidx.compose.ui.text.platform.Font("fonts/${n}_$f.ttf", w) })
     }
-    val type: Typography by lazy {
-        val b = Typography(); fun f(s: TextStyle) = s.copy(fontFamily = family)
+    fun type(n: String): Typography = types.getOrPut(n) {
+        val b = Typography(); fun f(s: TextStyle) = s.copy(fontFamily = family(n))
         Typography(f(b.displayLarge), f(b.displayMedium), f(b.displaySmall), f(b.headlineLarge), f(b.headlineMedium), f(b.headlineSmall), f(b.titleLarge), f(b.titleMedium), f(b.titleSmall),
             f(b.bodyLarge), f(b.bodyMedium), f(b.bodySmall), f(b.labelLarge), f(b.labelMedium), f(b.labelSmall))
     }
@@ -84,7 +85,7 @@ private object LoomDone { val list = mutableStateListOf<LoomMotif>() }
 
 /** Seconds since this first showed, moving with every frame. Stands still with calm motion. */
 @Composable
-private fun loomClock(onFrame: (Float) -> Unit = {}): FloatState {
+internal fun loomClock(onFrame: (Float) -> Unit = {}): FloatState {
     val t = remember { mutableFloatStateOf(0f) }
     val f by rememberUpdatedState(onFrame)
     LaunchedEffect(Look.calm) {
@@ -97,7 +98,7 @@ private fun loomClock(onFrame: (Float) -> Unit = {}): FloatState {
 
 /** 0 → 1 once, for a thread that draws itself. */
 @Composable
-private fun drawn(key: Any?, delayMs: Int = 0): Float {
+internal fun drawn(key: Any?, delayMs: Int = 0): Float {
     if (Look.calm) return 1f
     val p = remember(key) { Animatable(0f) }
     LaunchedEffect(key) { delay(delayMs.toLong()); p.animateTo(1f, tween(1300, easing = CubicBezierEasing(0.5f, 0f, 0.1f, 1f))) }
@@ -407,7 +408,7 @@ fun LoomCard() {
     fun choose(id: String) { if (LoomPass.ok) { Look.setTheme(id); Toast.show("Theme: Loom") } else about = true }
     GlassCard(Modifier.fillMaxWidth().enter()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.width(360.dp).height(190.dp).clip(RoundedCornerShape(16.dp)).background(c.bg).clickable { choose(if (night) "loomnight" else "loom") }) {
+            Canvas(Modifier.width(330.dp).height(180.dp).clip(RoundedCornerShape(16.dp)).background(c.bg).clickable { choose(if (night) "loomnight" else "loom") }) {
                 val g = LoomGeo(sample, 14 * density, size.width - 14 * density, 11 * density, (size.height - 22 * density) / 8, density * 0.55f)
                 val t = clock.floatValue; if (!Look.calm && (t % 4f) < 0.02f) painter.strings.kick((t / 4).toInt() % 8, 0.4f, 18f)
                 with(painter) { paint(g, c, sample.knots[(t / 4).toInt() % 8], emptyList(), t, Look.calm) }

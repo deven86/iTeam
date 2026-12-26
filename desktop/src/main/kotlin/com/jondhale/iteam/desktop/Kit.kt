@@ -4,6 +4,10 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -100,11 +104,12 @@ fun StatTile(label: String, value: String, color: Color, modifier: Modifier = Mo
 @Composable
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
-    val loom = Look.loom
-    val bgc by animateColorAsState(if (loom) (if (selected) Look.ink else Color.Transparent) else if (selected) Look.acc else Look.accTint, tween(250))
-    Box(Modifier.padding(end = 8.dp).springy(src).clip(RoundedCornerShape(50)).background(bgc).then(if (loom && !selected) Modifier.border(1.dp, Look.line, RoundedCornerShape(50)) else Modifier).clickable(src, null) { onClick() }
+    val sk = Look.skin
+    val bgc by animateColorAsState(if (sk != null) (if (selected) sk.btn else sk.quiet) else if (selected) Look.acc else Look.accTint, tween(250))
+    val shape = RoundedCornerShape(if (sk == null || sk.id == "loom") 50.dp else if (sk.id == "shape") animateDpAsState(if (selected) 12.dp else 22.dp, spring(dampingRatio = 0.45f, stiffness = 500f)).value else sk.btnR.coerceAtMost(20).dp)
+    Box(Modifier.padding(end = 8.dp).springy(src).clip(shape).background(bgc).then(if (sk != null && !selected && sk.quietLine != Color.Transparent) Modifier.border(1.dp, sk.quietLine, shape) else Modifier).clickable(src, null) { onClick() }
         .padding(horizontal = 16.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = if (loom) (if (selected) Look.loomColors.bg else Look.ink) else if (selected) Color.White else Look.accText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        Text(text, color = if (sk != null) (if (selected) sk.btnInk else sk.quietInk) else if (selected) Color.White else Look.accText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -115,15 +120,27 @@ fun Pill(text: String, color: Color) {
     }
 }
 
+/** The corners of a button. In Shape they pull in under the pointer and more when pressed. */
+@Composable
+private fun buttonShape(src: MutableInteractionSource): RoundedCornerShape {
+    val sk = Look.skin
+    if (sk?.id == "shape") {
+        val hover by src.collectIsHoveredAsState(); val press by src.collectIsPressedAsState()
+        val r by animateDpAsState(if (press) 9.dp else if (hover) 14.dp else 24.dp, spring(dampingRatio = 0.4f, stiffness = 500f))
+        return RoundedCornerShape(r.coerceAtLeast(0.dp))
+    }
+    return RoundedCornerShape(if (Look.themeId == "fluent") 6.dp else (sk?.btnR ?: 50).dp)
+}
+
 /** The main button: filled with the accent colour. */
 @Composable
 fun Btn(text: String, modifier: Modifier = Modifier, color: Color = Look.acc, enabled: Boolean = true, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(if (Look.themeId == "fluent") 6.dp else 50.dp)
-    val ownInk = Look.loom && color == Look.acc     // Loom's main button is ink on cloth
-    Box(modifier.springy(src).clip(shape).background(if (!enabled) Look.soft.copy(alpha = 0.35f) else if (ownInk) Look.ink else color)
+    val shape = buttonShape(src)
+    val sk = Look.skin; val ownInk = sk != null && color == Look.acc     // each new look has its own main button
+    Box(modifier.springy(src).clip(shape).background(if (!enabled) Look.soft.copy(alpha = 0.35f) else if (ownInk) sk!!.btn else color)
         .clickable(src, null, enabled = enabled) { onClick() }.padding(horizontal = 22.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = if (ownInk) Look.loomColors.bg else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, maxLines = 1)
+        Text(text, color = if (ownInk) sk!!.btnInk else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, maxLines = 1)
     }
 }
 
@@ -131,11 +148,11 @@ fun Btn(text: String, modifier: Modifier = Modifier, color: Color = Look.acc, en
 @Composable
 fun SoftBtn(text: String, modifier: Modifier = Modifier, color: Color = Look.accText, enabled: Boolean = true, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(if (Look.themeId == "fluent") 6.dp else 50.dp)
-    val plain = Look.loom && color == Look.accText     // Loom's quiet buttons are outlined, not tinted
-    Box(modifier.springy(src).clip(shape).background(if (plain) Color.Transparent else color.copy(alpha = if (Look.dark) 0.20f else 0.11f)).then(if (plain) Modifier.border(1.5.dp, Look.line, shape) else Modifier)
+    val shape = buttonShape(src)
+    val sk = Look.skin; val plain = sk != null && color == Look.accText
+    Box(modifier.springy(src).clip(shape).background(if (plain) sk!!.quiet else color.copy(alpha = if (Look.dark) 0.20f else 0.11f)).then(if (plain && sk!!.quietLine != Color.Transparent) Modifier.border(1.5.dp, sk.quietLine, shape) else Modifier)
         .clickable(src, null, enabled = enabled) { onClick() }.padding(horizontal = 18.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = if (!enabled) Look.soft else if (plain) Look.ink else color, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+        Text(text, color = if (!enabled) Look.soft else if (plain) sk!!.quietInk else color, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
     }
 }
 
@@ -143,7 +160,8 @@ fun SoftBtn(text: String, modifier: Modifier = Modifier, color: Color = Look.acc
 fun Avatar(name: String, size: Int = 42, selected: Boolean = false) {
     // 21 Dec 2026: no picture → a Fluffy cat on a soft colour (the same one for the same name, as on the phones).
     val cat = remember(name) { if (name.isBlank()) null else fluffyCat(com.jondhale.iteam.FluffyCats.pick(name)) }
-    Box(Modifier.size(size.dp).clip(CircleShape).background(if (cat != null) Color(com.jondhale.iteam.FluffyCats.tint(name)) else if (selected) Color.White else Look.accTint), contentAlignment = Alignment.Center) {
+    val clip: androidx.compose.ui.graphics.Shape = if (Look.design == "shape") remember(name) { CookieShape(name) } else CircleShape
+    Box(Modifier.size(size.dp).clip(clip).background(if (cat != null) Color(com.jondhale.iteam.FluffyCats.tint(name)) else if (selected) Color.White else Look.accTint), contentAlignment = Alignment.Center) {
         if (cat != null) androidx.compose.foundation.Image(cat, null, Modifier.fillMaxSize().padding(top = (size * 0.08f).dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.TopCenter)
         else Text(initials(name), color = if (selected) Look.acc else Look.accText, fontWeight = FontWeight.Bold, fontSize = (size * 0.34f).sp)
     }

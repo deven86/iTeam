@@ -63,6 +63,9 @@ struct ChatListView: View {
             .sorted { ($0.pinned ? 1 : 0, $0.lastActivity) > ($1.pinned ? 1 : 0, $1.lastActivity) }
     }
 
+    /// Rows without a colour of their own: the four looks give them their card colour.
+    private var plainRow: AnyView? { look.style.isDesign ? AnyView(look.surface) : nil }
+
     var body: some View {
         let _ = RenderCount.tick("ChatList")
         Group {
@@ -137,10 +140,11 @@ struct ChatListView: View {
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 syncBanner
-                NewPhoneRestoreBanner(chatCount: conversations.filter { !$0.isDemo }.count)
+                NewPhoneRestoreBanner(chatCount: conversations.filter { !$0.isDemo }.count).listRowBackground(plainRow)
                 AppUpdateBanner()
                 AndroidBridgePrompt()
                 NotificationsOffCard()
+                Group {
                 if backup.iCloudFull {
                     NavigationLink { BackupView() } label: {
                         Label {
@@ -162,6 +166,7 @@ struct ChatListView: View {
                         .foregroundStyle(look.warning)
                     }
                 }
+                }.listRowBackground(plainRow)
             }
 
             let invites = conversations.filter { $0.pendingInvite && !$0.left }

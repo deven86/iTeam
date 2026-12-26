@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -105,6 +106,11 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             val nightDark = night && Store.get(this).prefBool("nightDark", true)
             val dark = nightDark || when (LookState.mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
             SideEffect { if (LookState.darkNow != dark) LookState.darkNow = dark }
+            // The four looks reach up behind the clock and down behind the buttons; the older looks keep their black strips.
+            val whole = LookState.design.isNotEmpty(); val bars = LookState.scheme(dark); val wasWhole = remember { mutableStateOf(false) }
+            SideEffect { if (whole || wasWhole.value) { wasWhole.value = whole; val w = window
+                @Suppress("DEPRECATION") run { w.statusBarColor = if (whole) bars.background.toArgb() else android.graphics.Color.BLACK; w.navigationBarColor = if (whole) bars.surfaceContainer.toArgb() else android.graphics.Color.BLACK }
+                androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).let { it.isAppearanceLightStatusBars = whole && !dark; it.isAppearanceLightNavigationBars = whole && !dark } } }
             MaterialTheme(colorScheme = LookState.scheme(dark), shapes = LookState.shapes, typography = LookState.type) {
                 Surface(Modifier.fillMaxSize()) {
                     // SheetRoot: the forms ("sheets") are drawn in this window, above the page (see Premium.kt).
@@ -502,7 +508,7 @@ fun Home(app: AppState, status: StatusInfo, openConv: MutableState<String?>, pas
         // One screen asked for by name: open it and stay, the script outside presses its buttons.
         Probe.pageToOpen()?.let { stack.clear(); push(it); Probe.mark(0, "page " + Probe.page); return@LaunchedEffect }
         if (Probe.page == "hub") { tab = 3; Probe.mark(0, "page hub"); return@LaunchedEffect }                              // the Modules tab
-        if (Probe.page == "tips") { Probe.mark(0, "page tips"); return@LaunchedEffect }      // stays on the chat list
+        if (Probe.page == "tips" || Probe.page == "chatlist") { Probe.mark(0, "page tips"); return@LaunchedEffect }      // stays on the chat list
         if (Probe.page.startsWith("wonder") || Probe.page.startsWith("festive")) {                // Wonders of the World: Home with it on, or one scene / the preview on top
             app.tick++
             Probe.mark(0, "page " + Probe.page); return@LaunchedEffect

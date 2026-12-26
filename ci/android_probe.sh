@@ -317,8 +317,8 @@ if [ "$JUST" = "designs" ]; then
     [ $n = false ] && adb shell settings put global animator_duration_scale 1 || adb shell settings put global animator_duration_scale 0
     open_look() { adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/$ACT" --ez probe true --ez pretty true --es look $l --ez dark $n --es page "$1" >/dev/null 2>&1; sleep 7; clear_box; }
     tm=day; [ $n = true ] && tm=night
-    for p in today chats team tasks appearance finance; do [ $n = true ] && [ $p = finance ] && continue; [ $n = true ] && [ $p = appearance ] && continue; open_look $p; sleep 2; shot "d_${l}_${tm}_$p"; check "$l $tm $p"
-      case $p in chats|tasks) adb shell input swipe 540 1700 540 500 300; sleep 2; shot "d_${l}_${tm}_${p}2";; esac; done
+    for p in ${ONLY:-today chats team tasks chatlist appearance finance}; do [ $n = true ] && [ $p = finance ] && continue; [ $n = true ] && [ $p = appearance ] && continue; open_look $p; sleep 2; shot "d_${l}_${tm}_$p"; check "$l $tm $p"
+      case $p in chatlist|tasks) adb shell input swipe 540 1700 540 500 300; sleep 2; shot "d_${l}_${tm}_${p}2";; esac; done
   done; done
   adb logcat -d > "$OUT/logcat_press.txt" 2>/dev/null
   grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/logcat_press.txt" | head -20 >> "$OUT/result.txt" || true

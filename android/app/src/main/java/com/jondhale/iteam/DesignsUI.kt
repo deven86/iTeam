@@ -145,7 +145,7 @@ fun DesignTodayScreen(app: AppState, onBack: () -> Unit, open: (Page) -> Unit, a
     val data by produceState<TodayData?>(null, app.tick) { value = withContext(Dispatchers.Default) { runCatching { app.sync.today() }.getOrNull() } ?: value }
     val ink = MaterialTheme.colorScheme.onBackground
     Box(Modifier.fillMaxSize()) {
-        DesignBackdrop(Modifier.fillMaxSize())
+        if (LookState.design == "calm") Box(Modifier.fillMaxSize().background(designNow?.card ?: Color.White)) else DesignBackdrop(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back"), tint = ink) }
@@ -298,7 +298,7 @@ private fun CalmPhone(app: AppState, d: TodayData, open: (Page) -> Unit) {
     val c = designNow ?: return; val scope = rememberCoroutineScope(); val done = remember { mutableStateListOf<NeedRow>() }; val needs = remember(d) { d.needs() }; val live = needs.filter { n -> done.none { it.id == n.id } }
     var pick by remember { mutableStateOf<String?>(null) }; var rejecting by remember { mutableStateOf<NeedRow?>(null) }
     Column(Modifier.fillMaxSize().background(c.card).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-        Text(needsHeading(live.size), color = c.ink, fontSize = 29.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.6).sp)
+        Text(needsHeading(live.size), Modifier.padding(top = 8.dp), color = c.ink, fontSize = 29.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.6).sp)
         Text(dayLine() + ". " + tr("Everything else is running."), Modifier.padding(top = 3.dp, bottom = 14.dp), color = c.soft)
         (live + done).forEach { n -> key(n.id) { val dn = done.any { it.id == n.id }; val on = pick == n.id && !dn; val bg by animateColorAsState(if (on) c.hi else Color.Transparent, label = "bg"); val fill by animateColorAsState(if (dn) c.accText else Color.Transparent, label = "f"); val tk by animateFloatAsState(if (dn) 1f else 0f, tween(350), label = "t")
             Column(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(16.dp)).background(bg).animateContentSizeSafe().clickable(enabled = !dn) { pick = if (on) null else n.id }.padding(horizontal = 12.dp, vertical = if (dn) 9.dp else 13.dp)) {

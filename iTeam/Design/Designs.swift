@@ -16,19 +16,19 @@ struct DesignColors {
         switch s {
         case .loom:
             let l = n ? LoomColors.dark : LoomColors.day
-            return DesignColors(night: n, bg: l.bg, ink: l.ink, soft: l.soft, line: l.line, card: l.card, hi: c(0xEEEFF3, 0x262A63), acc: c(0x2A3FA8, 0x9AACFF), btn: l.ink, btnInk: l.bg,
+            return DesignColors(night: n, bg: l.bg, ink: l.ink, soft: l.soft, line: l.line, card: l.card, hi: c(0xEEEFF3, 0x262A63), acc: c(0x2A3FA8, 0x7D90FF), btn: l.ink, btnInk: l.bg,
                                 mine: .clear, mineInk: l.ink, theirs: .clear, theirsInk: l.ink)
         case .living:
             return DesignColors(night: n, bg: c(0xE2F2FB, 0x33467F), ink: c(0x0C2338, 0xF2F6FF), soft: c(0x3F566B, 0xBECAE4), line: n ? .white.opacity(0.2) : Color(hex: 0x0C2338, opacity: 0.14),
                                 card: n ? Color(hex: 0x0A112A, opacity: 0.6) : .white.opacity(0.72), hi: n ? Color(hex: 0x0A112A, opacity: 0.6) : .white.opacity(0.72),
-                                acc: c(0x0A5F96, 0x9CC8FF), btn: c(0x0A5F96, 0x9CC8FF), btnInk: c(0xFFFFFF, 0x0B1430), mine: c(0x0A5F96, 0x9CC8FF), mineInk: c(0xFFFFFF, 0x0B1430),
+                                acc: c(0x0A5F96, 0x5FA9F0), btn: c(0x0A5F96, 0x9CC8FF), btnInk: c(0xFFFFFF, 0x0B1430), mine: c(0x0A5F96, 0x9CC8FF), mineInk: c(0xFFFFFF, 0x0B1430),
                                 theirs: n ? Color(hex: 0x0A112A, opacity: 0.72) : .white.opacity(0.86), theirsInk: c(0x0C2338, 0xF2F6FF))
         case .shape:
             return DesignColors(night: n, bg: c(0xEFEBFC, 0x150F2B), ink: c(0x1D1533, 0xF4F0FF), soft: c(0x544B70, 0xB9AEDD), line: c(0xDCD5F2, 0x3A2E66), card: c(0xFFFFFF, 0x241B45), hi: c(0xE3DCFA, 0x31265C),
-                                acc: c(0x5531E0, 0xB9A6FF), btn: c(0x5531E0, 0x6E4DF5), btnInk: .white, mine: c(0x5531E0, 0x6E4DF5), mineInk: .white, theirs: c(0xA6E8C9, 0x7FD0AB), theirsInk: Color(hex: 0x06301E))
+                                acc: c(0x5531E0, 0x9C80FF), btn: c(0x5531E0, 0x6E4DF5), btnInk: .white, mine: c(0x5531E0, 0x6E4DF5), mineInk: .white, theirs: c(0xA6E8C9, 0x7FD0AB), theirsInk: Color(hex: 0x06301E))
         default:
             return DesignColors(night: n, bg: c(0xF4F4F6, 0x141518), ink: c(0x17181C, 0xF3F3F5), soft: c(0x5E6069, 0xA6A8B2), line: c(0xE4E5E9, 0x31333A), card: c(0xFFFFFF, 0x1C1D21), hi: c(0xECECF0, 0x282A30),
-                                acc: c(0xC01E54, 0xFF6A98), btn: c(0x17181C, 0xF3F3F5), btnInk: c(0xFFFFFF, 0x1C1D21), mine: c(0x17181C, 0xF3F3F5), mineInk: c(0xFFFFFF, 0x1C1D21), theirs: c(0xE6E6EB, 0x282A30), theirsInk: c(0x17181C, 0xF3F3F5))
+                                acc: c(0xC01E54, 0xF9558A), btn: c(0x17181C, 0xF3F3F5), btnInk: c(0xFFFFFF, 0x1C1D21), mine: c(0x17181C, 0xF3F3F5), mineInk: c(0xFFFFFF, 0x1C1D21), theirs: c(0xE6E6EB, 0x282A30), theirsInk: c(0x17181C, 0xF3F3F5))
         }
     }
 }

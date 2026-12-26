@@ -6,7 +6,7 @@ on:
       version:
         default: "1.0.4"
       action:
-        description: "submit / attach (only puts the build on the version) / list (read-only: shows open submissions and their items)"
+        description: "submit / cancel (takes back an approved version that waits for Release) / attach (only puts the build on the version) / list (read-only: shows open submissions and their items)"
         default: "submit"
       build:
         description: "Build number to use (empty = the newest processed build of this version)"

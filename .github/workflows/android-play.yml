@@ -61,12 +61,21 @@ jobs:
           s = re.sub(r'\s*<activity android:name="\.HealthPrivacyActivity".*?</activity>', "", s, flags=re.S)
           s = re.sub(r'\s*<activity-alias android:name="ViewPermissionUsageActivity".*?</activity-alias>', "", s, flags=re.S)
           assert "ealth" not in s, "health is still in the manifest"
+          # 27 Dec 2026: no foreground service either (Google wants a declaration with a video for each). Backup and
+          # restore run while iTeam is open in this version (BuildConfig.PLAY in BackupService.kt / RestoreService.kt).
+          s = s.replace(' android:foregroundServiceType="dataSync"', "")
+          for x in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC"):
+              line = f'<uses-permission android:name="android.permission.{x}" />'
+              assert line in s, x
+              s = s.replace(line, line[:-3] + ' tools:node="remove" />')
+          if "xmlns:tools" not in s: s = s.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
           open(p, "w").write(s)
           PY
           export VERSION_CODE=$(( ($(date +%s) - 1735689600) / 60 ))
           gradle -p android bundleRelease --no-daemon
           M=$(find android/app/build/intermediates -name AndroidManifest.xml -path '*merged_manifest*' | head -1)
           if grep -q 'permission.health' "$M"; then echo "::error::health permissions are still in the Play build"; exit 1; fi
+          if grep -q 'permission.FOREGROUND_SERVICE' "$M"; then echo "::error::the foreground service permission is still in the Play build"; exit 1; fi
           echo "::notice title=Permissions in the Play build::$(grep -o 'uses-permission android:name="[^"]*"' "$M" | sed 's/.*="//; s/"//; s/android.permission.//' | sort -u | tr '\n' ' ')"
           mkdir -p out && cp android/app/build/outputs/bundle/release/*.aab "out/iTeam-play-${GITHUB_RUN_NUMBER}.aab"
           echo "::notice title=Play bundle::versionCode $VERSION_CODE · upload out/iTeam-play-${GITHUB_RUN_NUMBER}.aab in Play Console"

@@ -29,6 +29,16 @@ if v is None and E.get("ACTION") != "list":
             print("::warning title=Review notes::could not copy the reviewer contact and notes")
 if v is None: print("::notice title=Version::" + E["VERSION"] + " does not exist yet"); raise SystemExit(0)
 vid = v["id"]; print("version state:", v["attributes"]["appStoreState"])
+if E.get("ACTION") == "cancel":
+    # An approved version that waits for "Release" is taken back ("Cancel this release"), so a newer build can take its
+    # place. Nothing that is live in the App Store changes.
+    if v["attributes"]["appStoreState"] != "PENDING_DEVELOPER_RELEASE":
+        print("::notice title=Nothing to cancel::" + v["attributes"]["appStoreState"]); raise SystemExit(0)
+    sub = call("GET", f"/appStoreVersions/{vid}/appStoreVersionSubmission")
+    if not sub or not sub.get("data"): print("::error title=Cancel::no submission found on this version"); raise SystemExit(1)
+    if call("DELETE", f"/appStoreVersionSubmissions/{sub['data']['id']}") is None: raise SystemExit(1)
+    time.sleep(8)
+    print("::notice title=CANCELLED::" + E["VERSION"] + " is now " + call("GET", f"/appStoreVersions/{vid}")["data"]["attributes"]["appStoreState"]); raise SystemExit(0)
 # What's New, in every language of the listing, while the version can still be edited.
 if E.get("ACTION") != "list" and v["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"):
     new = open("appstore/whats_new.txt").read().strip()

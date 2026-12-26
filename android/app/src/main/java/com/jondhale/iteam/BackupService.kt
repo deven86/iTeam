@@ -43,7 +43,8 @@ class BackupService : Service() {
         fun start(ctx: Context, uri: Uri?, password: String, auto: Boolean = false) {
             val i = Intent(ctx, BackupService::class.java).putExtra("pass", password).putExtra("auto", auto)
             if (uri != null) i.putExtra("uri", uri.toString())
-            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+            // Play version (27 Dec 2026): no foreground service, so the backup runs while iTeam is open.
+            if (Build.VERSION.SDK_INT >= 26 && !BuildConfig.PLAY) ctx.startForegroundService(i) else ctx.startService(i)
         }
 
         /** The daily backup, when one is due. Called when iTeam is opened (a foreground service may start then) and
@@ -86,9 +87,9 @@ class BackupService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Backup", NotificationManager.IMPORTANCE_LOW))
         val first = note("Preparing the backup…", 0, true)
-        runCatching { if (Build.VERSION.SDK_INT >= 29) startForeground(NID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(NID, first) }
+        if (!BuildConfig.PLAY) runCatching { if (Build.VERSION.SDK_INT >= 29) startForeground(NID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(NID, first) }
         if (pass == null || running) { if (!running) stopSelf(); return START_NOT_STICKY }
-        running = true; lastOK = null; status = "Preparing the backup…"; fraction = 0f
+        running = true; lastOK = null; status = "Preparing the backup…" + (if (BuildConfig.PLAY) " Keep iTeam open until it is done." else ""); fraction = 0f
         val store = Store.get(this)
         Thread {
             // The phone's processor stays awake for the backup even with the screen off.

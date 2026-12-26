@@ -32,7 +32,7 @@ class RestoreService : Service() {
 
         fun start(ctx: Context, uri: Uri, password: String) {
             val i = Intent(ctx, RestoreService::class.java).putExtra("uri", uri.toString()).putExtra("pass", password)
-            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+            if (Build.VERSION.SDK_INT >= 26 && !BuildConfig.PLAY) ctx.startForegroundService(i) else ctx.startService(i)
         }
 
         fun partial(ctx: Context): File = File(ctx.noBackupFilesDir, "restore-copy.part")
@@ -53,8 +53,9 @@ class RestoreService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Restore", NotificationManager.IMPORTANCE_LOW))
         val first = note("Preparing restore…", 0, true)
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(NID, first)
-        running = true; status = "Preparing restore…"; fraction = 0f
+        if (BuildConfig.PLAY) nm.notify(NID, first)      // the Play version has no foreground service: iTeam stays open
+        else if (Build.VERSION.SDK_INT >= 29) startForeground(NID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(NID, first)
+        running = true; status = "Preparing restore…" + (if (BuildConfig.PLAY) " Keep iTeam open until it is done." else ""); fraction = 0f
         Thread {
             try {
                 val local = copyWithResume(uri)

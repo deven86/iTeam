@@ -74,7 +74,7 @@ object DesignType {
         FontFamily(listOf("regular" to FontWeight.Normal, "medium" to FontWeight.Medium, "semibold" to FontWeight.SemiBold, "bold" to FontWeight.Bold).map { (f, w) -> androidx.compose.ui.text.platform.Font("fonts/${n}_$f.ttf", w) })
     }
     fun type(n: String): Typography = types.getOrPut(n) {
-        val b = Typography(); fun f(s: TextStyle) = s.copy(fontFamily = family(n))
+        val b = Typography(); fun f(s: TextStyle) = s.copy(fontFamily = family(n), letterSpacing = 0.sp)
         Typography(f(b.displayLarge), f(b.displayMedium), f(b.displaySmall), f(b.headlineLarge), f(b.headlineMedium), f(b.headlineSmall), f(b.titleLarge), f(b.titleMedium), f(b.titleSmall),
             f(b.bodyLarge), f(b.bodyMedium), f(b.bodySmall), f(b.labelLarge), f(b.labelMedium), f(b.labelSmall))
     }

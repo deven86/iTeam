@@ -24,8 +24,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.clip
@@ -35,7 +33,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -79,7 +76,7 @@ private fun laterRows(d: TodayData) = d.schedule.filter { it.go !is Go.Task && i
 // ───────────────────────── Living Glass ─────────────────────────
 
 /** The night of the scene (0 day, 1 night) and how far the pointer is from the middle, for everything that shows the hills. */
-private val LocalLiving = compositionLocalOf<Pair<State<Float>, State<IntSize>>?> { null }
+private val LocalLiving = compositionLocalOf<Pair<State<ImageBitmap?>, State<IntSize>>?> { null }
 
 @Composable
 fun LivingBackground(content: @Composable () -> Unit) {
@@ -92,7 +89,8 @@ fun LivingBackground(content: @Composable () -> Unit) {
             if (e.type == PointerEventType.Move && !Look.calm) { val p = e.changes.first().position; aim = Offset(p.x / size.width * 2 - 1, p.y / size.height * 2 - 1) } } }
     }) {
         Canvas(Modifier.fillMaxSize().clipToBounds()) { livingScene(night.value, clock.floatValue, mx, my) }
-        CompositionLocalProvider(LocalLiving provides (night to box)) { content() }
+        val soft = remember { derivedStateOf { val s = box.value; if (s.width < 1) null else livingBlur(s.width, s.height, (night.value * 16).toInt() / 16f) } }
+        CompositionLocalProvider(LocalLiving provides (soft to box)) { content() }
     }
 }
 
@@ -102,9 +100,9 @@ fun GlassPane(modifier: Modifier = Modifier, r: Int = 28, delayMs: Int = 0, cont
     val shape = RoundedCornerShape(r.dp); val d = Designs.of(Look.themeId) ?: return; val live = LocalLiving.current
     var at by remember { mutableStateOf(Offset.Zero) }
     Box(modifier.enter(delayMs).onGloballyPositioned { val p = it.positionInRoot(); if (abs(p.x - at.x) > 1 || abs(p.y - at.y) > 1) at = p }.clip(shape)) {
-        if (live != null) Canvas(Modifier.matchParentSize().blur(22.dp, BlurredEdgeTreatment(null))) {
-            val full = Size(live.second.value.width.toFloat(), live.second.value.height.toFloat())
-            if (full.width > 0) translate(-at.x, -at.y) { val s = drawContext.size; drawContext.size = full; livingScene(live.first.value, 9f); drawContext.size = s }
+        if (live != null) Canvas(Modifier.matchParentSize()) {
+            val full = live.second.value; val img = live.first.value
+            if (img != null) drawImage(img, IntOffset.Zero, IntSize(img.width, img.height), IntOffset(-at.x.toInt(), -at.y.toInt()), full, filterQuality = FilterQuality.High)
         }
         Box(Modifier.matchParentSize().background(d.pane.copy(alpha = if (d.night) 0.60f else 0.62f)).border(1.dp, if (d.night) Color(0x57AAC3FF) else Color(0xF2FFFFFF), shape))
         content()
@@ -285,7 +283,7 @@ private fun TileBtn(text: String, bg: Color, fg: Color, onClick: () -> Unit) {
 fun ShapeShell(tabs: List<DesignTab>, tab: String, go: (String) -> Unit, page: @Composable () -> Unit) {
     val y = ShapeColors.yellow(Look.dark)
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(100.dp).fillMaxHeight().padding(vertical = 18.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.width(100.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             (tabs + DesignTab("flip", if (Look.dark) "Day" else "Night", if (Look.dark) SUN else MOON, 0)).forEach { k ->
                 val on = k.id == tab; val flip = k.id == "flip"; val src = remember { MutableInteractionSource() }; val h by src.collectIsHoveredAsState()
                 val r by animateDpAsState(if (on) 18.dp else if (h) 20.dp else 30.dp, spring(dampingRatio = 0.38f, stiffness = 420f)); val turn by animateFloatAsState(if (on && !Look.calm) -5f else 0f, spring(dampingRatio = 0.4f, stiffness = 300f))
@@ -311,17 +309,18 @@ fun ShapeToday(asList: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(start = 6.dp, end = 22.dp, top = 22.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(Modifier.weight(1.6f), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             val f = needs.firstOrNull()
-            Tile(v, Modifier.weight(1.7f).fillMaxHeight(), 0) {
-                Canvas(Modifier.align(Alignment.TopEnd).offset(70.dp, (-66).dp).size(390.dp)) { drawCookie(12, 0.07f, y.fill, clock.floatValue * 0.157f) }
-                Column(Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 26.dp).width(230.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Tile(v, Modifier.weight(1.7f).fillMaxHeight(), 0) { BoxWithConstraints(Modifier.fillMaxSize()) {
+                val small = maxWidth < 680.dp
+                Canvas(Modifier.align(Alignment.TopEnd).offset(70.dp, (-66).dp).size(if (small) 310.dp else 390.dp)) { drawCookie(12, 0.07f, y.fill, clock.floatValue * 0.157f) }
+                Column(Modifier.align(Alignment.TopEnd).padding(top = if (small) 46.dp else 84.dp, end = if (small) 0.dp else 26.dp).width(if (small) 190.dp else 230.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val big = f?.amount?.let { inr(it) } ?: "${needs.size}"
                     Text(big, color = y.ink, fontSize = if (big.length > 8) 36.sp else if (big.length > 4) 46.sp else 84.sp, lineHeight = if (big.length > 4) 50.sp else 86.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp, maxLines = 1)
                     Text(if (f?.amount != null) "to decide" else if (needs.size == 1) "thing needs you" else if (needs.isEmpty()) "all clear" else "things need you", color = y.ink, fontSize = 17.sp, fontWeight = FontWeight.Medium)
                 }
-                Column(Modifier.fillMaxHeight().fillMaxWidth(0.6f).padding(30.dp)) {
+                Column(Modifier.fillMaxHeight().fillMaxWidth(if (small) 0.62f else 0.6f).padding(30.dp)) {
                     Text(if (f == null) dateLine() else if (f.late) "First, it has waited too long" else "First", color = Color(0xFFDDD5FF), fontSize = 17.sp, fontWeight = FontWeight.Medium)
                     val title = f?.title ?: "Nothing needs you right now"
-                    Text(title, Modifier.padding(top = 12.dp), color = v.ink, fontSize = if (title.length > 40) 34.sp else 45.sp, lineHeight = if (title.length > 40) 38.sp else 47.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    Text(title, Modifier.padding(top = 12.dp), color = v.ink, fontSize = if (small) 30.sp else if (title.length > 40) 34.sp else 45.sp, lineHeight = if (small) 34.sp else if (title.length > 40) 38.sp else 47.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     Text(f?.why ?: "No decision is waiting and nothing is late.", Modifier.padding(top = 12.dp), color = Color(0xFFE6E0FF), fontSize = 17.sp, lineHeight = 23.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.weight(1f))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -329,7 +328,7 @@ fun ShapeToday(asList: () -> Unit) {
                         else TileBtn("As a list", y.fill, y.ink) { asList() }
                     }
                 }
-            }
+            } }
             Tile(y, Modifier.weight(1f).fillMaxHeight(), 80, { Nav.goTab("attendance") }) {
                 val inNow = d.present.sumOf { it.present }; val all = d.present.sumOf { it.total }
                 Column(Modifier.fillMaxSize().padding(28.dp)) {

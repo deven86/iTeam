@@ -221,8 +221,8 @@ private fun seed() {
             .put("roster", "Mon–Fri 8:00 Assembly · 8:20 Maths · 9:00 Science · 9:40 English · 10:20 Break · 10:40 Marathi · 11:20 History")
             .put("fees", org.json.JSONArray().put(JSONObject().put("head", "Tuition").put("amount", 36000.0).put("due", "")).put(JSONObject().put("head", "Exam").put("amount", 2000.0).put("due", ""))))
             .put(SchoolSetup.newClass("9th", "A").put("id", "cl9a").put("teacherName", "Sudha Patil")))))
-    att("mme", "member", "c1", AttData.member("me", "Devendra", "Jondhale", "").put("joined", SwiftDate.from(now - 60 * d)))
-    people.forEachIndexed { i, (u, nm) -> att("m$u", "member", "c1", AttData.member(u, nm.substringBefore(' '), nm.substringAfter(' '), "").put("joined", SwiftDate.from(now - 60 * d))
+    att("mme", "member", "c1", AttData.member("me", "Devendra", "Jondhale", "").put("accepted", true).put("joined", SwiftDate.from(now - 60 * d)))
+    people.forEachIndexed { i, (u, nm) -> att("m$u", "member", "c1", AttData.member(u, nm.substringBefore(' '), nm.substringAfter(' '), "").put("accepted", true).put("joined", SwiftDate.from(now - 60 * d))
         .put("pinHash", if (i % 2 == 0) "x" else "")) }
     val cal = java.util.Calendar.getInstance()
     for (back in 0 until cal.get(java.util.Calendar.DAY_OF_MONTH)) {

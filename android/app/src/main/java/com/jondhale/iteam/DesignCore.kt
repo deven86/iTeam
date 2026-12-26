@@ -130,6 +130,19 @@ fun DrawScope.livingScene(night: Float, t: Float, mx: Float = 0f, my: Float = 0f
     } }
 }
 
+/** The same hills out of focus, small and once: glass panes stretch it, which costs almost nothing on a slow machine. */
+fun livingBlur(w: Int, h: Int, night: Float): androidx.compose.ui.graphics.ImageBitmap {
+    val k = 14f; val sw = (w / k).toInt().coerceAtLeast(8); val sh = (h / k).toInt().coerceAtLeast(8)
+    var img = androidx.compose.ui.graphics.ImageBitmap(sw, sh); val d = androidx.compose.ui.unit.Density(1f); val dir = androidx.compose.ui.unit.LayoutDirection.Ltr
+    androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(d, dir, androidx.compose.ui.graphics.Canvas(img), Size(sw.toFloat(), sh.toFloat())) { livingScene(night, 9f) }
+    repeat(2) { n -> val from = img; val to = androidx.compose.ui.graphics.ImageBitmap(sw, sh); val step = if (n == 0) 1.4f else 0.8f
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(d, dir, androidx.compose.ui.graphics.Canvas(to), Size(sw.toFloat(), sh.toFloat())) {
+            drawImage(from); var i = 1       // an even mix of the picture moved a little each way
+            for (dx in -1..1) for (dy in -1..1) { i++; drawImage(from, Offset(dx * step, dy * step), alpha = 1f / i) } }
+        img = to }
+    return img
+}
+
 // ───────────────────────── Shape: cookies and wavy rings ─────────────────────────
 
 /** A soft shape with [n] waves: a circle of radius [r] that goes in and out by [a]. */

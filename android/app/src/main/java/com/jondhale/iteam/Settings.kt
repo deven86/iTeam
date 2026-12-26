@@ -96,7 +96,8 @@ object LookState {
     }
     /** The letters of the look in use. */
     val type: androidx.compose.material3.Typography get() = if (design.isEmpty()) typography else typed.getOrPut(design) {
-        val f = DesignFonts.of(design); fun androidx.compose.ui.text.TextStyle.f() = copy(fontFamily = f); val t = typography
+        val family = DesignFonts.of(design); val t = typography
+        fun androidx.compose.ui.text.TextStyle.f() = copy(fontFamily = family)
         t.copy(t.displayLarge.f(), t.displayMedium.f(), t.displaySmall.f(), t.headlineLarge.f(), t.headlineMedium.f(), t.headlineSmall.f(), t.titleLarge.f(), t.titleMedium.f(), t.titleSmall.f(),
             t.bodyLarge.f(), t.bodyMedium.f(), t.bodySmall.f(), t.labelLarge.f(), t.labelMedium.f(), t.labelSmall.f()) }
     private val typed = HashMap<String, androidx.compose.material3.Typography>()

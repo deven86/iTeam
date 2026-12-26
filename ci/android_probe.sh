@@ -312,7 +312,9 @@ if [ "$JUST" = "designs" ]; then
   echo "--- designs ---" >> "$OUT/result.txt"
   clear_box() { for k in 1 2 3; do ui; grep -q "isn.*t responding" "$OUT/ui.xml" || return 0; w=$(python3 ci/ui_find.py "$OUT/ui.xml" "Close app"); [ -n "$w" ] && adb shell input tap $w; sleep 2; done; }
   open_page plain; sleep 25; clear_box
+  # By day with the movement on, by night with it off (the switch in Android's own settings), so both are run.
   for l in loom living shape calm; do for n in false true; do
+    [ $n = false ] && adb shell settings put global animator_duration_scale 1 || adb shell settings put global animator_duration_scale 0
     open_look() { adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/$ACT" --ez probe true --ez pretty true --es look $l --ez dark $n --es page "$1" >/dev/null 2>&1; sleep 7; clear_box; }
     k=day; [ $n = true ] && k=night
     for p in today chats team tasks appearance finance; do [ $n = true ] && [ $p = finance ] && continue; [ $n = true ] && [ $p = appearance ] && continue; open_look $p; sleep 2; shot "d_${l}_${k}_$p"; check "$l $k $p"; done

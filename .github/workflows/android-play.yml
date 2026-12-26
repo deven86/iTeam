@@ -57,7 +57,7 @@ jobs:
           p = "android/app/src/main/AndroidManifest.xml"; s = open(p).read()
           s = re.sub(r'\s*<uses-permission android:name="android\.permission\.health\.[A-Z_]+" />', "", s)
           s = re.sub(r'\s*<queries><package android:name="com\.google\.android\.apps\.healthdata" /></queries>', "", s)
-          s = re.sub(r'\s*<!-- Health Connect.*?-->', "", s, flags=re.S)
+          s = re.sub(r'\s*<!--(?:(?!-->).)*?Health Connect.*?-->', "", s, flags=re.S)
           s = re.sub(r'\s*<activity android:name="\.HealthPrivacyActivity".*?</activity>', "", s, flags=re.S)
           s = re.sub(r'\s*<activity-alias android:name="ViewPermissionUsageActivity".*?</activity-alias>', "", s, flags=re.S)
           assert "ealth" not in s, "health is still in the manifest"

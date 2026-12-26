@@ -16,6 +16,7 @@ class BizKind(val id: String, label: String, plural: String, val icon: String, v
     val plural: String get() = tr(enPlural)
     fun has(k: BK) = fields.any { it.key == k }
     fun label(k: BK) = fields.firstOrNull { it.key == k }?.label
+    fun withFields(f: List<BF>) = BizKind(id, enLabel, enPlural, icon, f, statuses, doneStatuses, linkable, sign, countWhen, clientCanAdd, clientAnswers, extras)
     fun withExtras(x: List<String>) = BizKind(id, enLabel, enPlural, icon, fields, statuses, doneStatuses, linkable, sign, countWhen, clientCanAdd, clientAnswers, x)
 }
 
@@ -573,9 +574,9 @@ object BizSpecs {
     private val allBase by lazy { listOf(khata, tuition, rent, legalBase, clinic, bills, kids, travel, petcare,
         admissions, vendors, procurement, home, research, farm, lostfound, grievance, marketing, library)
         .filter { !PlayCut.hides(it.module) }.map { if (PlayCut.medical && it.module == "kids") kidsNoMedical else it } }
-    private val kidsNoMedical by lazy { kids.copy(
-        parent = kids.parent?.let { p -> p.copy(fields = p.fields.map { if (it.key == BK.notes) it.copy(label = "Notes") else it }) },
-        children = kids.children.filter { it.id != "vaccine" }) }
+    private val kidsNoMedical: BizSpec by lazy { kids.variant("Kids",
+        kids.parent!!.withFields(kids.parent.fields.map { if (it.key == BK.notes) BF(key = BK.notes, label = "Notes") else it }),
+        kids.children.filter { it.id != "vaccine" }) }
     private val allPro by lazy { allBase.map { if (it.module == "legal") legalPro else it } }
     val all: List<BizSpec> get() = if (LawPro.on) allPro else allBase
     fun spec(module: String) = all.firstOrNull { it.module == module }

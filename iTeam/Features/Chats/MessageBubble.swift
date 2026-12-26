@@ -362,7 +362,7 @@ struct LoomStitch: View {
         Group {
             if let width { Capsule().fill(color).frame(width: width, height: 3) } else { Capsule().fill(color).frame(minWidth: 34, maxWidth: .infinity).frame(height: 3) }
         }
-        .scaleEffect(x: on || still ? 1 : 0, anchor: .leading).padding(.leading, -13).padding(.bottom, 24)
+        .scaleEffect(x: on || still ? 1 : 0, anchor: .leading).padding(.leading, -4).padding(.bottom, 26)
         .onAppear { withAnimation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.6)) { on = true } }.accessibilityHidden(true)
     }
 }

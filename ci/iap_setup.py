@@ -8,9 +8,12 @@ API = "https://api.appstoreconnect.apple.com"
 THEMES = [  # id slug, name, tier
     ("moonlake", "Moonlit Lake", "simple"), ("marinedrive", "Marine Drive Night", "simple"), ("teagarden", "Tea Garden Hills", "simple"), ("origami", "Origami Cranes", "simple"),
     ("marble", "Black Marble & Gold", "premium"), ("jetsunset", "Private Jet Sunset", "premium"), ("champagne", "Champagne Toast", "premium"), ("yacht", "Midnight Yacht", "premium"),
-    ("emerald", "Emerald Baguette", "diamond"), ("diamond", "Diamond Solitaire", "diamond"), ("ruby", "Ruby Heart", "diamond"), ("goldbars", "24K Gold Bars", "diamond")]
-PRICE = {"simple": "49.0", "premium": "99.0", "diamond": "499.0"}
-DESC = {"simple": "Chat card theme. Yours forever.", "premium": "Luxury chat card theme. Yours forever.", "diamond": "Diamond chat card theme with sparkle."}
+    ("emerald", "Emerald Baguette", "diamond"), ("diamond", "Diamond Solitaire", "diamond"), ("ruby", "Ruby Heart", "diamond"), ("goldbars", "24K Gold Bars", "diamond"),
+    ("loom", "Loom", "loom")]          # the whole-app look (26 Dec 2026), ₹1,000 or the nearest price Apple has
+if E.get("ONLY"): THEMES = [t for t in THEMES if t[0] in E["ONLY"].split(",")]
+PRICE = {"loom": "1000.0", "simple": "49.0", "premium": "99.0", "diamond": "499.0"}
+NOTE = {"loom": "A look for the whole app. Open Settings → Appearance, tap Loom and buy. Today, Chats, Tasks and every other screen then use it. Once, non-consumable."}
+DESC = {"loom": "A look for the whole app. Yours forever.", "simple": "Chat card theme. Yours forever.", "premium": "Luxury chat card theme. Yours forever.", "diamond": "Diamond chat card theme with sparkle."}
 
 def tok():
     raw = E["P8"]; k = raw if "BEGIN PRIVATE KEY" in raw else __import__("base64").b64decode("".join(raw.split())).decode(); n = int(time.time())
@@ -32,7 +35,7 @@ for slug, name, tier in THEMES:
     if not iap:
         iap = call("POST", "/v2/inAppPurchases", {"data": {"type": "inAppPurchases", "attributes": {
             "name": name, "productId": pid, "inAppPurchaseType": "NON_CONSUMABLE", "familySharable": False,
-            "reviewNote": "Chat card theme. Open Settings → Rewards → Premium themes, tap this theme and buy. It then shows on your chat card for everyone."},
+            "reviewNote": NOTE.get(tier) or "Chat card theme. Open Settings → Rewards → Premium themes, tap this theme and buy. It then shows on your chat card for everyone."},
             "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
         if not iap: continue
         iap = iap["data"]; note("created", pid)
@@ -45,6 +48,8 @@ for slug, name, tier in THEMES:
     # Price (India base; Apple sets the other countries)
     pps = (call("GET", f"/v2/inAppPurchases/{iid}/pricePoints?filter[territory]=IND&limit=8000") or {"data": []})["data"]
     pp = next((p for p in pps if p["attributes"]["customerPrice"] in (PRICE[tier], PRICE[tier].rstrip("0").rstrip("."))), None)
+    if not pp and tier == "loom" and pps:      # Apple has fixed price steps: the nearest one
+        pp = min(pps, key=lambda p: abs(float(p["attributes"]["customerPrice"]) - 1000)); PRICE[tier] = pp["attributes"]["customerPrice"]
     if pp:
         call("POST", "/v1/inAppPurchasePriceSchedules", {"data": {"type": "inAppPurchasePriceSchedules", "relationships": {
             "inAppPurchase": {"data": {"type": "inAppPurchases", "id": iid}}, "baseTerritory": {"data": {"type": "territories", "id": "IND"}},

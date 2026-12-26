@@ -5,6 +5,9 @@ on:
       submit:
         description: "Type yes to also submit the in-app purchases for review"
         default: "no"
+      only:
+        description: "Only these (for example loom); empty = all"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -16,6 +19,7 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
       SUBMIT: ${{ inputs.submit }}
+      ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v5
       - run: pip install -q pyjwt cryptography requests && python3 ci/iap_setup.py

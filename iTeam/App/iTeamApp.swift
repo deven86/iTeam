@@ -268,7 +268,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Task {
             let c = UNUserNotificationCenter.current()
             if await c.notificationSettings().authorizationStatus == .notDetermined {
-                _ = try? await c.requestAuthorization(options: [.alert, .sound, .badge])
+                if !ScreenshotMode.on { _ = try? await c.requestAuthorization(options: [.alert, .sound, .badge]) }
             }
         }
         return true

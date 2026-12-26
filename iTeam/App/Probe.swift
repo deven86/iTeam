@@ -342,14 +342,14 @@ enum Probe {
                     LookManager.shared.designNight = n; LookManager.shared.style = s
                     let tag = s.rawValue + (n == 1 ? " day" : " night")
                     show(NavigationStack { TodayView() }.modifier(ProbeLook())); await wait(1); mark("d \(tag) today"); await wait(6); mark("gap"); dismissTop(); await wait(1.5)
-                    Router.shared.go(.tasks); await wait(1); mark("d \(tag) tasks"); await wait(4); mark("gap")
-                    Router.shared.go(.chats); await wait(1); mark("d \(tag) list"); await wait(4); mark("gap")
-                    if let id = UserDefaults.standard.string(forKey: "shot.team") { Router.shared.show(conversation: id); await wait(2); mark("d \(tag) chat"); await wait(4); mark("gap") }
-                    if n == 1 { Router.shared.go(.finance); await wait(1); mark("d \(tag) finance"); await wait(4); mark("gap") }
+                    Router.shared.go(.tasks); await wait(1); mark("d \(tag) tasks"); await wait(5); mark("gap")
+                    Router.shared.go(.chats); await wait(1); mark("d \(tag) list"); await wait(5); mark("gap")
+                    if let id = UserDefaults.standard.string(forKey: "shot.team") { Router.shared.show(conversation: id); await wait(2); mark("d \(tag) chat"); await wait(5); mark("gap"); await tap("Back"); await wait(1) }
+                    if n == 1 { Router.shared.go(.finance); await wait(1); mark("d \(tag) finance"); await wait(5); mark("gap") }
                 }
             }
             LookManager.shared.designNight = 1
-            show(NavigationStack { AppearanceView() }.modifier(ProbeLook())); await wait(1); mark("d appearance"); await wait(6); mark("gap"); dismissTop(); await wait(1)
+            show(NavigationStack { AppearanceView() }.modifier(ProbeLook())); await wait(1); mark("d appearance"); await wait(6); mark("gap"); dismissTop(); await wait(3)
             Store.shared.setOwner(false); LookManager.shared.checkLoom()
             show(LoomBuySheet().modifier(ProbeLook())); await wait(1); mark("d buy"); await wait(5); mark("gap"); dismissTop()
         case "wonders":

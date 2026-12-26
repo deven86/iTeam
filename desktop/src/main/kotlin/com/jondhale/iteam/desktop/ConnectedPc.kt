@@ -85,7 +85,7 @@ object PcLinks {
 fun ConnectedBar(id: String) {
     val ls = remember(id) { PcLinks.links(id) }
     if (ls.isEmpty()) return
-    Row(Modifier.fillMaxWidth().background(if (Look.skin != null) Color.Transparent else Look.line.copy(alpha = 0.35f)).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+    Row(Modifier.fillMaxWidth().background(if (Look.skin != null) androidx.compose.ui.graphics.Color.Transparent else Look.line.copy(alpha = 0.35f)).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Connected to", fontSize = 12.sp, color = Look.soft)
         ls.forEach { l ->
